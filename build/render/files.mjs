@@ -1,9 +1,10 @@
 // Every file of a rendered team, as a map from its path in the project to its text.
 
 import { readFileSync } from 'node:fs';
+import { mcpOf } from '../../../kit/scripts/autopilot/kit/seed/mcp.mjs';
 import { configOf } from './config.mjs';
 import { contextOf } from './context.mjs';
-import { mcpOf, settingsOf } from './settings.mjs';
+import { settingsOf } from './settings.mjs';
 import { TemplateError, renderFile } from './template.mjs';
 
 const KIT = new URL('../../../kit/', import.meta.url);

@@ -1,4 +1,4 @@
-// The committed Claude Code settings of a team and its .mcp.json.
+// The committed Claude Code settings of a team.
 
 const READS = ['git status *', 'git diff *', 'git log *', 'git show *', 'git rev-parse *', 'git merge-base *', 'git branch --show-current', 'git fetch *', 'git add *', 'git commit *'];
 
@@ -28,13 +28,3 @@ export function settingsOf(config) {
     permissions: { allow: [...new Set(allow)], deny: DENIES },
   };
 }
-
-export const mcpOf = (config) => ({
-  mcpServers: {
-    roadmap: {
-      type: 'http',
-      url: `\${${config.service.urlVariable}}/mcp`,
-      headers: { Authorization: `Bearer \${${config.service.tokenVariable}}` },
-    },
-  },
-});

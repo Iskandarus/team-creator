@@ -1,0 +1,51 @@
+import { specOf } from './support.mjs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { proposalBody } from '../build/render/body.mjs';
+
+const build = { kept: [] };
+const SECRET = /ghp_|github_pat_|\d{5,}:[A-Za-z0-9_-]{5,}|\b[0-9a-f]{64}\b/;
+
+function csvtidy(overrides = {}) {
+  const spec = specOf('go-cli');
+  spec.service.tokenVariable = 'CSVTIDY_AUTOPILOT_API_TOKEN';
+  return { ...spec, ...overrides };
+}
+
+test('TC-add-project-block-04 renders the filled block into the pull request body for a bot channel', () => {
+  const body = proposalBody({ spec: csvtidy(), build, form: 'clean' });
+
+  assert.match(body, /### Registering the project in the autopilot service/);
+  for (const line of ['NAME=csvtidy', 'REPO=example/csvtidy', 'GITHUB_PROJECT=1', 'CLIENT_URL_VARIABLE=CSVTIDY_AUTOPILOT_URL', 'CLIENT_TOKEN_VARIABLE=CSVTIDY_AUTOPILOT_API_TOKEN']) {
+    assert.ok(body.split('\n').includes(`${line} \\`), line);
+  }
+  assert.ok(body.includes('bash ../scripts/add-project/register.sh'));
+  assert.ok(body.includes('python -m autopilot_service cloud-logout --project csvtidy'));
+  assert.doesNotMatch(body, SECRET);
+});
+
+test('TC-add-project-block-04 renders no block and says the project is not registered for a chat channel', () => {
+  const spec = csvtidy();
+  spec.owner = { ...spec.owner, channel: 'chat' };
+
+  const body = proposalBody({ spec, build, form: 'clean' });
+
+  assert.match(body, /The project is not registered in the autopilot service/);
+  assert.doesNotMatch(body, /register\.sh|NAME=csvtidy/);
+});
+
+test('TC-add-project-block-04 derives a valid name from a project name with capitals and spaces', () => {
+  const spec = csvtidy();
+  spec.project = { ...spec.project, name: 'TG Resource Manager' };
+
+  assert.ok(proposalBody({ spec, build, form: 'clean' }).includes('NAME=tg-resource-manager \\'));
+});
+
+test('TC-add-project-block-04 falls back to the repository name when the project name has no Latin letter or digit', () => {
+  const spec = csvtidy();
+  spec.project = { ...spec.project, name: '!!!' };
+
+  const body = proposalBody({ spec, build, form: 'clean' });
+
+  assert.ok(body.split('\n').includes('NAME=csvtidy \\'));
+});

@@ -1,5 +1,7 @@
 // The description of the pull request that proposes a team, from its spec and what the build did.
 
+import { addProjectLines } from './add-project.mjs';
+
 const code = (text) => `\`${text}\``;
 const phrase = (text) => text.trim().replace(/\.$/, '');
 
@@ -21,6 +23,7 @@ export function proposalBody({ spec, build, form }) {
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
     ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
     ...(build?.readme === 'body' && spec?.readme ? section('Suggested README additions', [spec.readme]) : []),
+    ...(spec ? section('Registering the project in the autopilot service', addProjectLines(spec)) : []),
     '',
     '## Why',
     '',

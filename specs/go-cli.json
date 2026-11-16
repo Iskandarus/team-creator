@@ -1,0 +1,54 @@
+{
+  "spec": 1,
+  "project": {
+    "name": "csvtidy",
+    "repository": "example/csvtidy",
+    "summary": "A command line tool that cleans CSV files: it trims cells, fixes quoting and line ends, and reports the rows it could not read.",
+    "board": { "owner": "example", "number": 1 }
+  },
+  "owner": { "language": "English", "level": "Developer", "channel": "bot", "merges": "The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub" },
+  "service": { "urlVariable": "CSVTIDY_AUTOPILOT_URL", "tokenVariable": "CSVTIDY_AUTOPILOT_TOKEN" },
+  "secretVariables": [],
+  "roles": {
+    "core": {
+      "folders": ["cmd/", "internal/"],
+      "title": "Go engineer",
+      "description": "Works in cmd/ and internal/ on the Go code",
+      "duties": "the command, its packages and their tests",
+      "reason": "one writer for all Go code, since the command and its packages change together",
+      "rules": ["Errors are values: wrap them with %w and branch with errors.Is or errors.As, never on the text.", "The command reads from stdin and writes to stdout unless a flag names a file, so it composes in a pipe."],
+      "traps": ["A table test that shares a loop variable across parallel subtests checks only the last row on Go before 1.22."]
+    },
+    "docs": {
+      "folders": ["docs/"],
+      "title": "docs writer",
+      "description": "Works on README.md and docs/",
+      "duties": "the README, the usage and the decision records",
+      "reason": "the owner wants the usage and the decisions written down beyond the README",
+      "model": "haiku"
+    }
+  },
+  "deviceCheck": { "kind": "none" },
+  "checks": {
+    "areas": [
+      {
+        "folder": ".",
+        "paths": ["cmd/", "internal/", "go.mod", "go.sum"],
+        "checks": [
+          { "name": "gofmt", "run": ["gofmt", "-l", "."] },
+          { "run": ["go", "vet", "./..."] },
+          { "run": ["go", "test", "./..."] }
+        ]
+      }
+    ]
+  },
+  "testCases": { "folders": ["cmd/**/*_test.go", "internal/**/*_test.go"] },
+  "worktrees": { "folder": "../csvtidy-wt", "copy": [] },
+  "securityPaths": ["anything that overwrites or deletes the user's files", "the release and its tag"],
+  "rules": [
+    { "title": "Go", "bullets": ["`gofmt` and `go vet` are clean before every commit.", "No dependency is added without a reason in the pull request; the standard library comes first."] }
+  ],
+  "decisionFiles": ["common", "lead"],
+  "decisions": { "common": ["The tool keeps the input file unchanged unless --in-place is given (owner, setup)."] },
+  "notTaken": [{ "choice": "A separate release role", "reason": "a release is one tag the owner pushes, so the core role keeps the release notes" }]
+}

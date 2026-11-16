@@ -1,0 +1,40 @@
+// The description of the pull request that proposes a team, from its spec and what the build did.
+
+const code = (text) => `\`${text}\``;
+const phrase = (text) => text.trim().replace(/\.$/, '');
+
+function roleLines(spec) {
+  const roles = Object.entries(spec.roles ?? {}).map(([name, role]) => `- ${code(name)} (${role.folders.map(code).join(', ')}): ${phrase(role.duties)}. Why: ${phrase(role.reason)}.`);
+  const testers = Object.entries(spec.testers ?? {}).map(([name, tester]) => `- ${code(name)} (${code(tester.level)}): ${phrase(tester.duties)}. Why: ${phrase(tester.reason)}.`);
+  return [...roles, '- `test-designer`, `reviewer` and `fixer`: every team has them, so the cases come before the work, a reader other than the author reviews it, and a round of mechanical findings costs little.', ...testers];
+}
+
+const section = (title, lines) => (lines.length === 0 ? [] : ['', `### ${title}`, '', ...lines]);
+
+export function proposalBody({ spec, build, form }) {
+  const name = spec?.project?.name ?? 'the project';
+  const lines = [
+    '## What changed',
+    '',
+    `The team of agents of ${name}, built by the autopilot creator from the owner's answers: the agents of \`.claude/agents/\` with the settings, the rules of the work in \`CLAUDE.md\`, the workflow docs of \`docs/workflow/\` and \`docs/ops/\`, the issue and pull request templates, the configuration of the autopilot kit and the roadmap server of \`.mcp.json\`. Nothing of the product is changed.`,
+    ...(spec ? section('The roles', roleLines(spec)) : []),
+    ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
+    ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
+    ...(build?.readme === 'body' && spec?.readme ? section('Suggested README additions', [spec.readme]) : []),
+    '',
+    '## Why',
+    '',
+    spec ? `${spec.project.summary} The owner answered the creator's questions at the ${spec.owner.level} level, in ${spec.owner.language}, and asked for the questions of the team to reach them ${spec.owner.channel === 'bot' ? 'in the Telegram bot' : 'in the chat'}. ${spec.owner.merges}.` : 'The owner asked for a team of agents for the project.',
+    '',
+    '## How verified',
+    '',
+    '- The build checked the configuration with the autopilot kit\'s own loader before it wrote a file.',
+    `- The kit's form check on this branch: ${form}.`,
+    '',
+    '## Next',
+    '',
+    '- The owner reads the roles and the rules and merges this pull request, or sends it back with what to change.',
+    '- Then the autopilot kit is installed and the board is set up, with the owner.',
+  ];
+  return `${lines.join('\n')}\n`;
+}

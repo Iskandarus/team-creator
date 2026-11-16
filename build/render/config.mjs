@@ -1,0 +1,58 @@
+// The client kit's autopilot.config.json of a team, checked by the kit's own loader before it is written.
+
+import { ConfigError, validConfig } from '../../../kit/scripts/autopilot/config/load.mjs';
+import { SPEC, SpecError } from '../spec/fields.mjs';
+
+export const FORM_CHECK = { name: 'check-repo-form', run: ['node', 'scripts/check-repo-form.mjs'] };
+
+const KIT_EXEMPTIONS = [
+  { rules: ['folder-size'], path: '.claude/agents/', reason: 'Claude Code reads the subagents of a project only from this one folder' },
+  { rules: ['non-ascii'], path: 'scripts/autopilot/strings.ru.json', reason: 'the texts the autopilot kit sends the owner, kept in one data file so that none is typed into code' },
+];
+
+function agents(spec) {
+  const listed = { 'test-designer': 'Writes the test cases of an issue', fixer: 'Fixes what a review found' };
+  for (const tester of spec.testers) listed[tester.name] = tester.description;
+  const names = spec.testers.map(({ name }) => name);
+  if (names.includes('qa-desktop') && names.includes('qa-mobile')) listed['qa-both'] = 'Both testers on one card';
+  return listed;
+}
+
+function owners(spec) {
+  const listed = spec.roles.flatMap((role) => role.folders.map((prefix) => ({ prefix, owner: `the ${role.title}` })));
+  return [...spec.form.owners, ...listed].sort((a, b) => b.prefix.length - a.prefix.length);
+}
+
+export function configOf(spec) {
+  const raw = {
+    repository: spec.project.repository,
+    project: spec.project.board,
+    service: spec.service,
+    secretVariables: spec.secretVariables,
+    roles: Object.fromEntries(spec.roles.map((role) => [role.name, { folders: role.folders, description: role.description }])),
+    agents: agents(spec),
+    decisionFiles: spec.decisionFiles,
+    hooksPath: '.githooks',
+    checks: { form: FORM_CHECK, always: spec.checks.always ?? [], areas: spec.checks.areas ?? [] },
+    dependencies: spec.dependencies,
+    testCases: spec.testCases,
+    deviceCheck: spec.deviceCheck,
+    worktrees: spec.worktrees,
+    ...(spec.qa === undefined ? {} : { qa: spec.qa }),
+    form: {
+      maxCodePoint: 126,
+      maxFileLines: 350,
+      maxFilesPerFolder: 7,
+      docs: { folder: 'docs/', forbiddenExtensions: ['.html', '.css', '.js'], neverExempt: ['.js'] },
+      exemptions: [...KIT_EXEMPTIONS, ...spec.form.exemptions],
+      owners: owners(spec),
+      otherOwner: 'the author of the change',
+    },
+  };
+  try {
+    return { raw, config: validConfig(raw) };
+  } catch (error) {
+    if (!(error instanceof ConfigError)) throw error;
+    throw new SpecError(`${SPEC}: the configuration it gives is refused by the kit: ${error.message}`);
+  }
+}

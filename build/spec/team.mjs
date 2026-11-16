@@ -1,0 +1,81 @@
+// The roles and the testers of the team spec: names, folders, tools, models and the decisions files each reads.
+
+import { NAME, folder, list, object, oneOf, refuse, text, texts } from './fields.mjs';
+
+export const READ_ONLY_AGENTS = ['test-designer', 'reviewer', 'fixer'];
+const RESERVED = [...READ_ONLY_AGENTS, 'qa-both'];
+const TOOL = /^(Read|Grep|Glob|Edit|Write|Bash|WebFetch|WebSearch|mcp__[A-Za-z0-9_-]+)$/;
+const MODELS = ['haiku', 'sonnet', 'opus'];
+const GROUPS = ['desktop', 'mobile'];
+const LEVEL = /^device-[a-z0-9-]+$/;
+const TESTER = /^qa-[a-z0-9-]+$/;
+
+export const AUTHOR_TOOLS = ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash'];
+export const TESTER_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
+
+const COMMON = ['title', 'description', 'duties', 'reason', 'tools', 'model', 'decisions', 'rules', 'traps'];
+
+const phrase = (value, field) => text(value, field).trim().replace(/\.$/, '');
+
+function tools(value, field, fallback) {
+  if (value === undefined) return fallback;
+  return list(value, field, (item, at) => text(item, at, TOOL, 'is not a tool name'));
+}
+
+function decisions(value, field, files) {
+  if (value === undefined) return null;
+  return list(value, field, (item, at) => {
+    if (!files.includes(item)) refuse(at, 'is not a file of decisionFiles');
+    return item;
+  }, { empty: true });
+}
+
+function member(value, field, files, fallbackTools) {
+  return {
+    title: text(value.title, `${field}.title`),
+    description: text(value.description, `${field}.description`),
+    duties: phrase(value.duties, `${field}.duties`),
+    reason: phrase(value.reason, `${field}.reason`),
+    tools: tools(value.tools, `${field}.tools`, fallbackTools),
+    model: value.model === undefined ? 'sonnet' : oneOf(value.model, `${field}.model`, MODELS),
+    decisions: decisions(value.decisions, `${field}.decisions`, files),
+    rules: texts(value.rules, `${field}.rules`),
+    traps: texts(value.traps, `${field}.traps`),
+  };
+}
+
+export function roles(value, files) {
+  const owners = new Map();
+  const read = Object.entries(object(value, 'roles', Object.keys(value ?? {}))).map(([name, role]) => {
+    const field = `roles.${name}`;
+    text(name, field, NAME, 'is not a lowercase name');
+    if (RESERVED.includes(name) || TESTER.test(name)) refuse(field, 'is the name of an agent every team has or of a tester');
+    object(role, field, ['folders', ...COMMON], ['folders']);
+    const folders = list(role.folders, `${field}.folders`, (item, at) => {
+      const owned = folder(item, at);
+      if (owners.has(owned)) refuse(`${field}.folders`, `repeats a folder of roles.${owners.get(owned)}`);
+      owners.set(owned, name);
+      return owned;
+    });
+    if (folders.some((inner) => folders.some((outer) => inner !== outer && inner.startsWith(outer)))) refuse(`${field}.folders`, 'holds a folder inside another of its own');
+    return { name, folders, ...member(role, field, files, AUTHOR_TOOLS) };
+  });
+  if (read.length === 0) refuse('roles', 'must name at least one role');
+  return read;
+}
+
+export function testers(value = {}, deviceCheck, files) {
+  const groups = new Map();
+  return Object.entries(object(value, 'testers', Object.keys(value ?? {}))).map(([name, tester]) => {
+    const field = `testers.${name}`;
+    text(name, field, TESTER, 'must be named qa-<name>');
+    object(tester, field, ['group', 'level', 'build', ...COMMON], ['group', 'level']);
+    const group = oneOf(tester.group, `${field}.group`, GROUPS);
+    if (groups.has(group)) refuse(`${field}.group`, `repeats the group of testers.${groups.get(group)}`);
+    groups.set(group, name);
+    if (group === 'mobile' && deviceCheck.kind !== 'emulator') refuse(`${field}.group`, 'mobile needs deviceCheck.kind emulator');
+    const read = member(tester, field, files, TESTER_TOOLS);
+    if (read.tools.some((tool) => tool === 'Edit' || tool === 'Write')) refuse(`${field}.tools`, 'gives a tester Edit or Write; a tester edits nothing');
+    return { name, group, level: text(tester.level, `${field}.level`, LEVEL, 'must be device-<name>'), build: texts(tester.build, `${field}.build`), ...read };
+  });
+}

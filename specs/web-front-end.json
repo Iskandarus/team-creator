@@ -1,0 +1,66 @@
+{
+  "spec": 1,
+  "project": {
+    "name": "Book club",
+    "repository": "example/book-club",
+    "summary": "A web page where the twelve members of a book club propose books and vote on the next one each month.",
+    "board": { "owner": "example", "number": 2 }
+  },
+  "owner": { "language": "English", "level": "Client", "channel": "bot", "merges": "The owner merges every pull request, squash only, with the Merge button in the bot" },
+  "service": { "urlVariable": "BOOKCLUB_AUTOPILOT_URL", "tokenVariable": "BOOKCLUB_AUTOPILOT_TOKEN" },
+  "secretVariables": [],
+  "roles": {
+    "web": {
+      "folders": ["web/"],
+      "title": "web engineer",
+      "description": "Works in web/ on the page and its tests",
+      "duties": "the page, the voting and its tests",
+      "reason": "the whole product is one page, so one writer owns it"
+    },
+    "ops": {
+      "folders": ["scripts/"],
+      "title": "ops engineer",
+      "description": "Works in scripts/ on the build and the publish scripts",
+      "duties": "the scripts that build and publish the page",
+      "reason": "the publish step is the one place a mistake reaches the members, so it has its own owner"
+    },
+    "design": {
+      "folders": ["docs/design/"],
+      "title": "designer",
+      "description": "Works on the mockups and the design notes",
+      "duties": "the HTML mockups the page is built from and the design notes",
+      "reason": "the owner wants to see each screen drawn before it is built"
+    }
+  },
+  "deviceCheck": { "kind": "none" },
+  "checks": {
+    "always": [{ "name": "node --test", "run": ["node", "--test", "scripts/**/*.test.mjs"] }],
+    "areas": [
+      {
+        "folder": "web",
+        "paths": ["web/"],
+        "checks": [
+          { "run": ["npm", "ci"] },
+          { "run": ["npm", "run", "lint"] },
+          { "run": ["npm", "run", "typecheck"] },
+          { "run": ["npm", "test"] },
+          { "run": ["npm", "run", "build"] }
+        ]
+      }
+    ]
+  },
+  "dependencies": [{ "folder": "web", "files": ["web/package.json", "web/package-lock.json"], "run": ["npm", "ci"] }],
+  "testCases": { "folders": ["web/src/**/*.test.ts", "scripts/**/*.test.mjs"] },
+  "worktrees": { "folder": "../book-club-wt", "copy": [] },
+  "securityPaths": ["the sign-in of members and their sessions", "anything that sends a member's email address to another service", "the publish script"],
+  "rules": [
+    { "title": "The page", "bullets": ["Every text a member reads comes from one strings file.", "The page works at a narrow phone width and with text at twice its size."] }
+  ],
+  "decisionFiles": ["common", "lead", "design"],
+  "form": {
+    "exemptions": [
+      { "rules": ["file-length"], "path": "web/package-lock.json", "reason": "written by npm; editing it by hand breaks the install" },
+      { "rules": ["docs-extension"], "path": "docs/design/mockups/", "reason": "HTML mockups are the source of the look; .html and .css only, .js stays refused" }
+    ]
+  }
+}

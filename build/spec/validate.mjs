@@ -1,0 +1,97 @@
+// Reads a team spec and refuses one that does not fit, naming the field and never a value.
+
+import { NAME, list, object, oneOf, refuse, text, texts, variable } from './fields.mjs';
+import { refuseSecrets } from './secrets.mjs';
+import { roles, testers } from './team.mjs';
+
+const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'form', 'readme'];
+const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
+const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
+const LEAD_FILES = ['common', 'lead'];
+
+function project(value) {
+  object(value, 'project', ['name', 'repository', 'summary', 'board'], ['name', 'repository', 'summary', 'board']);
+  const board = object(value.board, 'project.board', ['owner', 'number'], ['owner', 'number']);
+  if (!Number.isInteger(board.number) || board.number < 1) refuse('project.board.number', 'must be a whole number above 0');
+  return {
+    name: text(value.name, 'project.name'),
+    repository: text(value.repository, 'project.repository', REPOSITORY, 'must be owner/name'),
+    summary: text(value.summary, 'project.summary'),
+    board: { owner: text(board.owner, 'project.board.owner'), number: board.number },
+  };
+}
+
+function owner(value) {
+  object(value, 'owner', ['language', 'level', 'channel', 'merges'], ['language', 'level', 'channel', 'merges']);
+  return {
+    language: text(value.language, 'owner.language'),
+    level: oneOf(value.level, 'owner.level', ['Client', 'Developer']),
+    channel: oneOf(value.channel, 'owner.channel', ['bot', 'chat']),
+    merges: text(value.merges, 'owner.merges'),
+  };
+}
+
+function deviceCheck(value) {
+  object(value, 'deviceCheck', ['kind', 'serial'], ['kind']);
+  if (oneOf(value.kind, 'deviceCheck.kind', ['none', 'emulator']) === 'none') {
+    if (value.serial !== undefined) refuse('deviceCheck.serial', 'is only for the emulator');
+    return { kind: 'none' };
+  }
+  return { kind: 'emulator', serial: text(value.serial, 'deviceCheck.serial') };
+}
+
+function decisionFiles(value = LEAD_FILES) {
+  const names = list(value, 'decisionFiles', (item, at) => text(item, at, NAME, 'is not a lowercase name'));
+  if (LEAD_FILES.some((name) => !names.includes(name))) refuse('decisionFiles', 'must hold common and lead');
+  return [...new Set(names)];
+}
+
+function decisions(value = {}, files) {
+  object(value, 'decisions', files);
+  return Object.fromEntries(Object.entries(value).map(([file, entries]) => {
+    const read = texts(entries, `decisions.${file}`);
+    if (read.length > 40 || read.reduce((bytes, entry) => bytes + Buffer.byteLength(`- ${entry}\n`), 0) > 4096) refuse(`decisions.${file}`, 'holds more than a decisions file takes: 40 entries and 4096 bytes');
+    return [file, read];
+  }));
+}
+
+const section = (value, field) => {
+  object(value, field, ['title', 'bullets'], ['title', 'bullets']);
+  return { title: text(value.title, `${field}.title`), bullets: list(value.bullets, `${field}.bullets`, (item, at) => text(item, at)) };
+};
+
+const choice = (value, field) => {
+  object(value, field, ['choice', 'reason'], ['choice', 'reason']);
+  return { choice: text(value.choice, `${field}.choice`), reason: text(value.reason, `${field}.reason`).trim().replace(/\.$/, '') };
+};
+
+export function validSpec(raw) {
+  refuseSecrets(raw);
+  object(raw, '', TOP, REQUIRED);
+  if (raw.spec !== undefined && raw.spec !== 1) refuse('spec', 'must be 1');
+  const files = decisionFiles(raw.decisionFiles);
+  const device = deviceCheck(raw.deviceCheck);
+  const service = object(raw.service, 'service', ['urlVariable', 'tokenVariable'], ['urlVariable', 'tokenVariable']);
+  const form = object(raw.form ?? {}, 'form', ['exemptions', 'owners']);
+  return {
+    project: project(raw.project),
+    owner: owner(raw.owner),
+    service: { urlVariable: variable(service.urlVariable, 'service.urlVariable'), tokenVariable: variable(service.tokenVariable, 'service.tokenVariable') },
+    secretVariables: list(raw.secretVariables ?? [], 'secretVariables', variable, { empty: true }),
+    roles: roles(raw.roles, files),
+    testers: testers(raw.testers, device, files),
+    deviceCheck: device,
+    checks: object(raw.checks ?? {}, 'checks', ['always', 'areas']),
+    dependencies: raw.dependencies ?? [],
+    testCases: raw.testCases,
+    worktrees: raw.worktrees,
+    qa: raw.qa,
+    securityPaths: list(raw.securityPaths, 'securityPaths', (item, at) => text(item, at)),
+    rules: list(raw.rules ?? [], 'rules', section, { empty: true }),
+    decisionFiles: files,
+    decisions: decisions(raw.decisions, files),
+    notTaken: list(raw.notTaken ?? [], 'notTaken', choice, { empty: true }),
+    form: { exemptions: form.exemptions ?? [], owners: form.owners ?? [] },
+    readme: raw.readme === undefined ? null : text(raw.readme, 'readme'),
+  };
+}

@@ -1,0 +1,35 @@
+# The testers
+
+{{#if testers}}
+The testers check what the tests cannot: the cases at a device level, on a real build. Each group has one tester, and at most one of each runs at a time.
+
+| Tester | Group | Level | What it checks |
+| --- | --- | --- | --- |
+{{#each testers}}
+| `{{name}}` | `{{group}}` | `{{level}}` | {{duties}} |
+{{/each}}
+
+## Taking a card
+
+A tester's first step is `node scripts/autopilot/skill.mjs test-take <group>` from the main folder. It picks the card by a rule in code, brings the branch onto `origin/main`, pushes it, moves the card to In test and names the tester in Agent. With nothing to take, the tester ends.
+
+## The folder
+
+A tester builds and runs the head it was given in its own QA folder beside the main folder, never in the main folder and never in an author's worktree, so an author's work and the owner's own copy of the product are never touched.
+
+## What counts as passed
+
+- A case passes when what it says is seen on the build, with the values of its Then, and the evidence (a screenshot, an output, a log line) is in the report.
+- A bug of a case or a criterion is a fail. A bug outside the task's cases but inside its criteria is a fail too, and the Lead adds a case for it. A bug outside the task is reported and does not fail it.
+- A step the tester cannot do (a sign-in code, hardware it lacks) is not passed or failed: the report says what it waits for, and the Lead asks the owner.
+
+## Data and accounts
+
+A tester works only with test data and test accounts the owner gave for testing, never with the owner's own. Secrets are used only as `$NAME` in a command and never printed.
+
+## The report
+
+One line per case with its result and evidence, then the bugs with their steps, then one line: `QA <group>: passed` or `QA <group>: not passed`. The Lead triages the report and records the verdict with `test-done <group> N pass|fail`.
+{{else}}
+This project has no testers: every case is a `unit` or an `integration` case, proven by the tests the checks run, and no card waits in Ready for test. Why: nothing of the product needs a person or a device to be seen working; when that changes, a tester role and a device level are added here, in `docs/workflow/test-cases.md` and in `.claude/agents/`.
+{{/if}}

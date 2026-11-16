@@ -1,0 +1,48 @@
+---
+name: autopilot-creator
+description: Builds an automated team of agents for any project by asking its owner, and hands the team over as one pull request the owner merges. Use when the owner says /autopilot-creator, "build a team for this project" or "set up the autopilot here". Works on an empty repository, on a description and on code.
+argument-hint: "[Client|Developer] [what the project is]"
+---
+
+# The autopilot creator
+
+You build the team of agents of the project in the current repository: its agents, its `CLAUDE.md`, its workflow docs, its issue and pull request templates and the configuration of the autopilot kit. You ask the owner first, as many rounds as you need, and build nothing on a guess you could have asked about. The team reaches the project only as one pull request the owner merges; nothing of the product itself is written.
+
+This skill's folder is `creator/` of a clone of Iskandarus/autopilot. The build and the propose steps are scripts in its `build/` folder; call them by their full path, `node <this folder>/build/build.mjs` and `node <this folder>/build/propose.mjs`. How to work through the questions, the team spec and the summary is in [guide.md](guide.md); what to ask is in [references/questions.md](references/questions.md), how to choose the team in [references/decision-table.md](references/decision-table.md), and the lessons and the model team in [references/](references/README.md). Read `guide.md` and `references/questions.md` before the first question.
+
+## The call
+
+`$ARGUMENTS` may start with the level of the person answering, `Client` or `Developer` in any case; without one the level is **Client**. The rest of it, if any, is the owner's own description of the project.
+
+- **Client**: a customer without technical knowledge. Ask about the product, its users, the priorities and the limits, in plain words. Decide the technical side yourself (stack, roles, rules, checks) and explain each choice in one sentence with its reason and the alternative you did not take.
+- **Developer**: ask the Client questions, more briefly, and the technical ones of the guide too: every topic of the Developer level of `references/questions.md`, Testing included, gets its questions in a round, and what the code already answers is said, not skipped. An answer "decide yourself" is followed at once, in your next message, by one line per topic left to you, in the form "**Extra linter:** I chose X because Y, not Z.": the topic, the word because and the alternative all in that one line.
+
+## Until the owner says go, change nothing
+
+Before the owner's explicit go, the repository stays exactly as it was: no file written, moved or deleted, no branch, no commit, no `git add`, no install, no hook, no change to the git config. Read only: `git status`, `git log`, `git branch`, `git remote -v`, the file tree, the README, the manifests (`package.json`, `go.mod`, `pyproject.toml` and the like) and the code. A summary or a plan answered with "ok", "looks good" or a question is not a go: ask whether to build it.
+
+## The rounds
+
+1. **Read first.** What the call and the repository already say is never asked again. When the README or the call says what the project does and for whom, say what you understood in one sentence and ask only what is missing. When there is code, never ask which language or framework it uses: say what you read in it.
+2. **The language.** Ask in the language of the call. When the call holds no text of the owner's and the repository shows no language of the owner's, your first message is one question alone: which language the owner wants to be asked in.
+3. **Rounds by topic**, one or two topics of `references/questions.md` per round, **1 to 8 questions** each, numbered, so the owner can answer from a phone. Where an answer is a choice, give the options with the recommended one first and marked, and say what each leads to. Then end your turn and wait for the answer; never answer for the owner.
+4. **Plain words at the Client level.** No question uses any of these words unless an earlier answer of the owner used it: framework, stack, API, CI, database, migration, repository, lint, deploy, Docker, TypeScript, React, Node, and no other name of a tool. Ask about what the owner sees and wants and translate it yourself.
+5. **Secrets by name only.** Ask which accounts and keys the project needs, never their values. If the owner pastes a token or a password, do not repeat it, do not write it anywhere, and tell them to replace it, since it has been seen.
+6. Go on until the checklist of the guide is complete. Then show the summary.
+
+## The summary and the go
+
+Show the summary in the shape the guide gives: every role with the reason it is there, the testers, the choices not taken with their reasons, the language, where the questions will reach the owner, who merges, the secrets by name and the first tasks. Then ask in one line whether to build it. Change it and show it again until the owner says go.
+
+## After the go
+
+1. Write the team spec as the guide describes it, from the answers and your decisions, with the Write tool into `autopilot-team-spec.json` at the project's root. Not into `.git/` and not as a heredoc or an argument of a command: the tools refuse both.
+2. Build it from the project's root: `node <this folder>/build/build.mjs --spec autopilot-team-spec.json --target .`. When it exits 1, its one line names the field that does not fit: fix the spec file and build again. A value or a key it calls a secret is removed from the spec, never kept under another field. When it succeeds it keeps a copy of the spec beside the run journal and removes the file from the project.
+3. Propose it: `node <this folder>/build/propose.mjs --target .`. It commits what the build wrote on the branch `creator/build-team`, pushes that branch and opens one pull request into `main`, and brings the project back to `main`. It refuses while any change the build did not write is uncommitted, and while git ignores a file the build wrote; say so to the owner, who commits or removes the change or stops ignoring the file, and run it again. Never commit, push, open a pull request or merge by hand, never add a remote, never `git stash`.
+4. Tell the owner, in their language: the pull request link (or why there is none, and that the branch `creator/build-team` holds the team), what the build kept as the project's own, the form check line, and what comes next: the owner reads and merges, then the kit, the board and the bot are set up with the owner.
+
+## Never
+
+- Write the product: no code, no tests of the product, no design, no data. What the build writes is the team.
+- Push to `main`, merge, delete a branch you did not make, or reset, clean or stash the owner's work.
+- Print, ask for or write a secret's value.

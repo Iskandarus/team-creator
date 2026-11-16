@@ -1,0 +1,48 @@
+{
+  "spec": 1,
+  "project": {
+    "name": "Sales pipeline",
+    "repository": "example/sales-pipeline",
+    "summary": "A nightly data pipeline that loads the shop's orders into the warehouse and builds the weekly sales tables.",
+    "board": { "owner": "example", "number": 4 }
+  },
+  "owner": { "language": "English", "level": "Client", "channel": "chat", "merges": "The owner merges every pull request on GitHub" },
+  "service": { "urlVariable": "SALES_AUTOPILOT_URL", "tokenVariable": "SALES_AUTOPILOT_TOKEN" },
+  "secretVariables": ["WAREHOUSE_PASSWORD"],
+  "roles": {
+    "data": {
+      "folders": ["pipeline/", "tests/"],
+      "title": "data engineer",
+      "description": "Works in pipeline/ and tests/ on the pipeline and its tests",
+      "duties": "the loading steps, the transformations and their tests on small fixtures",
+      "reason": "the pipeline and its tests change together, and one writer keeps the fixtures in step",
+      "rules": ["Transformations are pure functions over frames, tested on committed fixtures of at most a hundred rows with fixed seeds.", "The warehouse is reached only in integration tests, run by name with WAREHOUSE_PASSWORD from the environment."],
+      "traps": ["A fixture with dates in local time shifts by a day on a machine in another time zone; fixtures hold UTC."]
+    }
+  },
+  "deviceCheck": { "kind": "none" },
+  "checks": {
+    "areas": [
+      {
+        "folder": ".",
+        "paths": ["pipeline/", "tests/", "pyproject.toml"],
+        "checks": [
+          { "name": "ruff check", "run": ["ruff", "check", "."] },
+          { "name": "ruff format", "run": ["ruff", "format", "--check", "."] },
+          { "run": ["pytest", "-q"] }
+        ]
+      }
+    ]
+  },
+  "testCases": { "folders": ["tests/"] },
+  "worktrees": { "folder": "../sales-pipeline-wt", "copy": [] },
+  "securityPaths": ["the warehouse credentials and anything that reads them", "anything that deletes or rewrites warehouse tables", "personal data of customers in the orders"],
+  "rules": [
+    { "title": "Data", "bullets": ["Datasets, exports and credentials are never in git.", "A change to a table's columns names the reports that read it in the pull request."] }
+  ],
+  "decisionFiles": ["common", "lead", "data"],
+  "decisions": { "data": ["Customer names and emails never leave the warehouse; tests use made-up rows (owner, setup)."] },
+  "form": {
+    "exemptions": [{ "rules": ["file-length"], "path": "uv.lock", "reason": "written by uv; editing it by hand breaks the resolve" }]
+  }
+}

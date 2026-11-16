@@ -1,0 +1,114 @@
+{
+  "spec": 1,
+  "project": {
+    "name": "TG Resource Manager",
+    "repository": "Iskandarus/tg-resource-manager",
+    "summary": "A Flutter resource manager that keeps large files in a Telegram chat the user owns, sent on the user's behalf through TDLib, and keeps their structure, links, photos and tags in Supabase. Android first, then Windows.",
+    "board": { "owner": "Iskandarus", "number": 12 }
+  },
+  "owner": { "language": "Russian", "level": "Developer", "channel": "bot", "merges": "The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub" },
+  "service": { "urlVariable": "AUTOPILOT_API_URL", "tokenVariable": "AUTOPILOT_API_TOKEN" },
+  "secretVariables": ["SUPABASE_OWNER_PASSWORD", "TELEGRAM_2FA_PASSWORD", "TELEGRAM_PHONE_NUMBER"],
+  "roles": {
+    "flutter": {
+      "folders": ["app/"],
+      "title": "Flutter and TDLib engineer",
+      "description": "Works in app/ on the Flutter code",
+      "duties": "screens, state, the TDLib layer through FFI, the upload queue and the split of files into parts",
+      "reason": "one writer for the app, since every screen and the TDLib layer change together",
+      "decisions": ["app", "design"],
+      "rules": ["No interface string in Dart: every text is an ARB key in both the English and the Russian file, plurals as ICU messages.", "A layer with no screen returns a failure kind; branch on a TDLib or PostgREST code or an enum, never on a message.", "The upload limit is read from Telegram at run time, never a number in the code."],
+      "traps": ["`flutter test` stays offline: no network, no Telegram account, no live Supabase, no native TDLib.", "Take a ThemeData from a pumped MaterialApp; no Future.delayed and no repeating animation in a widget test."]
+    },
+    "supabase": {
+      "folders": ["supabase/"],
+      "title": "Supabase engineer",
+      "description": "Works in supabase/ on migrations and policies",
+      "duties": "migrations with their rollbacks, RLS policies, storage and the scripts that prove them",
+      "reason": "data rules are the costliest to get wrong, and every policy needs a check that can fail",
+      "tools": ["Read", "Grep", "Glob", "Edit", "Write", "Bash", "mcp__supabase"],
+      "decisions": ["app"],
+      "rules": ["Every schema change is a new migration with a matching rollback; an applied migration is never edited.", "RLS is on for every table, and a table without a policy is a defect."]
+    },
+    "ops": {
+      "folders": ["scripts/", "ops/", ".githooks/"],
+      "title": "ops engineer",
+      "description": "Works in scripts/, ops/ and .githooks/",
+      "duties": "the repository checks, the autopilot scripts and the git hooks",
+      "reason": "scripts done by general agents took a tenth of a run",
+      "decisions": ["lead"]
+    },
+    "design": {
+      "folders": ["docs/design/"],
+      "title": "designer",
+      "description": "Works on the mockups and the design docs",
+      "duties": "the HTML mockups and the design docs",
+      "reason": "the mockups are the source of the look",
+      "decisions": ["design"]
+    },
+    "docs": {
+      "folders": ["docs/"],
+      "title": "docs writer",
+      "description": "Works on the docs",
+      "duties": "README.md and docs/",
+      "reason": "the project keeps spike notes and decision records beyond its README",
+      "model": "haiku",
+      "decisions": ["lead", "app"]
+    }
+  },
+  "testers": {
+    "qa-desktop": {
+      "group": "desktop",
+      "level": "device-windows",
+      "title": "desktop tester",
+      "description": "Tests on Windows",
+      "duties": "every screen on the Windows build, the narrow layout too by resizing the window",
+      "reason": "the Windows build builds and drives faster than the emulator",
+      "tools": ["Read", "Grep", "Glob", "Bash", "mcp__supabase"],
+      "build": ["From app/: flutter build windows --debug --dart-define-from-file=dart_defines.json."]
+    },
+    "qa-mobile": {
+      "group": "mobile",
+      "level": "device-android",
+      "title": "mobile tester",
+      "description": "Tests on the Android emulator",
+      "duties": "what a phone alone shows: permissions, the gallery, network toggles, the system font scale and insets",
+      "reason": "some behaviour exists only on a phone",
+      "tools": ["Read", "Grep", "Glob", "Bash", "mcp__supabase"]
+    }
+  },
+  "deviceCheck": { "kind": "emulator", "serial": "emulator-5554" },
+  "checks": {
+    "always": [{ "name": "node --test", "run": ["node", "--test", "scripts/**/*.test.mjs"], "ownTemp": true }],
+    "areas": [
+      {
+        "folder": "app",
+        "paths": ["app/", "docs/design/system/"],
+        "checks": [
+          { "run": ["flutter", "pub", "get"] },
+          { "name": "dart format", "run": ["dart", "format", "--output=none", "--set-exit-if-changed", "lib", "test", "integration_test"] },
+          { "run": ["flutter", "analyze"] },
+          { "run": ["flutter", "test"] }
+        ]
+      }
+    ]
+  },
+  "dependencies": [{ "folder": "app", "files": ["app/pubspec.yaml", "app/pubspec.lock"], "run": ["flutter", "pub", "get"] }],
+  "testCases": { "folders": ["app/test/", "app/integration_test/", "scripts/**/*.test.mjs"], "desktopPaths": ["app/"] },
+  "worktrees": { "folder": "../tgrm-wt", "copy": ["app/dart_defines.json", "app/android/local.properties", "app/android/app/src/main/jniLibs/**/*.so"] },
+  "securityPaths": ["migrations and RLS", "sign-in and the app lock", "secrets", "the TDLib session", "the integrity of parts and checksums", "the service's auth and merge"],
+  "rules": [
+    { "title": "Flutter and Dart", "bullets": ["No interface string in Dart code; every text is an ARB key in both files.", "Generated code is committed with its source.", "Nothing is baked into a build: no api_id, api_hash, Supabase URL or key in the tree."] },
+    { "title": "Supabase", "bullets": ["Every schema change is a new migration with a matching rollback.", "RLS is on for every table; the service_role key never reaches the app."] }
+  ],
+  "decisionFiles": ["common", "lead", "qa", "design", "app"],
+  "form": {
+    "exemptions": [
+      { "rules": ["docs-extension"], "path": "docs/design/mockups/", "reason": "HTML mockups of boards are the source of the look; .html and .css only, .js stays refused" },
+      { "rules": ["file-length"], "path": "app/pubspec.lock", "reason": "written by flutter pub get; editing it by hand breaks the resolve" },
+      { "rules": ["folder-size"], "path": "supabase/migrations/", "reason": "the Supabase CLI reads migrations from one flat folder" },
+      { "rules": ["folder-size"], "path": "supabase/rollback/", "reason": "one rollback beside every migration, flat to match the migrations folder" },
+      { "rules": ["non-ascii", "file-length"], "name": "\\.arb$", "reason": "the Russian ARB file is the one place a user-visible Russian string may live" }
+    ]
+  }
+}

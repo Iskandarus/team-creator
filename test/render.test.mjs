@@ -1,0 +1,96 @@
+import { KIT, agentsIn, bannedIn, emptyRepo, git, kitSkillDocLinks, removeTempFolders, runBuild, runFormCheck, sectionOf, specOf } from './support.mjs';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { after, describe, test } from 'node:test';
+import { loadConfig } from '../../kit/scripts/autopilot/config/load.mjs';
+
+after(removeTempFolders);
+
+const EVERY_TEAM = ['test-designer', 'reviewer', 'fixer'];
+const TEAM_FILES = ['CLAUDE.md', '.claude/settings.json', '.mcp.json', '.github/pull_request_template.md', '.github/ISSUE_TEMPLATE/task.md'];
+
+function rendered(name) {
+  const repo = emptyRepo();
+  const result = runBuild(specOf(name), repo);
+  assert.equal(result.status, 0, result.stderr);
+  return { repo, written: JSON.parse(result.stdout).written };
+}
+
+describe('TC-autopilot-creator-03 renders a generic team for three other stacks', () => {
+  const stacks = {
+    'go-cli': { roles: { core: ['cmd/', 'internal/'], docs: ['docs/'] }, secrets: [] },
+    'python-pipeline': { roles: { data: ['pipeline/', 'tests/'] }, secrets: ['WAREHOUSE_PASSWORD'] },
+    'web-front-end': { roles: { web: ['web/'], ops: ['scripts/'], design: ['docs/design/'] }, secrets: [] },
+  };
+
+  for (const [name, expected] of Object.entries(stacks)) {
+    test(`TC-autopilot-creator-03 ${name}`, () => {
+      const { repo, written } = rendered(name);
+
+      assert.deepEqual(agentsIn(repo), [...Object.keys(expected.roles), ...EVERY_TEAM].sort());
+
+      const config = loadConfig(repo);
+      assert.deepEqual(Object.fromEntries(Object.entries(config.roles).map(([role, { folders }]) => [role, folders])), expected.roles);
+      assert.equal(config.deviceCheck.kind, 'none');
+      assert.deepEqual(config.secretVariables, expected.secrets);
+
+      for (const path of [...TEAM_FILES, ...kitSkillDocLinks()]) assert.ok(existsSync(join(repo, path)), `${path} is missing`);
+
+      for (const path of written) assert.deepEqual(bannedIn(readFileSync(join(repo, path), 'utf8')), [], `${path} names the first project`);
+
+      git(['add', '-A'], repo);
+      const form = runFormCheck(repo);
+      assert.equal(form.status, 0, form.stdout);
+      assert.match(form.stdout, /Repo form is clean\./);
+    });
+  }
+
+  test('TC-autopilot-creator-03 the kit skills link to the workflow docs the build renders', () => {
+    assert.deepEqual(kitSkillDocLinks(), [
+      'docs/ops/service.md',
+      'docs/workflow/autopilot.md',
+      'docs/workflow/autopilot/relay.md',
+      'docs/workflow/autopilot/run-journal.md',
+      'docs/workflow/autopilot/testers.md',
+      'docs/workflow/team.md',
+      'docs/workflow/test-cases.md',
+    ]);
+  });
+});
+
+test('TC-autopilot-creator-04 renders the worked example as the first project has it', () => {
+  const { repo } = rendered('worked-example');
+
+  assert.deepEqual(agentsIn(repo), ['design', 'docs', 'fixer', 'flutter', 'ops', 'qa-desktop', 'qa-mobile', 'reviewer', 'supabase', 'test-designer']);
+
+  const config = loadConfig(repo);
+  const kit = loadConfig(KIT);
+  assert.deepEqual(config.roles, kit.roles);
+  assert.deepEqual(config.deviceCheck, { kind: 'emulator', serial: 'emulator-5554' });
+  assert.deepEqual(config.deviceCheck, kit.deviceCheck);
+  assert.deepEqual(config.decisionFiles, kit.decisionFiles);
+
+  const cases = readFileSync(join(repo, 'docs', 'workflow', 'test-cases.md'), 'utf8');
+  assert.match(cases, /`device-windows`/);
+  assert.match(cases, /`device-android`/);
+
+  const security = sectionOf(readFileSync(join(repo, '.claude', 'agents', 'reviewer.md'), 'utf8'), 'Security paths');
+  assert.match(security, /migrations/);
+  assert.match(security, /RLS/);
+});
+
+test('a role folder inside another role folder is left out of the outer role, so each folder has one only author', () => {
+  const spec = specOf('go-cli');
+  const web = { folders: ['internal/web/'], title: 'web engineer', description: 'Works in internal/web/', duties: 'the status page', reason: 'the page needs its writer' };
+  const repo = emptyRepo();
+  assert.equal(runBuild({ ...spec, roles: { ...spec.roles, web } }, repo).status, 0);
+
+  const core = readFileSync(join(repo, '.claude', 'agents', 'core.md'), 'utf8');
+  assert.match(core, /the only author in `cmd\/` and `internal\/` outside `internal\/web\/` of `web`\./);
+  assert.match(core, /You write only in `cmd\/` and `internal\/` outside `internal\/web\/` of `web`\./);
+  assert.match(readFileSync(join(repo, '.claude', 'agents', 'web.md'), 'utf8'), /the only author in `internal\/web\/`\./);
+  const team = readFileSync(join(repo, 'docs', 'workflow', 'team.md'), 'utf8');
+  assert.match(team, /- `core` writes `cmd\/` and `internal\/` outside `internal\/web\/` of `web` and is the only one who does/);
+  assert.match(team, /- `web` writes `internal\/web\/` and is the only one who does/);
+});

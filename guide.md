@@ -1,0 +1,68 @@
+# The creator's guide
+
+How the `/autopilot-creator` skill goes from the first question to the pull request: where it starts, the checklist before the summary, the summary, and the team spec the build step renders. What to ask is in [references/questions.md](references/questions.md); how to choose roles, checks and testers is in [references/decision-table.md](references/decision-table.md).
+
+## Where it starts
+
+| The repository holds | Read first | The first round |
+| --- | --- | --- |
+| Nothing, or one empty commit | the call's text, if any | The language, alone, when the call has no text; otherwise the product: what it should do, for whom, what must work first |
+| A description (a README, a text in the call) | the description | What the description leaves open: who uses it, where it runs, what it keeps, the look, who decides; never what it does or for whom when the text says it |
+| Code | the tree, the manifests, the README, the tests, the existing `CLAUDE.md`, agents and skills | At the Developer level the stack and repository and the testing topics, stating what the code already shows; at the Client level the product and the people |
+
+A Developer's "decide yourself" gets one line in the next message, naming the topic: the choice, because of what, instead of what, as "**Extra linter:** I chose X because Y, not Z."
+
+## Before the summary: the checklist
+
+- The row of the decision table is chosen, or a combination of rows, and each of its fields (roles, checks, proof, design source, form rules, security paths) is answered or decided.
+- At the Developer level, every topic of the Developer level of the question guide (Stack and repository, Environments and the live system, Testing, Review and the team, The autopilot) has had its questions in a round.
+- Every secret the project needs is known by name.
+- The owner's language, the channel for questions (the bot or the chat) and who merges are known.
+- The first tasks are known, in the owner's order.
+- The answers that hold beyond the setup are written as the first decisions.
+
+## The summary
+
+One message, in the owner's language, in this order, with these headings:
+
+1. **Roles**: one line per role: its name, what it writes, and why it is there. Then the three every team has (`test-designer`, `reviewer`, `fixer`) in one line.
+2. **Testers**: one line per tester with what it checks, or "none" and why.
+3. **Not taken**: each alternative you considered and did not take, with the reason (a role, a tester, a tool, a design source).
+4. **Language**: the language the team speaks to the owner in; git stays English.
+5. **Questions**: where the questions reach the owner, the bot or the chat.
+6. **Merges**: who merges, and how.
+7. **Secrets**: the names of the variables, and that their values never pass through the chat.
+8. **First tasks**: the first rows of the roadmap, in order.
+
+It ends with one question: whether to build it.
+
+## The team spec
+
+A JSON object; the build refuses a field it does not know and names it. Models of whole specs are in [specs/](specs/): a Go command line tool, a Python data pipeline, a web front end and the first project's team.
+
+| Field | What it holds |
+| --- | --- |
+| `spec` | `1` |
+| `project` | `name`, `repository` (`owner/name`, read from `git remote get-url origin`; without a remote, the GitHub account the owner names and the folder's name, said so in the summary), `summary` (one paragraph, English), `board` (`owner`, `number` of the GitHub Project; `1` until the board exists) |
+| `owner` | `language` (English name of the owner's language), `level` (`Client` or `Developer`), `channel` (`bot` or `chat`), `merges` (one sentence) |
+| `service` | `urlVariable` and `tokenVariable`: the names of the variables the project reaches the service with, prefixed with the project's name (`CSVTIDY_AUTOPILOT_URL`) |
+| `secretVariables` | the names of the project's secret variables, never values |
+| `roles` | one entry per author role: `folders` (each ending in `/`, no folder in two roles; a folder inside another role's folder, as `docs/design/` in `docs/`, belongs to the inner role alone, and the outer role writes around it), `title`, `description` (one line for the kit), `duties` and `reason` (phrases), and optionally `tools`, `model` (`haiku`, `sonnet`, `opus`), `decisions` (decisions files it reads besides `common`), `rules` and `traps` (sentences) |
+| `testers` | one entry per tester, named `qa-<name>`: `group` (`desktop` or `mobile`; `mobile` needs the emulator device check), `level` (`device-<name>`), the fields of a role but no folders, no Edit or Write tool, and optionally `build` (the steps of its build) |
+| `deviceCheck` | `{ "kind": "none" }` or `{ "kind": "emulator", "serial": "<serial>" }` |
+| `checks` | `always` and `areas` as the kit's configuration has them: each area a `folder`, its `paths` and its `checks` (`run` as a list of words) |
+| `dependencies`, `testCases`, `worktrees`, `qa` | as the kit's configuration has them; a path pattern is a file, a `folder/`, or `folder/**/*<suffix>`, so test files at the root are named one by one |
+| `securityPaths` | what the strongest reviewer reads: phrases |
+| `rules` | the project's own sections of `CLAUDE.md`: `title` and `bullets` |
+| `decisionFiles` | `common`, `lead`, and one per area the owner decides about |
+| `decisions` | the first entries of each decisions file, one sentence each |
+| `notTaken` | the choices not taken: `choice` and `reason` |
+| `form` | `exemptions` (with a reason each) and `owners` beyond the ones the roles give |
+| `readme` | what the README should say; written only into an empty repository, otherwise put into the pull request's description |
+
+The build adds what every team has: the agents `test-designer`, `reviewer` and `fixer`, the form check of the kit, the form rules (keyboard characters, 350 lines, 7 files per folder, no task numbers) with the exemption of `.claude/agents/`, the settings that deny merging and force pushes, and `.mcp.json` with the project's service variables.
+
+## What the build and the propose steps do
+
+- **Build** (`build/build.mjs --spec autopilot-team-spec.json --target <project>`): checks the spec, renders every file in memory and checks the configuration with the kit's own loader, and only then writes. Who owns a file at a team path is one rule, in `build/ownership.mjs`, that both steps use: the file is the team's only while git neither tracks nor ignores it, it is a plain file, and its bytes match the hash the build recorded for it (the result keeps a hash per written file). Anything else there is the owner's: tracked, ignored, untracked with other bytes, a folder, a path with no hash, or every path of a record from before hashes were kept. The build keeps the owner's files and lists them under `kept`, and writes again only the team's, so a file the owner wrote or edited at that path since, in this worktree or another, stays. A README is written only into a repository with no file yet. The spec and the result are kept in `<git-common-dir>/autopilot/creator/`, a spec file inside the project is then removed, and the first decisions go into `<git-common-dir>/autopilot/decisions/` where a file is still empty. It prints one line of JSON, or one line naming the field it refused.
+- **Propose** (`build/propose.mjs --target <project>`): from `main`, refuses naming every file at a path the build wrote that the rule gives to the owner, and any other uncommitted change, and then commits nothing and leaves the files as they are; otherwise it commits the team's files on `creator/build-team` in small commits, runs the kit's form check there, pushes that branch and opens one pull request into `main`, then switches back to `main`. With no remote it stops after the commits and says so.

@@ -1,0 +1,114 @@
+#!/usr/bin/env node
+// Renders a team from its spec into a project; nothing is written when the spec does not fit, and a file at a team path is kept unless the ownership rule gives it to the team.
+//   node creator/build/build.mjs --spec <file, or - for stdin> [--target <project folder>]; a spec file inside the project is removed once its copy is kept
+
+import { existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
+import { hashOf, ownersOf } from './ownership.mjs';
+import { teamFiles } from './render/files.mjs';
+import { SPEC, SpecError } from './spec/fields.mjs';
+import { validSpec } from './spec/validate.mjs';
+
+export const CREATOR_FOLDER = 'autopilot/creator';
+export const SPEC_COPY = `${CREATOR_FOLDER}/team-spec.json`;
+export const BUILD_RESULT = `${CREATOR_FOLDER}/build-result.json`;
+
+function readSpec(source) {
+  let text;
+  try {
+    text = source === '-' ? readFileSync(0, 'utf8') : readFileSync(source, 'utf8');
+  } catch {
+    throw new SpecError(`${SPEC}: the file cannot be read.`);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new SpecError(`${SPEC}: the file is not valid JSON.`);
+  }
+}
+
+function readJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function writeDecisions(spec, common) {
+  const folder = join(common, 'autopilot', 'decisions');
+  const written = [];
+  for (const [name, entries] of Object.entries(spec.decisions)) {
+    const path = join(folder, `${name}.md`);
+    if (entries.length === 0 || (existsSync(path) && readFileSync(path, 'utf8').trim() !== '')) continue;
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path, entries.map((entry) => `- ${entry}\n`).join(''));
+    written.push(name);
+  }
+  return written;
+}
+
+const readmeOf = (spec) => `# ${spec.project.name}\n\n${spec.readme ?? spec.project.summary}\n`;
+
+/** Writes the team into the project at `root` and the first decisions beside its run journal, and answers what it wrote and kept. */
+export function buildTeam(raw, root) {
+  const spec = validSpec(raw);
+  const files = teamFiles(spec);
+  const tracked = trackedFiles(root);
+  const common = gitCommonDir(root);
+  const owned = new Set(ownersOf(root, readJson(join(common, BUILD_RESULT)), [...files.keys(), 'README.md']).owner.map(({ path }) => path));
+  const projectHas = (path) => owned.has(path);
+  const readme = tracked.length === 0 && !projectHas('README.md') ? 'written' : 'body';
+  if (readme === 'written') files.set('README.md', readmeOf(spec));
+  const written = [];
+  const kept = [];
+  const hashes = {};
+  for (const [path, text] of files) {
+    if (projectHas(path)) {
+      kept.push(path);
+      continue;
+    }
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+    written.push(path);
+    hashes[path] = hashOf(Buffer.from(text, 'utf8'));
+  }
+  const result = { written, kept, readme, decisions: writeDecisions(spec, common) };
+  mkdirSync(join(common, CREATOR_FOLDER), { recursive: true });
+  writeFileSync(join(common, SPEC_COPY), `${JSON.stringify(raw, null, 2)}\n`);
+  writeFileSync(join(common, BUILD_RESULT), `${JSON.stringify({ ...result, hashes }, null, 2)}\n`);
+  return result;
+}
+
+function option(args, name) {
+  const at = args.indexOf(name);
+  return at === -1 ? undefined : args[at + 1];
+}
+
+function main(args) {
+  const source = option(args, '--spec');
+  if (source === undefined) {
+    console.error('Usage: node creator/build/build.mjs --spec <file, or - for stdin> [--target <project folder>]');
+    return 2;
+  }
+  const root = repositoryRoot(resolve(option(args, '--target') ?? '.'));
+  if (root === null) {
+    console.error('The target is not a git repository.');
+    return 1;
+  }
+  try {
+    const result = buildTeam(readSpec(source), root);
+    const inProject = source !== '-' && !relative(root, resolve(source)).startsWith('..') && !isAbsolute(relative(root, resolve(source)));
+    if (inProject) unlinkSync(resolve(source));
+    console.log(JSON.stringify({ ok: true, ...result, specMoved: inProject }));
+    return 0;
+  } catch (error) {
+    if (!(error instanceof SpecError)) throw error;
+    console.error(error.message);
+    return 1;
+  }
+}
+
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) process.exitCode = main(process.argv.slice(2));

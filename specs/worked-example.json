@@ -32,6 +32,7 @@
     },
     "ops": {
       "folders": ["scripts/", "ops/", ".githooks/"],
+      "review": "lead",
       "title": "ops engineer",
       "description": "Works in scripts/, ops/ and .githooks/",
       "duties": "the repository checks, the autopilot scripts and the git hooks",
@@ -40,6 +41,7 @@
     },
     "design": {
       "folders": ["docs/design/"],
+      "review": "lead",
       "title": "designer",
       "description": "Works on the mockups and the design docs",
       "duties": "the HTML mockups and the design docs",
@@ -48,6 +50,7 @@
     },
     "docs": {
       "folders": ["docs/"],
+      "review": "lead",
       "title": "docs writer",
       "description": "Works on the docs",
       "duties": "README.md and docs/",

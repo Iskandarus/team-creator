@@ -29,7 +29,7 @@ export function configOf(spec) {
     project: spec.project.board,
     service: spec.service,
     secretVariables: spec.secretVariables,
-    roles: Object.fromEntries(spec.roles.map((role) => [role.name, { folders: role.folders, description: role.description }])),
+    roles: Object.fromEntries(spec.roles.map((role) => [role.name, { folders: role.folders, description: role.description, model: role.model, review: role.review }])),
     agents: agents(spec),
     decisionFiles: spec.decisionFiles,
     hooksPath: '.githooks',

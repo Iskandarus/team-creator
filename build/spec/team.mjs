@@ -6,6 +6,7 @@ export const READ_ONLY_AGENTS = ['test-designer', 'reviewer', 'fixer'];
 const RESERVED = [...READ_ONLY_AGENTS, 'qa-both'];
 const TOOL = /^(Read|Grep|Glob|Edit|Write|Bash|WebFetch|WebSearch|mcp__[A-Za-z0-9_-]+)$/;
 const MODELS = ['haiku', 'sonnet', 'opus'];
+const REVIEWS = ['lead', 'reviewer'];
 const GROUPS = ['desktop', 'mobile'];
 const LEVEL = /^device-[a-z0-9-]+$/;
 const TESTER = /^qa-[a-z0-9-]+$/;
@@ -50,7 +51,7 @@ export function roles(value, files) {
     const field = `roles.${name}`;
     text(name, field, NAME, 'is not a lowercase name');
     if (RESERVED.includes(name) || TESTER.test(name)) refuse(field, 'is the name of an agent every team has or of a tester');
-    object(role, field, ['folders', ...COMMON], ['folders']);
+    object(role, field, ['folders', 'review', ...COMMON], ['folders']);
     const folders = list(role.folders, `${field}.folders`, (item, at) => {
       const owned = folder(item, at);
       if (owners.has(owned)) refuse(`${field}.folders`, `repeats a folder of roles.${owners.get(owned)}`);
@@ -58,7 +59,8 @@ export function roles(value, files) {
       return owned;
     });
     if (folders.some((inner) => folders.some((outer) => inner !== outer && inner.startsWith(outer)))) refuse(`${field}.folders`, 'holds a folder inside another of its own');
-    return { name, folders, ...member(role, field, files, AUTHOR_TOOLS) };
+    const review = role.review === undefined ? 'reviewer' : oneOf(role.review, `${field}.review`, REVIEWS);
+    return { name, folders, review, ...member(role, field, files, AUTHOR_TOOLS) };
   });
   if (read.length === 0) refuse('roles', 'must name at least one role');
   return read;

@@ -94,3 +94,58 @@ test('a role folder inside another role folder is left out of the outer role, so
   assert.match(team, /- `core` writes `cmd\/` and `internal\/` outside `internal\/web\/` of `web` and is the only one who does/);
   assert.match(team, /- `web` writes `internal\/web\/` and is the only one who does/);
 });
+
+describe('the review and the model of a role reach the configuration', () => {
+  const build = (spec) => {
+    const repo = emptyRepo();
+    return { repo, result: runBuild(spec, repo) };
+  };
+  const agentModel = (repo, role) => /^model: (\w+)$/m.exec(readFileSync(join(repo, '.claude', 'agents', `${role}.md`), 'utf8'))[1];
+
+  test('TC-creator-role-review-01 writes the review and the model a spec gives', () => {
+    const spec = specOf('go-cli');
+    spec.roles.core = { ...spec.roles.core, review: 'lead', model: 'opus' };
+    spec.roles.docs = { ...spec.roles.docs, review: 'reviewer', model: 'haiku' };
+    const { repo, result } = build(spec);
+
+    assert.equal(result.status, 0, result.stderr);
+    const written = JSON.parse(readFileSync(join(repo, 'autopilot.config.json'), 'utf8'));
+    assert.deepEqual([written.roles.core.review, written.roles.core.model], ['lead', 'opus']);
+    assert.deepEqual([written.roles.docs.review, written.roles.docs.model], ['reviewer', 'haiku']);
+    const loaded = loadConfig(repo).roles;
+    assert.deepEqual([loaded.core.review, loaded.core.model], ['lead', 'opus']);
+  });
+
+  test('TC-creator-role-review-02 writes reviewer and sonnet for a role that gives neither', () => {
+    const spec = specOf('go-cli');
+    const { repo, result } = build(spec);
+
+    assert.equal(result.status, 0, result.stderr);
+    const written = JSON.parse(readFileSync(join(repo, 'autopilot.config.json'), 'utf8'));
+    assert.deepEqual(written.roles.core, { folders: ['cmd/', 'internal/'], description: spec.roles.core.description, model: 'sonnet', review: 'reviewer' });
+    assert.equal(loadConfig(repo).roles.core.review, 'reviewer');
+    assert.equal(loadConfig(repo).roles.core.model, 'sonnet');
+  });
+
+  test('TC-creator-role-review-05 renders the review of the first project for its worked example', () => {
+    const { repo, result } = build(specOf('worked-example'));
+
+    assert.equal(result.status, 0, result.stderr);
+    const { roles } = loadConfig(repo);
+    for (const name of ['ops', 'design', 'docs']) assert.equal(roles[name].review, 'lead', name);
+    for (const name of ['flutter', 'supabase']) assert.equal(roles[name].review, 'reviewer', name);
+    assert.deepEqual(roles, loadConfig(KIT).roles);
+  });
+
+  test('TC-creator-role-review-06 gives each role the model of its agent file', () => {
+    const { repo, result } = build(specOf('worked-example'));
+
+    assert.equal(result.status, 0, result.stderr);
+    const { roles } = loadConfig(repo);
+    const expected = { docs: 'haiku', flutter: 'sonnet', supabase: 'sonnet', ops: 'sonnet', design: 'sonnet' };
+    for (const [name, model] of Object.entries(expected)) {
+      assert.equal(roles[name].model, model, name);
+      assert.equal(agentModel(repo, name), model, name);
+    }
+  });
+});

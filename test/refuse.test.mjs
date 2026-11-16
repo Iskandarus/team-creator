@@ -43,3 +43,30 @@ test('the build refuses a role that holds a folder inside another of its own', (
   assert.match(result.stderr, /roles\.web\.folders holds a folder inside another of its own/);
   assert.equal(git(['status', '--porcelain'], repo), '');
 });
+
+const ROLE_FAULTS = [
+  ...['nobody', 'Lead', '', 1].map((value) => ({ key: 'review', value, shown: JSON.stringify(value), allowed: 'lead, reviewer' })),
+  { key: 'model', value: 'gpt', shown: '"gpt"', allowed: 'haiku, sonnet, opus' },
+];
+
+for (const { key, value, shown, allowed } of ROLE_FAULTS) {
+  test(`TC-creator-role-review-03 refuses roles.core.${key} of ${shown}`, () => {
+    const spec = specOf('go-cli');
+    const repo = emptyRepo();
+    const result = runBuild({ ...spec, roles: { ...spec.roles, core: { ...spec.roles.core, [key]: value } } }, repo);
+
+    assert.equal(result.status, 1);
+    assert.ok(result.stderr.includes(`roles.core.${key} must be one of ${allowed}`), result.stderr);
+    assert.equal(git(['status', '--porcelain'], repo), '');
+  });
+}
+
+test('TC-creator-role-review-04 refuses a review on a tester and writes nothing', () => {
+  const repo = emptyRepo();
+  const spec = specOf('go-cli');
+  const result = runBuild({ ...spec, deviceCheck: { kind: 'emulator', serial: 'emulator-5554' }, testers: { 'qa-x': { ...tester, review: 'lead' } } }, repo);
+
+  assert.equal(result.status, 1);
+  assert.ok(result.stderr.includes('testers.qa-x.review'), result.stderr);
+  assert.equal(git(['status', '--porcelain'], repo), '');
+});

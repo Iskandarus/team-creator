@@ -1,0 +1,66 @@
+# The creator's references
+
+The `/autopilot-creator` skill builds a team of agents for a project by asking its owner. What it knows about fitting a team to a project is what these files say. They were distilled from the first project the autopilot ran, a Flutter app with a hosted Postgres backend, Node scripts and a Python service, and they hold only what is expected to hold for other projects.
+
+This folder sits at the root of the repository, beside `kit/` and not inside it: the kit is what a project installs and commits, while the creator runs from this repository and is never installed into a project.
+
+## What each reference is for
+
+| File | Read it when | What it gives |
+| --- | --- | --- |
+| [questions.md](questions.md) | Before anything is built, and in every round of questions | What to ask the owner at the Client level and at the Developer level, what each answer decides, and how to ask |
+| [decision-table.md](decision-table.md) | After the answers, to choose the team | A kind of project and stack leads to the roles with their folders and tools, the checks per area, how a feature is proven end to end, the design source and the form rules |
+| [lessons/](lessons/) | When writing the agents, `CLAUDE.md`, the workflow docs and the configuration | One line per lesson, with its reason and the kind of source it came from |
+| [worked-example.md](worked-example.md) | As a model of a finished team | The first project's team, each role and rule annotated with why it is there |
+| [keeping-current.md](keeping-current.md) | After a project's run, or when the owner corrects the work | How lessons from the projects the creator builds come back here as pull requests |
+
+## The lessons
+
+Each file of `lessons/` is a table with one lesson per row: `| ID | Scope | Lesson | Why | Source |`.
+
+- [owner.md](lessons/owner.md) - working with the owner: asking, language, decisions, approvals, the owner's own things
+- [repository.md](lessons/repository.md) - branches, worktrees, commits, pushes, the form rules and the code rules that hold in any stack
+- [tests.md](lessons/tests.md) - test cases, regression tests, tampering, offline tests, gates, evidence
+- [team.md](lessons/team.md) - roles, the Lead, review and triage, rounds, testers, briefs and hand-backs
+- [cost.md](lessons/cost.md) - tokens, sessions, waiting and plan limits
+- [host.md](lessons/host.md) - the owner's machine, Windows, devices and external services
+- [design.md](lessons/design.md) - the source of the look, themes, text size, board checks
+
+An ID (`OWN-07`, `TST-11`) is never reused. A lesson that stops holding is struck through with the reason, not deleted, so a reference to it still resolves ([keeping-current.md](keeping-current.md)).
+
+### Scope words
+
+| Word | The lesson holds for |
+| --- | --- |
+| `all` | every project, alone or in a team |
+| `team` | a project run by a Lead with subagents |
+| `autopilot` | a project run by the autopilot steps, the relay and the bot |
+| `ui` | a project with screens |
+| `devices` | a project checked on a phone, an emulator or a desktop build by testers |
+| `windows` | a project whose owner's machine runs Windows |
+| `backend` | a project with a live database or a deployed service |
+
+### Source kinds
+
+"Source" names the kind of place a lesson came from, never an issue or pull request number:
+
+| Kind | What it is |
+| --- | --- |
+| owner's decision | A lasting decision of the owner, recorded in the decisions files of a run |
+| owner's correction | The owner stopped or corrected the work in the chat, and the Lead kept it in its memory |
+| Lead's memory | A trap the Lead met and kept in its memory, with no correction by the owner |
+| owner's answer | The owner's answers to the questions of a run, read across many issues |
+| owner's send-back | The owner sent a finished pull request back with a comment |
+| Lead review | The Lead's triage of a review round on a pull request |
+| QA round | A tester's report and its triage |
+| run journal | A trap or a step seen during a run, kept under Open items of the run journal |
+| measured | A figure of the run report or of a probe, written in the workflow docs |
+| CLAUDE.md rule | A rule of the project's `CLAUDE.md` or of the owner's global rules |
+| workflow doc | A rule of the project's workflow documents or agent files |
+
+## How the creator uses them
+
+1. Read what the repository and the call give, then ask by [questions.md](questions.md), as many rounds as needed. Build nothing on a guess the owner could have answered.
+2. Find the row of [decision-table.md](decision-table.md) that fits; a project that spans kinds takes the roles of each row once. A row marked as an assumption is said to be one when the creator explains its choice.
+3. Take the lessons whose scope fits the project and turn them into the rules of `CLAUDE.md`, the agents and the workflow docs: a rule a person must follow goes into `CLAUDE.md` or an agent; a rule code can check goes into the configuration or a check.
+4. Compare the result with [worked-example.md](worked-example.md): every role and rule there that the new project lacks needs a reason, and every one it adds needs one too.

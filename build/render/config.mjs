@@ -3,6 +3,12 @@
 import { ConfigError, validConfig } from '../../../kit/scripts/autopilot/config/load.mjs';
 import { SPEC, SpecError } from '../spec/fields.mjs';
 
+/** The number a configuration is checked with while its board does not exist yet; the setup writes the real one. */
+export const BOARD_TO_COME = 1;
+
+/** The configuration with `number` as its board, for the kit's loader, which needs one. */
+export const withBoard = (raw, number) => ({ ...raw, project: { ...raw.project, number } });
+
 export const FORM_CHECK = { name: 'check-repo-form', run: ['node', 'scripts/check-repo-form.mjs'] };
 
 const KIT_EXEMPTIONS = [
@@ -18,6 +24,8 @@ function agents(spec) {
   return listed;
 }
 
+const testerGroups = (spec) => Object.fromEntries(spec.testers.map((tester) => [tester.group, { agent: tester.name, description: tester.description }]));
+
 function owners(spec) {
   const listed = spec.roles.flatMap((role) => role.folders.map((prefix) => ({ prefix, owner: `the ${role.title}` })));
   return [...spec.form.owners, ...listed].sort((a, b) => b.prefix.length - a.prefix.length);
@@ -31,6 +39,7 @@ export function configOf(spec) {
     secretVariables: spec.secretVariables,
     roles: Object.fromEntries(spec.roles.map((role) => [role.name, { folders: role.folders, description: role.description, model: role.model, review: role.review }])),
     agents: agents(spec),
+    ...(spec.testers.length === 0 ? {} : { testers: testerGroups(spec) }),
     decisionFiles: spec.decisionFiles,
     hooksPath: '.githooks',
     checks: { form: FORM_CHECK, always: spec.checks.always ?? [], areas: spec.checks.areas ?? [] },
@@ -50,7 +59,7 @@ export function configOf(spec) {
     },
   };
   try {
-    return { raw, config: validConfig(raw) };
+    return { raw, config: validConfig(raw.project.number === undefined ? withBoard(raw, BOARD_TO_COME) : raw) };
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     throw new SpecError(`${SPEC}: the configuration it gives is refused by the kit: ${error.message}`);

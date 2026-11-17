@@ -1,23 +1,25 @@
 // Reads a team spec and refuses one that does not fit, naming the field and never a value.
 
 import { NAME, list, object, oneOf, refuse, text, texts, variable } from './fields.mjs';
+import { firstTasks } from './first-tasks.mjs';
 import { refuseSecrets } from './secrets.mjs';
 import { roles, testers } from './team.mjs';
 
-const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'form', 'readme'];
+const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'form', 'readme'];
 const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
+const ACCOUNT = /^[\w.-]+$/;
 const LEAD_FILES = ['common', 'lead'];
 
 function project(value) {
   object(value, 'project', ['name', 'repository', 'summary', 'board'], ['name', 'repository', 'summary', 'board']);
-  const board = object(value.board, 'project.board', ['owner', 'number'], ['owner', 'number']);
-  if (!Number.isInteger(board.number) || board.number < 1) refuse('project.board.number', 'must be a whole number above 0');
+  const board = object(value.board, 'project.board', ['owner', 'number'], ['owner']);
+  if (board.number !== undefined && (!Number.isInteger(board.number) || board.number < 1)) refuse('project.board.number', 'must be a whole number above 0');
   return {
     name: text(value.name, 'project.name'),
     repository: text(value.repository, 'project.repository', REPOSITORY, 'must be owner/name'),
     summary: text(value.summary, 'project.summary'),
-    board: { owner: text(board.owner, 'project.board.owner'), number: board.number },
+    board: { owner: text(board.owner, 'project.board.owner', ACCOUNT, 'must be a GitHub account name'), ...(board.number === undefined ? {} : { number: board.number }) },
   };
 }
 
@@ -91,6 +93,7 @@ export function validSpec(raw) {
     decisionFiles: files,
     decisions: decisions(raw.decisions, files),
     notTaken: list(raw.notTaken ?? [], 'notTaken', choice, { empty: true }),
+    firstTasks: firstTasks(raw.firstTasks),
     form: { exemptions: form.exemptions ?? [], owners: form.owners ?? [] },
     readme: raw.readme === undefined ? null : text(raw.readme, 'readme'),
   };

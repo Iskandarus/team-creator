@@ -1,0 +1,32 @@
+// What the setup has done so far, kept beside the build's record so a second run does only what is missing.
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { CREATOR_FOLDER } from '../build/build.mjs';
+import { gh } from '../build/git.mjs';
+
+export const SETUP_RESULT = `${CREATOR_FOLDER}/setup-result.json`;
+
+/** A refusal or a failure of the setup, said in one line that names no secret. */
+export class SetupError extends Error {}
+
+/** The record of the setup in `common` with `save()` to write it back: `board`, `kit` and `issues`. */
+export function setupState(common) {
+  const file = join(common, SETUP_RESULT);
+  const state = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+  state.issues ??= [];
+  const save = () => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
+  };
+  return { state, save };
+}
+
+const lastLine = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean).at(-1) ?? 'no reason given';
+
+/** Runs gh and answers its output, or refuses naming the command and the last line gh gave. */
+export function mustGh(args, root) {
+  const result = gh(args, root);
+  if (!result.ok) throw new SetupError(`gh ${args.slice(0, 2).join(' ')} failed: ${lastLine(result.stderr || result.stdout)}`);
+  return result.stdout;
+}

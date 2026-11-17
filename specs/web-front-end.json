@@ -57,6 +57,10 @@
     { "title": "The page", "bullets": ["Every text a member reads comes from one strings file.", "The page works at a narrow phone width and with text at twice its size."] }
   ],
   "decisionFiles": ["common", "lead", "design"],
+  "firstTasks": [
+    { "title": "Show the books the club has proposed", "type": "enhancement" },
+    { "title": "Let a member vote for the next book", "type": "enhancement" }
+  ],
   "form": {
     "exemptions": [
       { "rules": ["file-length"], "path": "web/package-lock.json", "reason": "written by npm; editing it by hand breaks the install" },

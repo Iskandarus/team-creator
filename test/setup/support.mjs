@@ -1,0 +1,77 @@
+// A project whose team the build made and the owner merged, the kit sources it installs from, and the setup run as a child process with a stand-in gh.
+
+import { TEMP, commonDir, ghCalls, git, projectWithOrigin, runBuild, runPropose, specOf, tempFolder } from '../support.mjs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { childEnvironment } from '../../../kit/scripts/autopilot/test/support/cli-shim.mjs';
+import { KIT_FOLDER, releaseSource } from '../../../kit/scripts/autopilot/test/release/support.mjs';
+
+export { TEMP, ghCalls, git, releaseSource, specOf };
+
+const SETUP = fileURLToPath(new URL('../../setup/setup.mjs', import.meta.url));
+const FAKE_GH = readFileSync(new URL('./fake-gh.mjs', import.meta.url), 'utf8');
+export const V1_COMMIT = 'dcbba1fa30fc2f5b902d1a5a32691b50ad49cb1f';
+
+/** A bare clone of the kit repository whose only tag is `tag` at `commit`, and its file URL. */
+export function kitSourceAt(tag, commit) {
+  const bare = join(tempFolder('kit-source-'), 'kit.git');
+  const top = git(['rev-parse', '--show-toplevel'], KIT_FOLDER);
+  execFileSync('git', ['clone', '-q', '--bare', '--no-local', '--no-tags', pathToFileURL(top).href, bare]);
+  git(['tag', tag, commit], bare);
+  return { bare, url: pathToFileURL(bare).href };
+}
+
+/** The project after the build, the propose step and the owner's merge of the team into main. */
+export function mergedProject(spec) {
+  const project = projectWithOrigin();
+  const { repo } = project;
+  const built = runBuild(spec, repo);
+  if (built.status !== 0) throw new Error(`the build failed: ${built.stderr}`);
+  const proposed = runPropose(repo, project.env);
+  if (proposed.status !== 0) throw new Error(`the propose step failed: ${proposed.stderr}`);
+  git(['merge', '-q', '--ff-only', 'creator/build-team'], repo);
+  git(['branch', '-q', '-D', 'creator/build-team'], repo);
+  git(['push', '-q', 'origin', 'main'], repo);
+  return { ...project, main: git(['rev-parse', 'main'], repo) };
+}
+
+/** The environment of a setup run: the stand-in gh on PATH with its log and model, and `extra` beside them. */
+export function setupEnvironment(model = {}, extra = {}) {
+  const folder = tempFolder('setup-gh-');
+  const log = join(folder, 'gh.log');
+  const state = join(folder, 'gh-model.json');
+  writeFileSync(state, JSON.stringify(model));
+  const { env } = childEnvironment({ FAKE_GH_LOG: log, FAKE_GH_STATE: state, ...extra }, { config: null, fakeGh: FAKE_GH });
+  return { env, log, model: () => JSON.parse(readFileSync(state, 'utf8')), state };
+}
+
+export const writeModel = (fake, model) => writeFileSync(fake.state, JSON.stringify(model));
+
+/** Runs the setup without blocking the test process, so a stand-in service in it can answer. */
+export function runSetup(repo, env, args = []) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [SETUP, '--target', repo, ...args], { cwd: repo, env, windowsHide: true });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+export const setupRecord = (repo) => {
+  const file = join(commonDir(repo), 'autopilot', 'creator', 'setup-result.json');
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+};
+
+export const lines = (text) => text.split(/\r?\n/).filter(Boolean);
+
+export const runNode = (args, cwd) => {
+  try {
+    return { status: 0, stdout: execFileSync(process.execPath, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), stderr: '' };
+  } catch (error) {
+    return { status: error.status, stdout: String(error.stdout ?? ''), stderr: String(error.stderr ?? '') };
+  }
+};

@@ -1,0 +1,85 @@
+import { TEMP, ghCalls, git, lines, mergedProject, releaseSource, runNode, runSetup, setupEnvironment, specOf } from './support.mjs';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { after, before, test } from 'node:test';
+import { readTag } from '../../../kit/scripts/autopilot/kit/source.mjs';
+import { removeTempFolders } from '../support.mjs';
+
+after(removeTempFolders);
+
+const SEEDS = ['.github/ISSUE_TEMPLATE/bug.md', '.github/ISSUE_TEMPLATE/config.yml', '.github/ISSUE_TEMPLATE/task.md', '.github/pull_request_template.md', 'docs/workflow/test-cases.md', '.mcp.json'];
+const LOCK = 'autopilot-kit.lock.json';
+const BRANCH = 'creator/setup-kit';
+const LOADS = "const { loadConfig } = await import(process.argv[1]); loadConfig(process.cwd()); console.log('loaded');";
+
+let source;
+let fetched;
+
+before(() => {
+  source = releaseSource('v2');
+  const folder = mkdtempSync(join(TEMP, 'kit-tag-'));
+  try {
+    fetched = readTag(source.url, 'v2', folder);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+const show = (repo, ref, path) => git(['show', `${ref}:${path}`], repo);
+
+function loadsAndIsCurrent(repo) {
+  const loaded = runNode(['--input-type=module', '-e', LOADS, pathToFileURL(join(repo, 'scripts/autopilot/config/load.mjs')).href], repo);
+  assert.equal(loaded.status, 0, loaded.stderr);
+  assert.equal(loaded.stdout.trim(), 'loaded');
+  const update = runNode([join(repo, 'scripts/autopilot/kit/kit.mjs'), 'update', '--ref', 'v2'], repo);
+  assert.equal(update.status, 0, update.stderr);
+  assert.equal(update.stdout.trim(), 'already at v2');
+}
+
+test('TC-creator-setup-01 installs the kit at v2 with its lock on creator/setup-kit, opens one pull request and leaves main as it was', async () => {
+  const { repo, origin, main } = mergedProject(specOf('go-cli'));
+  const seedsOnMain = Object.fromEntries(SEEDS.map((path) => [path, show(repo, 'main', path)]));
+  const { env, log } = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
+
+  const result = await runSetup(repo, env, ['--from', source.url]);
+
+  assert.equal(result.status, 0, result.stderr);
+  const installed = lines(result.stdout).find((line) => line.startsWith('installed '));
+  assert.equal(installed, `installed v2: ${fetched.kit.size} kit files written, 0 seeds written, 6 kept as the project's`);
+  for (const path of SEEDS) assert.equal(show(repo, BRANCH, path), seedsOnMain[path], `${path} changed`);
+
+  const lock = JSON.parse(show(repo, BRANCH, LOCK));
+  assert.deepEqual(lock, { source: source.url, tag: 'v2', commit: git(['rev-parse', 'v2^{commit}'], source.bare), files: Object.fromEntries([...fetched.kit].map(([path, entry]) => [path, entry.hash]).sort(([a], [b]) => (a < b ? -1 : 1))) });
+  assert.equal(JSON.parse(show(repo, BRANCH, 'autopilot.config.json')).project.number, 7);
+  assert.equal(JSON.parse(show(repo, 'main', 'autopilot.config.json')).project.number, 1);
+  const changed = git(['diff', '--name-only', 'main', BRANCH], repo).split('\n').sort();
+  assert.deepEqual(changed, ['autopilot.config.json', LOCK, ...fetched.kit.keys()].sort());
+
+  assert.equal(git(['rev-parse', 'main'], repo), main);
+  assert.equal(git(['--git-dir', origin, 'rev-parse', 'main'], repo), main);
+  assert.equal(git(['--git-dir', origin, 'rev-parse', BRANCH], repo), git(['rev-parse', BRANCH], repo));
+  assert.equal(git(['branch', '--show-current'], repo), 'main');
+  assert.equal(git(['status', '--porcelain'], repo), '');
+  const created = ghCalls(log).filter((call) => call.startsWith('pr create'));
+  assert.equal(created.length, 1, ghCalls(log).join('\n'));
+  assert.match(created[0], /^pr create --base main --head creator\/setup-kit /);
+
+  git(['switch', '-q', BRANCH], repo);
+  loadsAndIsCurrent(repo);
+});
+
+test('TC-creator-setup-01 the installed kit still loads and is current after the branch is checked out again with core.autocrlf=true', async () => {
+  const { repo } = mergedProject(specOf('go-cli'));
+  const { env } = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
+  assert.equal((await runSetup(repo, env, ['--from', source.url])).status, 0);
+  git(['switch', '-q', BRANCH], repo);
+  git(['config', 'core.autocrlf', 'true'], repo);
+
+  for (const path of git(['ls-files'], repo).split('\n')) unlinkSync(join(repo, path));
+  git(['checkout', '--', '.'], repo);
+
+  assert.ok(readFileSync(join(repo, 'scripts/autopilot/shell.mjs'), 'utf8').includes('\r\n'));
+  loadsAndIsCurrent(repo);
+});

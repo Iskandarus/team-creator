@@ -37,7 +37,7 @@ export function proposalBody({ spec, build, form }) {
     '## Next',
     '',
     '- The owner reads the roles and the rules and merges this pull request, or sends it back with what to change.',
-    '- Then the autopilot kit is installed and the board is set up, with the owner.',
+    "- Then the creator's setup step creates the board, opens a second pull request with the autopilot kit and files the first tasks, with the owner.",
   ];
   return `${lines.join('\n')}\n`;
 }

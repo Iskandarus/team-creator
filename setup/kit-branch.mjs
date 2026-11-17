@@ -1,0 +1,105 @@
+// The kit's pull request: the board number and the kit at its tag, committed on creator/setup-kit, pushed, and proposed into main.
+
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CONFIG_FILE } from '../../kit/scripts/autopilot/config/load.mjs';
+import { runKit } from '../../kit/scripts/autopilot/kit/kit.mjs';
+import { LOCK_FILE } from '../../kit/scripts/autopilot/kit/project.mjs';
+import { changedPaths, git, trackedFiles, tryGit } from '../build/git.mjs';
+import { withBoard } from '../build/render/config.mjs';
+import { SetupError, mustGh } from './state.mjs';
+
+export const SETUP_BRANCH = 'creator/setup-kit';
+const TITLE = 'Install the autopilot kit and point it at the board';
+
+const boardCommit = (number) => `Point the autopilot at the board, project ${number}\n\nThe setup created the GitHub Project of the team and linked it to the\nrepository; the kit's steps find it by this number.`;
+const kitCommit = (tag) => `Install the autopilot kit at ${tag} with its lock\n\nThe kit's scripts, form check, hooks and skills; the lock holds the\nsource, the commit and the hash of every kit file, so an update\nrefuses a kit file edited in the project.`;
+
+function body({ tag, source, board, summary, guide }) {
+  return [
+    '## What changed',
+    '',
+    `The autopilot kit at \`${tag}\` from \`${source}\` with its lock \`${LOCK_FILE}\`, and the number of the project's board, ${board.number}, in \`${CONFIG_FILE}\`. The kit's own line: \`${summary}\`. The team's files and the templates the project already had are kept as they are.`,
+    '',
+    '## Why',
+    '',
+    'The team runs on the kit: its steps, its form check, its hooks and its skills. The board number points them at the board the setup created and linked to this repository.',
+    '',
+    '## How verified',
+    '',
+    `- The kit's own loader at \`${tag}\` loaded \`${CONFIG_FILE}\` before the setup wrote anything.`,
+    `- \`node scripts/autopilot/kit/kit.mjs update --ref ${tag}\` answers \`already at ${tag}\` once every kit file matches its hash in the lock.`,
+    '',
+    '## Next',
+    '',
+    '- The owner merges this pull request.',
+    ...guide.map((line) => `- ${line}`),
+    '',
+  ].join('\n');
+}
+
+function install(root, raw, { source, tag, board }) {
+  writeFileSync(join(root, CONFIG_FILE), `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`);
+  git(['add', '--', CONFIG_FILE], root);
+  git(['commit', '-q', '-m', boardCommit(board.number)], root);
+  const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
+  if (code !== 0) throw new SetupError(err.join(' '));
+  git(['add', '--', ...changedPaths(root).map(({ path }) => path)], root);
+  git(['commit', '-q', '-m', kitCommit(tag)], root);
+  return out[0];
+}
+
+function openPullRequest(root, base, text) {
+  const folder = mkdtempSync(join(tmpdir(), 'creator-setup-pr-'));
+  try {
+    const file = join(folder, 'body.md');
+    writeFileSync(file, text);
+    return mustGh(['pr', 'create', '--base', base, '--head', SETUP_BRANCH, '--title', TITLE, '--body-file', file], root).split('\n').pop().trim();
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+function makeBranch(root, base, raw, target, { state, save }, say) {
+  git(['switch', '-q', '-c', SETUP_BRANCH], root);
+  let summary;
+  try {
+    summary = install(root, raw, target);
+  } catch (error) {
+    git(['switch', '-q', base], root);
+    git(['branch', '-q', '-D', SETUP_BRANCH], root);
+    throw error;
+  }
+  git(['switch', '-q', base], root);
+  state.kit = { tag: target.tag, source: target.source, summary, pushed: false, pr: null };
+  save();
+  say(summary);
+}
+
+/** Commits the board number and the kit on creator/setup-kit, pushes it and opens its pull request, unless the record or main already holds them. */
+export function proposeKit({ root, base, raw, target, record, guide, say }) {
+  if (trackedFiles(root).includes(LOCK_FILE)) {
+    say(`The kit is on ${base} already: ${LOCK_FILE} is committed there.`);
+    return;
+  }
+  const { state, save } = record;
+  if (state.kit?.pr) {
+    say(`The kit's pull request is open: ${state.kit.pr}`);
+    return;
+  }
+  const exists = tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`], root).ok;
+  if (exists && !state.kit) throw new SetupError(`The branch ${SETUP_BRANCH} already exists and this setup did not make it; delete it or merge its pull request first.`);
+  if (!exists) makeBranch(root, base, raw, target, record, say);
+  if (!tryGit(['remote', 'get-url', 'origin'], root).ok) {
+    say(`The project has no remote origin: the branch ${SETUP_BRANCH} holds the kit, and the owner pushes it and opens the pull request.`);
+    return;
+  }
+  const pushed = tryGit(['push', '-q', '-u', 'origin', `${SETUP_BRANCH}:${SETUP_BRANCH}`], root);
+  if (!pushed.ok) throw new SetupError(`git push of ${SETUP_BRANCH} failed: ${pushed.stderr.split('\n').slice(-2).join(' ')}; the branch is kept, and a second run pushes it again.`);
+  state.kit.pushed = true;
+  save();
+  state.kit.pr = openPullRequest(root, base, body({ ...state.kit, board: target.board, guide }));
+  save();
+  say(`Opened the kit's pull request: ${state.kit.pr}`);
+}

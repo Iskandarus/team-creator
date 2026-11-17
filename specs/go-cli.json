@@ -50,5 +50,10 @@
   ],
   "decisionFiles": ["common", "lead"],
   "decisions": { "common": ["The tool keeps the input file unchanged unless --in-place is given (owner, setup)."] },
-  "notTaken": [{ "choice": "A separate release role", "reason": "a release is one tag the owner pushes, so the core role keeps the release notes" }]
+  "notTaken": [{ "choice": "A separate release role", "reason": "a release is one tag the owner pushes, so the core role keeps the release notes" }],
+  "firstTasks": [
+    { "title": "Read a CSV file and print its rows", "type": "enhancement", "goal": "The command reads a CSV file, from a path or from stdin, and prints its rows unchanged, so the later fixes have a reader to build on." },
+    { "title": "Trim the cells", "type": "enhancement", "goal": "Every cell loses the spaces around its value, and a flag keeps them for the files that need them." },
+    { "title": "Describe the options in the README", "type": "documentation", "goal": "The README says what each option does, with one example run per option." }
+  ]
 }

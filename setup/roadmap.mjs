@@ -1,0 +1,106 @@
+// The first roadmap: one issue per first task in the owner's order, each with its one type label, on the board in Todo, and with the bot channel a roadmap row at its position.
+
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { STATUS, setStatus } from '../../kit/scripts/autopilot/parallel/project.mjs';
+import { ServiceError, connect, settingsFromEnvironment } from '../../kit/scripts/autopilot/service/api.mjs';
+import { addProjectLines } from '../build/render/add-project.mjs';
+import { issueBody, taskTemplate } from './issue-body.mjs';
+import { SetupError, mustGh } from './state.mjs';
+
+const LABELS = {
+  enhancement: { color: 'a2eeef', description: 'New feature or request' },
+  bug: { color: 'd73a4a', description: 'Something does not work' },
+  documentation: { color: '0075ca', description: 'Improvements or additions to documentation' },
+};
+const LIST_LIMIT = '500';
+
+function ensureLabels(root, tasks, say) {
+  const have = new Set(JSON.parse(mustGh(['label', 'list', '--json', 'name', '--limit', LIST_LIMIT], root)).map(({ name }) => name));
+  for (const type of new Set(tasks.map((task) => task.type))) {
+    if (have.has(type)) continue;
+    mustGh(['label', 'create', type, '--color', LABELS[type].color, '--description', LABELS[type].description], root);
+    say(`Created the label ${type}.`);
+  }
+}
+
+function adoptFiled(root, tasks, { state, save }) {
+  const listed = JSON.parse(mustGh(['issue', 'list', '--state', 'all', '--limit', LIST_LIMIT, '--json', 'number,title,url'], root));
+  for (const task of tasks) {
+    const found = listed.find((issue) => issue.title === task.title);
+    if (found) state.issues.push({ title: task.title, number: found.number, url: found.url, card: false, row: false });
+  }
+  save();
+}
+
+function fileIssue(root, task, body, index) {
+  const folder = mkdtempSync(join(tmpdir(), 'creator-issue-'));
+  try {
+    const file = join(folder, 'body.md');
+    writeFileSync(file, body);
+    let url;
+    try {
+      url = mustGh(['issue', 'create', '--title', task.title, '--label', task.type, '--body-file', file], root).split('\n').pop().trim();
+    } catch (error) {
+      if (!(error instanceof SetupError)) throw error;
+      throw new SetupError(`${error.message} (firstTasks[${index}]); the issues filed before it are kept, and a second run files the rest.`);
+    }
+    const number = Number(url.match(/\/issues\/(\d+)$/)?.[1]);
+    if (!number) throw new SetupError(`gh issue create answered no issue address for firstTasks[${index}]`);
+    return { title: task.title, number, url, card: false, row: false };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+async function addRows(tasks, recorded, save, say) {
+  const pending = tasks.map((task, index) => ({ issue: recorded(task), position: index + 1 })).filter(({ issue }) => !issue.row);
+  if (pending.length === 0) return;
+  const service = connect(settingsFromEnvironment());
+  if (!service.configured) {
+    say(`The roadmap rows wait for the project's registration in the autopilot service: once ${service.unset.join(' and ')} ${service.unset.length > 1 ? 'are' : 'is'} set, run the setup again to add them.`);
+    return;
+  }
+  for (const { issue, position } of pending) {
+    let answer;
+    try {
+      answer = await service.addRow({ issue: issue.number, title: issue.title, position });
+    } catch (error) {
+      if (!(error instanceof ServiceError)) throw error;
+      throw new SetupError(`The roadmap row of issue ${issue.number} was not added: ${error.message}; a second run adds the rows still missing.`);
+    }
+    issue.row = true;
+    save();
+    say(answer === 'added' ? `Added the roadmap row of issue ${issue.number} at position ${position}.` : `The roadmap already holds a row for issue ${issue.number}.`);
+  }
+}
+
+/** Files what the record does not hold yet, puts each issue on the board in Todo and, with the bot channel, adds its roadmap row. */
+export async function fileRoadmap({ root, spec, record, say }) {
+  const { state, save } = record;
+  const tasks = spec.firstTasks;
+  if (tasks.length === 0) say('The spec names no first task: the roadmap starts empty.');
+  const recorded = (task) => state.issues.find((issue) => issue.title === task.title);
+  if (tasks.some((task) => !recorded(task))) adoptFiled(root, tasks.filter((task) => !recorded(task)), record);
+  const missing = tasks.filter((task) => !recorded(task));
+  if (missing.length > 0) ensureLabels(root, missing, say);
+  const template = taskTemplate(root);
+  for (const [index, task] of tasks.entries()) {
+    let issue = recorded(task);
+    if (!issue) {
+      issue = fileIssue(root, task, issueBody(template, task, { index, count: tasks.length }), index);
+      state.issues.push(issue);
+      save();
+      say(`Filed issue ${issue.number}: ${task.title} (${task.type}).`);
+    }
+    if (!issue.card) {
+      setStatus(root, issue.url, STATUS.todo);
+      issue.card = true;
+      save();
+      say(`Issue ${issue.number} is on the board in ${STATUS.todo}.`);
+    }
+  }
+  if (spec.owner.channel === 'bot') await addRows(tasks, recorded, save, say);
+  else say(addProjectLines(spec)[0]);
+}

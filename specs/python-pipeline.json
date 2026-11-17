@@ -42,6 +42,10 @@
   ],
   "decisionFiles": ["common", "lead", "data"],
   "decisions": { "data": ["Customer names and emails never leave the warehouse; tests use made-up rows (owner, setup)."] },
+  "firstTasks": [
+    { "title": "Load the day's orders into the warehouse", "type": "enhancement" },
+    { "title": "Describe the nightly run in the README", "type": "documentation" }
+  ],
   "form": {
     "exemptions": [{ "rules": ["file-length"], "path": "uv.lock", "reason": "written by uv; editing it by hand breaks the resolve" }]
   }

@@ -16,7 +16,7 @@ const TITLE = 'Install the autopilot kit and point it at the board';
 const boardCommit = (number) => `Point the autopilot at the board, project ${number}\n\nThe setup created the GitHub Project of the team and linked it to the\nrepository; the kit's steps find it by this number.`;
 const kitCommit = (tag) => `Install the autopilot kit at ${tag} with its lock\n\nThe kit's scripts, form check, hooks and skills; the lock holds the\nsource, the commit and the hash of every kit file, so an update\nrefuses a kit file edited in the project.`;
 
-function body({ tag, source, board, summary, guide }) {
+function body({ tag, source, board, summary, guide, registration }) {
   return [
     '## What changed',
     '',
@@ -35,6 +35,7 @@ function body({ tag, source, board, summary, guide }) {
     '',
     '- The owner merges this pull request.',
     ...guide.map((line) => `- ${line}`),
+    ...(registration.length === 0 ? [] : ['', '### Registering the project in the autopilot service', '', ...registration]),
     '',
   ].join('\n');
 }
@@ -78,7 +79,7 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
 }
 
 /** Commits the board number and the kit on creator/setup-kit, pushes it and opens its pull request, unless the record or main already holds them. */
-export function proposeKit({ root, base, raw, target, record, guide, say }) {
+export function proposeKit({ root, base, raw, target, record, guide, registration = [], say }) {
   if (trackedFiles(root).includes(LOCK_FILE)) {
     say(`The kit is on ${base} already: ${LOCK_FILE} is committed there.`);
     return;
@@ -99,7 +100,7 @@ export function proposeKit({ root, base, raw, target, record, guide, say }) {
   if (!pushed.ok) throw new SetupError(`git push of ${SETUP_BRANCH} failed: ${pushed.stderr.split('\n').slice(-2).join(' ')}; the branch is kept, and a second run pushes it again.`);
   state.kit.pushed = true;
   save();
-  state.kit.pr = openPullRequest(root, base, body({ ...state.kit, board: target.board, guide }));
+  state.kit.pr = openPullRequest(root, base, body({ ...state.kit, board: target.board, guide, registration }));
   save();
   say(`Opened the kit's pull request: ${state.kit.pr}`);
 }

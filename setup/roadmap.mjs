@@ -7,6 +7,7 @@ import { STATUS, setStatus } from '../../kit/scripts/autopilot/parallel/project.
 import { ServiceError, connect, settingsFromEnvironment } from '../../kit/scripts/autopilot/service/api.mjs';
 import { addProjectLines } from '../build/render/add-project.mjs';
 import { issueBody, taskTemplate } from './issue-body.mjs';
+import { REGISTER } from './register/register.mjs';
 import { SetupError, mustGh } from './state.mjs';
 
 const LABELS = {
@@ -54,12 +55,12 @@ function fileIssue(root, task, body, index) {
   }
 }
 
-async function addRows(tasks, recorded, save, say) {
+async function addRows(root, tasks, recorded, save, say) {
   const pending = tasks.map((task, index) => ({ issue: recorded(task), position: index + 1 })).filter(({ issue }) => !issue.row);
   if (pending.length === 0) return;
   const service = connect(settingsFromEnvironment());
   if (!service.configured) {
-    say(`The roadmap rows wait for the project's registration in the autopilot service: once ${service.unset.join(' and ')} ${service.unset.length > 1 ? 'are' : 'is'} set, run the setup again to add them.`);
+    say(`The roadmap rows wait for the project's registration in the autopilot service: \`node ${REGISTER} --target ${root}\` hands the owner the block with the board's number and checks it; once ${service.unset.join(' and ')} ${service.unset.length > 1 ? 'are' : 'is'} set and it answers registered, run the setup again to add them.`);
     return;
   }
   for (const { issue, position } of pending) {
@@ -101,6 +102,6 @@ export async function fileRoadmap({ root, spec, record, say }) {
       say(`Issue ${issue.number} is on the board in ${STATUS.todo}.`);
     }
   }
-  if (spec.owner.channel === 'bot') await addRows(tasks, recorded, save, say);
+  if (spec.owner.channel === 'bot') await addRows(root, tasks, recorded, save, say);
   else say(addProjectLines(spec)[0]);
 }

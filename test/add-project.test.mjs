@@ -49,3 +49,15 @@ test('TC-add-project-block-04 falls back to the repository name when the project
 
   assert.ok(body.split('\n').includes('NAME=csvtidy \\'));
 });
+
+test('the block of the team pull request is a preview: the registration step hands the one to paste with the board number', () => {
+  const spec = csvtidy();
+  delete spec.project.board.number;
+
+  const said = proposalBody({ spec, build, form: 'clean' }).split('\n');
+
+  const preview = said.findIndex((line) => line.startsWith('Not to paste yet: '));
+  assert.ok(preview !== -1 && preview < said.indexOf('NAME=csvtidy \\'), said.join('\n'));
+  assert.ok(said.includes('GITHUB_PROJECT= \\'));
+  assert.ok(said.some((line) => line.startsWith('`GITHUB_PROJECT` is empty until the board exists: ') && line.includes("hands this block again with the board's number")));
+});

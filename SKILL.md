@@ -46,9 +46,18 @@ Show the summary in the shape the guide gives: every role with the reason it is 
 Once the owner has merged the team's pull request, the setup step gives the project its board, the kit and its first roadmap. It never sees the bot or a token: it reads the service variables only to add the roadmap rows, and prints no value.
 
 1. The project is on `main` with nothing uncommitted, and `main` holds the merge: with the owner's yes, `git pull --ff-only` on `main` brings it, never a merge or a rebase.
-2. Run it from the project's root: `node <this folder>/setup/setup.mjs --target .`. It checks the configuration with the loader of the newest kit tag of `https://github.com/Iskandarus/autopilot.git` before it writes anything (`--ref <tag>` names another tag), creates the GitHub Project and links it to the repository, commits the board's number and the kit with its lock on the branch `creator/setup-kit`, pushes it and opens its pull request, and files the first tasks as issues in the owner's order, each in Todo on the board; with the bot channel it adds their roadmap rows once the project's service variables are set.
+2. Run it from the project's root: `node <this folder>/setup/setup.mjs --target .`. It checks the configuration with the loader of the newest kit tag of `https://github.com/Iskandarus/autopilot.git` before it writes anything (`--ref <tag>` names another tag), creates the GitHub Project and links it to the repository, commits the board's number and the kit with its lock on the branch `creator/setup-kit`, pushes it and opens its pull request, and files the first tasks as issues in the owner's order, each in Todo on the board; with the bot channel it adds their roadmap rows once the project is registered and its service variables are set.
 3. When it exits 1, its last line says why. A kit tag that does not load the configuration stops it before anything is written: tell the owner that the kit needs a newer tag. Any other stop keeps what it did: fix the cause with the owner and run it again, and a second run does only what is missing.
 4. Tell the owner, in their language: the board's number, the kit's pull request to merge, the issues it filed, and the steps it printed for the owner to take by hand: a Board view grouped by Status and, with testers, `Test on` switched on in that view's Fields menu. With the chat channel, say that the project is not registered in the autopilot service, so the autopilot loop does not run until it is.
+
+## The registration
+
+With the bot channel, after the setup created the board, register the project in the autopilot service as the Registering section of [guide.md](guide.md) says. You never see the bot's token, the GitHub token or the project's API token: never ask for one, never run `gh auth token`, `gh auth status -t` or anything with `--show-token`, and never read a `.env`.
+
+1. Run `node <this folder>/setup/register/register.mjs --target .` from the project's root. It prints the add-project block with the board's number, the owner's steps and the check of the service with the project's token.
+2. Hand the owner the block and the steps in their language, in plain words: the bot through `@BotFather`, the fine-grained GitHub token for this repository alone, the paste on the VPS, the `token.sh` line, the two variables set by the owner on this machine, the cloud logout and the restart. The block holds no secret; the owner types the tokens only at the prompts on the VPS and into the variables, never into the chat.
+3. When the owner says it is done, run the step again. Its last line is the check: `registered: <name>` with exit 0 means done; any other line says what is wrong (another project's token, an unknown token, a variable unset, or no answer at the address), and the owner fixes it before you run it again.
+4. Once it answers `registered: <name>`, run the setup again, which adds the roadmap rows, and tell the owner to merge the kit's pull request.
 
 ## Never
 

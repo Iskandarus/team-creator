@@ -15,6 +15,7 @@ import { validSpec } from '../build/spec/validate.mjs';
 import { setUpBoard } from './board.mjs';
 import { KIT_SOURCE, checkTag, newestTag } from './kit-tag.mjs';
 import { proposeKit } from './kit-branch.mjs';
+import { registrationBlock } from './register/block.mjs';
 import { fileRoadmap } from './roadmap.mjs';
 import { SetupError, setupState } from './state.mjs';
 
@@ -55,7 +56,8 @@ export async function setUp(root, { base = 'main', source = KIT_SOURCE, ref, say
   const tag = state.kit?.tag ?? (kitDone ? null : ref ?? newestTag(source));
   if (!kitDone) checkTag(source, tag, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME));
   const { board, guide } = setUpBoard({ root, raw, spec, record, say });
-  proposeKit({ root, base, raw, target: { source: state.kit?.source ?? source, tag, board }, record, guide, say });
+  const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board.number) : [];
+  proposeKit({ root, base, raw, target: { source: state.kit?.source ?? source, tag, board }, record, guide, registration, say });
   await fileRoadmap({ root, spec, record, say });
 }
 

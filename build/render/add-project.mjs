@@ -40,6 +40,6 @@ export function addProjectLines(spec) {
     '```',
     '',
     `A new bot is logged out of the cloud once before the restart: \`docker compose run --rm --no-deps service python -m autopilot_service cloud-logout --project ${named.NAME}\`, then \`docker compose up -d\`.`,
-    ...(named.GITHUB_PROJECT === '' ? ['', '`GITHUB_PROJECT` is empty until the board exists, and then the owner adds the number to the prefixed `GITHUB_PROJECT` line of `.env`.'] : []),
+    ...(named.GITHUB_PROJECT === '' ? ['', "`GITHUB_PROJECT` is empty until the board exists: the creator's setup creates it after the merge, and its registration step hands this block again with the board's number, the one to paste."] : []),
   ];
 }

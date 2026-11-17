@@ -11,6 +11,7 @@ import { KIT_FOLDER, releaseSource } from '../../../kit/scripts/autopilot/test/r
 export { TEMP, ghCalls, git, releaseSource, specOf };
 
 const SETUP = fileURLToPath(new URL('../../setup/setup.mjs', import.meta.url));
+const REGISTER = fileURLToPath(new URL('../../setup/register/register.mjs', import.meta.url));
 const FAKE_GH = readFileSync(new URL('./fake-gh.mjs', import.meta.url), 'utf8');
 export const V1_COMMIT = 'dcbba1fa30fc2f5b902d1a5a32691b50ad49cb1f';
 
@@ -49,10 +50,10 @@ export function setupEnvironment(model = {}, extra = {}) {
 
 export const writeModel = (fake, model) => writeFileSync(fake.state, JSON.stringify(model));
 
-/** Runs the setup without blocking the test process, so a stand-in service in it can answer. */
-export function runSetup(repo, env, args = []) {
+/** Runs a step of the setup without blocking the test process, so a stand-in service in it can answer. */
+function runStep(script, repo, env, args) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [SETUP, '--target', repo, ...args], { cwd: repo, env, windowsHide: true });
+    const child = spawn(process.execPath, [script, '--target', repo, ...args], { cwd: repo, env, windowsHide: true });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => { stdout += chunk; });
@@ -60,6 +61,10 @@ export function runSetup(repo, env, args = []) {
     child.on('close', (status) => resolve({ status, stdout, stderr }));
   });
 }
+
+export const runSetup = (repo, env, args = []) => runStep(SETUP, repo, env, args);
+
+export const runRegister = (repo, env) => runStep(REGISTER, repo, env, []);
 
 export const setupRecord = (repo) => {
   const file = join(commonDir(repo), 'autopilot', 'creator', 'setup-result.json');

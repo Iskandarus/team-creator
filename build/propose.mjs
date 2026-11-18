@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BUILD_RESULT, SPEC_COPY } from './build.mjs';
 import { changedPaths, gh, git, gitCommonDir, repositoryRoot, tryGit } from './git.mjs';
-import { ownersOf } from './ownership.mjs';
+import { OWNER_REASONS, committedOf, ownersOf, recordedHashes, unsettledDropped } from './ownership.mjs';
 import { proposalBody } from './render/body.mjs';
 
 export const BRANCH = 'creator/build-team';
@@ -75,10 +75,20 @@ export function propose(root, base) {
   const common = gitCommonDir(root);
   const build = readJson(join(common, BUILD_RESULT));
   if (build === null) throw new Refusal('No team was built here: run the build step first.');
-  const { team, owner } = ownersOf(root, build, Array.isArray(build.written) ? build.written : []);
+  const written = Array.isArray(build.written) ? build.written : [];
+  const { team, owner: ownedWritten } = ownersOf(root, build, written);
+  const committed = committedOf(root, build, [...new Set([...written, ...Object.keys(recordedHashes(build))])]);
+  const kept = Array.isArray(build.kept) ? build.kept : [];
+  const keptOwners = ownersOf(root, build, kept).owner.filter(({ path }) => !committed.includes(path));
+  const dropped = unsettledDropped(root, build).map((path) => ({ path, reason: OWNER_REASONS.droppedRole }));
+  const unsettled = ownedWritten.filter(({ path }) => !committed.includes(path));
+  const onlyCommitted = team.length === 0 && unsettled.length === 0;
+  const keptOwner = keptOwners.filter(({ reason }) => onlyCommitted || reason === OWNER_REASONS.linkedFolder);
+  const owner = [...unsettled, ...keptOwner, ...dropped];
   if (owner.length > 0) throw new Refusal(`Files at the paths the build wrote are the owner's, not the team's: ${owner.map(({ path, reason }) => `${path} (${reason})`).join(', ')}. They are left as they are and nothing was committed; the owner commits, moves or removes them, or stops ignoring them in .gitignore, and runs the build again.`);
   const foreign = changedPaths(root).filter(({ path }) => !team.includes(path)).map(({ path }) => path);
   if (foreign.length > 0) throw new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.`);
+  if (team.length === 0 && committed.length > 0) return { ok: true, nothingToPropose: true, message: 'The team files are already committed: there is nothing to propose.' };
   if (team.length === 0) throw new Refusal('The files the build wrote are gone: nothing to propose.');
   if (tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${BRANCH}`], root).ok) throw new Refusal(`The branch ${BRANCH} already exists; delete it or merge its pull request first.`);
 
@@ -112,6 +122,7 @@ function main(args) {
     const result = propose(root, option('--base', 'main'));
     console.log(JSON.stringify(result));
     if (!result.ok) console.error(result.reason);
+    else if (result.message) console.log(result.message);
     return result.ok ? 0 : 1;
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;

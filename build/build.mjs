@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFil
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
-import { hashOf, ownersOf } from './ownership.mjs';
+import { blockingFile, committedOf, droppedOf, hashOf, ownersOf, recordedHashes } from './ownership.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
 import { validSpec } from './spec/validate.mjs';
@@ -58,10 +58,13 @@ export function buildTeam(raw, root) {
   const files = teamFiles(spec);
   const tracked = trackedFiles(root);
   const common = gitCommonDir(root);
-  const owned = new Set(ownersOf(root, readJson(join(common, BUILD_RESULT)), [...files.keys(), 'README.md']).owner.map(({ path }) => path));
+  const previous = readJson(join(common, BUILD_RESULT));
+  const owned = new Set(ownersOf(root, previous, [...files.keys(), 'README.md']).owner.map(({ path }) => path));
   const projectHas = (path) => owned.has(path);
   const readme = tracked.length === 0 && !projectHas('README.md') ? 'written' : 'body';
   if (readme === 'written') files.set('README.md', readmeOf(spec));
+  const blocked = [...files.keys()].filter((path) => !projectHas(path)).map((path) => blockingFile(root, path)).filter((path) => path !== null);
+  if (blocked.length > 0) throw new SpecError(`${[...new Set(blocked)].join(', ')}: a file stands where the team needs a folder; move it, and run the build again. Nothing was written.`);
   const written = [];
   const kept = [];
   const hashes = {};
@@ -75,10 +78,12 @@ export function buildTeam(raw, root) {
     written.push(path);
     hashes[path] = hashOf(Buffer.from(text, 'utf8'));
   }
+  for (const path of committedOf(root, previous, kept)) hashes[path] = recordedHashes(previous)[path];
+  const dropped = droppedOf(root, previous, files);
   const result = { written, kept, readme, decisions: writeDecisions(spec, common) };
   mkdirSync(join(common, CREATOR_FOLDER), { recursive: true });
   writeFileSync(join(common, SPEC_COPY), `${JSON.stringify(raw, null, 2)}\n`);
-  writeFileSync(join(common, BUILD_RESULT), `${JSON.stringify({ ...result, hashes }, null, 2)}\n`);
+  writeFileSync(join(common, BUILD_RESULT), `${JSON.stringify({ ...result, hashes, dropped }, null, 2)}\n`);
   return result;
 }
 

@@ -50,6 +50,13 @@ export function setupEnvironment(model = {}, extra = {}) {
 
 export const writeModel = (fake, model) => writeFileSync(fake.state, JSON.stringify(model));
 
+/** Each card of board 7 in the stand-in's model as its issue number and the name of its Status. */
+export function statusesOnBoard(model) {
+  const board = model.projects[7];
+  const status = board.fields.find((field) => field.name === 'Status');
+  return board.items.map((item) => [item.number, status.options.find((option) => option.id === item.values[status.id])?.name]);
+}
+
 /** Runs a step of the setup without blocking the test process, so a stand-in service in it can answer. */
 function runStep(script, repo, env, args) {
   return new Promise((resolve) => {

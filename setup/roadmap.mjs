@@ -1,4 +1,4 @@
-// The first roadmap: one issue per first task in the owner's order, each with its one type label, on the board in Todo, and with the bot channel a roadmap row at its position.
+// The first roadmap: one issue per first task in the owner's order, each with its one type label, on the board in Todo, and with the bot channel, once the service knows the token as the project's own, a roadmap row at its position.
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,6 +7,8 @@ import { STATUS, setStatus } from '../../kit/scripts/autopilot/parallel/project.
 import { ServiceError, connect, settingsFromEnvironment } from '../../kit/scripts/autopilot/service/api.mjs';
 import { addProjectLines } from '../build/render/add-project.mjs';
 import { issueBody, taskTemplate } from './issue-body.mjs';
+import { projectName } from './register/block.mjs';
+import { checkRegistration } from './register/health.mjs';
 import { REGISTER } from './register/register.mjs';
 import { SetupError, mustGh } from './state.mjs';
 
@@ -55,14 +57,24 @@ function fileIssue(root, task, body, index) {
   }
 }
 
-async function addRows(root, tasks, recorded, save, say) {
+/** Refuses unless the service answers `settings.token` as the project's own, and says the check's warnings when it does. */
+async function checkOwnToken(root, spec, board, settings, say) {
+  const name = projectName(spec);
+  const { code, lines } = await checkRegistration({ name, board, settings });
+  if (code !== 0) throw new SetupError(`${lines[0]} No roadmap row was added: once \`node ${REGISTER} --target ${root}\` answers registered: ${name}, run the setup again to add them.`);
+  for (const line of lines.slice(1)) say(line);
+}
+
+async function addRows(root, spec, board, { tasks, recorded, save, say }) {
   const pending = tasks.map((task, index) => ({ issue: recorded(task), position: index + 1 })).filter(({ issue }) => !issue.row);
   if (pending.length === 0) return;
-  const service = connect(settingsFromEnvironment());
+  const settings = settingsFromEnvironment();
+  const service = connect(settings);
   if (!service.configured) {
     say(`The roadmap rows wait for the project's registration in the autopilot service: \`node ${REGISTER} --target ${root}\` hands the owner the block with the board's number and checks it; once ${service.unset.join(' and ')} ${service.unset.length > 1 ? 'are' : 'is'} set and it answers registered, run the setup again to add them.`);
     return;
   }
+  await checkOwnToken(root, spec, board, settings, say);
   for (const { issue, position } of pending) {
     let answer;
     try {
@@ -102,6 +114,6 @@ export async function fileRoadmap({ root, spec, record, say }) {
       say(`Issue ${issue.number} is on the board in ${STATUS.todo}.`);
     }
   }
-  if (spec.owner.channel === 'bot') await addRows(root, tasks, recorded, save, say);
+  if (spec.owner.channel === 'bot') await addRows(root, spec, state.board.number, { tasks, recorded, save, say });
   else say(addProjectLines(spec)[0]);
 }

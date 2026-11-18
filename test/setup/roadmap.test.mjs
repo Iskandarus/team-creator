@@ -1,4 +1,4 @@
-import { ghCalls, lines, mergedProject, releaseSource, runSetup, setupEnvironment, specOf, writeModel } from './support.mjs';
+import { ghCalls, lines, mergedProject, releaseSource, runSetup, setupEnvironment, specOf, statusesOnBoard, writeModel } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, afterEach, before, test } from 'node:test';
 import { fakeService } from '../../../kit/scripts/autopilot/test/support/fake-service.mjs';
@@ -18,13 +18,9 @@ before(() => {
 afterEach(() => service?.close());
 after(removeTempFolders);
 
-const serviceOf = (prefix) => ({ [`${prefix}_AUTOPILOT_URL`]: service.url, [`${prefix}_AUTOPILOT_TOKEN`]: service.token });
+const csvtidyService = () => fakeService({ project: 'csvtidy', githubProject: 7 });
 
-function statusesOnBoard(model) {
-  const board = model.projects[7];
-  const status = board.fields.find((field) => field.name === 'Status');
-  return board.items.map((item) => [item.number, status.options.find((option) => option.id === item.values[status.id])?.name]);
-}
+const serviceOf = (prefix) => ({ [`${prefix}_AUTOPILOT_URL`]: service.url, [`${prefix}_AUTOPILOT_TOKEN`]: service.token });
 
 function assertFiled(model, count) {
   assert.deepEqual(model.issues.map(({ number, title, labels }) => [number, title, labels]), TITLES.slice(0, count).map((title, index) => [index + 1, title, LABELS[index]]));
@@ -36,7 +32,7 @@ function assertFiled(model, count) {
 }
 
 test('TC-creator-setup-04 files the first tasks in order with one type label each, puts them on the board in Todo and adds their rows at their positions', async () => {
-  service = await fakeService();
+  service = await csvtidyService();
   const { repo } = mergedProject(specOf('go-cli'));
   const fake = setupEnvironment({ labels: ['bug', 'enhancement'] }, serviceOf('CSVTIDY'));
 
@@ -53,12 +49,27 @@ test('TC-creator-setup-04 files the first tasks in order with one type label eac
   assert.deepEqual(calls.filter((call) => call.startsWith('project item-add')).map((call) => call.split('/').pop()), ['1', '2', '3']);
   assert.ok(calls.filter((call) => call.startsWith('project item-add')).every((call) => call.startsWith('project item-add 7 ')));
   assert.deepEqual(statusesOnBoard(fake.model()), [[1, 'Todo'], [2, 'Todo'], [3, 'Todo']]);
-  assert.deepEqual(service.state.requests, Array(3).fill('POST /api/roadmap/rows'));
+  assert.deepEqual(service.state.requests, ['GET /health', ...Array(3).fill('POST /api/roadmap/rows')]);
   assert.deepEqual(service.state.added.map(({ issue, title, position }) => [issue, title, position]), TITLES.map((title, index) => [index + 1, title, index + 1]));
 });
 
+test("TC-creator-setup-own-token-01 checks the registration with the project's own token once, then adds the three rows with it", async () => {
+  service = await csvtidyService();
+  const { repo } = mergedProject(specOf('go-cli'));
+  const fake = setupEnvironment({}, serviceOf('CSVTIDY'));
+
+  const result = await runSetup(repo, fake.env, ['--from', source.url]);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(service.state.requests, ['GET /health', 'POST /api/roadmap/rows', 'POST /api/roadmap/rows', 'POST /api/roadmap/rows']);
+  assert.deepEqual(service.state.authorizations, Array(4).fill(`Bearer ${service.token}`));
+  assert.deepEqual(service.state.added.map(({ issue, position }) => [issue, position]), [[1, 1], [2, 2], [3, 3]]);
+  const said = lines(result.stdout);
+  for (const number of [1, 2, 3]) assert.ok(said.includes(`Added the roadmap row of issue ${number} at position ${number}.`), result.stdout);
+});
+
 test('TC-creator-setup-04 a second run after gh refused the third issue files only the third and creates no second board', async () => {
-  service = await fakeService();
+  service = await csvtidyService();
   const { repo } = mergedProject(specOf('go-cli'));
   const fake = setupEnvironment({ labels: ['bug', 'enhancement'], refuseTitles: [TITLES[2]] }, serviceOf('CSVTIDY'));
 

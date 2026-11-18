@@ -1,0 +1,128 @@
+// The build on a project whose main holds the creator's record: it rewrites the team files still as the creator wrote them, keeps every file the project edited or removed, and removes a dropped role's file it still owns.
+
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { CONFIG_FILE } from '../../kit/scripts/autopilot/config/load.mjs';
+import { git } from '../build/git.mjs';
+import { blockingFile, hasLinkedAncestor, hashOf } from '../build/ownership.mjs';
+import { teamFiles } from '../build/render/files.mjs';
+import { SpecError } from '../build/spec/fields.mjs';
+import { validSpec } from '../build/spec/validate.mjs';
+import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
+import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, headBytes, openBranches, openMessage, recordText, sameRecord } from './record.mjs';
+import { EDIT_REASONS, teamState } from './state.mjs';
+
+const plainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const README = 'README.md';
+const READABLE = [EDIT_REASONS.noRecordHash, EDIT_REASONS.otherBytes, EDIT_REASONS.uncommitted];
+
+function parsed(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function boardOnMain(root) {
+  const number = parsed(headBytes(root, CONFIG_FILE)?.toString('utf8') ?? '')?.project?.number;
+  return Number.isInteger(number) ? number : null;
+}
+
+const withBoardOnMain = (raw, number) => (number === null || !plainObject(raw?.project?.board) ? raw : { ...raw, project: { ...raw.project, board: { ...raw.project.board, number } } });
+
+function earlierFiles(record) {
+  try {
+    return teamFiles(validSpec(record.spec));
+  } catch {
+    return null;
+  }
+}
+
+const memberNames = (spec) => [...Object.keys(spec?.roles ?? {}), ...Object.keys(spec?.testers ?? {})];
+
+function writeFile(root, path, text) {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
+}
+
+/** What the creator would have changed in an edited file, against its own earlier version when that is what it wrote, else against the project's. */
+function notApplied({ root, path, text, reason, hash, earlier, proposed }) {
+  if (!READABLE.includes(reason) || !existsSync(join(root, path))) return {};
+  const project = readFileSync(join(root, path), 'utf8');
+  const before = earlier?.get(path);
+  const trusted = before !== undefined && typeof hash === 'string' && hashOf(Buffer.from(before, 'utf8')) === hash;
+  const baseline = trusted ? before : project;
+  writeFile(join(proposed, 'before'), path, baseline);
+  writeFile(join(proposed, 'after'), path, text);
+  const against = trusted ? 'creator' : 'project';
+  const diff = fileDiff(root, path, join(proposed, 'before', path), join(proposed, 'after', path), against);
+  if (path === CONFIG_FILE) return { against, fields: plainObject(parsed(baseline)) ? fieldsToSet(parsed(baseline), JSON.parse(text)) : null, diff };
+  return { against, sentences: path.endsWith('.md') ? sectionsNotApplied(baseline, text) : [], diff };
+}
+
+function applyEdit({ root, record, files, states, proposed }) {
+  const earlier = earlierFiles(record);
+  const done = { written: [], kept: [], removed: [], deleted: [], edited: [], hashes: {}, recorded: {} };
+  for (const [path, text] of files) {
+    const { state, reason } = states.get(path);
+    if (state === 'removed') {
+      done.removed.push(path);
+      done.recorded[path] = record.files[path];
+    } else if (state === 'edited') {
+      done.kept.push(path);
+      if (typeof record.files[path] === 'string') done.recorded[path] = record.files[path];
+      done.edited.push({ path, reason, ...notApplied({ root, path, text, reason, hash: record.files[path], earlier, proposed }) });
+    } else {
+      writeFile(root, path, text);
+      done.written.push(path);
+      done.hashes[path] = done.recorded[path] = hashOf(Buffer.from(text, 'utf8'));
+    }
+  }
+  for (const path of Object.keys(record.files).filter((item) => !files.has(item))) {
+    const { state, reason } = states.get(path);
+    if (path === README) {
+      if (state !== 'removed') done.recorded[path] = record.files[path];
+    } else if (state === 'unchanged') {
+      rmSync(join(root, path), { force: true });
+      done.deleted.push(path);
+    } else if (state === 'edited') {
+      done.kept.push(path);
+      done.recorded[path] = record.files[path];
+      done.edited.push({ path, reason, dropped: true });
+    }
+  }
+  return done;
+}
+
+/** Writes the edit of the team into the project at `root` and answers what it did, with what the propose step needs beside it. */
+export function buildEdit({ raw, root, record, previous }) {
+  const open = openBranches(root);
+  if (open.length > 0) throw new SpecError(openMessage(open));
+  const built = withBoardOnMain(raw, boardOnMain(root));
+  const files = teamFiles(validSpec(built));
+  const states = teamState(root, record.files, [...new Set([...files.keys(), ...Object.keys(record.files)])], previous);
+  const writes = [...files.keys()].filter((path) => ['new', 'unchanged'].includes(states.get(path).state));
+  const blocked = [...new Set([...writes, ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null))];
+  if (blocked.length > 0) throw new SpecError(`${blocked.join(', ')}: a file stands where the team needs a folder; move it, and run the build again. Nothing was written.`);
+  const proposed = mkdtempSync(join(tmpdir(), 'creator-edit-'));
+  let done;
+  try {
+    done = applyEdit({ root, record, files, states, proposed });
+  } finally {
+    rmSync(proposed, { recursive: true, force: true, maxRetries: 3 });
+  }
+  const unchanged = sameRecord(record, { spec: built, files: done.recorded });
+  const text = unchanged ? headBytes(root, TEAM_RECORD).toString('utf8') : recordText({ creator: creatorCommit(), spec: built, files: done.recorded });
+  const linked = hasLinkedAncestor(root, TEAM_RECORD);
+  if (!linked) writeFile(root, TEAM_RECORD, text);
+  const kept = memberNames(built);
+  const droppedRoles = memberNames(record.spec).filter((name) => !kept.includes(name)).map((name) => ({ name, path: `.claude/agents/${name}.md` }));
+  const { written, removed, deleted, edited, hashes } = done;
+  return {
+    spec: built,
+    result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body' },
+    stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base: git(['rev-parse', 'HEAD'], root) },
+  };
+}

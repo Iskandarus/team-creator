@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+// Reads the team a project already has, and changes nothing: its roles, testers and rule sections, the folders no role covers, and which team files are as the creator's record holds them.
+//   node creator/edit/read.mjs [--target <project folder>]; prints one JSON line
+
+import { readFileSync, realpathSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CONFIG_FILE } from '../../kit/scripts/autopilot/config/load.mjs';
+import { LOCK_FILE } from '../../kit/scripts/autopilot/kit/project.mjs';
+import { BUILD_RESULT } from '../build/build.mjs';
+import { gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
+import { isTeamPath } from '../build/render/files.mjs';
+import { SpecError } from '../build/spec/fields.mjs';
+import { TEAM_RECORD, committedRecord, openBranches } from './record.mjs';
+import { pathsIn, teamState } from './state.mjs';
+
+const TEMPLATE = fileURLToPath(new URL('../templates/claude.md', import.meta.url));
+
+function readJson(path) {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function readText(path) {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+const headings = (text) => [...text.replace(/\r\n/g, '\n').matchAll(/^## (.+)$/gm)].map(([, title]) => title.trim());
+
+/** The sections of the project's CLAUDE.md that are not the sections every team's CLAUDE.md has. */
+function ruleSections(root) {
+  const every = new Set(headings(readText(TEMPLATE)).filter((title) => !title.includes('{{')));
+  return headings(readText(join(root, 'CLAUDE.md'))).filter((title) => !every.has(title));
+}
+
+function uncovered(tracked, roles, others) {
+  const folders = Object.values(roles).flat();
+  const outside = tracked.filter((path) => path.includes('/') && !others.has(path) && !folders.some((folder) => path.startsWith(folder)));
+  return [...new Set(outside.map((path) => `${path.split('/')[0]}/`))].sort();
+}
+
+/** What the project at `root` holds of a team, read from its files and the creator's record on HEAD. */
+export function readTeam(root) {
+  const record = committedRecord(root);
+  const files = record?.files ?? {};
+  const tracked = trackedFiles(root);
+  const paths = [...new Set([...Object.keys(files), ...tracked.filter(isTeamPath)])].sort();
+  const states = teamState(root, files, paths, readJson(join(gitCommonDir(root), BUILD_RESULT)));
+  const config = readJson(join(root, CONFIG_FILE));
+  const roles = Object.fromEntries(Object.entries(config?.roles ?? {}).map(([name, role]) => [name, Array.isArray(role?.folders) ? role.folders : []]));
+  const testers = Object.values(config?.testers ?? {}).map((tester) => tester?.agent).filter((agent) => typeof agent === 'string');
+  const kit = readJson(join(root, LOCK_FILE))?.files ?? {};
+  const others = new Set([...paths, TEAM_RECORD, LOCK_FILE, ...Object.keys(kit)]);
+  return {
+    mode: record === null ? 'build' : 'edit',
+    record: record === null ? null : { path: TEAM_RECORD, creator: record.creator },
+    openBranches: openBranches(root),
+    roles,
+    testers,
+    ruleSections: ruleSections(root),
+    uncovered: uncovered(tracked, roles, others),
+    edited: [...states].filter(([, item]) => item.state === 'edited').map(([path, { reason }]) => ({ path, reason })),
+    removed: pathsIn(states, 'removed'),
+    unchanged: pathsIn(states, 'unchanged'),
+  };
+}
+
+function main(args) {
+  const at = args.indexOf('--target');
+  const root = repositoryRoot(resolve(at === -1 ? '.' : args[at + 1]));
+  if (root === null) {
+    console.error('The target is not a git repository.');
+    return 1;
+  }
+  try {
+    console.log(JSON.stringify(readTeam(root)));
+    return 0;
+  } catch (error) {
+    if (!(error instanceof SpecError)) throw error;
+    console.error(error.message);
+    return 1;
+  }
+}
+
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) process.exitCode = main(process.argv.slice(2));

@@ -31,7 +31,7 @@ export const recordedHashes = (record) => hashMap(record?.hashes);
 
 export const recordedDropped = (record) => hashMap(record?.dropped);
 
-const hasLinkedAncestor = (root, path) => {
+export const hasLinkedAncestor = (root, path) => {
   const parts = path.split('/').slice(0, -1);
   return parts.some((_, index) => entryAt(join(root, ...parts.slice(0, index + 1)))?.isSymbolicLink());
 };

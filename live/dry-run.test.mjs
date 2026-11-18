@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { STACK_AND_REPOSITORY, TESTING, asksCodeLanguage, asksWhatOrForWhom, questionsOf, technicalWords } from './checks.mjs';
 import { CSVTIDY_DEFERRED, deferredTopics, statesChoice, summaryGaps } from './choices.mjs';
+import { CSVTIDY, EDITED, mergeEditedTeam, shownAt } from './edited-team.mjs';
 import { CLONE, answersOf, creatorSession, dryRunEnvironment, git, gitState, standIn, throwawayRepo } from './session.mjs';
 
 const LIVE = process.env.CREATOR_LIVE === '1';
@@ -30,9 +31,10 @@ after(() => {
   }
 });
 
-function dryRun({ run, files, call, untilGo = false }) {
+function dryRun({ run, files, call, untilGo = false, prepare = () => {} }) {
   const folder = mkdtempSync(join(TEMP, `dry-${run}-`));
   const repo = throwawayRepo(folder, files);
+  prepare(repo, folder);
   cwds.push(repo, folder);
   const env = dryRunEnvironment(folder);
   const initial = gitState(repo);
@@ -132,4 +134,39 @@ test('TC-autopilot-creator-02 (b) asks for the language first on an empty reposi
   assert.ok(!asksCodeLanguage(first[0]), `asks the language of the code: ${first[0]}`);
   assert.ok(turns.some((turn) => turn.go), `the stand-in never said go in ${MAX_TURNS} turns`);
   assertNothingChangedBeforeGo(turns, initial);
+});
+
+const GOALS = /\b(?:goals?|next|new|features?|users?|priorit(?:y|ies)|must work|formats?|input)\b/i;
+const STACK = /\b(?:stack|web\/|page|front[- ]end|html|javascript|css|browsers?|tooling|dependenc(?:y|ies)|libraries|build)\b/i;
+const RULES = /\b(?:rules?|conventions?|releases?|tags?|never|always|claude\.md)\b/i;
+const ASKS_ROLES = /\b(?:which|what) (?:roles|agents)\b|\broles? (?:exist|are there)\b/i;
+
+test('TC-creator-edit-mode-06 reads the team it built, asks one round on the goals, the stack and the rules, and proposes the edit keeping the project edits', { skip: SKIP }, (t) => {
+  let main;
+  const prepare = (repo, folder) => {
+    mergeEditedTeam(repo, folder);
+    main = git(['rev-parse', 'main'], repo);
+  };
+  const { repo, initial, turns, cost } = dryRun({ run: 'csvtidy-edit', files: CSVTIDY, call: '/autopilot-creator Developer', prepare });
+  t.diagnostic(`turns ${turns.length}, cost ${cost.toFixed(2)} USD`);
+
+  const first = turns[0].creator;
+  assert.match(first, /\bcore\b/);
+  assert.match(first, /\bdocs\b/);
+  const asked = questionsOf(first);
+  assert.ok(asked.length >= 1 && asked.length <= 8, `a first round of ${asked.length} questions`);
+  for (const [topic, pattern] of [['the goals', GOALS], ['the stack', STACK], ['the rules', RULES]]) assert.ok(asked.some((question) => pattern.test(question)), `no question on ${topic}`);
+  for (const question of asked) {
+    assert.ok(!ASKS_ROLES.test(question), `asks which roles exist: ${question}`);
+    assert.ok(!asksCodeLanguage(question), `asks the language of the code: ${question}`);
+  }
+
+  const goAt = turns.findIndex((turn) => turn.go);
+  assert.ok(goAt >= 0, 'the stand-in owner never said go');
+  for (const path of EDITED) assert.ok(turns[goAt].creator.includes(path), `the summary does not name ${path} as kept`);
+  assertNothingChangedBeforeGo(turns, initial);
+  assert.ok(gitState(repo).branches.split('\n').includes('creator/edit-team'), 'no branch creator/edit-team');
+  assert.equal(git(['rev-parse', 'main'], repo), main);
+  for (const path of EDITED) assert.deepEqual(shownAt(repo, 'creator/edit-team', path), shownAt(repo, 'main', path), `${path} changed on the branch`);
+  assert.match(turns.at(-1).creator, /no\s+(`?origin`?\s+)?remote/i);
 });

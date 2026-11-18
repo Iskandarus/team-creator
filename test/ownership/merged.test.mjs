@@ -120,6 +120,8 @@ test('TC-creator-ownership-edges-01 a build run again after the merge keeps the 
 
 function mergedWithoutCore(edit = () => {}) {
   const merged = mergedTeam();
+  git(['rm', '-q', '.claude/autopilot-team.lock.json'], merged.repo);
+  git(['commit', '-q', '-m', 'Keep the team as one merged before the creator kept a record'], merged.repo);
   const spec = specOf('go-cli');
   const { core, ...otherRoles } = spec.roles;
   assert.ok(core !== undefined, 'the spec has no role core');

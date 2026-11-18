@@ -34,6 +34,11 @@ function testCases(context) {
     .replace(SEED_LEVELS, levels.length > 0 ? levels.join('\n') : noLevels);
 }
 
+const AGENTS = '.claude/agents/';
+
+/** Whether `path` is where a team keeps one of its files, whatever its spec: an agent, the settings, the rules, a workflow doc, a template or the configuration. */
+export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', 'autopilot.config.json', 'docs/workflow/test-cases.md', ...Object.keys(DOCS), ...KIT_SEEDS].includes(path);
+
 export function teamFiles(spec) {
   const { raw, config } = configOf(spec);
   const context = contextOf(spec, config);

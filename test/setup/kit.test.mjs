@@ -11,6 +11,7 @@ after(removeTempFolders);
 
 const SEEDS = ['.github/ISSUE_TEMPLATE/bug.md', '.github/ISSUE_TEMPLATE/config.yml', '.github/ISSUE_TEMPLATE/task.md', '.github/pull_request_template.md', 'docs/workflow/test-cases.md', '.mcp.json'];
 const LOCK = 'autopilot-kit.lock.json';
+const TEAM_RECORD = '.claude/autopilot-team.lock.json';
 const BRANCH = 'creator/setup-kit';
 const LOADS = "const { loadConfig } = await import(process.argv[1]); loadConfig(process.cwd()); console.log('loaded');";
 
@@ -55,7 +56,7 @@ test('TC-creator-setup-01 installs the kit at v2 with its lock on creator/setup-
   assert.equal(JSON.parse(show(repo, BRANCH, 'autopilot.config.json')).project.number, 7);
   assert.equal(JSON.parse(show(repo, 'main', 'autopilot.config.json')).project.number, 1);
   const changed = git(['diff', '--name-only', 'main', BRANCH], repo).split('\n').sort();
-  assert.deepEqual(changed, ['autopilot.config.json', LOCK, ...fetched.kit.keys()].sort());
+  assert.deepEqual(changed, ['autopilot.config.json', TEAM_RECORD, LOCK, ...fetched.kit.keys()].sort());
 
   assert.equal(git(['rev-parse', 'main'], repo), main);
   assert.equal(git(['--git-dir', origin, 'rev-parse', 'main'], repo), main);

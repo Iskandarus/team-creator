@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// Renders a team from its spec into a project; nothing is written when the spec does not fit, and a file at a team path is kept unless the ownership rule gives it to the team.
+// Renders a team from its spec into a project with the creator's record of what it wrote; nothing is written when the spec does not fit, and a file at a team path is kept unless the ownership rule gives it to the team. On a main that holds the record it edits the team instead.
 //   node creator/build/build.mjs --spec <file, or - for stdin> [--target <project folder>]; a spec file inside the project is removed once its copy is kept
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildEdit } from '../edit/build.mjs';
+import { TEAM_RECORD, committedRecord, creatorCommit, recordText } from '../edit/record.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
-import { blockingFile, committedOf, droppedOf, hashOf, ownersOf, recordedHashes } from './ownership.mjs';
+import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, ownersOf, recordedHashes } from './ownership.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
 import { validSpec } from './spec/validate.mjs';
@@ -52,18 +54,23 @@ function writeDecisions(spec, common) {
 
 const readmeOf = (spec) => `# ${spec.project.name}\n\n${spec.readme ?? spec.project.summary}\n`;
 
-/** Writes the team into the project at `root` and the first decisions beside its run journal, and answers what it wrote and kept. */
-export function buildTeam(raw, root) {
+function writeRecord(root, files) {
+  const text = recordText({ ...files, creator: creatorCommit() });
+  if (Object.keys(files.files).length === 0 || hasLinkedAncestor(root, TEAM_RECORD)) return null;
+  mkdirSync(dirname(join(root, TEAM_RECORD)), { recursive: true });
+  writeFileSync(join(root, TEAM_RECORD), text);
+  return hashOf(Buffer.from(text, 'utf8'));
+}
+
+function firstBuild(raw, root, previous) {
   const spec = validSpec(raw);
   const files = teamFiles(spec);
   const tracked = trackedFiles(root);
-  const common = gitCommonDir(root);
-  const previous = readJson(join(common, BUILD_RESULT));
   const owned = new Set(ownersOf(root, previous, [...files.keys(), 'README.md']).owner.map(({ path }) => path));
   const projectHas = (path) => owned.has(path);
   const readme = tracked.length === 0 && !projectHas('README.md') ? 'written' : 'body';
   if (readme === 'written') files.set('README.md', readmeOf(spec));
-  const blocked = [...files.keys()].filter((path) => !projectHas(path)).map((path) => blockingFile(root, path)).filter((path) => path !== null);
+  const blocked = [...[...files.keys()].filter((path) => !projectHas(path)), ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null);
   if (blocked.length > 0) throw new SpecError(`${[...new Set(blocked)].join(', ')}: a file stands where the team needs a folder; move it, and run the build again. Nothing was written.`);
   const written = [];
   const kept = [];
@@ -78,13 +85,22 @@ export function buildTeam(raw, root) {
     written.push(path);
     hashes[path] = hashOf(Buffer.from(text, 'utf8'));
   }
+  const recordHash = writeRecord(root, { spec: raw, files: { ...hashes } });
   for (const path of committedOf(root, previous, kept)) hashes[path] = recordedHashes(previous)[path];
-  const dropped = droppedOf(root, previous, files);
-  const result = { written, kept, readme, decisions: writeDecisions(spec, common) };
+  return { spec: raw, result: { written, kept, readme }, stored: { hashes, dropped: droppedOf(root, previous, files), recordHash } };
+}
+
+/** Writes the team, or its edit when main holds the creator's record, into the project at `root` and the first decisions beside its run journal, and answers what it did. */
+export function buildTeam(raw, root) {
+  const common = gitCommonDir(root);
+  const previous = readJson(join(common, BUILD_RESULT));
+  const record = committedRecord(root);
+  const { spec, result, stored } = record === null ? firstBuild(raw, root, previous) : buildEdit({ raw, root, record, previous });
+  const answer = { ...result, decisions: writeDecisions(validSpec(spec), common) };
   mkdirSync(join(common, CREATOR_FOLDER), { recursive: true });
-  writeFileSync(join(common, SPEC_COPY), `${JSON.stringify(raw, null, 2)}\n`);
-  writeFileSync(join(common, BUILD_RESULT), `${JSON.stringify({ ...result, hashes, dropped }, null, 2)}\n`);
-  return result;
+  writeFileSync(join(common, SPEC_COPY), `${JSON.stringify(spec, null, 2)}\n`);
+  writeFileSync(join(common, BUILD_RESULT), `${JSON.stringify({ ...answer, ...stored }, null, 2)}\n`);
+  return answer;
 }
 
 function option(args, name) {

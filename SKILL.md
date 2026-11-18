@@ -21,6 +21,16 @@ This skill's folder is `creator/` of a clone of Iskandarus/autopilot. The build 
 
 Before the owner's explicit go, the repository stays exactly as it was: no file written, moved or deleted, no branch, no commit, no `git add`, no install, no hook, no change to the git config. Read only: `git status`, `git log`, `git branch`, `git remote -v`, the file tree, the README, the manifests (`package.json`, `go.mod`, `pyproject.toml` and the like) and the code. A summary or a plan answered with "ok", "looks good" or a question is not a go: ask whether to build it.
 
+## A team the project already has
+
+Before the first question run `node <this folder>/edit/read.mjs --target .`; it changes nothing and prints what team the project has. When its `record` is not null, the creator built this team before and you edit it ([guide.md](guide.md#editing-a-team-the-creator-built)):
+
+1. When `openBranches` lists a branch, the pull request of an earlier run is not settled: tell the owner to merge or close it and delete the branch, and stop until they have.
+2. Your first message says what you read: the roles with their folders, the testers, the rule sections of `CLAUDE.md`, the folders no role covers, and the team files the project edited or removed, which stay as they are. Then one round of 1 to 8 numbered questions on what changed: the goals, the stack and the rules. Never ask which roles exist or what language the code uses.
+3. The new spec starts from `spec` of the record `.claude/autopilot-team.lock.json` and changes only what the answers change. The summary names every file the project edited or removed as kept as it is. A section planned for a file the project edited is not promised: the summary lists it as not applied, with its text, for the owner to add by hand.
+
+When `record` is null and `edited` lists files, the team was made by hand: its files are the project's, said in your first message as read; the build adds only the files that are missing.
+
 ## The rounds
 
 1. **Read first.** What the call and the repository already say is never asked again. When the README or the call says what the project does and for whom, say what you understood in one sentence and ask only what is missing. When there is code, never ask which language or framework it uses: say what you read in it.
@@ -38,8 +48,8 @@ Show the summary in the shape the guide gives: every role with the reason it is 
 
 1. Write the team spec as the guide describes it, from the answers and your decisions, with the Write tool into `autopilot-team-spec.json` at the project's root. Not into `.git/` and not as a heredoc or an argument of a command: the tools refuse both.
 2. Build it from the project's root: `node <this folder>/build/build.mjs --spec autopilot-team-spec.json --target .`. When it exits 1, its one line names the field that does not fit: fix the spec file and build again. A value or a key it calls a secret is removed from the spec, never kept under another field. When it succeeds it keeps a copy of the spec beside the run journal and removes the file from the project.
-3. Propose it: `node <this folder>/build/propose.mjs --target .`. It commits what the build wrote on the branch `creator/build-team`, pushes that branch and opens one pull request into `main`, and brings the project back to `main`. It refuses while any change the build did not write is uncommitted, and while git ignores a file the build wrote; say so to the owner, who commits or removes the change or stops ignoring the file, and run it again. Never commit, push, open a pull request or merge by hand, never add a remote, never `git stash`.
-4. Tell the owner, in their language: the pull request link (or why there is none, and that the branch `creator/build-team` holds the team), what the build kept as the project's own, the form check line, and what comes next: the owner reads and merges, and then you set the project up as After the merge says.
+3. Propose it: `node <this folder>/build/propose.mjs --target .`. It commits what the build wrote on the branch `creator/build-team` (`creator/edit-team` for an edit, with the files the project edited or removed listed in its description), pushes that branch and opens one pull request into `main`, and brings the project back to `main`. It refuses while any change the build did not write is uncommitted, and while git ignores a file the build wrote; say so to the owner, who commits or removes the change or stops ignoring the file, and run it again. Never commit, push, open a pull request or merge by hand, never add a remote, never `git stash`.
+4. Tell the owner, in their language: the pull request link (or why there is none, and that the branch holds the team), what the build kept as the project's own, the form check line, and what comes next: the owner reads and merges, and then you set the project up as After the merge says; an edit needs no setup after its merge.
 
 ## After the merge
 

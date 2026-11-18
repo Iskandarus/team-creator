@@ -24,6 +24,12 @@ export function git(args, cwd) {
   return result.stdout;
 }
 
+/** The bytes git prints for `args`, or null when it fails. */
+export function gitBytes(args, cwd) {
+  const result = spawnSync('git', args, { cwd, windowsHide: true, maxBuffer: 1 << 26 });
+  return !result.error && result.status === 0 ? result.stdout : null;
+}
+
 export const gh = (args, cwd) => spawn('gh', args, cwd, { shell: onWindows });
 
 export const repositoryRoot = (folder) => {

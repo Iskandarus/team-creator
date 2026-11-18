@@ -1,19 +1,21 @@
 // The kit's pull request: the board number and the kit at its tag, committed on creator/setup-kit, pushed, and proposed into main.
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CONFIG_FILE } from '../../kit/scripts/autopilot/config/load.mjs';
 import { runKit } from '../../kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE } from '../../kit/scripts/autopilot/kit/project.mjs';
 import { changedPaths, git, trackedFiles, tryGit } from '../build/git.mjs';
+import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
+import { TEAM_RECORD, recordText } from '../edit/record.mjs';
 import { SetupError, mustGh } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
 const TITLE = 'Install the autopilot kit and point it at the board';
 
-const boardCommit = (number) => `Point the autopilot at the board, project ${number}\n\nThe setup created the GitHub Project of the team and linked it to the\nrepository; the kit's steps find it by this number.`;
+const boardCommit = (number) => `Point the autopilot at the board, project ${number}\n\nThe setup created the GitHub Project of the team and linked it to the\nrepository; the kit's steps find it by this number. The creator's record\nholds the new hash of the configuration, so an edit of the team does\nnot take it for the project's.`;
 const kitCommit = (tag) => `Install the autopilot kit at ${tag} with its lock\n\nThe kit's scripts, form check, hooks and skills; the lock holds the\nsource, the commit and the hash of every kit file, so an update\nrefuses a kit file edited in the project.`;
 
 function body({ tag, source, board, summary, guide, registration }) {
@@ -40,9 +42,25 @@ function body({ tag, source, board, summary, guide, registration }) {
   ].join('\n');
 }
 
+/** Puts the hash of the configuration into the creator's record when the record lists it, and answers whether it did. */
+function recordConfig(root, text) {
+  if (!trackedFiles(root).includes(TEAM_RECORD)) return false;
+  let record;
+  try {
+    record = JSON.parse(readFileSync(join(root, TEAM_RECORD), 'utf8'));
+  } catch {
+    throw new SetupError(`${TEAM_RECORD} is not valid JSON; the owner fixes it on main, and runs the setup again.`);
+  }
+  if (typeof record?.files?.[CONFIG_FILE] !== 'string') return false;
+  writeFileSync(join(root, TEAM_RECORD), recordText({ ...record, files: { ...record.files, [CONFIG_FILE]: hashOf(Buffer.from(text, 'utf8')) } }));
+  return true;
+}
+
 function install(root, raw, { source, tag, board }) {
-  writeFileSync(join(root, CONFIG_FILE), `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`);
-  git(['add', '--', CONFIG_FILE], root);
+  const config = `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`;
+  const recorded = recordConfig(root, config);
+  writeFileSync(join(root, CONFIG_FILE), config);
+  git(['add', '--', CONFIG_FILE, ...(recorded ? [TEAM_RECORD] : [])], root);
   git(['commit', '-q', '-m', boardCommit(board.number)], root);
   const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
   if (code !== 0) throw new SetupError(err.join(' '));

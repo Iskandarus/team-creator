@@ -5,7 +5,7 @@ import { addProjectLines } from './add-project.mjs';
 const code = (text) => `\`${text}\``;
 const phrase = (text) => text.trim().replace(/\.$/, '');
 
-function roleLines(spec) {
+export function roleLines(spec) {
   const roles = Object.entries(spec.roles ?? {}).map(([name, role]) => `- ${code(name)} (${role.folders.map(code).join(', ')}): ${phrase(role.duties)}. Why: ${phrase(role.reason)}.`);
   const testers = Object.entries(spec.testers ?? {}).map(([name, tester]) => `- ${code(name)} (${code(tester.level)}): ${phrase(tester.duties)}. Why: ${phrase(tester.reason)}.`);
   return [...roles, '- `test-designer`, `reviewer` and `fixer`: every team has them, so the cases come before the work, a reader other than the author reviews it, and a round of mechanical findings costs little.', ...testers];
@@ -15,7 +15,7 @@ const PREVIEW = "Not to paste yet: after the merge the creator's setup creates t
 
 const registration = (spec) => (spec.owner?.channel === 'bot' ? [PREVIEW, '', ...addProjectLines(spec)] : addProjectLines(spec));
 
-const section = (title, lines) => (lines.length === 0 ? [] : ['', `### ${title}`, '', ...lines]);
+export const section = (title, lines) => (lines.length === 0 ? [] : ['', `### ${title}`, '', ...lines]);
 
 export function proposalBody({ spec, build, form }) {
   const name = spec?.project?.name ?? 'the project';

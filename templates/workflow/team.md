@@ -52,6 +52,10 @@ Statuses live on the GitHub Project board: Backlog, Todo, In progress, In review
 
 Findings go back to the author on the same branch, and the change goes through the Lead review again. A reopened task is taken before any new one.
 
+## A failed step
+
+An agent that cannot finish a step hands back one `Failure` block with a category the Lead acts on; the keys, the categories and the reasoning are in [failure-block.md](autopilot/failure-block.md).
+
 ## Questions for the owner
 
 {{#if owner.bot}}

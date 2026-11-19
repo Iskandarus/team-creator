@@ -50,6 +50,7 @@ describe('TC-autopilot-creator-03 renders a generic team for three other stacks'
     assert.deepEqual(kitSkillDocLinks(), [
       'docs/ops/service.md',
       'docs/workflow/autopilot.md',
+      'docs/workflow/autopilot/failure-block.md',
       'docs/workflow/autopilot/relay.md',
       'docs/workflow/autopilot/run-journal.md',
       'docs/workflow/autopilot/testers.md',

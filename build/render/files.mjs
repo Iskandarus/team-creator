@@ -18,6 +18,7 @@ const DOCS = {
   'docs/workflow/autopilot/testers.md': 'workflow/autopilot/testers.md',
   'docs/workflow/autopilot/run-journal.md': 'workflow/autopilot/run-journal.md',
   'docs/workflow/autopilot/relay.md': 'workflow/autopilot/relay.md',
+  'docs/workflow/autopilot/failure-block.md': 'workflow/autopilot/failure-block.md',
   'docs/ops/service.md': 'ops/service.md',
 };
 

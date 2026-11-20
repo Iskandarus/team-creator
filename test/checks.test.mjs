@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { STACK_AND_REPOSITORY, TESTING, asksCodeLanguage, asksWhatOrForWhom, questionsOf, technicalWords } from '../live/checks.mjs';
-import { CSVTIDY_DEFERRED, deferredTopics, statesChoice, summaryGaps } from '../live/choices.mjs';
+import { CSVTIDY_DEFERRED, HEADINGS, deferredTopics, sectionsOf, statesChoice, summaryGaps } from '../live/choices.mjs';
 import { CLONE } from './support.mjs';
 
 const [STATICCHECK, PARALLEL] = CSVTIDY_DEFERRED.map(({ pattern }) => pattern);
@@ -82,4 +82,27 @@ test('the dry run names what the summary before the go leaves out, reading roles
 test('a technical word inside a variable name is not read as the word', () => {
   assert.deepEqual(technicalWords('Is `TELEGRAM_API_ID` the name of the key, and AUTOPILOT_API_URL its address?'), []);
   assert.deepEqual(technicalWords('Which API key does it need?'), ['API']);
+});
+
+test('TC-creator-rebuild-run-gaps-02 a heading whose words include the guide\'s heading counts as present, and a missing one is reported', () => {
+  const summary = ['## 1. Roles', '- web: writes the page', '## 2. Testers', '## 3. Choices not taken', '- a web-design tool', '## 4. Language', '## 5. Questions', '## 6. Merges', '## 7. Secrets', '## 8. First tasks'].join('\n');
+  assert.deepEqual(HEADINGS.filter((heading) => !sectionsOf(summary).has(heading)), []);
+  assert.deepEqual(sectionsOf(summary).get('not taken'), ['## 3. Choices not taken', '- a web-design tool']);
+  const without = summary.replace('## 3. Choices not taken\n- a web-design tool\n', '');
+  assert.deepEqual(HEADINGS.filter((heading) => !sectionsOf(without).has(heading)), ['not taken']);
+});
+
+test('a line that only mentions a heading in a sentence is no heading', () => {
+  assert.equal(sectionsOf('We left some things out that were not taken up by the owner today').size, 0);
+});
+
+test('a bullet line that holds a heading word is no heading', () => {
+  const summary = ['## Roles', '- Language: English', '* no merges', '## Language'].join('\n');
+  assert.deepEqual(sectionsOf(summary).get('roles'), ['## Roles', '- Language: English', '* no merges']);
+  assert.deepEqual(sectionsOf(summary).get('language'), ['## Language']);
+});
+
+test('a heading line holds the heading words and at most two more', () => {
+  assert.deepEqual([...sectionsOf('the choices not taken').keys()], ['not taken']);
+  assert.equal(sectionsOf('all the choices not taken').size, 0);
 });

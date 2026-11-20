@@ -31,9 +31,20 @@ export const statesChoice = (message, pattern) => message.split('\n').some((line
 
 export const HEADINGS = ['roles', 'testers', 'not taken', 'language', 'questions', 'merges', 'secrets', 'first tasks'];
 
+const EXTRA_WORDS = 2;
+
+const hasWords = (words, heading) => {
+  const wanted = heading.split(' ');
+  return words.length <= wanted.length + EXTRA_WORDS && words.some((_, start) => wanted.every((word, offset) => words[start + offset] === word));
+};
+
+const BULLET = /^\s*[-*]\s/;
+
 function headingOf(line) {
+  if (BULLET.test(line)) return undefined;
   const bare = line.replace(/[#*_`]/g, '').replace(/^\s*\d+[.)]\s*/, '').trim().toLowerCase();
-  return HEADINGS.find((heading) => bare === heading || [':', ' (', ','].some((mark) => bare.startsWith(`${heading}${mark}`)));
+  const words = bare.split(/:| \(|,/)[0].trim().split(/\s+/);
+  return HEADINGS.find((heading) => hasWords(words, heading));
 }
 
 /** The lines of a summary under each heading of the guide, from the heading's own line on. */

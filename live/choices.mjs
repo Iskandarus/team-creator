@@ -29,14 +29,15 @@ const REASON = /\b(?:because|since|so that|given that|as (?:it|they|there|the|yo
 /** Whether a message states a choice on the topic: one line that names the topic and gives a reason. */
 export const statesChoice = (message, pattern) => message.split('\n').some((line) => pattern.test(line) && REASON.test(line));
 
-const HEADINGS = ['roles', 'testers', 'not taken', 'language', 'questions', 'merges', 'secrets', 'first tasks'];
+export const HEADINGS = ['roles', 'testers', 'not taken', 'language', 'questions', 'merges', 'secrets', 'first tasks'];
 
 function headingOf(line) {
   const bare = line.replace(/[#*_`]/g, '').replace(/^\s*\d+[.)]\s*/, '').trim().toLowerCase();
-  return HEADINGS.find((heading) => bare === heading || bare.startsWith(`${heading}:`) || bare.startsWith(`${heading} (`));
+  return HEADINGS.find((heading) => bare === heading || [':', ' (', ','].some((mark) => bare.startsWith(`${heading}${mark}`)));
 }
 
-function sectionsOf(summary) {
+/** The lines of a summary under each heading of the guide, from the heading's own line on. */
+export function sectionsOf(summary) {
   const sections = new Map();
   let current = null;
   for (const line of summary.split('\n')) {

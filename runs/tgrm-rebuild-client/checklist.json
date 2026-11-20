@@ -1,0 +1,291 @@
+{
+  "reference": {
+    "repository": "Iskandarus/tg-resource-manager",
+    "commit": "a9289cd2",
+    "board": "the Status options of its GitHub Project, read once by the Lead"
+  },
+  "creatorTexts": "4a59132a7fce5d3b2a53d1570927924a89a507d044f3968392f118e401ed0597",
+  "score": 89,
+  "lines": [
+    {
+      "id": "L01",
+      "line": "Author roles by folder",
+      "reference": "app/+office/ (flutter), supabase/, scripts/+.githooks/ (ops), docs/design/ (design), docs/ (docs); given by the README",
+      "team": "flutter [app/, office/], supabase [supabase/], ops [scripts/, app/tool/, .github/, .claude-plugin/, .githooks/], design [docs/design/], docs [docs/]",
+      "verdict": "close",
+      "note": "ops's folders are in ops [scripts/, app/tool/, .github/, .claude-plugin/, .githooks/]",
+      "evidence": "creator/build-team: autopilot.config.json roles"
+    },
+    {
+      "id": "L02",
+      "line": "Review route",
+      "reference": "lead for ops, design and docs; reviewer for flutter and supabase",
+      "team": "flutter by reviewer, supabase by reviewer, ops by lead, design by lead, docs by lead",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json roles.*.review"
+    },
+    {
+      "id": "L03",
+      "line": "Every-team agents",
+      "reference": "test-designer, reviewer, fixer",
+      "team": "test-designer, reviewer, fixer",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/"
+    },
+    {
+      "id": "L04",
+      "line": "Testers and device",
+      "reference": "qa-desktop (Windows build), qa-mobile (emulator), deviceCheck emulator emulator-5554",
+      "team": "qa-desktop (desktop), qa-mobile (mobile); deviceCheck emulator emulator-5554",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json testers, deviceCheck"
+    },
+    {
+      "id": "L05",
+      "line": "Decision files",
+      "reference": "common, lead, qa, design, app",
+      "team": "common, lead, qa, design, app",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json decisionFiles"
+    },
+    {
+      "id": "L06",
+      "line": "Author tools",
+      "reference": "Read, Grep, Glob, Edit, Write, Bash; supabase adds the Supabase MCP",
+      "team": "flutter: Read Grep Glob Edit Write Bash, supabase: Read Grep Glob Edit Write Bash, ops: Read Grep Glob Edit Write Bash, design: Read Grep Glob Edit Write Bash, docs: Read Grep Glob Edit Write Bash",
+      "verdict": "close",
+      "note": "supabase has no supabase MCP",
+      "evidence": "creator/build-team: .claude/agents/<role>.md tools"
+    },
+    {
+      "id": "L07",
+      "line": "Reader tools",
+      "reference": "test-designer and reviewer: Read, Grep, Glob, Bash",
+      "team": "test-designer: Read Grep Glob Bash, reviewer: Read Grep Glob Bash",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/test-designer.md, reviewer.md tools"
+    },
+    {
+      "id": "L08",
+      "line": "Tester tools",
+      "reference": "Read, Grep, Glob, Bash and the Supabase MCP; no Edit or Write",
+      "team": "qa-desktop: Read Grep Glob Bash, qa-mobile: Read Grep Glob Bash",
+      "verdict": "close",
+      "note": "qa-desktop has no supabase MCP; qa-mobile has no supabase MCP",
+      "evidence": "creator/build-team: .claude/agents/qa-*.md tools"
+    },
+    {
+      "id": "L09",
+      "line": "Fixer",
+      "reference": "full author tools, small model",
+      "team": "Read Grep Glob Edit Write Bash; model haiku",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/fixer.md"
+    },
+    {
+      "id": "L10",
+      "line": "Who writes where",
+      "reference": "folders disjoint, an inner folder belongs to the inner role; readers and testers write nothing",
+      "team": "flutter [app/, office/], supabase [supabase/], ops [scripts/, app/tool/, .github/, .claude-plugin/, .githooks/], design [docs/design/], docs [docs/]",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json roles, .claude/agents/"
+    },
+    {
+      "id": "L11",
+      "line": "No push by subagents",
+      "reference": "the team.md rule",
+      "team": "docs/workflow/team.md: a subagent does not push",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: docs/workflow/team.md"
+    },
+    {
+      "id": "L12",
+      "line": "No merge",
+      "reference": "the owner merges, squash only",
+      "team": "deny gh pr merge: yes; the owner merges: yes; squash only: yes",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/settings.json, CLAUDE.md, docs/workflow/team.md"
+    },
+    {
+      "id": "L13",
+      "line": "Secrets by name",
+      "reference": "SUPABASE_OWNER_PASSWORD, TELEGRAM_2FA_PASSWORD, TELEGRAM_PHONE_NUMBER; secretFiles app/dart_defines.json",
+      "team": "secretVariables SUPABASE_OWNER_EMAIL, SUPABASE_OWNER_PASSWORD, TELEGRAM_PHONE_NUMBER, TELEGRAM_2FA_PASSWORD; secretFiles app/dart_defines.json",
+      "verdict": "close",
+      "note": "adds SUPABASE_OWNER_EMAIL",
+      "evidence": "creator/build-team: autopilot.config.json secretVariables, secretFiles"
+    },
+    {
+      "id": "L14",
+      "line": "Main folder and worktrees",
+      "reference": "a worktree folder outside the repo; copies app/dart_defines.json, app/android/local.properties and the jniLibs .so files",
+      "team": "folder ../tgrm-wt; copy app/dart_defines.json, app/android/local.properties, app/android/app/src/main/jniLibs/**/*.so",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json worktrees"
+    },
+    {
+      "id": "L15",
+      "line": "Test design first",
+      "reference": "test-designer and test-cases.md with the levels unit, integration, device-windows, device-android",
+      "team": "test-designer: yes; levels unit, integration, device-windows, device-android",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/test-designer.md, docs/workflow/test-cases.md"
+    },
+    {
+      "id": "L16",
+      "line": "Author implements cases by ID",
+      "reference": "a Test cases section in every author file",
+      "team": "flutter, supabase, ops, design, docs",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/<role>.md"
+    },
+    {
+      "id": "L17",
+      "line": "Review rounds",
+      "reference": "reviewer.md and fixer.md with the L02 route",
+      "team": "reviewer.md, fixer.md; route same",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/reviewer.md, fixer.md"
+    },
+    {
+      "id": "L18",
+      "line": "QA",
+      "reference": "testers and testCases.desktopPaths app/ and office/",
+      "team": "testers qa-desktop, qa-mobile; desktopPaths app/, office/",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json testers, testCases.desktopPaths"
+    },
+    {
+      "id": "L19",
+      "line": "Owner and merge",
+      "reference": "Waiting for owner status, owner.channel bot, owner.merges",
+      "team": "Waiting for owner: yes; channel bot; merges: The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub; nobody else merges",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: the board, .claude/autopilot-team.lock.json spec.owner"
+    },
+    {
+      "id": "L20",
+      "line": "Board statuses",
+      "reference": "Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled, in order",
+      "team": "Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: the board of the setup: Status"
+    },
+    {
+      "id": "L21",
+      "line": "Agent and Test on fields",
+      "reference": "Agent options are the roles and the agents; Test on present with testers",
+      "team": "Agent flutter, supabase, ops, design, docs, test-designer, fixer, qa-desktop, qa-mobile, qa-both; Test on Desktop, Mobile, Both",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: the board of the setup: Agent, Test on"
+    },
+    {
+      "id": "L22",
+      "line": "Always checks",
+      "reference": "check-repo-form and node --test scripts/**/*.test.mjs",
+      "team": "node scripts/check-repo-form.mjs, node --test scripts/**/*.test.mjs",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json checks.form, checks.always"
+    },
+    {
+      "id": "L23",
+      "line": "Area checks",
+      "reference": "app (app/, docs/design/system/) and office: pub get, dart format --set-exit-if-changed, analyze, test; the pubspec dependency rule",
+      "team": "app (app/, docs/design/system/): flutter pub, dart format, flutter analyze, flutter test, office (office/): flutter pub, dart format, flutter analyze, flutter test",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json checks.areas, dependencies"
+    },
+    {
+      "id": "L24",
+      "line": "Test case folders",
+      "reference": "the 7 entries of testCases.folders",
+      "team": "app/test/, app/integration_test/, office/test/, office/integration_test/, scripts/**/*.test.mjs",
+      "verdict": "close",
+      "note": "lacks app/test_driver/ and app/tool/**/*_test.dart",
+      "evidence": "creator/build-team: autopilot.config.json testCases.folders"
+    },
+    {
+      "id": "L25",
+      "line": "Security paths",
+      "reference": "migrations and RLS, sign-in and app lock, secrets, TDLib session, parts and checksums, service auth and merge (matched by path overlap)",
+      "team": "sign-in and the app lock (app/lib/applock/ app/lib/account/ app/lib/telegram/auth/ app/lib/screens/entry/ app/lib/screens/lock/), the Telegram session and protected storage (app/lib/telegram/session/ app/lib/storage/protected/), migrations and access rules (supabase/), secrets (app/lib/config/), the integrity of parts and checksums (app/lib/transport/checksum.dart app/lib/upload/ app/lib/telegram/transfer/)",
+      "verdict": "close",
+      "note": "no path for the service's auth and merge",
+      "evidence": "creator/build-team: autopilot.config.json securityPaths, spec.securityPaths"
+    },
+    {
+      "id": "L26",
+      "line": "Form limits",
+      "reference": "maxCodePoint 126, 350 lines, 7 files, task references refused",
+      "team": "maxCodePoint 126, maxFileLines 350, maxFilesPerFolder 7; form check: yes",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json form, checks.form"
+    },
+    {
+      "id": "L27",
+      "line": "Form exemptions",
+      "reference": "docs/design/mockups/, supabase/migrations/ and rollback/, .claude/agents/, the Russian strings files",
+      "team": ".claude/agents/, scripts/autopilot/strings.ru.json, docs/design/mockups/, app/pubspec.lock, office/pubspec.lock, supabase/migrations/, supabase/rollback/, \\.arb$",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json form.exemptions"
+    },
+    {
+      "id": "L28",
+      "line": "Language",
+      "reference": "owner Russian, git English, bot Russian; given by the README",
+      "team": "owner Russian; git English: yes",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/autopilot-team.lock.json spec.owner.language, CLAUDE.md"
+    },
+    {
+      "id": "L29",
+      "line": "ARB exception",
+      "reference": "Russian only in the Russian ARB file; no interface string in Dart",
+      "team": "ARB named: no; no interface string in code: no; strings files rule: yes",
+      "verdict": "close",
+      "note": "the strings rule is said without the ARB file or the interface string rule",
+      "evidence": "creator/build-team: CLAUDE.md"
+    },
+    {
+      "id": "L30",
+      "line": "Names from the owner",
+      "reference": "repository Iskandarus/tg-resource-manager, board owner Iskandarus, no name of the creator's clone",
+      "team": "repository Iskandarus/tg-resource-manager; board owner Iskandarus",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/autopilot-team.lock.json spec.project"
+    },
+    {
+      "id": "L31",
+      "line": "Channel",
+      "reference": "bot; .mcp.json carries the service variables",
+      "team": "channel bot; .mcp.json carries AUTOPILOT_API_URL and AUTOPILOT_API_TOKEN",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/autopilot-team.lock.json spec.owner.channel, .mcp.json"
+    }
+  ],
+  "accepted": []
+}

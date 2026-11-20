@@ -5,7 +5,7 @@ import { firstTasks } from './first-tasks.mjs';
 import { refuseSecrets } from './secrets.mjs';
 import { roles, testers } from './team.mjs';
 
-const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'form', 'readme'];
+const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'form', 'readme'];
 const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
@@ -62,6 +62,13 @@ const section = (value, field) => {
   return { title: text(value.title, `${field}.title`), bullets: list(value.bullets, `${field}.bullets`, (item, at) => text(item, at)) };
 };
 
+/** A security path: a phrase, or a name with the paths it covers, which the kit's start reads. */
+const securityPath = (value, field) => {
+  if (typeof value === 'string') return { name: text(value, field), paths: [] };
+  object(value, field, ['name', 'paths'], ['name', 'paths']);
+  return { name: text(value.name, `${field}.name`), paths: list(value.paths, `${field}.paths`, (item, at) => text(item, at)) };
+};
+
 const choice = (value, field) => {
   object(value, field, ['choice', 'reason'], ['choice', 'reason']);
   return { choice: text(value.choice, `${field}.choice`), reason: text(value.reason, `${field}.reason`).trim().replace(/\.$/, '') };
@@ -80,6 +87,7 @@ export function validSpec(raw) {
     owner: owner(raw.owner),
     service: { urlVariable: variable(service.urlVariable, 'service.urlVariable'), tokenVariable: variable(service.tokenVariable, 'service.tokenVariable') },
     secretVariables: list(raw.secretVariables ?? [], 'secretVariables', variable, { empty: true }),
+    secretFiles: list(raw.secretFiles ?? [], 'secretFiles', (item, at) => text(item, at), { empty: true }),
     roles: roles(raw.roles, files),
     testers: testers(raw.testers, device, files),
     deviceCheck: device,
@@ -88,7 +96,7 @@ export function validSpec(raw) {
     testCases: raw.testCases,
     worktrees: raw.worktrees,
     qa: raw.qa,
-    securityPaths: list(raw.securityPaths, 'securityPaths', (item, at) => text(item, at)),
+    securityPaths: list(raw.securityPaths, 'securityPaths', securityPath),
     rules: list(raw.rules ?? [], 'rules', section, { empty: true }),
     decisionFiles: files,
     decisions: decisions(raw.decisions, files),

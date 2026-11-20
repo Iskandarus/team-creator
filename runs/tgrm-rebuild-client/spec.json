@@ -1,0 +1,101 @@
+{
+  "spec": 1,
+  "project": {
+    "name": "TG Resource Manager",
+    "repository": "Iskandarus/tg-resource-manager",
+    "summary": "A Flutter resource manager that keeps large files in a Telegram channel or group the user owns, sent on the user's behalf through TDLib, and keeps their structure, links, photos, page links and tags in Supabase. Android first, then Windows; a second Flutter Windows app, the agent office, lives in office/ until it moves to its own repository.",
+    "board": {"owner":"Iskandarus"}
+  },
+  "owner": {
+    "language": "Russian",
+    "level": "Client",
+    "channel": "bot",
+    "merges": "The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub; nobody else merges"
+  },
+  "service": {
+    "urlVariable": "AUTOPILOT_API_URL",
+    "tokenVariable": "AUTOPILOT_API_TOKEN"
+  },
+  "secretVariables": [
+    "SUPABASE_OWNER_EMAIL",
+    "SUPABASE_OWNER_PASSWORD",
+    "TELEGRAM_PHONE_NUMBER",
+    "TELEGRAM_2FA_PASSWORD"
+  ],
+  "secretFiles": [
+    "app/dart_defines.json"
+  ],
+  "roles": {
+    "flutter": {"folders":["app/","office/"],"title":"Flutter and TDLib engineer","description":"Works in app/ and office/ on the Flutter code","duties":"screens, state, the TDLib layer through FFI, the upload queue, the split of files into parts, the imports, and the agent office app","reason":"one writer for both Flutter apps, since screens and the TDLib layer change together and office/ moves out of this repository later","decisions":["app","design"],"rules":["No interface string in Dart: every text is an ARB key in both the English and the Russian file, plurals as ICU messages.","The upload limit is read from Telegram at run time and again on every start, never a number in the code.","A file larger than the limit is split into parts, never rejected, and every part keeps chat_id, message_id, file_id and a checksum in Supabase.","The Telegram session never leaves the device: Keystore on Android, protected storage on Windows, never in Supabase, logs or comments.","A change to a screen follows its mockup in docs/design/mockups/, in light and dark, with text holding at twice the size and contrast at least 4.5 to 1."],"traps":["`flutter test` stays offline: no network, no Telegram account, no live Supabase, no native TDLib.","A device integration test can uninstall the app with its session; run those only on the tester's emulator."]},
+    "supabase": {"folders":["supabase/"],"title":"Supabase engineer","description":"Works in supabase/ on migrations, policies and storage","duties":"migrations with their rollbacks, RLS policies, storage setup and the checks that prove them","reason":"a data mistake is the one that loses or leaks the user's data, and every policy needs a check that can fail","decisions":["app"],"rules":["Every schema change is a new migration with a matching rollback; an applied migration is never edited.","RLS is on for every table, and a table without a policy is a defect.","Nothing is applied to the live database: the owner pushes every database change himself."]},
+    "ops": {"folders":["scripts/","app/tool/",".github/",".claude-plugin/"],"review":"lead","title":"ops engineer","description":"Works in scripts/, app/tool/, .github/ and .claude-plugin/","duties":"the repository checks, the check and build scripts, the CI workflows and the plugin manifest","reason":"the project's own scripts and release files are not app code, and a mistake in them stops every other task","decisions":["lead"]},
+    "design": {"folders":["docs/design/"],"review":"lead","title":"designer","description":"Works on the mockups and the design docs","duties":"the HTML mockups, the tokens and the design docs, in light and dark","reason":"the mockups are the source of the look and a screen change is drawn first in the same piece of work","decisions":["design"]},
+    "docs": {"folders":["docs/"],"review":"lead","title":"docs writer","description":"Works on README.md and docs/","duties":"the README, decision records, spike notes and operations notes","reason":"the project keeps decision records and operations notes beyond its README","model":"haiku","decisions":["lead","app"]}
+  },
+  "testers": {
+    "qa-desktop": {"group":"desktop","level":"device-windows","title":"desktop tester","description":"Tests every screen on the Windows build","duties":"every screen on the Windows build, the narrow layout by resizing, text at 200 percent, contrast and the 150 percent display scale","reason":"the Windows build builds and drives faster than the emulator","decisions":["qa"],"build":["From app/: flutter build windows --debug --dart-define-from-file=dart_defines.json."],"rules":["Open only the windows a check needs, close each one opened, and switch the display scale back to 100 percent after a check at 150 percent.","Never touch the owner's running copy of the app while it sends, its folders, or Telegram Desktop unless the owner allows it."]},
+    "qa-mobile": {"group":"mobile","level":"device-android","title":"mobile tester","description":"Tests on the Android emulator","duties":"only what a phone alone shows: permissions, the gallery, network toggles, the system font scale and insets","reason":"some behaviour exists only on a phone","decisions":["qa"],"rules":["Running the emulator for a check is allowed; restarting or changing it needs the owner's go.","Never fill drive C:."]}
+  },
+  "deviceCheck": {
+    "kind": "emulator",
+    "serial": "emulator-5554"
+  },
+  "checks": {
+    "always": [{"name":"node --test","run":["node","--test","scripts/**/*.test.mjs"],"ownTemp":true}],
+    "areas": [{"folder":"app","paths":["app/","docs/design/system/"],"checks":[{"run":["flutter","pub","get"]},{"name":"dart format","run":["dart","format","--output=none","--set-exit-if-changed","lib","test","integration_test"]},{"run":["flutter","analyze"]},{"run":["flutter","test"]}]},{"folder":"office","paths":["office/"],"checks":[{"run":["flutter","pub","get"]},{"name":"dart format","run":["dart","format","--output=none","--set-exit-if-changed","lib","test","integration_test"]},{"run":["flutter","analyze"]},{"run":["flutter","test"]}]}]
+  },
+  "dependencies": [
+    {"folder":"app","files":["app/pubspec.yaml","app/pubspec.lock"],"run":["flutter","pub","get"]},
+    {"folder":"office","files":["office/pubspec.yaml","office/pubspec.lock"],"run":["flutter","pub","get"]}
+  ],
+  "testCases": {
+    "folders": ["app/test/","app/integration_test/","office/test/","office/integration_test/","scripts/**/*.test.mjs"],
+    "desktopPaths": ["app/","office/"]
+  },
+  "worktrees": {
+    "folder": "../tgrm-wt",
+    "copy": ["app/dart_defines.json","app/android/local.properties","app/android/app/src/main/jniLibs/**/*.so"]
+  },
+  "securityPaths": [
+    {"name":"sign-in and the app lock","paths":["app/lib/applock/","app/lib/account/","app/lib/telegram/auth/","app/lib/screens/entry/","app/lib/screens/lock/"]},
+    {"name":"the Telegram session and protected storage","paths":["app/lib/telegram/session/","app/lib/storage/protected/"]},
+    {"name":"migrations and access rules","paths":["supabase/"]},
+    {"name":"secrets","paths":["app/lib/config/"]},
+    {"name":"the integrity of parts and checksums","paths":["app/lib/transport/checksum.dart","app/lib/upload/","app/lib/telegram/transfer/"]}
+  ],
+  "rules": [
+    {"title":"The product","bullets":["Supabase is the source of truth about structure; Telegram only stores bytes.","Losing the user's files or data is the worst outcome: nothing that can lose data ships without a check that shows it cannot.","One user must never read another user's data; the access rules are checked as two users and as anonymous.","No sharing with other people, no iPhone app, no web version and no editing of file contents inside the app are planned; none enters a task unasked."]},
+    {"title":"Secrets and the live system","bullets":["No secret is in the repository: the app's Telegram and Supabase keys live in the gitignored app/dart_defines.json, whose empty template stays in git.","The owner's sign-in values live in the Windows user environment; they are typed by the script that reads them and never printed.","The release signing key and the build service account are the owner's; the team never touches them.","The team never touches the live database or the live server."]}
+  ],
+  "decisionFiles": [
+    "common",
+    "lead",
+    "qa",
+    "design",
+    "app"
+  ],
+  "decisions": {
+    "common": ["Everything the team says to the owner (chat, bot, questions, cards, reports) is in Russian; only what goes into git is English (owner, setup).","The owner merges, squash only; nobody else merges (owner, setup).","The owner pushes every change to the live database himself (owner, setup)."],
+    "lead": ["Questions reach the owner through the Telegram bot of the existing autopilot service, with buttons (owner, setup).","The owner does not approve drawings: a change to the mockups goes through the Lead's review only, and the owner sees the result in the summary before the merge (owner, setup).","The strongest review goes to sign-in and the app lock, the Telegram session, migrations and access rules, and the integrity of parts (owner, setup)."],
+    "design": ["The mockups in docs/design/mockups/ are the source of the look, and a screen change is drawn first in the same piece of work (owner, setup).","Every screen has a light and a dark version; text holds at twice the size and reads at 4.5 to 1 contrast (owner, setup).","Controls keep the labels they have; nothing extra is asked for screen readers (owner, setup)."],
+    "app": ["Every text the user reads exists in English and Russian (owner, setup).","Only the owner uses the app for now; public builds go to anyone who installs them, and each user's data stays behind access rules (owner, setup).","The agent office stays in office/ and is worked on here until it moves to Iskandarus/agent-office with its own board (owner, setup)."],
+    "qa": ["The testers may open windows on the owner's desktop when a check needs them and close each one they open, do the clicks and typing for a check, and switch the display scale to 150 percent and back (owner, setup).","The emulator may run for checks; restarting or changing it needs the owner's go (owner, setup).","Never touched: the owner's running copy of the app while it sends, its folders, Telegram Desktop unless allowed, the live database and server, and drive C: filled up (owner, setup)."]
+  },
+  "notTaken": [
+    {"choice":"An iPhone role","reason":"the owner says not yet, and an iPhone app needs a Mac"},
+    {"choice":"A web role","reason":"no web version is planned"},
+    {"choice":"A separate role for office/","reason":"the same engineer writes both Flutter apps and office/ moves to its own repository soon"},
+    {"choice":"Owner approval of drawings","reason":"the owner does not want it; the Lead reviews mockup changes and the owner sees the result before the merge"},
+    {"choice":"Screen reader tests","reason":"the owner asked only for text at twice the size and contrast of 4.5 to 1; the controls keep the labels they have"},
+    {"choice":"A separate database role","reason":"migrations stay with the Supabase engineer and go to the strongest reviewer"},
+    {"choice":"Hosted CI as the only check","reason":"the checks run locally first; the existing CI workflows stay as they are"}
+  ],
+  "firstTasks": [
+    {"title":"Bring the upload dialog to its board and fix its picker and queued marks","type":"bug","goal":"The upload dialog matches its mockup board, and its file picker and the marks of queued files work as drawn."},
+    {"title":"Fix the link placeholder, the draft after Leave, the clipboard PNG and the cramped editor","type":"bug","goal":"The link placeholder shows correctly, the draft is kept or dropped as designed after Leave, a PNG from the clipboard is accepted, and the editor is no longer cramped."},
+    {"title":"Fix the import wizard step change and the title of a lone part","type":"bug","goal":"The import wizard changes steps correctly, and a lone part gets the right title."}
+  ],
+  "form": {
+    "exemptions": [{"rules":["docs-extension"],"path":"docs/design/mockups/","reason":"HTML mockups are the source of the look; .html and .css only, .js stays refused"},{"rules":["file-length"],"path":"app/pubspec.lock","reason":"written by flutter pub get; editing it by hand breaks the resolve"},{"rules":["file-length"],"path":"office/pubspec.lock","reason":"written by flutter pub get; editing it by hand breaks the resolve"},{"rules":["folder-size"],"path":"supabase/migrations/","reason":"the Supabase CLI reads migrations from one flat folder"},{"rules":["folder-size"],"path":"supabase/rollback/","reason":"one rollback beside every migration, flat to match the migrations folder"},{"rules":["non-ascii","file-length"],"name":"\\.arb$","reason":"the Russian ARB file is the one place a user-visible Russian string may live"}]
+  }
+}

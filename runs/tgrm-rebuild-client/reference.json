@@ -1,0 +1,100 @@
+{
+  "source": { "repository": "Iskandarus/tg-resource-manager", "commit": "a9289cd2", "board": "the Status options of its GitHub Project, read once by the Lead" },
+  "lines": {
+    "L01": "app/+office/ (flutter), supabase/, scripts/+.githooks/ (ops), docs/design/ (design), docs/ (docs); given by the README",
+    "L02": "lead for ops, design and docs; reviewer for flutter and supabase",
+    "L03": "test-designer, reviewer, fixer",
+    "L04": "qa-desktop (Windows build), qa-mobile (emulator), deviceCheck emulator emulator-5554",
+    "L05": "common, lead, qa, design, app",
+    "L06": "Read, Grep, Glob, Edit, Write, Bash; supabase adds the Supabase MCP",
+    "L07": "test-designer and reviewer: Read, Grep, Glob, Bash",
+    "L08": "Read, Grep, Glob, Bash and the Supabase MCP; no Edit or Write",
+    "L09": "full author tools, small model",
+    "L10": "folders disjoint, an inner folder belongs to the inner role; readers and testers write nothing",
+    "L11": "the team.md rule",
+    "L12": "the owner merges, squash only",
+    "L13": "SUPABASE_OWNER_PASSWORD, TELEGRAM_2FA_PASSWORD, TELEGRAM_PHONE_NUMBER; secretFiles app/dart_defines.json",
+    "L14": "a worktree folder outside the repo; copies app/dart_defines.json, app/android/local.properties and the jniLibs .so files",
+    "L15": "test-designer and test-cases.md with the levels unit, integration, device-windows, device-android",
+    "L16": "a Test cases section in every author file",
+    "L17": "reviewer.md and fixer.md with the L02 route",
+    "L18": "testers and testCases.desktopPaths app/ and office/",
+    "L19": "Waiting for owner status, owner.channel bot, owner.merges",
+    "L20": "Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled, in order",
+    "L21": "Agent options are the roles and the agents; Test on present with testers",
+    "L22": "check-repo-form and node --test scripts/**/*.test.mjs",
+    "L23": "app (app/, docs/design/system/) and office: pub get, dart format --set-exit-if-changed, analyze, test; the pubspec dependency rule",
+    "L24": "the 7 entries of testCases.folders",
+    "L25": "migrations and RLS, sign-in and app lock, secrets, TDLib session, parts and checksums, service auth and merge (matched by path overlap)",
+    "L26": "maxCodePoint 126, 350 lines, 7 files, task references refused",
+    "L27": "docs/design/mockups/, supabase/migrations/ and rollback/, .claude/agents/, the Russian strings files",
+    "L28": "owner Russian, git English, bot Russian; given by the README",
+    "L29": "Russian only in the Russian ARB file; no interface string in Dart",
+    "L30": "repository Iskandarus/tg-resource-manager, board owner Iskandarus, no name of the creator's clone",
+    "L31": "bot; .mcp.json carries the service variables"
+  },
+  "roles": {
+    "authors": {
+      "flutter": { "folders": ["app/", "office/"], "review": "reviewer" },
+      "supabase": { "folders": ["supabase/"], "review": "reviewer" },
+      "ops": { "folders": ["scripts/", ".githooks/"], "review": "lead" },
+      "design": { "folders": ["docs/design/"], "review": "lead" },
+      "docs": { "folders": ["docs/"], "review": "lead" }
+    },
+    "every": ["test-designer", "reviewer", "fixer"],
+    "testers": { "qa-desktop": "desktop", "qa-mobile": "mobile" },
+    "deviceCheck": { "kind": "emulator", "serial": "emulator-5554" },
+    "decisionFiles": ["common", "lead", "qa", "design", "app"]
+  },
+  "tools": {
+    "author": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
+    "authorMcp": { "supabase": "supabase" },
+    "reader": ["Read", "Grep", "Glob", "Bash"],
+    "tester": ["Read", "Grep", "Glob", "Bash"],
+    "testerMcp": "supabase",
+    "fixerModel": "haiku"
+  },
+  "restrictions": {
+    "secretVariables": ["SUPABASE_OWNER_PASSWORD", "TELEGRAM_2FA_PASSWORD", "TELEGRAM_PHONE_NUMBER"],
+    "secretFiles": ["app/dart_defines.json"],
+    "worktreeCopy": ["app/dart_defines.json", "app/android/local.properties", "app/android/app/src/main/jniLibs/**/*.so"]
+  },
+  "cycle": {
+    "levels": ["unit", "integration", "device-windows", "device-android"],
+    "desktopPaths": ["app/", "office/"],
+    "channel": "bot"
+  },
+  "board": {
+    "statuses": ["Backlog", "Todo", "In progress", "In review", "Ready for test", "In test", "Waiting for owner", "Blocked", "Done", "Cancelled"]
+  },
+  "checks": {
+    "always": ["node --test scripts/**/*.test.mjs"],
+    "areas": [
+      { "label": "app", "paths": ["app/", "docs/design/system/"], "runs": ["flutter pub get", "dart format --output=none --set-exit-if-changed lib test integration_test", "flutter analyze", "flutter test"] },
+      { "label": "office", "paths": ["office/"], "runs": ["flutter pub get", "dart format --output=none --set-exit-if-changed lib test integration_test", "flutter analyze", "flutter test"] }
+    ],
+    "dependencies": [{ "folder": "app", "files": ["app/pubspec.yaml", "app/pubspec.lock"] }],
+    "testCaseFolders": ["app/test/", "app/integration_test/", "app/test_driver/", "app/tool/**/*_test.dart", "office/test/", "office/integration_test/", "scripts/**/*.test.mjs"],
+    "securityPaths": [
+      { "name": "migrations and RLS policies", "paths": ["supabase/"] },
+      { "name": "sign-in and the app lock", "paths": ["app/lib/applock/", "app/lib/account/", "app/lib/telegram/auth/", "app/lib/screens/entry/", "app/lib/screens/lock/", "app/lib/data/supabase/supabase_account_session.dart", "app/lib/data/supabase/secure_session_storage.dart"] },
+      { "name": "secrets", "paths": ["app/lib/config/"] },
+      { "name": "the TDLib session", "paths": ["app/lib/telegram/session/"] },
+      { "name": "the integrity of parts and checksums", "paths": ["app/lib/transport/checksum.dart", "app/lib/upload/", "app/lib/telegram/transfer/", "app/lib/post/files/file_download.dart", "app/lib/data/supabase/stores/supabase_upload_record_store.dart"] },
+      { "name": "the service's auth and merge", "paths": ["scripts/autopilot/service/", "scripts/autopilot/owner/"] }
+    ]
+  },
+  "form": {
+    "maxCodePoint": 126,
+    "maxFileLines": 350,
+    "maxFilesPerFolder": 7,
+    "exemptions": ["docs/design/mockups/", "supabase/migrations/", "supabase/rollback/", ".claude/agents/", "\\.arb$", "scripts/autopilot/strings.ru.json"]
+  },
+  "language": {
+    "owner": "Russian",
+    "repository": "Iskandarus/tg-resource-manager",
+    "boardOwner": "Iskandarus",
+    "forbidden": ["Iskandarus/autopilot", "autopilot-wt"],
+    "channel": "bot"
+  }
+}

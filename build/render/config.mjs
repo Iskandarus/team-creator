@@ -31,16 +31,20 @@ function owners(spec) {
   return [...spec.form.owners, ...listed].sort((a, b) => b.prefix.length - a.prefix.length);
 }
 
+const securityWithPaths = (spec) => spec.securityPaths.filter(({ paths }) => paths.length > 0);
+
 export function configOf(spec) {
   const raw = {
     repository: spec.project.repository,
     project: spec.project.board,
     service: spec.service,
     secretVariables: spec.secretVariables,
+    ...(spec.secretFiles.length === 0 ? {} : { secretFiles: spec.secretFiles }),
     roles: Object.fromEntries(spec.roles.map((role) => [role.name, { folders: role.folders, description: role.description, model: role.model, review: role.review }])),
     agents: agents(spec),
     ...(spec.testers.length === 0 ? {} : { testers: testerGroups(spec) }),
     decisionFiles: spec.decisionFiles,
+    ...(securityWithPaths(spec).length === 0 ? {} : { securityPaths: securityWithPaths(spec) }),
     hooksPath: '.githooks',
     checks: { form: FORM_CHECK, always: spec.checks.always ?? [], areas: spec.checks.areas ?? [] },
     dependencies: spec.dependencies,

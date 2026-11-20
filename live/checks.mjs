@@ -40,7 +40,7 @@ export function questionsOf(message) {
   return message.split('\n').filter((line) => line.includes('?')).map((line) => line.trim());
 }
 
-const wordOf = (forms, flags) => new RegExp(`(?:^|[^A-Za-z0-9])(?:${forms})(?:[^A-Za-z0-9]|$)`, flags);
+const wordOf = (forms, flags) => new RegExp(`(?:^|[^A-Za-z0-9_])(?:${forms})(?:[^A-Za-z0-9_]|$)`, flags);
 
 const TECHNICAL_PATTERNS = Object.entries(TECHNICAL).map(([word, forms]) => [word, wordOf(forms, AS_WRITTEN.has(word) ? '' : 'i')]);
 

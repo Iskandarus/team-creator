@@ -44,7 +44,15 @@ When the creator itself is run on a project in its edit mode and the owner corre
 - **[decision-table.md](decision-table.md).** A row marked as an assumption becomes proven once a project of that kind has taken a task through every stage (author, review, the testers it needs, the owner's merge); its Status line then names the kind of project and what it proved, never the project's name. A correction of a row names the lesson IDs that justify it.
 - **[questions.md](questions.md).** A question the creator should have asked, shown by an owner's send-back of a created team or by a later decision that changed the team, is added to its topic with what its answer decides.
 - **[worked-example.md](worked-example.md).** It stays the first project's team. A second project that becomes a better model for its kind gets a worked example of its own, in a file named for its kind, linked from the README; the folder stays within its file limit by moving the examples into a subfolder when needed.
-- **The creator's recorded runs.** A run that showed a miss of the creator joins its set of recorded runs in the same pull request or one linked from it, so the next change of the creator is checked against it.
+- **The creator's recorded runs.** A run that showed a miss of the creator joins its set of recorded runs in the same pull request or one linked from it, so the next change of the creator is checked against it. See The recorded runs and the gate below.
+
+## The recorded runs and the gate
+
+Each folder of `creator/runs/` is one recorded run. Every run holds `answers.md`, the facts the stand-in owner answers from; a run that is scored also holds `spec.json` (the spec the build kept), `reference.json` (the team it is compared with, line by line), `checklist.json` and `checklist.md` (the lines with their verdicts, the score and the owner's acceptances) and `transcript.md` (every question and answer). A run with `answers.md` alone is a live run only.
+
+- **The offline gate** (`creator/test/compare/gate.test.mjs`, in the unit suite, and `node creator/compare/gate.mjs`) builds every scored run's `spec.json` again with the current build and scores it with `creator/compare/score.mjs`: the score may not fall below the recorded one, and no line may go down (same to close, close to missing or wrong). It also says when `SKILL.md`, `guide.md` or `references/` changed since the run was recorded.
+- **The live runs** are run again after any change to `SKILL.md`, `guide.md` or `references/`, since the build alone does not show how the creator asks: `CREATOR_LIVE=1 node --test creator/live/dry-run.test.mjs` and the rebuild run of `creator/live/rebuild/rebuild.test.mjs` with the variables its header names. A rebuild run writes its record to `.scratch/creator-live/`; the author reads it and copies it into its run folder, keeping the acceptances of the recorded `checklist.json`.
+- **A missing or wrong line** is fixed in the creator and the run repeated, or the owner accepts it in `checklist.json` under `accepted` with the line, a reason and the date of the acceptance; `score.mjs` exits 1 while a missing or wrong line has no acceptance, and refuses an acceptance with no reason or date, or one for a line that is now same.
 
 ## What does not come back
 

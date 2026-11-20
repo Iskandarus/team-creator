@@ -78,3 +78,8 @@ test('the dry run names what the summary before the go leaves out, reading roles
   assert.deepEqual(summaryGaps(summary, ['web', 'design'], ['qa-web', 'qa-mobile']), ['the role design with a reason', 'the tester qa-mobile with what it checks', 'who merges']);
   assert.deepEqual(summaryGaps('Roles:\n- web: writes the page, because the product is one page\nNot taken: a tester, since you check yourself.\nLanguage: English. Questions: the bot. You merge.', ['web']), []);
 });
+
+test('a technical word inside a variable name is not read as the word', () => {
+  assert.deepEqual(technicalWords('Is `TELEGRAM_API_ID` the name of the key, and AUTOPILOT_API_URL its address?'), []);
+  assert.deepEqual(technicalWords('Which API key does it need?'), ['API']);
+});

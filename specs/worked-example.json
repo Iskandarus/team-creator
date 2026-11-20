@@ -9,6 +9,7 @@
   "owner": { "language": "Russian", "level": "Developer", "channel": "bot", "merges": "The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub" },
   "service": { "urlVariable": "AUTOPILOT_API_URL", "tokenVariable": "AUTOPILOT_API_TOKEN" },
   "secretVariables": ["SUPABASE_OWNER_PASSWORD", "TELEGRAM_2FA_PASSWORD", "TELEGRAM_PHONE_NUMBER"],
+  "secretFiles": ["app/dart_defines.json"],
   "roles": {
     "flutter": {
       "folders": ["app/"],
@@ -99,7 +100,14 @@
   "dependencies": [{ "folder": "app", "files": ["app/pubspec.yaml", "app/pubspec.lock"], "run": ["flutter", "pub", "get"] }],
   "testCases": { "folders": ["app/test/", "app/integration_test/", "scripts/**/*.test.mjs"], "desktopPaths": ["app/"] },
   "worktrees": { "folder": "../tgrm-wt", "copy": ["app/dart_defines.json", "app/android/local.properties", "app/android/app/src/main/jniLibs/**/*.so"] },
-  "securityPaths": ["migrations and RLS", "sign-in and the app lock", "secrets", "the TDLib session", "the integrity of parts and checksums", "the service's auth and merge"],
+  "securityPaths": [
+    { "name": "migrations and RLS", "paths": ["supabase/"] },
+    { "name": "sign-in and the app lock", "paths": ["app/lib/applock/", "app/lib/account/", "app/lib/telegram/auth/", "app/lib/screens/entry/", "app/lib/screens/lock/"] },
+    { "name": "secrets", "paths": ["app/lib/config/"] },
+    { "name": "the TDLib session", "paths": ["app/lib/telegram/session/"] },
+    { "name": "the integrity of parts and checksums", "paths": ["app/lib/transport/checksum.dart", "app/lib/upload/", "app/lib/telegram/transfer/"] },
+    { "name": "the service's auth and merge", "paths": ["scripts/autopilot/service/", "scripts/autopilot/owner/"] }
+  ],
   "rules": [
     { "title": "Flutter and Dart", "bullets": ["No interface string in Dart code; every text is an ARB key in both files.", "Generated code is committed with its source.", "Nothing is baked into a build: no api_id, api_hash, Supabase URL or key in the tree."] },
     { "title": "Supabase", "bullets": ["Every schema change is a new migration with a matching rollback.", "RLS is on for every table; the service_role key never reaches the app."] }

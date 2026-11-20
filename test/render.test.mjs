@@ -21,7 +21,7 @@ describe('TC-autopilot-creator-03 renders a generic team for three other stacks'
   const stacks = {
     'go-cli': { roles: { core: ['cmd/', 'internal/'], docs: ['docs/'] }, secrets: [] },
     'python-pipeline': { roles: { data: ['pipeline/', 'tests/'] }, secrets: ['WAREHOUSE_PASSWORD'] },
-    'web-front-end': { roles: { web: ['web/'], ops: ['scripts/'], design: ['docs/design/'] }, secrets: [] },
+    'web-front-end': { roles: { web: ['web/'], ops: ['scripts/', '.githooks/'], design: ['docs/design/'] }, secrets: [] },
   };
 
   for (const [name, expected] of Object.entries(stacks)) {
@@ -149,4 +149,31 @@ describe('the review and the model of a role reach the configuration', () => {
       assert.equal(agentModel(repo, name), model, name);
     }
   });
+});
+
+test('the spec gives the configuration its secret files and the security paths that name paths, and the reviewer every security name', () => {
+  const spec = specOf('go-cli');
+  const securityPaths = ['the release tag', { name: 'the file writer', paths: ['internal/write/', 'cmd/csvtidy/main.go'] }];
+  const repo = emptyRepo();
+  const result = runBuild({ ...spec, secretFiles: ['config/local.env'], securityPaths }, repo);
+  assert.equal(result.status, 0, result.stderr);
+
+  const config = loadConfig(repo);
+  assert.deepEqual(config.secretFiles, ['config/local.env']);
+  assert.deepEqual(config.securityPaths, [{ name: 'the file writer', paths: ['internal/write/', 'cmd/csvtidy/main.go'] }]);
+  const security = sectionOf(readFileSync(join(repo, '.claude', 'agents', 'reviewer.md'), 'utf8'), 'Security paths');
+  assert.match(security, /the release tag/);
+  assert.match(security, /the file writer/);
+});
+
+test('a spec with security phrases alone gives the configuration no security paths, and a security path without paths is refused', () => {
+  const spec = specOf('go-cli');
+  const repo = emptyRepo();
+  assert.equal(runBuild(spec, repo).status, 0);
+  assert.deepEqual(loadConfig(repo).securityPaths, []);
+  assert.deepEqual(loadConfig(repo).secretFiles, []);
+
+  const refused = runBuild({ ...spec, securityPaths: [{ name: 'the file writer', paths: [] }] }, emptyRepo());
+  assert.equal(refused.status, 1);
+  assert.match(refused.stdout + refused.stderr, /securityPaths\[0\]\.paths/);
 });

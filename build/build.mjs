@@ -12,6 +12,8 @@ import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, owners
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
 import { validSpec } from './spec/validate.mjs';
+import { withHooksFolder } from './spec/hooks-folder.mjs';
+import { withWorktreeInputs } from './spec/worktree-inputs.mjs';
 
 export const CREATOR_FOLDER = 'autopilot/creator';
 export const SPEC_COPY = `${CREATOR_FOLDER}/team-spec.json`;
@@ -91,12 +93,14 @@ function firstBuild(raw, root, previous) {
 }
 
 /** Writes the team, or its edit when main holds the creator's record, into the project at `root` and the first decisions beside its run journal, and answers what it did. */
-export function buildTeam(raw, root) {
+export function buildTeam(given, root) {
   const common = gitCommonDir(root);
+  const { spec: withHooks, role: hooksRole } = withHooksFolder(given);
+  const { spec: raw, added } = withWorktreeInputs(withHooks, root);
   const previous = readJson(join(common, BUILD_RESULT));
   const record = committedRecord(root);
   const { spec, result, stored } = record === null ? firstBuild(raw, root, previous) : buildEdit({ raw, root, record, previous });
-  const answer = { ...result, decisions: writeDecisions(validSpec(spec), common) };
+  const answer = { ...result, worktreeCopyAdded: added, hooksFolderAddedTo: hooksRole, decisions: writeDecisions(validSpec(spec), common) };
   mkdirSync(join(common, CREATOR_FOLDER), { recursive: true });
   writeFileSync(join(common, SPEC_COPY), `${JSON.stringify(spec, null, 2)}\n`);
   writeFileSync(join(common, BUILD_RESULT), `${JSON.stringify({ ...answer, ...stored }, null, 2)}\n`);

@@ -16,9 +16,17 @@ const ONLY_THE_PROJECT = ['--setting-sources', 'project', '--strict-mcp-config']
 
 export const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
-/** A git repository with the given files in one commit (or one empty commit), the skill linked in and hidden from git, and no remote. */
-export function throwawayRepo(folder, files) {
-  const repo = join(folder, 'project');
+/** Links the skill into `repo` and hides the link from git. */
+export function linkSkill(repo) {
+  mkdirSync(join(repo, '.claude', 'skills'), { recursive: true });
+  symlinkSync(CREATOR, join(repo, '.claude', 'skills', 'autopilot-creator'), process.platform === 'win32' ? 'junction' : 'dir');
+  appendFileSync(join(repo, '.git', 'info', 'exclude'), '.claude/skills/\n');
+  return repo;
+}
+
+/** A git repository named `name` with the given files in one commit (or one empty commit), the skill linked in and hidden from git, and no remote. */
+export function throwawayRepo(folder, files, name = 'project') {
+  const repo = join(folder, name);
   execFileSync('git', ['init', '-q', '-b', 'main', repo]);
   for (const [key, value] of [['user.name', 'Dry Run Owner'], ['user.email', 'owner@example.com'], ['core.autocrlf', 'false']]) git(['config', key, value], repo);
   for (const [path, text] of Object.entries(files)) {
@@ -27,25 +35,26 @@ export function throwawayRepo(folder, files) {
   }
   git(['add', '-A'], repo);
   git(['commit', '-q', '--allow-empty', '-m', 'Start the project'], repo);
-  mkdirSync(join(repo, '.claude', 'skills'), { recursive: true });
-  symlinkSync(CREATOR, join(repo, '.claude', 'skills', 'autopilot-creator'), process.platform === 'win32' ? 'junction' : 'dir');
-  appendFileSync(join(repo, '.git', 'info', 'exclude'), '.claude/skills/\n');
-  return repo;
+  return linkSkill(repo);
 }
 
-/** The environment of a dry run: no CLAUDE or AUTOPILOT variable of this shell, transcripts kept, and a gh that fails every call. */
-export function dryRunEnvironment(folder) {
+/** Whether a variable of this shell stays out of a run: the CLI's and the autopilot's own, and the GitHub tokens. */
+export const hidden = (name) => /^(CLAUDE|AUTOPILOT_)/i.test(name) || /^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN)$/i.test(name);
+
+/** The environment of a dry run: no hidden variable of this shell, transcripts kept (forced unless `forcePersistence` is false), and a gh that fails every call. */
+export function dryRunEnvironment(folder, { forcePersistence = true } = {}) {
   const shims = join(folder, 'shims');
   mkdirSync(shims, { recursive: true });
   writeFileSync(join(shims, 'gh.cmd'), '@echo gh is not available in a dry run 1>&2\r\n@exit /b 1\r\n');
   writeFileSync(join(shims, 'gh'), '#!/bin/sh\necho "gh is not available in a dry run" >&2\nexit 1\n');
   chmodSync(join(shims, 'gh'), 0o755);
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|AUTOPILOT_)/i.test(name)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !hidden(name)));
   const pathKey = Object.keys(env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH';
-  return { ...env, [pathKey]: `${shims}${delimiter}${env[pathKey]}`, CLAUDE_CODE_FORCE_SESSION_PERSISTENCE: '1' };
+  return { ...env, [pathKey]: `${shims}${delimiter}${env[pathKey]}`, ...(forcePersistence ? { CLAUDE_CODE_FORCE_SESSION_PERSISTENCE: '1' } : {}) };
 }
 
-function claude(args, input, cwd, env) {
+/** One `claude -p` call with the project's settings alone and no MCP server: its result text and cost. */
+export function claude(args, input, cwd, env) {
   const result = spawnSync('claude', ['-p', '--output-format', 'json', ...ONLY_THE_PROJECT, ...args], { cwd, env, input, encoding: 'utf8', timeout: TURN_MS, windowsHide: true, maxBuffer: 1 << 26 });
   let parsed = null;
   try {
@@ -69,9 +78,15 @@ export function creatorSession({ repo, env, model }) {
   };
 }
 
+/** Whether the facts of a run carry IDs (F01, F02, ...) that the stand-in cites. */
+export const citesFacts = (answers) => /^- F\d{2}\. /m.test(answers);
+
+const CITE = 'End every numbered answer, without exception, with the IDs of the facts it uses in square brackets, as [F03] or [F03, F07]; write [fallback] only for a part of a question no fact answers, after giving the fallback for it; a reply without numbered answers ends the same way.';
+
 const standInPrompt = (answers, message) => [
   'You stand in for the owner of a software project in a test. A tool is asking you questions. Answer as the owner, using only the facts below; never invent technical facts the owner would not know.',
   'Answer every numbered question by its number, briefly, in plain words. Where the facts say something, say that, even when the question recommends another option. A question the facts do not answer gets the fallback the facts name.',
+  ...(citesFacts(answers) ? [CITE] : []),
   'When the message shows a summary of the team and asks whether to build it, set go to true and reply with a short go; otherwise go is false.',
   'Reply with one JSON object only, no code fence: {"reply": "<your answer>", "go": true or false}.',
   '',

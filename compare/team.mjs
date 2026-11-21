@@ -40,6 +40,7 @@ export function teamOn(repo, branch) {
   const written = Object.keys(record?.files ?? {}).sort();
   const text = (path) => shown(repo, branch, path) ?? '';
   return {
+    root: repo,
     branch,
     config,
     spec,

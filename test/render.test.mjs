@@ -177,3 +177,15 @@ test('a spec with security phrases alone gives the configuration no security pat
   assert.equal(refused.status, 1);
   assert.match(refused.stdout + refused.stderr, /securityPaths\[0\]\.paths/);
 });
+
+test('the merge rule says the owner merges whatever words the owner gave for it', () => {
+  const repo = emptyRepo();
+  const spec = specOf('go-cli');
+  const merges = 'The owner presses the Merge button, squash only, so each task becomes one commit';
+
+  const result = runBuild({ ...spec, owner: { ...spec.owner, merges } }, repo);
+
+  assert.equal(result.status, 0, result.stderr);
+  const claude = readFileSync(join(repo, 'CLAUDE.md'), 'utf8');
+  assert.match(claude, /only the owner merges\. The owner presses the Merge button, squash only/);
+});

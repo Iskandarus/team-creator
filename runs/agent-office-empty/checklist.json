@@ -1,0 +1,302 @@
+{
+  "run": "agent-office-empty",
+  "attempt": 20,
+  "reference": {
+    "repository": "Iskandarus/agent-office",
+    "commit": "21326bd7",
+    "start": "nothing: its README holds only the title agent-office and no description",
+    "board": "the existing GitHub Project Agent Office, number 14, of the account Iskandarus",
+    "accepted": "the owner, 2026-11-21",
+    "from": "docs/office/, office/ and the office decisions of Iskandarus/tg-resource-manager, where the office is built until it moves"
+  },
+  "creatorTexts": "6abe77d2e8ccb21cb00194a3dca305a6dca1c9273924ba6d8e7e2ad65769abd5",
+  "score": 100,
+  "bar": 95,
+  "pass": true,
+  "below": [],
+  "stack": [],
+  "kept": [],
+  "unresolved": [],
+  "lines": [
+    {
+      "id": "L01",
+      "line": "Author roles by folder",
+      "reference": "flutter (lib/, test/, integration_test/, packages/, bin/, assets/, windows/), design (docs/design/), docs (docs/), ops (scripts/, .githooks/); the Flutter app sits at the repository root",
+      "team": "flutter-windows [lib/, test/, integration_test/, packages/, bin/, assets/, windows/], design [docs/design/], docs [docs/], ops [scripts/, .githooks/]",
+      "verdict": "same",
+      "note": "named flutter-windows, not flutter",
+      "evidence": "creator/build-team: autopilot.config.json roles"
+    },
+    {
+      "id": "L02",
+      "line": "Review route",
+      "reference": "reviewer for flutter; lead for design, docs and ops",
+      "team": "flutter-windows by reviewer, design by lead, docs by lead, ops by lead",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json roles.*.review"
+    },
+    {
+      "id": "L03",
+      "line": "Every-team agents",
+      "reference": "test-designer, reviewer, fixer",
+      "team": "test-designer, reviewer, fixer",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/"
+    },
+    {
+      "id": "L04",
+      "line": "Testers and device",
+      "reference": "qa-desktop (Windows build); deviceCheck none",
+      "team": "qa-windows (desktop); deviceCheck none",
+      "verdict": "same",
+      "note": "named qa-windows, not qa-desktop",
+      "evidence": "creator/build-team: autopilot.config.json testers, deviceCheck"
+    },
+    {
+      "id": "L05",
+      "line": "Decision files",
+      "reference": "common, lead, qa, design, app",
+      "team": "common, lead, qa, design, app",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json decisionFiles"
+    },
+    {
+      "id": "L06",
+      "line": "Author tools",
+      "reference": "Read, Grep, Glob, Edit, Write, Bash; no MCP",
+      "team": "flutter-windows: Read Grep Glob Edit Write Bash, design: Read Grep Glob Edit Write Bash, docs: Read Grep Glob Edit Write Bash, ops: Read Grep Glob Edit Write Bash",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/<role>.md tools"
+    },
+    {
+      "id": "L07",
+      "line": "Reader tools",
+      "reference": "test-designer and reviewer: Read, Grep, Glob, Bash",
+      "team": "test-designer: Read Grep Glob Bash, reviewer: Read Grep Glob Bash",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/test-designer.md, reviewer.md tools"
+    },
+    {
+      "id": "L08",
+      "line": "Tester tools",
+      "reference": "Read, Grep, Glob, Bash; no MCP; no Edit or Write",
+      "team": "qa-windows: Read Grep Glob Bash",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/qa-*.md tools"
+    },
+    {
+      "id": "L09",
+      "line": "Fixer",
+      "reference": "full author tools, small model",
+      "team": "Read Grep Glob Edit Write Bash; model haiku",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/fixer.md"
+    },
+    {
+      "id": "L10",
+      "line": "Who writes where",
+      "reference": "folders disjoint, an inner folder belongs to the inner role; readers and testers write nothing",
+      "team": "flutter-windows [lib/, test/, integration_test/, packages/, bin/, assets/, windows/], design [docs/design/], docs [docs/], ops [scripts/, .githooks/]",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json roles, .claude/agents/"
+    },
+    {
+      "id": "L11",
+      "line": "No push by subagents",
+      "reference": "the team.md rule",
+      "team": "docs/workflow/team.md: a subagent does not push",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: docs/workflow/team.md"
+    },
+    {
+      "id": "L12",
+      "line": "No merge",
+      "reference": "the owner merges, squash only",
+      "team": "deny gh pr merge: yes; the owner merges: yes; squash only: yes",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/settings.json, CLAUDE.md, docs/workflow/team.md"
+    },
+    {
+      "id": "L13",
+      "line": "Secrets by name",
+      "reference": "no secret variables and no secret files",
+      "team": "secretVariables none; secretFiles none",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json secretVariables, secretFiles"
+    },
+    {
+      "id": "L14",
+      "line": "Main folder and worktrees",
+      "reference": "a worktree folder outside the repo; nothing to copy",
+      "team": "folder ../agent-office-wt; copy none",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json worktrees"
+    },
+    {
+      "id": "L15",
+      "line": "Test design first",
+      "reference": "test-designer and test-cases.md with the levels unit, integration, device-windows",
+      "team": "test-designer: yes; levels unit, integration, device-windows",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/test-designer.md, docs/workflow/test-cases.md"
+    },
+    {
+      "id": "L16",
+      "line": "Author implements cases by ID",
+      "reference": "a Test cases section in every author file",
+      "team": "flutter-windows, design, docs, ops",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/<role>.md"
+    },
+    {
+      "id": "L17",
+      "line": "Review rounds",
+      "reference": "reviewer.md and fixer.md with the L02 route",
+      "team": "reviewer.md, fixer.md; route same",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/agents/reviewer.md, fixer.md"
+    },
+    {
+      "id": "L18",
+      "line": "QA",
+      "reference": "qa-desktop and testCases.desktopPaths lib/, packages/ and windows/",
+      "team": "testers qa-windows; desktopPaths lib/, packages/, windows/",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json testers, testCases.desktopPaths"
+    },
+    {
+      "id": "L19",
+      "line": "Owner and merge",
+      "reference": "Waiting for owner status, owner.channel bot, owner.merges",
+      "team": "Waiting for owner: yes; channel bot; merges: The owner merges every pull request, squash only, with the Merge button",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: the board, .claude/autopilot-team.lock.json spec.owner"
+    },
+    {
+      "id": "L20",
+      "line": "Board statuses",
+      "reference": "Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled, in order",
+      "team": "Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: the board of the setup: Status"
+    },
+    {
+      "id": "L21",
+      "line": "Agent and Test on fields",
+      "reference": "Agent options are the roles and the agents; Test on present with testers",
+      "team": "Agent flutter-windows, design, docs, ops, test-designer, fixer, qa-windows; Test on Desktop, Mobile, Both",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: the board of the setup: Agent, Test on"
+    },
+    {
+      "id": "L22",
+      "line": "Always checks",
+      "reference": "check-repo-form",
+      "team": "node scripts/check-repo-form.mjs",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json checks.form, checks.always"
+    },
+    {
+      "id": "L23",
+      "line": "Area checks",
+      "reference": "app (the Flutter folders): pub get, dart format --set-exit-if-changed, analyze, test; the pubspec dependency rule",
+      "team": ". (lib/, test/, integration_test/, packages/, bin/, assets/, windows/): flutter pub, dart format, flutter analyze, flutter test",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json checks.areas, dependencies"
+    },
+    {
+      "id": "L24",
+      "line": "Test case folders",
+      "reference": "the 2 entries of testCases.folders",
+      "team": "test/, integration_test/",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json testCases.folders"
+    },
+    {
+      "id": "L25",
+      "line": "Security paths",
+      "reference": "hosting, the Claude Code adapter, the run and the settings (matched by path overlap)",
+      "team": "the hosting of a session (lib/hosting/), the Claude Code adapter (lib/providers/claude_code/), the autopilot run (lib/run/), the settings (lib/settings/)",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json securityPaths, spec.securityPaths"
+    },
+    {
+      "id": "L26",
+      "line": "Form limits",
+      "reference": "maxCodePoint 126, 350 lines, 7 files, task references refused",
+      "team": "maxCodePoint 126, maxFileLines 350, maxFilesPerFolder 7; form check: yes",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json form, checks.form"
+    },
+    {
+      "id": "L27",
+      "line": "Form exemptions",
+      "reference": "docs/design/mockups/, .claude/agents/, the ARB files, lib/l10n/, packages/",
+      "team": ".claude/agents/, scripts/autopilot/strings.ru.json, .claude/autopilot-team.lock.json, autopilot.config.json, docs/design/mockups/, lib/l10n/, \\.arb$, packages/, windows/runner/",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: autopilot.config.json form.exemptions"
+    },
+    {
+      "id": "L28",
+      "line": "Language",
+      "reference": "owner Russian, git English, bot Russian",
+      "team": "owner Russian; git English: yes",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/autopilot-team.lock.json spec.owner.language, the CLAUDE.md the creator wrote and the kept files"
+    },
+    {
+      "id": "L29",
+      "line": "ARB exception",
+      "reference": "Russian only in the ARB files; no interface string in Dart",
+      "team": "ARB named: yes; no interface string in code: yes; strings files rule: yes",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: the CLAUDE.md the creator wrote and the kept files"
+    },
+    {
+      "id": "L30",
+      "line": "Names from the owner",
+      "reference": "repository Iskandarus/agent-office, board owner Iskandarus, no name of the creator's clone",
+      "team": "repository Iskandarus/agent-office; board owner Iskandarus",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/autopilot-team.lock.json spec.project"
+    },
+    {
+      "id": "L31",
+      "line": "Channel",
+      "reference": "bot; .mcp.json carries the service variables",
+      "team": "channel bot; .mcp.json carries AUTOPILOT_API_URL and AUTOPILOT_API_TOKEN",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: .claude/autopilot-team.lock.json spec.owner.channel, .mcp.json"
+    }
+  ],
+  "accepted": []
+}

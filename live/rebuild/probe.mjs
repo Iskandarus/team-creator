@@ -24,10 +24,10 @@ export function memoryFiles({ cwd, env, model = 'haiku' }) {
 
 export const ownersClaudeMd = () => normal(join(homedir(), '.claude', 'CLAUDE.md'));
 
-/** The memory files among `paths` that lie under the home folder. */
-export function underHome(paths) {
-  const home = normal(homedir());
-  return paths.filter((path) => path.startsWith(`${home}/`) && /(?:^|\/)(?:claude\.md|memory\.md|claude\.local\.md)$/i.test(path));
+/** The memory files among `paths` that lie under the home folder and exist; a named file that does not exist was never loaded. */
+export function underHome(paths, home = homedir()) {
+  const root = normal(home);
+  return paths.filter((path) => path.startsWith(`${root}/`) && /(?:^|\/)(?:claude\.md|memory\.md|claude\.local\.md)$/i.test(path) && existsSync(path));
 }
 
 /** The folder of the CLI's transcripts for a session started in `cwd`. */

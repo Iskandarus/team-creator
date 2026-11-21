@@ -19,7 +19,7 @@ import { STATUS } from '../../kit/scripts/autopilot/parallel/project.mjs';
 import { connect, settingsFromEnvironment } from '../../kit/scripts/autopilot/service/api.mjs';
 import { SPEC_COPY } from '../build/build.mjs';
 import { gh, git, gitCommonDir } from '../build/git.mjs';
-import { looksSecret } from '../build/spec/secrets.mjs';
+import { looksSecret } from '../build/spec/refuse/secrets.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { KIT_SOURCE, newestTag } from '../setup/kit-tag.mjs';
 import { projectName } from '../setup/register/block.mjs';

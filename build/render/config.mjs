@@ -14,6 +14,8 @@ export const FORM_CHECK = { name: 'check-repo-form', run: ['node', 'scripts/chec
 const KIT_EXEMPTIONS = [
   { rules: ['folder-size'], path: '.claude/agents/', reason: 'Claude Code reads the subagents of a project only from this one folder' },
   { rules: ['non-ascii'], path: 'scripts/autopilot/strings.ru.json', reason: 'the texts the autopilot kit sends the owner, kept in one data file so that none is typed into code' },
+  { rules: ['file-length'], path: '.claude/autopilot-team.lock.json', reason: 'the team creator record holds the whole spec of the team in one file, which the creator writes and reads back' },
+  { rules: ['file-length'], path: 'autopilot.config.json', reason: 'the kit configuration of the team, one JSON file the creator writes and the kit reads, longer than the ceiling on a large project' },
 ];
 
 function agents(spec) {
@@ -53,9 +55,9 @@ export function configOf(spec) {
     worktrees: spec.worktrees,
     ...(spec.qa === undefined ? {} : { qa: spec.qa }),
     form: {
-      maxCodePoint: 126,
-      maxFileLines: 350,
-      maxFilesPerFolder: 7,
+      maxCodePoint: spec.form.maxCodePoint,
+      maxFileLines: spec.form.maxFileLines,
+      maxFilesPerFolder: spec.form.maxFilesPerFolder,
       docs: { folder: 'docs/', forbiddenExtensions: ['.html', '.css', '.js'], neverExempt: ['.js'] },
       exemptions: [...KIT_EXEMPTIONS, ...spec.form.exemptions],
       owners: owners(spec),

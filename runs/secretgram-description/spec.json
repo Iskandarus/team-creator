@@ -1,0 +1,429 @@
+{
+  "spec": 1,
+  "project": {
+    "name": "secretgram",
+    "repository": "Iskandarus/secretgram",
+    "summary": "A personal Telegram client for one owner, built with Flutter on TDLib with its own api_id. It adds an archive of deleted and edited messages, channel analytics, ghost mode, flexible forwarding, local organisation of chats, a vault, device protection, AI features and an MCP server. Windows and Android first, then Linux and macOS, then iOS; no web version and no server of its own.",
+    "board": {
+      "owner": "Iskandarus"
+    }
+  },
+  "owner": {
+    "language": "Russian",
+    "level": "Client",
+    "channel": "bot",
+    "merges": "The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub"
+  },
+  "service": {
+    "urlVariable": "SECRETGRAM_AUTOPILOT_URL",
+    "tokenVariable": "SECRETGRAM_AUTOPILOT_TOKEN"
+  },
+  "secretVariables": [],
+  "secretFiles": [
+    "secrets.json",
+    "android/key.properties"
+  ],
+  "roles": {
+    "flutter": {
+      "folders": [
+        "lib/",
+        "test/",
+        "integration_test/",
+        "tools/",
+        "android/",
+        "ios/",
+        "windows/",
+        "macos/",
+        "linux/"
+      ],
+      "title": "Flutter and TDLib engineer",
+      "description": "Works on the Flutter app, its platform folders and the TDLib tools",
+      "duties": "the TDLib transport and client, the generated API, the store, the services, the commands, state and screens, the platform code and the TDLib build scripts and generator in tools/",
+      "reason": "one app in one framework, where the TDLib layer, the store and the screens change together",
+      "decisions": [
+        "app"
+      ],
+      "rules": [
+        "No interface string in code: every text is a key in lib/l10n/app_en.arb and lib/l10n/app_ru.arb.",
+        "A layer reads only the layers below it, as docs/design/architecture.md says.",
+        "Every call that tells the server what the owner saw or did goes through lib/td/presence/; nothing else calls those requests.",
+        "Every action the other side must be told about goes through lib/services/notice/ and sends its fixed message first.",
+        "Every action is declared once in lib/commands/.",
+        "Limits are read from TDLib options, never written as constants.",
+        "The generated code in lib/td/api/ is committed and never edited by hand; it comes from tools/tl_gen at the pinned TDLib version."
+      ],
+      "traps": [
+        "flutter test stays offline: a fake transport replays recorded TDLib JSON; nothing outside lib/td/transport/ imports dart:ffi.",
+        "Live checks in tools/ run only against Telegram's test data centre with test phone numbers, never against the owner's account.",
+        "TDLib's log verbosity stays at 1 outside the test data centre, since higher levels log message contents."
+      ]
+    },
+    "docs": {
+      "folders": [
+        "docs/"
+      ],
+      "review": "lead",
+      "title": "docs writer",
+      "description": "Works on the spec, the order and the design notes in docs/",
+      "duties": "docs/SPEC.md, docs/ORDER.md and docs/design/, kept in step with what is built",
+      "reason": "the detailed description is the team's source of truth and must follow the code",
+      "model": "haiku",
+      "decisions": [
+        "lead",
+        "app"
+      ]
+    },
+    "ops": {
+      "folders": [
+        "scripts/",
+        ".githooks/"
+      ],
+      "review": "lead",
+      "title": "ops engineer",
+      "description": "Works in scripts/ and .githooks/",
+      "duties": "the repository checks, the autopilot scripts and the git hooks",
+      "reason": "the kit installs its scripts and hooks there",
+      "decisions": [
+        "lead"
+      ]
+    }
+  },
+  "testers": {
+    "qa-windows": {
+      "group": "desktop",
+      "level": "device-windows",
+      "title": "Windows tester",
+      "description": "Tests on the Windows build",
+      "duties": "every change on the Windows build, signed in only on Telegram's test data centre; text at twice the size and contrast of 4.5 to 1",
+      "reason": "Windows is the development machine and builds and drives fastest",
+      "rules": [
+        "Close every window you open.",
+        "Never open the owner's own Telegram account or app."
+      ],
+      "build": [
+        "flutter build windows --debug --dart-define-from-file=secrets.json"
+      ]
+    },
+    "qa-android": {
+      "group": "mobile",
+      "level": "device-android",
+      "title": "Android tester",
+      "description": "Tests on the Android emulator",
+      "duties": "what only a phone shows: permissions, notifications, screenshots, the system font scale and insets, on the test data centre only",
+      "reason": "Android is a first platform and some behaviour exists only there",
+      "rules": [
+        "Never sign in with the owner's own account."
+      ],
+      "build": [
+        "flutter build apk --debug --dart-define-from-file=secrets.json"
+      ]
+    }
+  },
+  "deviceCheck": {
+    "kind": "emulator",
+    "serial": "emulator-5554"
+  },
+  "checks": {
+    "always": [],
+    "areas": [
+      {
+        "folder": ".",
+        "paths": [
+          "lib/",
+          "test/",
+          "integration_test/",
+          "tools/",
+          "android/",
+          "ios/",
+          "windows/",
+          "macos/",
+          "linux/"
+        ],
+        "checks": [
+          {
+            "run": [
+              "flutter",
+              "pub",
+              "get"
+            ]
+          },
+          {
+            "name": "dart format",
+            "run": [
+              "dart",
+              "format",
+              "--output=none",
+              "--set-exit-if-changed",
+              "lib",
+              "test",
+              "integration_test",
+              "tools"
+            ]
+          },
+          {
+            "run": [
+              "flutter",
+              "analyze"
+            ]
+          },
+          {
+            "run": [
+              "flutter",
+              "test"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dependencies": [
+    {
+      "folder": ".",
+      "files": [
+        "pubspec.yaml",
+        "pubspec.lock"
+      ],
+      "run": [
+        "flutter",
+        "pub",
+        "get"
+      ]
+    }
+  ],
+  "testCases": {
+    "folders": [
+      "test/",
+      "integration_test/",
+      "tools/"
+    ],
+    "desktopPaths": [
+      "lib/",
+      "windows/"
+    ]
+  },
+  "worktrees": {
+    "folder": "../secretgram-wt",
+    "copy": [
+      "secrets.json",
+      "third_party/tdlib/"
+    ]
+  },
+  "securityPaths": [
+    {
+      "name": "ghost mode and Presence",
+      "paths": [
+        "lib/td/presence/"
+      ]
+    },
+    {
+      "name": "the notice door",
+      "paths": [
+        "lib/services/notice/"
+      ]
+    },
+    {
+      "name": "encryption, keys and the stored archive",
+      "paths": [
+        "lib/store/"
+      ]
+    },
+    {
+      "name": "the app lock",
+      "paths": [
+        "lib/services/lock/",
+        "lib/ui/lock/"
+      ]
+    },
+    {
+      "name": "the AI data rule",
+      "paths": [
+        "lib/services/ai/"
+      ]
+    },
+    {
+      "name": "the TDLib transport",
+      "paths": [
+        "lib/td/transport/"
+      ]
+    },
+    {
+      "name": "the MCP server",
+      "paths": [
+        "lib/services/mcp/"
+      ]
+    },
+    {
+      "name": "the command registry",
+      "paths": [
+        "lib/commands/"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "title": "Flutter and Dart",
+      "bullets": [
+        "No interface string in code: every text is a key in lib/l10n/app_en.arb and lib/l10n/app_ru.arb.",
+        "Generated code in lib/td/api/ is committed with its generator and the pinned TDLib version.",
+        "Nothing secret is baked into the tree: api_id and api_hash come from secrets.json through --dart-define-from-file.",
+        "Every screen holds text at twice the size and a contrast of at least 4.5 to 1, and every control has a label for screen readers."
+      ]
+    },
+    {
+      "title": "Telegram accounts",
+      "bullets": [
+        "Live checks run only against Telegram's test data centre with test phone numbers, never against the owner's account.",
+        "No agent opens the owner's own Telegram account or app."
+      ]
+    },
+    {
+      "title": "Git",
+      "bullets": [
+        "Agents never push, open pull requests or merge; the owner merges, squash only."
+      ]
+    }
+  ],
+  "decisionFiles": [
+    "common",
+    "lead",
+    "qa",
+    "app"
+  ],
+  "decisions": {
+    "common": [
+      "The team speaks Russian to the owner in questions, cards, notices and reports; everything in git stays in English.",
+      "Questions reach the owner through the Telegram bot with buttons; while one waits, work goes on with what does not need the owner.",
+      "The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub; agents never push, open pull requests or merge.",
+      "There are no secret variables; the secret files are secrets.json and android/key.properties, and no agent prints them."
+    ],
+    "lead": [
+      "The owner decides what the app does, which features exist, the order of the work and the releases; the team decides every technical question and asks only product questions.",
+      "The look is decided with the design when the first screens come, and the owner is asked only about what they see; no drawings before building.",
+      "Checks run on the owner's computer; GitHub checks are not relied on, since their minutes run out.",
+      "The app lock lives in lib/services/lock/ and lib/ui/lock/."
+    ],
+    "qa": [
+      "Every change is tried on the Windows build; Android changes on the emulator emulator-5554, which lives on drive D:.",
+      "Testers may open windows on the owner's desktop when a check needs them and close every window they open; the laptop stays unlocked.",
+      "Testers sign in only on Telegram's test data centre with test phone numbers."
+    ],
+    "app": [
+      "The app shows every text in English and Russian.",
+      "Light and dark themes are decided with the design when the first screens come.",
+      "No payment service exists."
+    ]
+  },
+  "notTaken": [
+    {
+      "choice": "a design role",
+      "reason": "the look is not drawn yet; the first screens are built from the description"
+    },
+    {
+      "choice": "a role for the checks on GitHub",
+      "reason": "the owner does not rely on them, since their minutes run out"
+    },
+    {
+      "choice": "an iPhone or Mac tester",
+      "reason": "there is no Mac and no iPhone"
+    },
+    {
+      "choice": "a real Android phone",
+      "reason": "the emulator on the laptop is enough for now"
+    },
+    {
+      "choice": "a server role",
+      "reason": "the project has no server of its own"
+    },
+    {
+      "choice": "full screen reader testing",
+      "reason": "labels on every control cover the basic case without slowing every screen"
+    }
+  ],
+  "firstTasks": [
+    {
+      "title": "Skeleton: the Flutter project for five platforms, very_good_analysis, l10n en and ru, CI running format, analyze and tests",
+      "type": "enhancement",
+      "slug": "skeleton"
+    },
+    {
+      "title": "TDLib on Windows and Android: build scripts, the pinned version, the transport and the receive isolate",
+      "type": "enhancement",
+      "slug": "tdlib-windows-android"
+    },
+    {
+      "title": "The generator of lib/td/api, and TdClient with requests, updates, errors and flood waits",
+      "type": "enhancement",
+      "slug": "tl-generator-tdclient"
+    }
+  ],
+  "form": {
+    "exemptions": [
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "lib/td/api/",
+        "reason": "generated from td_api.tl and committed, exempt as docs/design/tdlib.md says"
+      },
+      {
+        "rules": [
+          "non-ascii",
+          "file-length"
+        ],
+        "name": "\\.arb$",
+        "reason": "the strings files hold the Russian texts and grow with every screen"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "pubspec.lock",
+        "reason": "written by flutter pub get"
+      },
+      {
+        "rules": [
+          "folder-size"
+        ],
+        "path": ".",
+        "exact": true,
+        "reason": "the Flutter project root, whose layout Flutter fixes"
+      },
+      {
+        "rules": [
+          "folder-size"
+        ],
+        "path": "android/",
+        "reason": "platform folder whose layout Flutter fixes"
+      },
+      {
+        "rules": [
+          "folder-size"
+        ],
+        "path": "ios/",
+        "reason": "platform folder whose layout Flutter fixes"
+      },
+      {
+        "rules": [
+          "folder-size"
+        ],
+        "path": "windows/",
+        "reason": "platform folder whose layout Flutter fixes"
+      },
+      {
+        "rules": [
+          "folder-size"
+        ],
+        "path": "macos/",
+        "reason": "platform folder whose layout Flutter fixes"
+      },
+      {
+        "rules": [
+          "folder-size"
+        ],
+        "path": "linux/",
+        "reason": "platform folder whose layout Flutter fixes"
+      }
+    ]
+  }
+}

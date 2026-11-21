@@ -140,7 +140,7 @@ test('TC-creator-scored-runs-04 the ARB strings rule is same only with the ARB f
   };
 
   assert.deepEqual(
-    [withRule('- **Russian only in the ARB file.**'), withRule('- **No interface string in code.**'), withRule('- **Russian lives in the ARB file**: no interface string in code.')],
-    ['close', 'close', 'same'],
+    [withRule('- **Russian only in the ARB file.**'), withRule('- **No interface string in code.**'), withRule('- **Russian lives in the ARB file**: no interface string in code.'), withRule('- No interface string in code; Russian lives only in `lib/l10n/app_ru.arb`.'), withRule('- No interface string in code; Russian lives only in `lib/l10n/barb.dart`.')],
+    ['close', 'close', 'same', 'same', 'close'],
   );
 });

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../../kit/scripts/autopilot/config/load.mjs';
 import { git } from '../build/git.mjs';
 import { blockingFile, hasLinkedAncestor, hashOf } from '../build/ownership.mjs';
-import { teamFiles } from '../build/render/files.mjs';
+import { LANGUAGE_ASIDE, teamFiles } from '../build/render/files.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
@@ -34,11 +34,14 @@ const withBoardOnMain = (raw, number) => (number === null || !plainObject(raw?.p
 
 function earlierFiles(record) {
   try {
-    return teamFiles(validSpec(record.spec));
+    return teamFiles(validSpec(record.spec), { aside: typeof record.files[LANGUAGE_ASIDE] === 'string' });
   } catch {
     return null;
   }
 }
+
+/** Whether the project's `CLAUDE.md` is its own: the creator's record holds no hash for it and the project has one. */
+const keepsOwnClaude = (root, record) => typeof record.files['CLAUDE.md'] !== 'string' && existsSync(join(root, 'CLAUDE.md'));
 
 const memberNames = (spec) => [...Object.keys(spec?.roles ?? {}), ...Object.keys(spec?.testers ?? {})];
 
@@ -101,7 +104,7 @@ export function buildEdit({ raw, root, record, previous }) {
   const open = openBranches(root);
   if (open.length > 0) throw new SpecError(openMessage(open));
   const built = withBoardOnMain(raw, boardOnMain(root));
-  const files = teamFiles(validSpec(built));
+  const files = teamFiles(validSpec(built), { aside: keepsOwnClaude(root, record) });
   const states = teamState(root, record.files, [...new Set([...files.keys(), ...Object.keys(record.files)])], previous);
   const writes = [...files.keys()].filter((path) => ['new', 'unchanged'].includes(states.get(path).state));
   const blocked = [...new Set([...writes, ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null))];

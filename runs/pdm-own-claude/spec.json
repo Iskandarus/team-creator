@@ -1,0 +1,519 @@
+{
+  "spec": 1,
+  "project": {
+    "name": "photo-duplicates-manager",
+    "repository": "Iskandarus/photo-duplicates-manager",
+    "summary": "Photo Duplicates Manager finds duplicate and near-duplicate photographs across a person's libraries (a local disk and cloud storage), groups them by a CLIP image embedding, and lets that person delete, recycle or move the copies they do not want. It ships from one codebase as a desktop application (a Tauri shell, SQLite, everything on the machine, the paid tier) and as a server version (containers, PostgreSQL). The engine is a .NET 10 solution in asp-back/, each library is served by a resource manager of its own, and the frontends are an npm workspace in front-end/ with the desktop shell in front-end/src-tauri/. The near release is stabilisation, in the order docs/roadmap.md gives.",
+    "board": {
+      "owner": "Iskandarus"
+    }
+  },
+  "owner": {
+    "language": "Russian",
+    "level": "Client",
+    "channel": "bot",
+    "merges": "The owner merges, squash only, with the Merge button."
+  },
+  "service": {
+    "urlVariable": "PDM_AUTOPILOT_URL",
+    "tokenVariable": "PDM_AUTOPILOT_TOKEN"
+  },
+  "secretVariables": [],
+  "secretFiles": [
+    ".env",
+    "asp-back/cicd/.env"
+  ],
+  "roles": {
+    "backend": {
+      "folders": [
+        "asp-back/"
+      ],
+      "title": "Backend",
+      "description": "The .NET 10 solution: the engine, the data model and its migrations, the cleanup workers, the four resource managers, the SDK, the harness, the gate and asp-back/cicd/.",
+      "duties": "the engine and the public /core/v1 surface, the data model and the migrations of both providers, the resource managers and their file operations, the published contract and its changelog, the backend tests",
+      "reason": "one solution in one language holds every server-side layer of the product",
+      "review": "reviewer",
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Edit",
+        "Write",
+        "Bash"
+      ],
+      "decisions": [
+        "backend"
+      ],
+      "rules": [
+        "Read the invariants of CLAUDE.md and the doc each one links before changing the code it governs.",
+        "Load the deploy-wiring skill before adding or removing a deployed project, a test project, a migration or a secret, or changing the published contract.",
+        "Keep -p:ServerMode=Web on every build, publish and container step that produces a deployed artifact.",
+        "A migration is added for both providers, and the API never applies one."
+      ],
+      "traps": [
+        "A running app locks asp-back/PDM.API/bin: compile-check another project and delete any temporary build output afterwards.",
+        "The ONNX model in asp-back/PDM.API/Model/ is not in git and not in the container build context."
+      ]
+    },
+    "frontend": {
+      "folders": [
+        "front-end/"
+      ],
+      "title": "Frontend",
+      "description": "The npm workspace: the app host, the two shared packages and the four manager frontends, with their English and Russian strings.",
+      "duties": "the app host shell, the shared frontend packages, the four manager frontends, the English and Russian locale files, the frontend tests",
+      "reason": "a layer of its own language and tests, apart from the solution and the desktop shell",
+      "review": "reviewer",
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Edit",
+        "Write",
+        "Bash"
+      ],
+      "decisions": [
+        "backend"
+      ],
+      "rules": [
+        "A manager's frontend talks only to its own backend, image bytes included.",
+        "What the host and a microfrontend share is a package, never a page.",
+        "Every screen keeps the app's current look, reads at large text size and keeps a contrast of at least 4.5 to 1."
+      ],
+      "traps": [
+        "front-end/src-tauri/ is the desktop role's folder: the frontend role writes around it."
+      ]
+    },
+    "shell": {
+      "folders": [
+        "front-end/src-tauri/"
+      ],
+      "title": "Desktop shell",
+      "description": "The Tauri desktop facade in Rust: it starts and supervises the backend processes, opens the window, writes the content security policy and holds the installer and the updater.",
+      "duties": "the process supervisor, the content security policy and the capabilities, the installer hooks and the updater, the user data wipe, the desktop shell tests",
+      "reason": "another language inside the front-end folder, holding the desktop's security policy and its process model",
+      "review": "reviewer",
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Edit",
+        "Write",
+        "Bash"
+      ],
+      "decisions": [
+        "backend"
+      ],
+      "rules": [
+        "The facade records the language and never resolves one, and a sentence it sends is a key.",
+        "No capability may declare remote, and frame-src is composed per document.",
+        "Nothing the facade did not spawn is ever adopted."
+      ],
+      "traps": [
+        "A desktop build runs in App mode; only the desktop stays App."
+      ]
+    },
+    "ops": {
+      "folders": [
+        "scripts/",
+        ".githooks/",
+        ".github/"
+      ],
+      "title": "Ops",
+      "description": "The kit's scripts and hooks and the GitHub workflows that test, build and publish the desktop app, the server images and the SDK.",
+      "duties": "the kit's scripts and hooks, the GitHub workflows, the release and publish steps",
+      "reason": "the kit puts its scripts and hooks there, and the workflows build and publish the releases",
+      "review": "lead",
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Edit",
+        "Write",
+        "Bash"
+      ],
+      "rules": [
+        "Never edit .github/workflows/claude.yml or .github/workflows/claude-code-review.yml: they stay exactly as they are.",
+        "Nothing relies on a GitHub check: GitHub's paid minutes run out, and only the checks run on the owner's machine count.",
+        "Releases are the owner's: no step publishes, tags or pushes to a live server."
+      ]
+    },
+    "docs": {
+      "folders": [
+        "docs/"
+      ],
+      "title": "Docs",
+      "description": "The reasoning behind every decision, the invariants, the history and the roadmap.",
+      "duties": "the docs that hold the reasoning, docs/roadmap.md, reconciled in the same change as the issues, docs/history.md for what was removed and why",
+      "reason": "the project keeps its reasoning in docs/, and a doc that describes deleted code is rewritten or deleted",
+      "review": "lead",
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Edit",
+        "Write",
+        "Bash"
+      ],
+      "rules": [
+        "Markdown prose is not hard-wrapped: one paragraph is one physical line.",
+        "A doc that a test reads (the SDK bundle's documents) is changed only with the backend suite run."
+      ]
+    }
+  },
+  "testers": {
+    "qa-desktop": {
+      "group": "desktop",
+      "level": "device-windows",
+      "title": "Desktop tester",
+      "description": "Checks every change to the desktop app on the owner's Windows laptop: the real screen in English and Russian, large text and a contrast of 4.5 to 1.",
+      "duties": "run the Windows desktop app built from the change, check each case on the real screen in English and Russian, check large text and contrast, report with screenshots",
+      "reason": "the owner judges a change by the real screen, and the Windows laptop is the one machine for checking",
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Bash"
+      ],
+      "rules": [
+        "Close every window it opens.",
+        "Keep working copies and builds on D:, never fill drive C:.",
+        "Use test photos in a temporary folder, never the owner's own libraries."
+      ]
+    }
+  },
+  "deviceCheck": {
+    "kind": "none"
+  },
+  "checks": {
+    "always": [],
+    "areas": [
+      {
+        "folder": "asp-back",
+        "paths": [
+          "asp-back/"
+        ],
+        "checks": [
+          {
+            "run": [
+              "dotnet",
+              "test",
+              "PhotoDuplicatesManager.sln"
+            ]
+          }
+        ]
+      },
+      {
+        "folder": "front-end",
+        "paths": [
+          "front-end/"
+        ],
+        "checks": [
+          {
+            "run": [
+              "npm",
+              "ci"
+            ]
+          },
+          {
+            "run": [
+              "npm",
+              "test"
+            ]
+          }
+        ]
+      },
+      {
+        "folder": "front-end/src-tauri",
+        "paths": [
+          "front-end/src-tauri/"
+        ],
+        "checks": [
+          {
+            "run": [
+              "cargo",
+              "test"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dependencies": [
+    {
+      "folder": "front-end",
+      "files": [
+        "front-end/package.json",
+        "front-end/package-lock.json"
+      ],
+      "run": [
+        "npm",
+        "ci"
+      ]
+    },
+    {
+      "folder": "front-end/src-tauri",
+      "files": [
+        "front-end/src-tauri/Cargo.toml",
+        "front-end/src-tauri/Cargo.lock"
+      ],
+      "run": [
+        "cargo",
+        "fetch",
+        "--locked"
+      ]
+    }
+  ],
+  "testCases": {
+    "folders": [
+      "asp-back/**/*Tests.cs",
+      "front-end/appHost/test/",
+      "front-end/packages/shared/test/",
+      "front-end/packages/manager-frontend/test/",
+      "front-end/src-tauri/tests/"
+    ],
+    "desktopPaths": [
+      "front-end/"
+    ]
+  },
+  "worktrees": {
+    "copy": [
+      "asp-back/PDM.API/Model/",
+      ".env",
+      "asp-back/cicd/.env"
+    ],
+    "folder": "../photo-duplicates-manager-worktrees"
+  },
+  "securityPaths": [
+    {
+      "name": "Moving, recycling and deleting photographs",
+      "paths": [
+        "asp-back/resource-managers/PDM.ResourceManager.Local/Files/",
+        "asp-back/resource-managers/PDM.ResourceManager.Local/Endpoints/",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk/Hosting/",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk/Sources/",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk/Cloud/",
+        "asp-back/resource-managers/PDM.ResourceManager.GoogleDrive/",
+        "asp-back/resource-managers/PDM.ResourceManager.OneDrive/",
+        "asp-back/resource-managers/PDM.ResourceManager.Dropbox/"
+      ]
+    },
+    {
+      "name": "Signing keys and sign-in secrets",
+      "paths": [
+        "asp-back/PDM.API/Security/",
+        "asp-back/PDM.API/CoreApi/Security/",
+        "asp-back/PDM.Auth/",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk/Security/",
+        "asp-back/resource-managers/PDM.ResourceManager.Local/Security/",
+        "asp-back/gate/"
+      ]
+    },
+    {
+      "name": "One person never sees another's data",
+      "paths": [
+        "asp-back/PDM.API/CoreApi/",
+        "asp-back/PDM.Auth/Identity/"
+      ]
+    },
+    {
+      "name": "A manager's page reaching beyond its own origin",
+      "paths": [
+        "asp-back/PDM.API/Security/ShellContentSecurityPolicy.cs",
+        "front-end/src-tauri/src/csp.rs",
+        "front-end/src-tauri/capabilities/",
+        "front-end/src-tauri/tauri.conf.json"
+      ]
+    },
+    {
+      "name": "Migrations",
+      "paths": [
+        "asp-back/PDM.Data.Migrations.PostgreSql/",
+        "asp-back/PDM.Data.Migrations.Sqlite/",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk.Migrations.PostgreSql/",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk.Migrations.Sqlite/"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "title": "No interface string in code",
+      "bullets": [
+        "Every text a person reads exists in English and Russian, and lives only in the strings files: front-end/appHost/src/i18n/locales/en.ts, front-end/appHost/src/i18n/locales/ru.ts, front-end/appHost/src/i18n/facade.ts, front-end/packages/shared/src/i18n/locales/en.ts, front-end/packages/shared/src/i18n/locales/ru.ts, front-end/packages/manager-frontend/src/i18n/locales/en.ts and front-end/packages/manager-frontend/src/i18n/locales/ru.ts.",
+        "The desktop shell sends a key, never a sentence, and the choice of language is stored."
+      ]
+    },
+    {
+      "title": "Files the team never edits",
+      "bullets": [
+        "CLAUDE.md, .claude/skills/deploy-wiring/SKILL.md, .github/workflows/claude.yml and .github/workflows/claude-code-review.yml stay exactly as they are; the team only adds beside them.",
+        "The model file, the real secrets, the releases, the signing key and the owner's server are the owner's.",
+        "No agent pushes to main or to a live server, and drive C: is never filled: working copies and builds live on D:."
+      ]
+    }
+  ],
+  "decisionFiles": [
+    "common",
+    "lead",
+    "qa",
+    "backend"
+  ],
+  "decisions": {
+    "common": [
+      "The team speaks to the owner in Russian, in the chat and in the bot; git stays English.",
+      "The owner merges, squash only, with the Merge button; no agent pushes to main or to a live server.",
+      "Only the checks run on the owner's machine count; nothing relies on GitHub checks, whose paid minutes run out.",
+      "Working copies and builds live on D:, and drive C: is never filled.",
+      "No new paid service is taken without the owner, and the work keeps within the owner's Claude plan."
+    ],
+    "lead": [
+      "docs/roadmap.md is the order of the work, and the owner keeps it.",
+      "The owner keeps what the product does, the tiers and the licence, the hosting, the releases and the order of the work; the team decides every other technical question and the look.",
+      "The work goes on with whatever does not need the owner, and what waits for the owner sits in the Waiting for owner column.",
+      "A card with the Merge button for each ready task, short notices, and a report after each working session."
+    ],
+    "qa": [
+      "Every change to the desktop app is checked on the owner's Windows laptop, on the real screen.",
+      "The tester may open windows at any time and closes every window it opens.",
+      "Every screen is checked in English and Russian, at large text size and at a contrast of at least 4.5 to 1."
+    ],
+    "backend": [
+      "Both the desktop app and the server version ship from one codebase; the paid tier is the desktop app.",
+      "No photograph is lost or wrongly removed, no secret leaks, and one person never sees another's data."
+    ]
+  },
+  "notTaken": [
+    {
+      "choice": "A design role and drawings before a screen is built",
+      "reason": "the look is the code's and the docs', and the owner sees the real screen in the report"
+    },
+    {
+      "choice": "A Mac, Linux or phone tester",
+      "reason": "the owner's Windows laptop is the only machine for checking"
+    },
+    {
+      "choice": "A screen reader check",
+      "reason": "the owner's goal names large text and contrast and no screen reader rule"
+    },
+    {
+      "choice": "Relying on the GitHub checks",
+      "reason": "GitHub's paid minutes run out, so only the checks on the owner's machine count"
+    },
+    {
+      "choice": "A contract check and a screen build on every change",
+      "reason": "the owner named neither, and the backend suite tests the contract's shapes"
+    },
+    {
+      "choice": "A separate role for migrations",
+      "reason": "they stay with the backend role and go to the strongest reviewer"
+    }
+  ],
+  "firstTasks": [
+    {
+      "title": "A result says nothing about the photographs in it",
+      "type": "bug",
+      "goal": "A results page shows each photograph's width, size and date again once more than one resource manager was scanned, and selecting every copy in a group is guarded."
+    },
+    {
+      "title": "The grant editor offers events:publish",
+      "type": "bug",
+      "goal": "The grant editor offers only the scopes the contract has, and a test keeps the two lists equal in both directions."
+    }
+  ],
+  "form": {
+    "maxCodePoint": 1114111,
+    "maxFileLines": 1400,
+    "maxFilesPerFolder": 60,
+    "exemptions": [
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "asp-back/contracts/core-api.v1.yaml",
+        "reason": "the published contract"
+      },
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "asp-back/PDM.Data.Migrations.PostgreSql/Migrations/",
+        "reason": "generated migration files"
+      },
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "asp-back/PDM.Data.Migrations.Sqlite/Migrations/",
+        "reason": "generated migration files"
+      },
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "asp-back/resource-managers/PDM.ResourceManagers.Sdk.Migrations.PostgreSql/Migrations/",
+        "reason": "generated migration files"
+      },
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "asp-back/resource-managers/PDM.ResourceManagers.Sdk.Migrations.Sqlite/Migrations/",
+        "reason": "generated migration files"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "asp-back/migrations_backups/",
+        "reason": "kept copies of generated migration files"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "front-end/package-lock.json",
+        "reason": "a lock file a tool writes"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "front-end/src-tauri/Cargo.lock",
+        "reason": "a lock file a tool writes"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "front-end/src-tauri/icons/",
+        "reason": "binary icons"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "front-end/appHost/src/assets/",
+        "reason": "binary images"
+      },
+      {
+        "rules": [
+          "task-ref"
+        ],
+        "path": "docs/",
+        "reason": "issue numbers are allowed in docs and the roadmap"
+      },
+      {
+        "rules": [
+          "task-ref"
+        ],
+        "path": "CLAUDE.md",
+        "reason": "issue numbers are allowed in CLAUDE.md"
+      }
+    ]
+  },
+  "readme": "Point the reader to CLAUDE.md for the team's rules and docs/roadmap.md for the order of the work."
+}

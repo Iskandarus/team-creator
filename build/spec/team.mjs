@@ -10,6 +10,7 @@ const REVIEWS = ['lead', 'reviewer'];
 const GROUPS = ['desktop', 'mobile'];
 const LEVEL = /^device-[a-z0-9-]+$/;
 const TESTER = /^qa-[a-z0-9-]+$/;
+const DEVICE_KIND_LEVEL = /^device-(?:emulators?|simulators?)$/;
 
 export const AUTHOR_TOOLS = ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash'];
 export const TESTER_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
@@ -78,6 +79,8 @@ export function testers(value = {}, deviceCheck, files) {
     if (group === 'mobile' && deviceCheck.kind !== 'emulator') refuse(`${field}.group`, 'mobile needs deviceCheck.kind emulator');
     const read = member(tester, field, files, TESTER_TOOLS);
     if (read.tools.some((tool) => tool === 'Edit' || tool === 'Write')) refuse(`${field}.tools`, 'gives a tester Edit or Write; a tester edits nothing');
-    return { name, group, level: text(tester.level, `${field}.level`, LEVEL, 'must be device-<name>'), build: texts(tester.build, `${field}.build`), ...read };
+    const level = text(tester.level, `${field}.level`, LEVEL, 'must be device-<name>');
+    if (DEVICE_KIND_LEVEL.test(level)) refuse(`${field}.level`, 'is named for a kind of device: name the platform it checks, as device-android or device-windows');
+    return { name, group, level, build: texts(tester.build, `${field}.build`), ...read };
   });
 }

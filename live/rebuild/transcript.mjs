@@ -7,19 +7,19 @@ const TAG = /\[((?:F\d{2}|fallback)(?:\s*,\s*(?:F\d{2}|fallback))*)\]/g;
 /** The fact IDs and fallbacks a text cites, in order. */
 export const citationsOf = (text) => [...text.matchAll(TAG)].flatMap(([, inside]) => inside.split(',').map((item) => item.trim()));
 
-/** The numbered answers of a reply, each with what it cites; a reply with no number is one answer. */
+/** The numbered answers of a reply, each with what it cites; only an unindented number opens an answer, and a reply with no number is one answer. */
 export function answersIn(reply) {
-  const starts = [...reply.matchAll(/(?:^|\n)\s*(?:\*\*)?(\d+)[.)](?:\*\*)?\s+/g)];
+  const starts = [...reply.matchAll(/(?:^|\n)(?:\*\*)?(\d+)[.)](?:\*\*)?\s+/g)];
   const parts = starts.length === 0 ? [{ number: null, text: reply }] : starts.map((start, index) => ({ number: Number(start[1]), text: reply.slice(start.index, starts[index + 1]?.index).trim() }));
   return parts.map((part) => ({ ...part, cites: citationsOf(part.text) }));
 }
 
 export const isTechnical = (question) => technicalWords(question).length > 0 || STACK_AND_REPOSITORY.test(question) || TESTING.test(question);
 
-/** The questions a reply answered wholly or in part with the fallback, technical or not. */
+/** The questions a reply answered with the fallback alone, technical or not; an answer that also cites a fact counts as answered. */
 export function fallbacksOf(message, reply) {
   const asked = numberedItems(message).filter(({ text }) => text.includes('?'));
-  return answersIn(reply).filter(({ cites }) => cites.includes('fallback')).map(({ number, text }) => {
+  return answersIn(reply).filter(({ cites }) => cites.length > 0 && cites.every((cite) => cite === 'fallback')).map(({ number, text }) => {
     const question = asked.find((item) => item.number === number)?.text ?? message;
     return { number, question, answer: text, technical: isTechnical(question) };
   });

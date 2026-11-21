@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { RUNS as GATE_RUNS, recordedRuns, stackWords } from '../../compare/gate.mjs';
@@ -32,7 +32,8 @@ test('TC-creator-scored-runs-03 each reference names the repository, the commit 
 
 test('TC-creator-scored-runs-03 the gate lists the four new runs as live only until they have a recorded attempt', () => {
   const listed = recordedRuns(GATE_RUNS);
-  for (const name of NEW_RUNS) assert.deepEqual(listed.find((run) => run.name === name), { name, folder: RUNS[name].folder, scored: false }, name);
+  const recorded = (name) => ['spec.json', 'checklist.json'].every((file) => existsSync(join(RUNS[name].folder, file)));
+  for (const name of NEW_RUNS) assert.deepEqual(listed.find((run) => run.name === name), { name, folder: RUNS[name].folder, scored: recorded(name) }, name);
 });
 
 test('TC-creator-scored-runs-03 the start row of the agent office is nothing, since its README holds only a title', () => {

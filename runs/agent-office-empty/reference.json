@@ -5,7 +5,7 @@
     "L02": "reviewer for flutter; lead for design, docs and ops",
     "L03": "test-designer, reviewer, fixer",
     "L04": "qa-desktop (Windows build); deviceCheck none",
-    "L05": "common, lead, qa, design",
+    "L05": "common, lead, qa, design, app",
     "L06": "Read, Grep, Glob, Edit, Write, Bash; no MCP",
     "L07": "test-designer and reviewer: Read, Grep, Glob, Bash",
     "L08": "Read, Grep, Glob, Bash; no MCP; no Edit or Write",
@@ -43,7 +43,7 @@
     "every": ["test-designer", "reviewer", "fixer"],
     "testers": { "qa-desktop": "desktop" },
     "deviceCheck": { "kind": "none" },
-    "decisionFiles": ["common", "lead", "qa", "design"]
+    "decisionFiles": ["common", "lead", "qa", "design", "app"]
   },
   "tools": {
     "author": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],

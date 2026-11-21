@@ -10,6 +10,7 @@ import { BUILD_BRANCH, EDIT_BRANCH, TEAM_RECORD } from '../edit/record.mjs';
 import { Refusal, mustBeOn, proposeOnBranch } from './branch.mjs';
 import { BUILD_RESULT, SPEC_COPY } from './build.mjs';
 import { changedPaths, gitCommonDir, ignoredPaths, repositoryRoot, trackedFiles, tryGit } from './git.mjs';
+import { GITIGNORE, gitignoreHash } from './gitignore.mjs';
 import { OWNER_REASONS, committedOf, hashOf, ownersOf, recordedHashes, unsettledDropped } from './ownership.mjs';
 import { proposalBody } from './render/body.mjs';
 import { SpecError } from './spec/fields.mjs';
@@ -18,6 +19,7 @@ export const BRANCH = BUILD_BRANCH;
 const TITLE = 'Add the team of agents, its rules, workflow and configuration';
 
 const COMMITS = [
+  { paths: [GITIGNORE], message: "Let git see the team's files under .claude/\n\nThe project's .gitignore ignores .claude/*, so the agents, the settings\nand the creator's record are made visible to git by name; nothing else\nof .claude/ is." },
   { paths: ['.claude/'], message: "Add the team's agents and its Claude Code settings\n\nEach role of the team spec gets its agent, beside the test designer,\nthe reviewer and the fixer every team has, and the creator's record\nholds the hash of every file it wrote." },
   { paths: ['CLAUDE.md'], message: 'Add the rules of the work in CLAUDE.md\n\nThe rules and traps every chat and agent of the project reads first.' },
   { paths: ['docs/workflow/', 'docs/ops/'], message: 'Add the workflow docs of the team\n\nThe team, the autopilot stages, the test case rules, the testers, the\nrun journal, the relay and the service, as the kit skills link to them.' },
@@ -70,7 +72,8 @@ export function proposalOf(root, base) {
   const recordOwner = record.state === 'owner' ? [{ path: TEAM_RECORD, reason: record.reason }] : [];
   const owner = [...unsettled, ...keptOwner, ...dropped, ...recordOwner];
   if (owner.length > 0) throw new Refusal(`Files at the paths the build wrote are the owner's, not the team's: ${owner.map(({ path, reason }) => `${path} (${reason})`).join(', ')}. They are left as they are and nothing was committed; the owner commits, moves or removes them, or stops ignoring them in .gitignore, and runs the build again.`);
-  const team = record.state === 'commit' ? [...writtenTeam, TEAM_RECORD] : writtenTeam;
+  const gitignore = build.gitignore?.hash && build.gitignore.hash === gitignoreHash(root) ? [GITIGNORE] : [];
+  const team = [...gitignore, ...writtenTeam, ...(record.state === 'commit' ? [TEAM_RECORD] : [])];
   const foreign = changedPaths(root).filter(({ path }) => !team.includes(path)).map(({ path }) => path);
   if (foreign.length > 0) throw new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.`);
   if (writtenTeam.length === 0 && committed.length > 0) return { done: { ok: true, nothingToPropose: true, message: 'The team files are already committed: there is nothing to propose.' } };

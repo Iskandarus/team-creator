@@ -1,19 +1,52 @@
 {
+  "run": "tgrm-rebuild-client",
+  "attempt": 23,
   "reference": {
     "repository": "Iskandarus/tg-resource-manager",
     "commit": "a9289cd2",
     "board": "the Status options of its GitHub Project, read once by the Lead"
   },
-  "creatorTexts": "4a59132a7fce5d3b2a53d1570927924a89a507d044f3968392f118e401ed0597",
-  "score": 89,
+  "creatorTexts": "6abe77d2e8ccb21cb00194a3dca305a6dca1c9273924ba6d8e7e2ad65769abd5",
+  "score": 95,
+  "bar": 95,
+  "pass": true,
+  "below": [
+    {
+      "id": "L23",
+      "line": "Area checks",
+      "verdict": "close",
+      "note": "app covers app/, docs/design/system/",
+      "cause": "creator",
+      "why": ""
+    },
+    {
+      "id": "L24",
+      "line": "Test case folders",
+      "verdict": "close",
+      "note": "lacks app/tool/**/*_test.dart; adds app/tool/release_folder_test.dart",
+      "cause": "creator",
+      "why": ""
+    },
+    {
+      "id": "L25",
+      "line": "Security paths",
+      "verdict": "close",
+      "note": "no path for the service's auth and merge",
+      "cause": "creator",
+      "why": ""
+    }
+  ],
+  "stack": [],
+  "kept": [],
+  "unresolved": [],
   "lines": [
     {
       "id": "L01",
       "line": "Author roles by folder",
       "reference": "app/+office/ (flutter), supabase/, scripts/+.githooks/ (ops), docs/design/ (design), docs/ (docs); given by the README",
-      "team": "flutter [app/, office/], supabase [supabase/], ops [scripts/, app/tool/, .github/, .claude-plugin/, .githooks/], design [docs/design/], docs [docs/]",
-      "verdict": "close",
-      "note": "ops's folders are in ops [scripts/, app/tool/, .github/, .claude-plugin/, .githooks/]",
+      "team": "flutter [app/, office/], supabase [supabase/], ops [scripts/, .githooks/], design [docs/design/], docs [docs/]",
+      "verdict": "same",
+      "note": "",
       "evidence": "creator/build-team: autopilot.config.json roles"
     },
     {
@@ -56,9 +89,9 @@
       "id": "L06",
       "line": "Author tools",
       "reference": "Read, Grep, Glob, Edit, Write, Bash; supabase adds the Supabase MCP",
-      "team": "flutter: Read Grep Glob Edit Write Bash, supabase: Read Grep Glob Edit Write Bash, ops: Read Grep Glob Edit Write Bash, design: Read Grep Glob Edit Write Bash, docs: Read Grep Glob Edit Write Bash",
-      "verdict": "close",
-      "note": "supabase has no supabase MCP",
+      "team": "flutter: Read Grep Glob Edit Write Bash, supabase: Read Grep Glob Edit Write Bash mcp__supabase, ops: Read Grep Glob Edit Write Bash, design: Read Grep Glob Edit Write Bash, docs: Read Grep Glob Edit Write Bash",
+      "verdict": "same",
+      "note": "",
       "evidence": "creator/build-team: .claude/agents/<role>.md tools"
     },
     {
@@ -74,9 +107,9 @@
       "id": "L08",
       "line": "Tester tools",
       "reference": "Read, Grep, Glob, Bash and the Supabase MCP; no Edit or Write",
-      "team": "qa-desktop: Read Grep Glob Bash, qa-mobile: Read Grep Glob Bash",
-      "verdict": "close",
-      "note": "qa-desktop has no supabase MCP; qa-mobile has no supabase MCP",
+      "team": "qa-desktop: Read Grep Glob Bash mcp__supabase, qa-mobile: Read Grep Glob Bash mcp__supabase",
+      "verdict": "same",
+      "note": "",
       "evidence": "creator/build-team: .claude/agents/qa-*.md tools"
     },
     {
@@ -92,7 +125,7 @@
       "id": "L10",
       "line": "Who writes where",
       "reference": "folders disjoint, an inner folder belongs to the inner role; readers and testers write nothing",
-      "team": "flutter [app/, office/], supabase [supabase/], ops [scripts/, app/tool/, .github/, .claude-plugin/, .githooks/], design [docs/design/], docs [docs/]",
+      "team": "flutter [app/, office/], supabase [supabase/], ops [scripts/, .githooks/], design [docs/design/], docs [docs/]",
       "verdict": "same",
       "note": "",
       "evidence": "creator/build-team: autopilot.config.json roles, .claude/agents/"
@@ -119,16 +152,16 @@
       "id": "L13",
       "line": "Secrets by name",
       "reference": "SUPABASE_OWNER_PASSWORD, TELEGRAM_2FA_PASSWORD, TELEGRAM_PHONE_NUMBER; secretFiles app/dart_defines.json",
-      "team": "secretVariables SUPABASE_OWNER_EMAIL, SUPABASE_OWNER_PASSWORD, TELEGRAM_PHONE_NUMBER, TELEGRAM_2FA_PASSWORD; secretFiles app/dart_defines.json",
-      "verdict": "close",
-      "note": "adds SUPABASE_OWNER_EMAIL",
+      "team": "secretVariables SUPABASE_OWNER_PASSWORD, TELEGRAM_PHONE_NUMBER, TELEGRAM_2FA_PASSWORD; secretFiles app/dart_defines.json",
+      "verdict": "same",
+      "note": "",
       "evidence": "creator/build-team: autopilot.config.json secretVariables, secretFiles"
     },
     {
       "id": "L14",
       "line": "Main folder and worktrees",
       "reference": "a worktree folder outside the repo; copies app/dart_defines.json, app/android/local.properties and the jniLibs .so files",
-      "team": "folder ../tgrm-wt; copy app/dart_defines.json, app/android/local.properties, app/android/app/src/main/jniLibs/**/*.so",
+      "team": "folder ../tgrm-wt; copy app/dart_defines.json, app/native/tdlib/windows-x64/, app/android/local.properties, app/android/app/src/main/jniLibs/**/*.so",
       "verdict": "same",
       "note": "",
       "evidence": "creator/build-team: autopilot.config.json worktrees"
@@ -173,7 +206,7 @@
       "id": "L19",
       "line": "Owner and merge",
       "reference": "Waiting for owner status, owner.channel bot, owner.merges",
-      "team": "Waiting for owner: yes; channel bot; merges: The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub; nobody else merges",
+      "team": "Waiting for owner: yes; channel bot; merges: The owner merges every pull request, squash only, with the Merge button.",
       "verdict": "same",
       "note": "",
       "evidence": "creator/build-team: the board, .claude/autopilot-team.lock.json spec.owner"
@@ -208,26 +241,26 @@
     {
       "id": "L23",
       "line": "Area checks",
-      "reference": "app (app/, docs/design/system/) and office: pub get, dart format --set-exit-if-changed, analyze, test; the pubspec dependency rule",
-      "team": "app (app/, docs/design/system/): flutter pub, dart format, flutter analyze, flutter test, office (office/): flutter pub, dart format, flutter analyze, flutter test",
-      "verdict": "same",
-      "note": "",
+      "reference": "app (app/, docs/design/system/, docs/design/screens/) and office: pub get, dart format --set-exit-if-changed, analyze, test; the pubspec dependency rule",
+      "team": "app (app/, docs/design/system/): flutter pub, dart format, flutter analyze, flutter test, office (office/): flutter pub, dart format, flutter analyze, flutter test, . (supabase/): node scripts/check-schema-model.mjs",
+      "verdict": "close",
+      "note": "app covers app/, docs/design/system/",
       "evidence": "creator/build-team: autopilot.config.json checks.areas, dependencies"
     },
     {
       "id": "L24",
       "line": "Test case folders",
-      "reference": "the 7 entries of testCases.folders",
-      "team": "app/test/, app/integration_test/, office/test/, office/integration_test/, scripts/**/*.test.mjs",
+      "reference": "the 8 entries of testCases.folders",
+      "team": "app/test/, app/integration_test/, app/test_driver/, app/tool/release_folder_test.dart, office/test/, office/integration_test/, scripts/**/*.test.mjs, supabase/tests/",
       "verdict": "close",
-      "note": "lacks app/test_driver/ and app/tool/**/*_test.dart",
+      "note": "lacks app/tool/**/*_test.dart; adds app/tool/release_folder_test.dart",
       "evidence": "creator/build-team: autopilot.config.json testCases.folders"
     },
     {
       "id": "L25",
       "line": "Security paths",
       "reference": "migrations and RLS, sign-in and app lock, secrets, TDLib session, parts and checksums, service auth and merge (matched by path overlap)",
-      "team": "sign-in and the app lock (app/lib/applock/ app/lib/account/ app/lib/telegram/auth/ app/lib/screens/entry/ app/lib/screens/lock/), the Telegram session and protected storage (app/lib/telegram/session/ app/lib/storage/protected/), migrations and access rules (supabase/), secrets (app/lib/config/), the integrity of parts and checksums (app/lib/transport/checksum.dart app/lib/upload/ app/lib/telegram/transfer/)",
+      "team": "losing files or data (app/lib/upload/ app/lib/transport/ app/lib/telegram/transfer/ app/lib/storage/ app/lib/import/ app/lib/data/), the Telegram session leaving the device (app/lib/telegram/session/ app/lib/telegram/auth/ app/lib/storage/protected/ app/lib/applock/ app/lib/account/), a key in the repository (app/lib/config/ app/dart_defines.example.json app/tool/ci/ codemagic.yaml .gitignore), one user reading another's data (supabase/)",
       "verdict": "close",
       "note": "no path for the service's auth and merge",
       "evidence": "creator/build-team: autopilot.config.json securityPaths, spec.securityPaths"
@@ -245,7 +278,7 @@
       "id": "L27",
       "line": "Form exemptions",
       "reference": "docs/design/mockups/, supabase/migrations/ and rollback/, .claude/agents/, the Russian strings files",
-      "team": ".claude/agents/, scripts/autopilot/strings.ru.json, docs/design/mockups/, app/pubspec.lock, office/pubspec.lock, supabase/migrations/, supabase/rollback/, \\.arb$",
+      "team": ".claude/agents/, scripts/autopilot/strings.ru.json, .claude/autopilot-team.lock.json, autopilot.config.json, docs/design/mockups/, supabase/migrations/, supabase/rollback/, \\.arb$, app_localizations.*\\.dart$, pubspec\\.lock$, supabase/config.toml, docs/design/tg-resource-manager.pen, office/packages/, office/test/boards/, office/test/session/agent_clicks_test.dart, office/test/floor/hover_test.dart, office/test/hosting/input/owner_input_test.dart, app/, app/windows/runner/, office/windows/runner/",
       "verdict": "same",
       "note": "",
       "evidence": "creator/build-team: autopilot.config.json form.exemptions"
@@ -257,16 +290,16 @@
       "team": "owner Russian; git English: yes",
       "verdict": "same",
       "note": "",
-      "evidence": "creator/build-team: .claude/autopilot-team.lock.json spec.owner.language, CLAUDE.md"
+      "evidence": "creator/build-team: .claude/autopilot-team.lock.json spec.owner.language, the CLAUDE.md the creator wrote and the kept files"
     },
     {
       "id": "L29",
       "line": "ARB exception",
       "reference": "Russian only in the Russian ARB file; no interface string in Dart",
-      "team": "ARB named: no; no interface string in code: no; strings files rule: yes",
-      "verdict": "close",
-      "note": "the strings rule is said without the ARB file or the interface string rule",
-      "evidence": "creator/build-team: CLAUDE.md"
+      "team": "ARB named: yes; no interface string in code: yes; strings files rule: yes",
+      "verdict": "same",
+      "note": "",
+      "evidence": "creator/build-team: the CLAUDE.md the creator wrote and the kept files"
     },
     {
       "id": "L30",
@@ -281,7 +314,7 @@
       "id": "L31",
       "line": "Channel",
       "reference": "bot; .mcp.json carries the service variables",
-      "team": "channel bot; .mcp.json carries AUTOPILOT_API_URL and AUTOPILOT_API_TOKEN",
+      "team": "channel bot; .mcp.json carries TG_RESOURCE_MANAGER_AUTOPILOT_URL and TG_RESOURCE_MANAGER_AUTOPILOT_TOKEN",
       "verdict": "same",
       "note": "",
       "evidence": "creator/build-team: .claude/autopilot-team.lock.json spec.owner.channel, .mcp.json"

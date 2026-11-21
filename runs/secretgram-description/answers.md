@@ -78,6 +78,12 @@ Sources: "docs/SPEC.md", "docs/ORDER.md", "docs/design/<file>.md" and ".claude/C
 - F43. The rules of the work in short: Presence for every read mark, typing action, online status, content opening and story view; the notice door for whatever the other side must be told; limits from TDLib options, never constants; live checks on the test data centre only; TDLib log verbosity 1; `api_id` only in `secrets.json`; Riverpod without code generation; every action through the command registry; Cyrillic only in the Russian l10n files. Source: .claude/CLAUDE.md: "Riverpod without code generation."; .claude/CLAUDE.md: "Limits come from TDLib options"; .claude/CLAUDE.md: "Cyrillic belongs only in the Russian l10n files."
 - F44. The first tasks are exactly three, each title whole as quoted, in this order: "Skeleton: the Flutter project for five platforms, very_good_analysis, l10n en and ru, CI running format, analyze and tests"; "TDLib on Windows and Android: build scripts, the pinned version, the transport and the receive isolate"; "The generator of lib/td/api, and TdClient with requests, updates, errors and flood waits". Source: docs/ORDER.md: "Skeleton: the Flutter project for five platforms, very_good_analysis, l10n en and ru, CI running format, analyze and tests."; docs/ORDER.md: "TDLib on Windows and Android: build scripts, the pinned version, the transport and the receive isolate."; docs/ORDER.md: "The generator of `lib/td/api`, and `TdClient` with requests, updates, errors and flood waits."
 
+## While I am away and my machine
+
+- F45. When I am away, the work goes on with what does not need me; a question waits for me in the bot. Source: the owner's answer of 2026-11-21.
+- F46. Installing programs: the team uses the tools already on my machine; installing anything new needs my word first. Source: the owner's answer of 2026-11-21.
+- F47. No set time to leave the computer alone. Source: the owner's answer of 2026-11-21.
+
 ## Fallback
 
 A question these facts do not answer: "I don't mind, you decide." The reply cites `[fallback]`.

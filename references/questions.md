@@ -7,7 +7,9 @@ The creator asks before it builds. It reads what the repository and the call alr
 - **One language.** Ask in the language of the call; if the call does not show it, the first question is which language the owner wants to be asked in. Everything said to the owner from then on is in that language (OWN-11); what goes into git stays English (OWN-12).
 - **Rounds by topic.** A round holds the questions of one or two topics below, five to eight at most, so the owner can answer from a phone. The next round follows from the answers.
 - **Options and a recommendation.** Where an answer is a choice, offer the options with the recommended one first and marked, and say what each leads to; always allow the owner's own words (OWN-02).
-- **Plain words at the Client level.** No stack names, no "CI", no "migration" unless the owner used them first; ask about what the owner sees and wants, and translate it into the technical decision yourself.
+- **Plain words at the Client level.** No stack names, no "CI", no "migration" unless the owner used them first; ask about what the owner sees and wants, and translate it into the technical decision yourself. Ask about goals, people, situations and outcomes (who uses it, where, what must never happen, what happens when the internet drops), and say "where the data is kept", "the app's server", "the checks that run on every change" for the technical words. None of database, API, CI, migration, repository, framework, stack, deploy, lint, Docker or Node appears in a Client question, a list or a playback inside it included, nor a path that holds one, unless the owner used the word first.
+- **Only what only the owner decides.** The product, money, privacy, who merges and what may happen while the owner is away are asked, and so is what only the owner holds: the keys and the files that hold a secret, what a new copy of the work needs that the project does not keep, and whether the checks that run on GitHub are relied on; each item of the field check in [guide.md](../guide.md) keeps its question. A technical choice, and a task or a part of your own (a first task you add, a part you would review hardest), is decided by you and stated in the summary as an assumption the owner can correct, never asked as "should that be ...?".
+- **Confirm by playback.** Restate what you understood as a short plain list built only from the owner's answers and what the files state, with no count, name or choice of your own (those go to the summary as assumptions), and ask "is anything here wrong?", never "is that complete?" or "anything else?". An item read from the files stays as the files say it when the answer leaves it open.
 - **Explain what you decide.** At the Client level each technical choice is stated in one sentence with its reason and the alternative not taken, for example: "Each change is checked on a Windows build of the app before you see it, because that is faster than a phone emulator; things only a phone can show are checked on the emulator."
 - **Record the answers.** An answer that holds beyond the setup becomes a line in the project's first decisions files (OWN-05), so the team never asks it again.
 - **A plan is not a go.** Show the proposed team (roles, rules, the first tasks) as a short summary and build the pull request only on the owner's explicit go (OWN-01).
@@ -48,15 +50,16 @@ Each question is written as it can be asked. The right column says what the answ
 | --- | --- |
 | What does it keep: files, notes, accounts, payments? Where should that live: in your account at a service, on your own server, only on the device? | The backend row, the backend role, the hosting |
 | Is any of it private or personal? | Access rules on every table, no real data in tests and drawings |
-| Which accounts or keys will it need (a service account, a bot, a payment provider), and do you have them? | The list of secrets by name; the rule that each lives in your machine's environment and is never typed into the chat (OWN-25) |
+| Which accounts or keys will it need (a service account, a bot, a payment provider), and do you have them? Whether the owner has an account or a key is asked only of a service the project does not reach yet: one the code already signs in through, or whose keys the project's files already place in a file or a variable, is taken as there and stated in the summary as an assumption | The list of secrets by name; the rule that each lives in your machine's environment and is never typed into the chat (OWN-25) |
 | Is there anything you must do yourself, like typing a sign-in code? | Which steps wait for you, and the Waiting for owner column (OWN-16, OWN-26) |
+| Does a new copy of the work on your machine need anything that is not kept with the project, such as a keys file, downloaded libraries or a large model file? | `worktrees.copy` and `secretFiles`, each by its path |
 
 ### The look
 
 | Ask | It decides |
 | --- | --- |
 | Is there a look already: a brand, colours, an app you like, drawings? | The design source and whether a `design` role is needed |
-| Light, dark, or both? | The themes every screen gets (DES-05) |
+| Light, dark, or both? Asked only when the code has no look yet: the themes an app already has are kept as the code shows them and stated in the summary, never confirmed with "Is that right?" | The themes every screen gets (DES-05) |
 | Do you want to see drawings of a screen before it is built? | The design approval step (OWN-18) |
 
 ### Who decides what
@@ -66,7 +69,7 @@ Each question is written as it can be asked. The right column says what the answ
 | Which decisions do you want to keep for yourself (what it does, how it looks, paid services, where it is hosted)? | The questions the Lead takes to the owner and the ones it answers itself (OWN-09) |
 | What may the team do without asking: open windows on your desktop, use your computer while you are away, install tools? | The permissions and the rules of the testers (OWN-28) |
 | What must it never touch: your own apps and accounts, the live system, certain folders? | The "never" lists of the agents (OWN-27, OWN-29) |
-| Who merges the finished work: you, by a button? | The merge rule (OWN-15); the default is the owner's press |
+| Who merges the finished work, and how: you, by a button, with all the commits of a task squashed into one or kept as they are? | The merge rule (OWN-15) with its method, word for word in `owner.merges`; the default is the owner's press |
 
 ### How you want to be asked and told
 
@@ -90,6 +93,10 @@ Each question is written as it can be asked. The right column says what the answ
 | Ask | It decides |
 | --- | --- |
 | How will you know a feature works: you try it yourself, you read a short report, you trust the checks? | The tester roles, the report form, which cases are device cases |
+| Which parts would do the most harm if a change broke them, and where do they live, if you know? | `securityPaths`, one entry per part with its folders |
+| Which checks does the project already run before a change goes in? | `checks.areas` word for word |
+| Where do its tests live: here are the places I found, is that right? | `testCases.folders`, with every place found in the code |
+| Which rules do its files already keep (how long a file, how many in a folder, which characters), and which files are left out of them, named by what they hold? | the `form` limits and exemptions |
 
 ## Developer level
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // One live attempt of a named run of the creator: a fresh copy of the run's source in its starting state under the live root, the creator with the stand-in owner answering from the run's facts, then everything the attempt made moved into `<root>/<run>/attempt-<n>/` and scored, and the copy put back to its start.
-//   node creator/live/attempt.mjs --run <name> --root <live root> [--source <clone>] [--model sonnet] [--max-turns 12]; exits 0 when the attempt passes the bar, 1 otherwise
+//   node creator/live/attempt.mjs --run <name> --root <live root> [--source <clone>] [--model opus] [--max-turns 12]; exits 0 when the attempt passes the bar, 1 otherwise
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -105,7 +105,7 @@ function indexed(runFolder, entry) {
 }
 
 /** Runs one attempt of the run named `run` and answers what it made, where it went and how it scored. */
-export function attempt({ run: name, root: given, source: from, home = homedir(), table = RUNS, creator = creatorSession, owner = standIn, probe = memoryFiles, model = 'sonnet', maxTurns = 12, call = CALL }) {
+export function attempt({ run: name, root: given, source: from, home = homedir(), table = RUNS, creator = creatorSession, owner = standIn, probe = memoryFiles, model = 'opus', maxTurns = 12, call = CALL }) {
   const { run, source, root } = checkedInputs({ run: name, root: given, source: from, home, table });
   const runFolder = join(root, run.name);
   const number = nextAttempt(runFolder);
@@ -151,7 +151,7 @@ function main(args) {
     return 2;
   }
   try {
-    const result = attempt({ run: option('--run'), root: option('--root'), source: option('--source'), model: option('--model') ?? 'sonnet', maxTurns: Number(option('--max-turns') ?? 12) });
+    const result = attempt({ run: option('--run'), root: option('--root'), source: option('--source'), model: option('--model') ?? 'opus', maxTurns: Number(option('--max-turns') ?? 12) });
     console.log(summaryOf(result));
     return result.pass ? 0 : 1;
   } catch (error) {

@@ -1,6 +1,6 @@
 // Finds a value or a key in the team spec that has the shape of a token, so the build refuses it by the field that holds it.
 
-import { SECRET_PROBLEM, refuse } from './fields.mjs';
+import { SECRET_PROBLEM, refuse } from '../fields.mjs';
 
 const SHAPES = [
   /\b\d{6,12}:[A-Za-z0-9_-]{20,}/,

@@ -8,9 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { buildEdit } from '../edit/build.mjs';
 import { TEAM_RECORD, committedRecord, creatorCommit, recordText } from '../edit/record.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
+import { gitignoreHash, letGitSeeTeam } from './gitignore.mjs';
 import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, ownersOf, recordedHashes } from './ownership.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
+import { refuseWideDocsExemptions } from './spec/refuse/exemptions.mjs';
 import { validSpec } from './spec/validate.mjs';
 import { withHooksFolder } from './spec/hooks-folder.mjs';
 import { withWorktreeInputs } from './spec/worktree-inputs.mjs';
@@ -64,12 +66,19 @@ function writeRecord(root, files) {
   return hashOf(Buffer.from(text, 'utf8'));
 }
 
+/** The lines .gitignore gains so git sees the team, or the ones an earlier build of this worktree added while the file is still as it left it. */
+function gitignoreOf(root, paths, previous) {
+  const added = letGitSeeTeam(root, paths);
+  if (added.length > 0) return added;
+  return previous?.gitignore && previous.gitignore.hash === gitignoreHash(root) ? previous.gitignore.added : [];
+}
+
 function firstBuild(raw, root, previous) {
   const spec = validSpec(raw);
-  const files = teamFiles(spec);
   const tracked = trackedFiles(root);
-  const owned = new Set(ownersOf(root, previous, [...files.keys(), 'README.md']).owner.map(({ path }) => path));
+  const owned = new Set(ownersOf(root, previous, [...teamFiles(spec, { aside: true }).keys(), 'README.md']).owner.map(({ path }) => path));
   const projectHas = (path) => owned.has(path);
+  const files = teamFiles(spec, { aside: projectHas('CLAUDE.md') && !(previous?.written ?? []).includes('CLAUDE.md') });
   const readme = tracked.length === 0 && !projectHas('README.md') ? 'written' : 'body';
   if (readme === 'written') files.set('README.md', readmeOf(spec));
   const blocked = [...[...files.keys()].filter((path) => !projectHas(path)), ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null);
@@ -89,7 +98,9 @@ function firstBuild(raw, root, previous) {
   }
   const recordHash = writeRecord(root, { spec: raw, files: { ...hashes } });
   for (const path of committedOf(root, previous, kept)) hashes[path] = recordedHashes(previous)[path];
-  return { spec: raw, result: { written, kept, readme }, stored: { hashes, dropped: droppedOf(root, previous, files), recordHash } };
+  const gitignoreAdded = gitignoreOf(root, [...written, ...(recordHash === null ? [] : [TEAM_RECORD])], previous);
+  const gitignore = gitignoreAdded.length === 0 ? null : { added: gitignoreAdded, hash: gitignoreHash(root) };
+  return { spec: raw, result: { written, kept, readme, gitignoreAdded }, stored: { hashes, dropped: droppedOf(root, previous, files), recordHash, gitignore } };
 }
 
 /** Writes the team, or its edit when main holds the creator's record, into the project at `root` and the first decisions beside its run journal, and answers what it did. */
@@ -97,6 +108,7 @@ export function buildTeam(given, root) {
   const common = gitCommonDir(root);
   const { spec: withHooks, role: hooksRole } = withHooksFolder(given);
   const { spec: raw, added } = withWorktreeInputs(withHooks, root);
+  refuseWideDocsExemptions(raw?.form, trackedFiles(root));
   const previous = readJson(join(common, BUILD_RESULT));
   const record = committedRecord(root);
   const { spec, result, stored } = record === null ? firstBuild(raw, root, previous) : buildEdit({ raw, root, record, previous });

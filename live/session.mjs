@@ -95,11 +95,14 @@ export function creatorSession({ repo, env, model }) {
 /** Whether the facts of a run carry IDs (F01, F02, ...) that the stand-in cites. */
 export const citesFacts = (answers) => /^- F\d{2}\. /m.test(answers);
 
-const CITE = 'End every numbered answer, without exception, with the IDs of the facts it uses in square brackets, as [F03] or [F03, F07]; write [fallback] only for a part of a question no fact answers, after giving the fallback for it; a reply without numbered answers ends the same way.';
+const CITE = 'End every numbered answer, without exception, with the IDs of the facts it uses in square brackets, as [F03] or [F03, F07]; write [fallback] only for a question, or a choice it offers, that no fact speaks to, after giving the fallback for it; a reply without numbered answers ends the same way.';
 
-const standInPrompt = (answers, message) => [
+/** The prompt the stand-in owner answers one creator message with. */
+export const standInPrompt = (answers, message) => [
   'You stand in for the owner of a software project in a test. A tool is asking you questions. Answer as the owner, using only the facts below; never invent technical facts the owner would not know.',
   'Answer every numbered question by its number, briefly, in plain words. Where the facts say something, say that, even when the question recommends another option. A question the facts do not answer gets the fallback the facts name.',
+  'A question that asks whether a list is complete, or for anything else, is answered by what the facts name: say that is all, with no fallback; from a list to pick all that apply, pick what the facts support and leave the rest unpicked, with no fallback.',
+  'Where a fact you use names folders, paths, files, commands, variables or titles, give every one of them word for word, never a summary of them: the tool builds from exactly what you name.',
   ...(citesFacts(answers) ? [CITE] : []),
   'When the message shows a summary of the team and asks whether to build it, set go to true and reply with a short go; otherwise go is false.',
   'Reply with one JSON object only, no code fence: {"reply": "<your answer>", "go": true or false}.',
@@ -111,16 +114,24 @@ const standInPrompt = (answers, message) => [
   message,
 ].join('\n');
 
-/** The stand-in owner's answer to one creator message. */
-export function standIn({ answers, message, folder, env }) {
-  const { text, cost } = claude(['--model', 'haiku', '--tools', '', '--no-session-persistence'], standInPrompt(answers, message), folder, env);
-  const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+function replyOf(text) {
   try {
-    const parsed = JSON.parse(json);
-    return { reply: String(parsed.reply), go: parsed.go === true, cost };
+    const parsed = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    return { reply: String(parsed.reply), go: parsed.go === true };
   } catch {
-    return { reply: text.trim(), go: false, cost };
+    return null;
   }
+}
+
+/** The stand-in owner's answer to one creator message, asked once more when its reply is not the JSON it must give. */
+export function standIn({ answers, message, folder, env, ask = claude }) {
+  const prompt = standInPrompt(answers, message);
+  const once = () => ask(['--model', 'haiku', '--tools', '', '--no-session-persistence'], prompt, folder, env);
+  const first = once();
+  const parsed = replyOf(first.text);
+  if (parsed) return { ...parsed, cost: first.cost };
+  const second = once();
+  return { ...(replyOf(second.text) ?? { reply: second.text.trim(), go: false }), cost: first.cost + second.cost };
 }
 
 export const answersOf = (run) => readFileSync(join(CREATOR, 'runs', run, 'answers.md'), 'utf8');

@@ -23,8 +23,8 @@
     "L20": "Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled, in order",
     "L21": "Agent options are the roles and the agents; Test on present with testers",
     "L22": "check-repo-form and node --test scripts/**/*.test.mjs",
-    "L23": "app (app/, docs/design/system/) and office: pub get, dart format --set-exit-if-changed, analyze, test; the pubspec dependency rule",
-    "L24": "the 7 entries of testCases.folders",
+    "L23": "app (app/, docs/design/system/, docs/design/screens/) and office: pub get, dart format --set-exit-if-changed, analyze, test; the pubspec dependency rule",
+    "L24": "the 8 entries of testCases.folders",
     "L25": "migrations and RLS, sign-in and app lock, secrets, TDLib session, parts and checksums, service auth and merge (matched by path overlap)",
     "L26": "maxCodePoint 126, 350 lines, 7 files, task references refused",
     "L27": "docs/design/mockups/, supabase/migrations/ and rollback/, .claude/agents/, the Russian strings files",
@@ -70,11 +70,11 @@
   "checks": {
     "always": ["node --test scripts/**/*.test.mjs"],
     "areas": [
-      { "label": "app", "paths": ["app/", "docs/design/system/"], "runs": ["flutter pub get", "dart format --output=none --set-exit-if-changed lib test integration_test", "flutter analyze", "flutter test"] },
+      { "label": "app", "paths": ["app/", "docs/design/system/", "docs/design/screens/"], "runs": ["flutter pub get", "dart format --output=none --set-exit-if-changed lib test integration_test", "flutter analyze", "flutter test"] },
       { "label": "office", "paths": ["office/"], "runs": ["flutter pub get", "dart format --output=none --set-exit-if-changed lib test integration_test", "flutter analyze", "flutter test"] }
     ],
     "dependencies": [{ "folder": "app", "files": ["app/pubspec.yaml", "app/pubspec.lock"] }],
-    "testCaseFolders": ["app/test/", "app/integration_test/", "app/test_driver/", "app/tool/**/*_test.dart", "office/test/", "office/integration_test/", "scripts/**/*.test.mjs"],
+    "testCaseFolders": ["app/test/", "app/integration_test/", "app/test_driver/", "app/tool/**/*_test.dart", "office/test/", "office/integration_test/", "scripts/**/*.test.mjs", "supabase/tests/"],
     "securityPaths": [
       { "name": "migrations and RLS policies", "paths": ["supabase/"] },
       { "name": "sign-in and the app lock", "paths": ["app/lib/applock/", "app/lib/account/", "app/lib/telegram/auth/", "app/lib/screens/entry/", "app/lib/screens/lock/", "app/lib/data/supabase/supabase_account_session.dart", "app/lib/data/supabase/secure_session_storage.dart"] },

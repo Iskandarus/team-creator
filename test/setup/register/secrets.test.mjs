@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { after, afterEach, test } from 'node:test';
 import { fakeService } from '../../../../kit/scripts/autopilot/test/support/fake-service.mjs';
 import { SPEC_COPY } from '../../../build/build.mjs';
-import { looksSecret } from '../../../build/spec/secrets.mjs';
+import { looksSecret } from '../../../build/spec/refuse/secrets.mjs';
 import { commonDir, filesUnder, removeTempFolders, tempFolder } from '../../support.mjs';
 
 const API_TOKEN = '3f9a'.repeat(16);

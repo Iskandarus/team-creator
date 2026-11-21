@@ -17,7 +17,7 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 {{else}}
 - **Questions reach the owner in the chat**, with the options and a recommendation; nothing goes to a bot.
 {{/if}}
-- **Merging:** {{owner.merges}}. Nobody else merges, and nobody writes to `main` directly.
+- **Merging:** only the owner merges. {{owner.merges}}. Nobody else merges, and nobody writes to `main` directly.
 
 ## Language
 
@@ -30,9 +30,13 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 
 ## Rules of the work
 
+{{#if form.strict}}
 - **Only characters that can be typed on a keyboard** in anything the repository carries: no em dashes, curly quotes, ellipsis or arrow glyphs.
 - **File length: 200 lines is the target, 300 is fine, 350 is the ceiling.** Past that, split, and name the new file for what it holds.
 - **At most 6-7 files per folder.** A folder that grows past that is split into subfolders by meaning. Splitting a folder never means merging files.
+{{else}}
+- **The form limits are this project's own**, as the form section of `autopilot.config.json` sets them: at most {{form.maxFileLines}} lines a file, {{form.maxFilesPerFolder}} files a folder and characters up to code point {{form.maxCodePoint}}. A new file stays well under them, and a file past them is split by meaning.
+{{/if}}
 - **Every exemption from the form rules is listed with its reason** in the form section of `autopilot.config.json`.
 - **The code describes itself.** No explanatory comments between statements. A doc comment is one line, and only where the name does not already say it. Reasoning, history and measurements go to `docs/`, never into the code.
 - **No task numbers** (`#<n>` or otherwise) in code, comments, tests, `docs/` or any other file in git.

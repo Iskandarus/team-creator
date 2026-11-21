@@ -1,8 +1,11 @@
 // Reads a team spec and refuses one that does not fit, naming the field and never a value.
 
 import { NAME, list, object, oneOf, refuse, text, texts, variable } from './fields.mjs';
+import { refuseForeignAreaPaths } from './refuse/areas.mjs';
+import { refuseForeignDevices } from './refuse/devices.mjs';
 import { firstTasks } from './first-tasks.mjs';
-import { refuseSecrets } from './secrets.mjs';
+import { refuseSecrets } from './refuse/secrets.mjs';
+import { refuseTaskReferences } from './refuse/task-references.mjs';
 import { roles, testers } from './team.mjs';
 
 const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'form', 'readme'];
@@ -10,6 +13,13 @@ const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCa
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
 const LEAD_FILES = ['common', 'lead'];
+const OWN_VOICE = /\b(?:I|[Mm]e|[Mm]y|[Mm]yself|[Mm]ine)\b/;
+
+function merges(value) {
+  const sentence = text(value, 'owner.merges');
+  if (OWN_VOICE.test(sentence)) refuse('owner.merges', 'is said in the owner\'s own voice, which the team\'s files would read as the agent\'s: say it about the owner, as "The owner merges, squash only"');
+  return sentence;
+}
 
 function project(value) {
   object(value, 'project', ['name', 'repository', 'summary', 'board'], ['name', 'repository', 'summary', 'board']);
@@ -29,7 +39,7 @@ function owner(value) {
     language: text(value.language, 'owner.language'),
     level: oneOf(value.level, 'owner.level', ['Client', 'Developer']),
     channel: oneOf(value.channel, 'owner.channel', ['bot', 'chat']),
-    merges: text(value.merges, 'owner.merges'),
+    merges: merges(value.merges),
   };
 }
 
@@ -69,6 +79,17 @@ const securityPath = (value, field) => {
   return { name: text(value.name, `${field}.name`), paths: list(value.paths, `${field}.paths`, (item, at) => text(item, at)) };
 };
 
+/** The form limits a spec may set, each with the kit's strict value and its range. */
+const FORM_LIMITS = { maxCodePoint: [126, 126, 0x10ffff], maxFileLines: [350, 1, Infinity], maxFilesPerFolder: [7, 1, Infinity] };
+
+function formLimits(form) {
+  return Object.fromEntries(Object.entries(FORM_LIMITS).map(([name, [strict, low, high]]) => {
+    const value = form[name] ?? strict;
+    if (!Number.isInteger(value) || value < low || value > high) refuse(`form.${name}`, `must be a whole number from ${low}${high === Infinity ? ' up' : ` to ${high}`}`);
+    return [name, value];
+  }));
+}
+
 const choice = (value, field) => {
   object(value, field, ['choice', 'reason'], ['choice', 'reason']);
   return { choice: text(value.choice, `${field}.choice`), reason: text(value.reason, `${field}.reason`).trim().replace(/\.$/, '') };
@@ -76,19 +97,23 @@ const choice = (value, field) => {
 
 export function validSpec(raw) {
   refuseSecrets(raw);
+  refuseTaskReferences(raw);
   object(raw, '', TOP, REQUIRED);
   if (raw.spec !== undefined && raw.spec !== 1) refuse('spec', 'must be 1');
   const files = decisionFiles(raw.decisionFiles);
   const device = deviceCheck(raw.deviceCheck);
+  refuseForeignDevices(raw, device);
   const service = object(raw.service, 'service', ['urlVariable', 'tokenVariable'], ['urlVariable', 'tokenVariable']);
-  const form = object(raw.form ?? {}, 'form', ['exemptions', 'owners']);
+  const form = object(raw.form ?? {}, 'form', ['exemptions', 'owners', ...Object.keys(FORM_LIMITS)]);
+  const team = roles(raw.roles, files);
+  refuseForeignAreaPaths(raw.checks, team);
   return {
     project: project(raw.project),
     owner: owner(raw.owner),
     service: { urlVariable: variable(service.urlVariable, 'service.urlVariable'), tokenVariable: variable(service.tokenVariable, 'service.tokenVariable') },
     secretVariables: list(raw.secretVariables ?? [], 'secretVariables', variable, { empty: true }),
     secretFiles: list(raw.secretFiles ?? [], 'secretFiles', (item, at) => text(item, at), { empty: true }),
-    roles: roles(raw.roles, files),
+    roles: team,
     testers: testers(raw.testers, device, files),
     deviceCheck: device,
     checks: object(raw.checks ?? {}, 'checks', ['always', 'areas']),
@@ -102,7 +127,7 @@ export function validSpec(raw) {
     decisions: decisions(raw.decisions, files),
     notTaken: list(raw.notTaken ?? [], 'notTaken', choice, { empty: true }),
     firstTasks: firstTasks(raw.firstTasks),
-    form: { exemptions: form.exemptions ?? [], owners: form.owners ?? [] },
+    form: { ...formLimits(form), exemptions: form.exemptions ?? [], owners: form.owners ?? [] },
     readme: raw.readme === undefined ? null : text(raw.readme, 'readme'),
   };
 }

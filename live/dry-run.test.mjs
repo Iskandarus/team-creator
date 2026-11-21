@@ -1,5 +1,5 @@
 // The creator's dry runs: a real Claude Code CLI runs /autopilot-creator in a throwaway repository with no remote, a gh that fails every call and no AUTOPILOT_* variable, and a stand-in owner answers from creator/runs/<run>/answers.md.
-// Needs CREATOR_LIVE=1 and a signed-in claude CLI; CREATOR_LIVE_MODEL picks the creator's model (sonnet by default). Each run costs plan usage; its turns and cost go to .scratch/creator-live/.
+// Needs CREATOR_LIVE=1 and a signed-in claude CLI; CREATOR_LIVE_MODEL picks the creator's model (opus by default). Each run costs plan usage; its turns and cost go to .scratch/creator-live/.
 // The CLI loads the project's settings only and no MCP server, so the owner's skills, plugins and servers stay out of the run; a throwaway repository under the home folder (as %TEMP% is on Windows) still loads the owner's ~/.claude/CLAUDE.md through its parent folders.
 // The checks read English words (checks.mjs, choices.mjs): they do not prove that a question put in other words is absent, that a reason is true or that the team fits the project.
 //   CREATOR_LIVE=1 node --test creator/live/dry-run.test.mjs
@@ -17,7 +17,7 @@ import { CLONE, answersOf, creatorSession, dryRunEnvironment, git, gitState, sta
 
 const LIVE = process.env.CREATOR_LIVE === '1';
 const SKIP = !LIVE && 'needs CREATOR_LIVE=1 and a signed-in claude CLI';
-const MODEL = process.env.CREATOR_LIVE_MODEL ?? 'sonnet';
+const MODEL = process.env.CREATOR_LIVE_MODEL ?? 'opus';
 const MAX_TURNS = 12;
 const LOGS = join(CLONE, '.scratch', 'creator-live');
 const cwds = [];

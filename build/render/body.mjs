@@ -26,6 +26,8 @@ export function proposalBody({ spec, build, form }) {
     ...(spec ? section('The roles', roleLines(spec)) : []),
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
     ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
+    ...section("The team's language rules beside the project's CLAUDE.md", (build?.written ?? []).includes('.claude/CLAUDE.md') ? ["The project keeps its own `CLAUDE.md`, and it stays byte for byte. The team's language rules went to `.claude/CLAUDE.md`, which Claude Code reads beside it: the Language section of the team's rules and the rule on where user-visible text lives. The other sections the creator writes into a team's `CLAUDE.md` are not applied."] : []),
+    ...section('Lines added to `.gitignore`', (build?.gitignoreAdded ?? []).length === 0 ? [] : ["The project's `.gitignore` ignores `.claude/*`; these lines let git see the team's files there, and nothing else of the project changes:", '', ...build.gitignoreAdded.map((line) => `- ${code(line)}`)]),
     ...(build?.readme === 'body' && spec?.readme ? section('Suggested README additions', [spec.readme]) : []),
     ...(spec ? section('Registering the project in the autopilot service', registration(spec)) : []),
     '',

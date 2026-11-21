@@ -1,0 +1,360 @@
+{
+  "spec": 1,
+  "project": {
+    "name": "agent-office",
+    "repository": "Iskandarus/agent-office",
+    "summary": "A Flutter Windows app for one owner that starts each Claude Code agent session in its own terminal and follows it. The team is shown as a room seen from above, with a desk per agent and what each agent does and says, a panel with an agent's session lines, a bar that puts the Lead's question to the owner, a status bar, settings and a page per project. It follows and hosts sessions; it is not an agent runner of its own and not a chat client. Everything stays on the owner's laptop.",
+    "board": {
+      "owner": "Iskandarus"
+    }
+  },
+  "owner": {
+    "language": "Russian",
+    "level": "Client",
+    "channel": "bot",
+    "merges": "The owner merges every pull request, squash only, with the Merge button"
+  },
+  "service": {
+    "urlVariable": "AUTOPILOT_API_URL",
+    "tokenVariable": "AUTOPILOT_API_TOKEN"
+  },
+  "secretVariables": [],
+  "secretFiles": [],
+  "roles": {
+    "flutter-windows": {
+      "folders": [
+        "lib/",
+        "test/",
+        "integration_test/",
+        "packages/",
+        "bin/",
+        "assets/",
+        "windows/"
+      ],
+      "title": "Flutter Windows engineer",
+      "description": "Works on the Flutter Windows app at the root",
+      "duties": "the floor, the panels, the question bar, the status bar, settings, the project pages, session hosting in a terminal, the Claude Code adapter and the scripts in bin/",
+      "reason": "one writer for the one app, since the floor, the hosting and the panels change together",
+      "decisions": [
+        "app",
+        "design"
+      ],
+      "rules": [
+        "No interface string in Dart: every text is a key in both lib/l10n/app_en.arb and lib/l10n/app_ru.arb.",
+        "Following a session only reads it: the office never writes to a followed project's files.",
+        "No secret is ever shown on the floor or in a panel.",
+        "The office never starts a second autopilot on a project that already has one.",
+        "Every screen is built from its mockup in docs/design/mockups/.",
+        "The office has one night look only."
+      ],
+      "traps": [
+        "flutter test stays offline: no network, no live Claude Code session, no real terminal.",
+        "packages/ holds the bundled flutter_pty and xterm; change them only when a task needs it."
+      ]
+    },
+    "design": {
+      "folders": [
+        "docs/design/"
+      ],
+      "review": "lead",
+      "title": "designer",
+      "description": "Works on the mockups and the design docs",
+      "duties": "the mockup of every new screen, drawn before the app builds it, and the design docs",
+      "reason": "the owner wants each screen drawn first and checks every screen against its board",
+      "decisions": [
+        "design"
+      ]
+    },
+    "docs": {
+      "folders": [
+        "docs/"
+      ],
+      "review": "lead",
+      "title": "docs writer",
+      "description": "Works on the docs",
+      "duties": "README.md and docs/ outside docs/design/",
+      "reason": "the docs that come with the office need one keeper apart from the drawings",
+      "model": "haiku",
+      "decisions": [
+        "lead",
+        "app"
+      ]
+    },
+    "ops": {
+      "folders": [
+        "scripts/",
+        ".githooks/"
+      ],
+      "review": "lead",
+      "title": "ops engineer",
+      "description": "Works in scripts/ and .githooks/",
+      "duties": "the repository checks, the autopilot scripts and the git hooks",
+      "reason": "the kit puts its scripts and hooks there",
+      "decisions": [
+        "lead"
+      ]
+    }
+  },
+  "testers": {
+    "qa-windows": {
+      "group": "desktop",
+      "level": "device-windows",
+      "title": "Windows tester",
+      "description": "Tests on the Windows build",
+      "duties": "every feature on the Windows build, each screen compared against its board, and the integration tests",
+      "reason": "the office runs on Windows only, and the owner reads the tester's short summary before merging",
+      "rules": [
+        "Open windows on the desktop only when a check needs them, and close every window opened.",
+        "Never close, restart or pause a session of the owner's that is running.",
+        "Never open Telegram Desktop and never write into the folders of the owner's other projects."
+      ],
+      "build": [
+        "From the root: flutter build windows --debug."
+      ]
+    }
+  },
+  "deviceCheck": {
+    "kind": "none"
+  },
+  "checks": {
+    "areas": [
+      {
+        "folder": ".",
+        "paths": [
+          "lib/",
+          "test/",
+          "integration_test/",
+          "packages/",
+          "bin/",
+          "assets/",
+          "windows/"
+        ],
+        "checks": [
+          {
+            "run": [
+              "flutter",
+              "pub",
+              "get"
+            ]
+          },
+          {
+            "name": "dart format",
+            "run": [
+              "dart",
+              "format",
+              "--output=none",
+              "--set-exit-if-changed",
+              "lib",
+              "test",
+              "integration_test"
+            ]
+          },
+          {
+            "run": [
+              "flutter",
+              "analyze"
+            ]
+          },
+          {
+            "run": [
+              "flutter",
+              "test"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dependencies": [
+    {
+      "folder": ".",
+      "files": [
+        "pubspec.yaml",
+        "pubspec.lock"
+      ],
+      "run": [
+        "flutter",
+        "pub",
+        "get"
+      ]
+    }
+  ],
+  "testCases": {
+    "folders": [
+      "test/",
+      "integration_test/"
+    ],
+    "desktopPaths": [
+      "lib/",
+      "packages/",
+      "windows/"
+    ]
+  },
+  "worktrees": {
+    "folder": "../agent-office-wt",
+    "copy": []
+  },
+  "securityPaths": [
+    {
+      "name": "the hosting of a session",
+      "paths": [
+        "lib/hosting/"
+      ]
+    },
+    {
+      "name": "the Claude Code adapter",
+      "paths": [
+        "lib/providers/claude_code/"
+      ]
+    },
+    {
+      "name": "the autopilot run",
+      "paths": [
+        "lib/run/"
+      ]
+    },
+    {
+      "name": "the settings",
+      "paths": [
+        "lib/settings/"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "title": "Flutter and Dart",
+      "bullets": [
+        "No interface string in code: every text is a key in lib/l10n/app_en.arb and lib/l10n/app_ru.arb, both filled.",
+        "The Language setting offers System, Russian and English."
+      ]
+    },
+    {
+      "title": "The owner's machine",
+      "bullets": [
+        "Never close, restart or pause a running session of the owner's.",
+        "Never write into the folders of the owner's other projects, never open Telegram Desktop, never fill drive C:; large files live on D:.",
+        "Nobody writes to main directly; the agents never push, open a pull request or merge.",
+        "The owner makes the releases."
+      ]
+    }
+  ],
+  "decisionFiles": [
+    "common",
+    "lead",
+    "qa",
+    "design",
+    "app"
+  ],
+  "decisions": {
+    "common": [
+      "The team speaks Russian to the owner, through the Telegram bot with buttons; git stays English.",
+      "The office is for the owner alone, on a Windows laptop, with no accounts and no sharing.",
+      "Without the internet the office still opens and shows what is on the machine; what needs the network waits and says so."
+    ],
+    "lead": [
+      "The owner keeps what the office does, how it looks, the order of the work and the moves of the office; the team decides every technical question and paid services itself.",
+      "An agreed test case changes only by the owner's word.",
+      "While the owner is away the work goes on with what does not need an answer, and waits when nothing is left.",
+      "The owner gets a card with a Merge button when a task is ready, short notices, and a report after each working session.",
+      "The open items of the Agent Office board are worked in the order they have there."
+    ],
+    "qa": [
+      "Every feature is checked on the Windows build with each screen compared against its board, and the owner reads the short summary in the bot before merging.",
+      "The tester may open windows on the desktop without asking when a check needs them, does the clicks and typing itself, and closes every window it opens."
+    ],
+    "design": [
+      "Each screen is drawn first as a mockup in docs/design/mockups/ in the same piece of work, and the app is built from it.",
+      "The office has one night look only."
+    ],
+    "app": [
+      "The settings live in office_settings.json in the AgentOffice folder of the user's application data, and a data folder under the user's folder keeps the recent projects and session options; Claude Code's transcripts stay where Claude Code keeps them.",
+      "The office follows Claude Code sessions and hosts them in a terminal; it is not an agent runner of its own, not a chat client, and has no other provider yet."
+    ]
+  },
+  "notTaken": [
+    {
+      "choice": "a phone or browser tester",
+      "reason": "the office runs on Windows only"
+    },
+    {
+      "choice": "a light look",
+      "reason": "the office has one night look only"
+    },
+    {
+      "choice": "keeping data at an online service",
+      "reason": "everything stays on the owner's laptop, so no account or key is needed"
+    },
+    {
+      "choice": "a server role",
+      "reason": "the office keeps its rules and data itself"
+    },
+    {
+      "choice": "the integration tests on every change",
+      "reason": "they open real windows; the tester runs them on each feature"
+    },
+    {
+      "choice": "checks on GitHub",
+      "reason": "the project has none; every check runs on the laptop"
+    }
+  ],
+  "firstTasks": [
+    {
+      "title": "Move the office app, its drawings, docs and checks into this repository",
+      "type": "enhancement",
+      "goal": "Bring the working office code from beside TG Resource Manager into this repository, with its mockups, docs and checks."
+    },
+    {
+      "title": "Make every check pass on main after the move",
+      "type": "bug",
+      "goal": "The form check, the formatter, the analyzer and the full test suite all pass on main once the code has moved in."
+    }
+  ],
+  "form": {
+    "exemptions": [
+      {
+        "rules": [
+          "non-ascii",
+          "file-length",
+          "folder-size",
+          "docs-extension"
+        ],
+        "path": "docs/design/mockups/",
+        "reason": "the mockups are the source of the look, kept as the owner keeps them"
+      },
+      {
+        "rules": [
+          "non-ascii",
+          "file-length",
+          "folder-size"
+        ],
+        "path": "lib/l10n/",
+        "reason": "the strings files hold every text in English and Russian"
+      },
+      {
+        "rules": [
+          "non-ascii",
+          "file-length"
+        ],
+        "name": "\\.arb$",
+        "reason": "the ARB files are the one place a Russian interface string may live, and the template runs as long"
+      },
+      {
+        "rules": [
+          "non-ascii",
+          "file-length",
+          "folder-size"
+        ],
+        "path": "packages/",
+        "reason": "the bundled flutter_pty and xterm keep their own layout"
+      },
+      {
+        "rules": [
+          "folder-size"
+        ],
+        "path": "windows/runner/",
+        "exact": true,
+        "reason": "Flutter fixes the layout of the Windows runner"
+      }
+    ]
+  }
+}

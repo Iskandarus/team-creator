@@ -44,7 +44,7 @@ test('TC-creator-scored-runs-02 a source without the run commit is refused namin
 });
 
 test('TC-creator-scored-runs-02 an attempt whose propose refuses keeps its spec and transcript, names the cause, resets the copy and counts as failed', () => {
-  const source = sourceRepo('fixture', { 'README.md': '# Fixture\n', '.gitignore': '.claude/*\n!.claude/skills/\n' });
+  const source = sourceRepo('fixture', { 'README.md': '# Fixture\n', '.gitignore': '.claude/\n' });
   const home = fakeHome();
   const root = liveRoot();
   const table = tableOf('fixture', source);

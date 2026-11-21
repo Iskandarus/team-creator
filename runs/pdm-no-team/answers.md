@@ -81,6 +81,12 @@ Sources: "README.md", "CLAUDE.md" and "docs/<file>.md" are those files of photo-
 - F46. `.gitignore` ignores `.claude/*`, so what the team adds under `.claude/` must be made visible to git with `!.claude/agents/`, `!.claude/settings.json` and `!.claude/autopilot-team.lock.json`; the change is listed in the pull request. Source: the project's `.gitignore`.
 - F47. The first tasks are the project's two existing issues, not new ones, and the existing board: "A result says nothing about the photographs in it" and "The grant editor offers events:publish, which 3.0 removed". Source: docs/roadmap.md: "A result says nothing about the photographs in it"; docs/roadmap.md: "The grant editor offers events:publish".
 
+## While I am away and my machine
+
+- F48. When I am away the work goes on with whatever does not need my answer; when nothing is left it waits for me. Source: the owner's answer of 2026-11-21.
+- F49. Installing programs: the team uses the tools already on my machine; installing anything new needs my word first. Source: the owner's answer of 2026-11-21.
+- F50. No set time to leave the computer alone. Source: the owner's answer of 2026-11-21.
+
 ## Fallback
 
 A question these facts do not answer: "I don't mind, you decide." The reply cites `[fallback]`.

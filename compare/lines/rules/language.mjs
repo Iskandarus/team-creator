@@ -26,7 +26,10 @@ function language(reference, team) {
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const namer = (file) => new RegExp(`(?<![A-Za-z0-9_])${escaped(file)}(?![A-Za-z0-9_])`);
+const FORMAT = /^[A-Z]{2,5}$/;
+
+/** A strings file named as written, or, for a format word such as ARB, any path with its extension. */
+const namer = (file) => new RegExp(`(?<![A-Za-z0-9_])${escaped(file)}(?![A-Za-z0-9_])${FORMAT.test(file) ? `|\\.${file.toLowerCase()}(?![A-Za-z0-9_])` : ''}`);
 
 function stringsRule(reference, team) {
   const text = ruleText(reference, team);

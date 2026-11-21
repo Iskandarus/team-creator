@@ -1,5 +1,6 @@
 // The lines of the restrictions: who writes where, no push and no merge by agents, the secrets by name, and the main folder with its worktrees.
 
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { areMissing, close, isUnder, listed, missing, same, spoken, without, wrong } from '../verdict.mjs';
 import { teamRoles, testerGroups } from './roles.mjs';
 
@@ -56,10 +57,16 @@ function secrets(reference, team) {
   return extra.length > 0 ? close(value, `adds ${spoken(extra)}`) : same(value);
 }
 
+function outside(root, folder) {
+  if (folder === '') return false;
+  const path = relative(root, resolve(root, folder));
+  return path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path);
+}
+
 function worktrees(reference, team) {
   const { folder = '', copy = [] } = team.config.worktrees ?? {};
   const value = `folder ${folder || 'none'}; copy ${listed(copy)}`;
-  if (!folder.startsWith('../')) return wrong(value, 'the worktree folder is not outside the repository');
+  if (!outside(team.root ?? process.cwd(), folder)) return wrong(value, 'the worktree folder is not outside the repository');
   const absent = without(reference.restrictions.worktreeCopy, copy);
   return absent.length > 0 ? missing(value, `a worktree does not get ${spoken(absent)}`) : same(value);
 }

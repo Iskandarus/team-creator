@@ -53,7 +53,11 @@ A change to any of these gets the strongest review, and the Lead runs you on the
 ## Rules you guard
 
 - The rules of `CLAUDE.md`, the product rules of `README.md` and the decisions you read first.
+{{#if form.strict}}
 - Size and form: files under 300 lines (350 is the ceiling), at most 7 files per folder, keyboard characters only, no task numbers, no explanatory comments between statements, doc comments one line.
+{{else}}
+- Size and form: the project's own limits of the form section of `autopilot.config.json` ({{form.maxFileLines}} lines a file, {{form.maxFilesPerFolder}} files a folder, characters up to code point {{form.maxCodePoint}}), no task numbers outside the exemptions named there, no explanatory comments between statements, doc comments one line.
+{{/if}}
 - Tests: a regression test fails on the old code; the normal test run stays offline.
 {{#each rules}}
 - {{title}}, as `CLAUDE.md` gives them.

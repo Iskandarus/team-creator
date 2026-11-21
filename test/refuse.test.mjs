@@ -70,3 +70,28 @@ test('TC-creator-role-review-04 refuses a review on a tester and writes nothing'
   assert.ok(result.stderr.includes('testers.qa-x.review'), result.stderr);
   assert.equal(git(['status', '--porcelain'], repo), '');
 });
+
+test('the build refuses an owner.merges said in the owner\'s own voice, which the team\'s files would quote as the agent\'s', () => {
+  for (const merges of ['I press Merge myself, squash only', 'Me, with the Merge button', 'My call, squash only']) {
+    const repo = emptyRepo();
+    const result = runBuild({ ...specOf('go-cli'), owner: { ...specOf('go-cli').owner, merges } }, repo);
+
+    assert.equal(result.status, 1, merges);
+    assert.ok(result.stderr.includes('owner.merges') && result.stderr.includes('The owner merges'), result.stderr);
+    assert.equal(git(['status', '--porcelain'], repo), '');
+  }
+});
+
+test('the build refuses a task number in any text of the spec, naming its field, since the record holds the spec and the form check refuses it there', () => {
+  const task = (goal) => ({ ...specOf('go-cli'), firstTasks: [{ title: 'Review the open issues', type: 'documentation', goal }] });
+  const hash = (digits) => `#${digits}`;
+  for (const goal of [`Read ${hash(321)} and ${hash(322)} against the code.`, `Read ${['PHA', 7].join('-')} against the code.`]) {
+    const repo = emptyRepo();
+    const result = runBuild(task(goal), repo);
+
+    assert.equal(result.status, 1, goal);
+    assert.ok(result.stderr.includes('firstTasks[0].goal') && result.stderr.includes('task number'), result.stderr);
+    assert.equal(git(['status', '--porcelain'], repo), '');
+  }
+  assert.equal(runBuild(task('Keep the colour #000 and the C# service.'), emptyRepo()).status, 0);
+});

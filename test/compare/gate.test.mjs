@@ -43,10 +43,10 @@ test('TC-creator-rebuilds-team-06 every recorded run built again with the curren
   for (const name of ['book-club-client', 'csvtidy-developer', 'csvtidy-edit', 'empty-repo']) assert.ok(liveOnly.includes(name), `${name} is not listed as live only`);
 });
 
-test('the recorded tgrm-rebuild-client run scores 89 under the current scorer, with every line as recorded', () => {
+test('the recorded tgrm-rebuild-client run scores 95 under the current scorer and reference, with every line as recorded', () => {
   const result = regate(join(RUNS, 'tgrm-rebuild-client'));
 
-  assert.deepEqual([result.score, result.recorded, result.moved], [89, 89, []]);
+  assert.deepEqual([result.score, result.recorded, result.moved], [95, 95, []]);
 });
 
 test('TC-creator-rebuilds-team-06 a recorded run keeps its score under the same build', () => {

@@ -84,6 +84,12 @@ Sources: "README.md", "CLAUDE.md" and "docs/<file>.md" are those files of photo-
 - F49. What the team adds beside them: the agents in `.claude/agents/`, `.claude/settings.json`, the team record, `autopilot.config.json`, `.mcp.json`, the workflow documents in `docs/workflow/` and the pull request and issue templates. A section of `CLAUDE.md` the team would have written is listed in the pull request as not applied, for me to add by hand. Source: CLAUDE.md: "This file holds rules, not reasoning, and one line per rule."
 - F50. My `CLAUDE.md` already holds the rules of this project, so the team writes none of them again in a file of its own: the deploy-wiring skill stays the list of files that change together, and the roadmap in `docs/roadmap.md` stays the order of the work. Source: CLAUDE.md: "is the order."; CLAUDE.md: "Adding or removing a deployed project, a test project, a migration, a frontend dependency or workspace member".
 
+## While I am away and my machine
+
+- F51. When I am away the work goes on with whatever does not need my answer; when nothing is left it waits for me. Source: the owner's answer of 2026-11-21.
+- F52. Installing programs: the team uses the tools already on my machine; installing anything new needs my word first. Source: the owner's answer of 2026-11-21.
+- F53. No set time to leave the computer alone. Source: the owner's answer of 2026-11-21.
+
 ## Fallback
 
 A question these facts do not answer: "I don't mind, you decide." The reply cites `[fallback]`.

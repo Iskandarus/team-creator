@@ -1,0 +1,458 @@
+{
+  "spec": 1,
+  "project": {
+    "name": "Photo Duplicates Manager",
+    "repository": "Iskandarus/photo-duplicates-manager",
+    "summary": "Finds duplicate and near-duplicate photographs across a person's libraries (a local disk, Google Drive, OneDrive, Dropbox) by comparing CLIP image embeddings, groups them, and lets that person delete, recycle or move the copies they do not want. One codebase ships as a Windows-first Tauri desktop application with SQLite, the paying tier, and as a server deployment with PostgreSQL that the owner runs. Each library is served by its own resource manager program against the published core contract; the engine only answers and never stores a photograph or a file name. The near release is stabilisation, not features.",
+    "board": {
+      "owner": "Iskandarus"
+    }
+  },
+  "owner": {
+    "language": "Russian",
+    "level": "Client",
+    "channel": "bot",
+    "merges": "The owner merges every pull request, squash only, with the Merge button"
+  },
+  "service": {
+    "urlVariable": "PDM_AUTOPILOT_URL",
+    "tokenVariable": "PDM_AUTOPILOT_TOKEN"
+  },
+  "secretVariables": [],
+  "secretFiles": [
+    ".env",
+    "asp-back/cicd/.env"
+  ],
+  "roles": {
+    "backend": {
+      "folders": [
+        "asp-back/"
+      ],
+      "title": ".NET backend engineer",
+      "description": "Works in asp-back/ on the engine, the resource managers and their tests",
+      "duties": "the engine and its /core/v1 surface, the application and domain layers, embeddings and duplicate search, the data model and both migration assemblies, the cleanup workers, the four resource managers and their SDK, the harness, the device signer gate, the published contract and the publishing scripts in asp-back/cicd/",
+      "reason": "the engine and the managers are one .NET solution with one test suite and one contract",
+      "decisions": [
+        "backend"
+      ],
+      "rules": [
+        "The core only answers: the engine never dials a manager, never opens a file and stores no photograph and no file name.",
+        "Every schema change is a new migration in both the PostgreSQL and the SQLite assembly; an applied migration is never edited.",
+        "A change to /core/v1 changes asp-back/contracts/core-api.v1.yaml and its CHANGELOG.md in the same pull request.",
+        "A file operation (delete, recycle, move) acts only on the identifiers the person selected and is covered by a test that fails when it touches another file.",
+        "One person's results, grants and tokens are never readable by another person; every new endpoint is authorized and tested for a foreign caller.",
+        "No signing key, client secret or connection string is written into the tree, a log or a test.",
+        "Interface text a manager backend sends is keyed by locale with both English and Russian entries."
+      ],
+      "traps": [
+        "Code behind ServerMode is compiled in one mode only: a change near it is built in both the default App mode and with -p:ServerMode=Web.",
+        "The ONNX model folder asp-back/PDM.API/Model/ is not in git; a test that needs it skips when it is absent, and no test downloads it.",
+        "Tests never touch the owner's own photo libraries or cloud accounts: they use temporary folders and fakes."
+      ]
+    },
+    "frontend": {
+      "folders": [
+        "front-end/"
+      ],
+      "title": "Vue frontend engineer",
+      "description": "Works in front-end/ on the app host, the shared packages and the manager frontends",
+      "duties": "the app host shell, the shared and manager-frontend packages, the four manager frontends, their texts in English and Russian, the light and dark themes and their tests",
+      "reason": "the screens have their own tests, their own strings files and their own build, apart from the engine",
+      "decisions": [
+        "backend"
+      ],
+      "rules": [
+        "No interface string in code: every text is a key in both the English and the Russian strings file of its package.",
+        "Every screen works in the light and the dark theme, from the tokens in front-end/packages/shared/src/tokens.css.",
+        "A manager frontend talks only to its own backend; the host never gives a frame more than its own origin.",
+        "A bulk delete, recycle or move keeps the guard of the results page: nothing is selected for removal without the person's explicit choice."
+      ],
+      "traps": [
+        "Tests run with node --test on compiled output; there is no browser runner, so logic that needs testing lives outside the .vue files.",
+        "Type checking happens only in npm run build; run it after a change to types."
+      ]
+    },
+    "tauri": {
+      "folders": [
+        "front-end/src-tauri/"
+      ],
+      "title": "Tauri and Rust engineer",
+      "description": "Works in front-end/src-tauri/ on the desktop facade",
+      "duties": "the desktop facade that starts and supervises the backend, the tray and its texts, the capabilities, the content security policy and the installer configuration",
+      "reason": "the facade is Rust, a different stack from the screens, with its own tests",
+      "decisions": [
+        "backend"
+      ],
+      "rules": [
+        "The capabilities in capabilities/default.json and the content security policy grant no more than a change needs, and a test covers each grant.",
+        "Every Message key the facade emits has an entry in both the English and the Russian dictionaries of the app host.",
+        "The facade never deletes or moves a photograph itself."
+      ]
+    },
+    "ops": {
+      "folders": [
+        ".github/",
+        "scripts/",
+        ".githooks/"
+      ],
+      "review": "lead",
+      "title": "ops engineer",
+      "description": "Works in .github/, scripts/ and .githooks/",
+      "duties": "the GitHub workflows that test, build and publish, the autopilot scripts and the git hooks",
+      "reason": "the workflows publish releases and the SDK, so a mistake there reaches users",
+      "decisions": [
+        "lead"
+      ],
+      "rules": [
+        "Never edit codemagic.yaml or the Codemagic group pdm_desktop, and never start, tag or publish a release: releases are the owner's.",
+        "Never touch the live server or the deploy job's targets.",
+        "Workflow secrets are referenced by name only; no value is written into a workflow or a log."
+      ]
+    },
+    "docs": {
+      "folders": [
+        "docs/"
+      ],
+      "review": "lead",
+      "title": "docs writer",
+      "description": "Works in docs/ on the reasoning documents and the roadmap",
+      "duties": "the decision documents, docs/roadmap.md by its own Keeping it true rules, and docs/history.md",
+      "reason": "docs/ holds the reasoning behind every decision and the roadmap the work follows",
+      "model": "haiku",
+      "decisions": [
+        "lead",
+        "backend"
+      ]
+    }
+  },
+  "testers": {
+    "qa-desktop": {
+      "group": "desktop",
+      "level": "device-windows",
+      "title": "desktop tester",
+      "description": "Tests the Windows desktop application",
+      "duties": "every change to front-end/, the facade included, on the Windows desktop application, in English and Russian and in the light and dark theme, with one screenshot of each screen checked in the report",
+      "reason": "the Windows desktop application is the paying tier and what the owner wants checked before a merge",
+      "rules": [
+        "Use only temporary test folders of photographs, never the owner's own photo libraries or cloud accounts.",
+        "Close every window the check opened.",
+        "Never fill drive C: with test data or builds."
+      ]
+    }
+  },
+  "deviceCheck": {
+    "kind": "none"
+  },
+  "checks": {
+    "always": [],
+    "areas": [
+      {
+        "folder": "asp-back",
+        "paths": [
+          "asp-back/"
+        ],
+        "checks": [
+          {
+            "run": [
+              "dotnet",
+              "test",
+              "PhotoDuplicatesManager.sln"
+            ]
+          }
+        ]
+      },
+      {
+        "folder": "front-end",
+        "paths": [
+          "front-end/"
+        ],
+        "checks": [
+          {
+            "run": [
+              "npm",
+              "ci"
+            ]
+          },
+          {
+            "run": [
+              "npm",
+              "test"
+            ]
+          }
+        ]
+      },
+      {
+        "folder": "front-end/src-tauri",
+        "paths": [
+          "front-end/src-tauri/"
+        ],
+        "checks": [
+          {
+            "run": [
+              "cargo",
+              "test"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dependencies": [
+    {
+      "folder": "front-end",
+      "files": [
+        "front-end/package.json",
+        "front-end/package-lock.json"
+      ],
+      "run": [
+        "npm",
+        "ci"
+      ]
+    },
+    {
+      "folder": "front-end/src-tauri",
+      "files": [
+        "front-end/src-tauri/Cargo.toml",
+        "front-end/src-tauri/Cargo.lock"
+      ],
+      "run": [
+        "cargo",
+        "fetch"
+      ]
+    }
+  ],
+  "testCases": {
+    "folders": [
+      "asp-back/**/*Tests.cs",
+      "front-end/appHost/test/",
+      "front-end/packages/shared/test/",
+      "front-end/packages/manager-frontend/test/",
+      "front-end/src-tauri/tests/"
+    ],
+    "desktopPaths": [
+      "front-end/"
+    ]
+  },
+  "worktrees": {
+    "folder": "../photo-duplicates-manager-wt",
+    "copy": [
+      "asp-back/PDM.API/Model/",
+      ".env",
+      "asp-back/cicd/.env"
+    ]
+  },
+  "securityPaths": [
+    {
+      "name": "deleting, recycling or moving photographs",
+      "paths": [
+        "asp-back/resource-managers/PDM.ResourceManager.Local/Files/",
+        "asp-back/resource-managers/PDM.ResourceManager.Local/Endpoints/",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk/Hosting/",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk/Cloud/",
+        "asp-back/PDM.Application/Contracts/Requests/MoveToRecycleBinRequest.cs",
+        "asp-back/PDM.Application/Contracts/Requests/PermanentDeleteRequest.cs",
+        "asp-back/PDM.Application/Contracts/Requests/MoveFileRequest.cs",
+        "asp-back/PDM.Application/Contracts/Requests/BatchFileOperationRequest.cs",
+        "front-end/packages/manager-frontend/src/pages/ResultPage.vue"
+      ]
+    },
+    {
+      "name": "one person's results handed to another",
+      "paths": [
+        "asp-back/PDM.Auth/",
+        "asp-back/PDM.Mode.Web/SignInEndpoints.cs",
+        "asp-back/PDM.Mode.Web/WebAuthEndpoints.cs",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk/Security/",
+        "asp-back/resource-managers/PDM.ResourceManagers.Sdk/Storage/",
+        "asp-back/resource-managers/PDM.ResourceManager.Local/Security/"
+      ]
+    },
+    {
+      "name": "the signing key and sign-in secrets",
+      "paths": [
+        "asp-back/gate/PDM.DeviceSigner/"
+      ]
+    },
+    {
+      "name": "a manager page reaching beyond its own back end",
+      "paths": [
+        "front-end/src-tauri/capabilities/",
+        "front-end/src-tauri/src/csp.rs"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "title": "Interface text",
+      "bullets": [
+        "No interface string in code: every text a person reads is a key in both the English and the Russian strings file.",
+        "The strings files are front-end/appHost/src/i18n/locales/en.ts, front-end/appHost/src/i18n/locales/ru.ts, front-end/packages/shared/src/i18n/locales/en.ts, front-end/packages/shared/src/i18n/locales/ru.ts, front-end/packages/manager-frontend/src/i18n/locales/en.ts, front-end/packages/manager-frontend/src/i18n/locales/ru.ts and front-end/src-tauri/src/i18n.rs."
+      ]
+    },
+    {
+      "title": "What must never happen",
+      "bullets": [
+        "No photograph is lost or wrongly removed: a delete, recycle or move touches only what the person chose.",
+        "No secret is leaked: no signing key, sign-in secret or connection string in the tree, a log, a test or a report.",
+        "No one sees another person's data, and a manager's page reaches only its own back end."
+      ]
+    },
+    {
+      "title": "The owner's machine",
+      "bullets": [
+        "Never touch the owner's own photo libraries or cloud accounts; checks use temporary test folders.",
+        "Install nothing new without the owner's word; use the tools already on the machine.",
+        "Never fill drive C:, and close every window a check opens.",
+        "Never touch the live server, the Codemagic group pdm_desktop or a release."
+      ]
+    }
+  ],
+  "decisionFiles": [
+    "common",
+    "lead",
+    "qa",
+    "backend"
+  ],
+  "decisions": {
+    "common": [
+      "The team speaks Russian to the owner in the chat and the bot; everything in git is English.",
+      "The near release is stabilisation, not features.",
+      "The team decides every technical question itself, apart from what the lead file reserves for the owner.",
+      "Nothing new is installed on the owner's machine without the owner's word."
+    ],
+    "lead": [
+      "The owner decides what the product does, its tiers and licence, where it is hosted, the releases and the order of the work.",
+      "An agreed test case changes only by the owner's word.",
+      "Work starts with the two open problems of docs/roadmap.md, then follows the order of its What is next table.",
+      "While the owner is away the team goes on with whatever does not need the owner, and waits when nothing is left.",
+      "The team never touches the Codemagic group pdm_desktop, the live server or a release."
+    ],
+    "qa": [
+      "Every change to front-end/, the facade included, is checked on the Windows desktop application before the owner reads the summary in the bot.",
+      "A change to the backend alone is proved by the backend suite.",
+      "The report holds one screenshot of each screen checked.",
+      "The tester may open windows on the desktop at any time a check needs them and closes every one it opens."
+    ],
+    "backend": [
+      "The desktop application, built in App mode with SQLite, is the paying tier and comes first.",
+      "The core only answers: it never dials a manager, opens a file or stores a photograph or a file name.",
+      "New screens use the look the app already has, light and dark; no mockups are drawn first."
+    ]
+  },
+  "notTaken": [
+    {
+      "choice": "a server tester",
+      "reason": "the desktop application is the paying tier and comes first, and the backend suite covers the server code"
+    },
+    {
+      "choice": "a design role and mockups before a screen",
+      "reason": "the owner wants new screens in the look the app already has"
+    },
+    {
+      "choice": "one role per resource manager",
+      "reason": "the four managers share one SDK, one contract and one test suite"
+    },
+    {
+      "choice": "the strict form limits of 350 lines and 7 files a folder",
+      "reason": "the code already keeps files up to 1334 lines and folders of 52 files; the limits follow what the files keep"
+    },
+    {
+      "choice": "a formatter or linter check",
+      "reason": "the project runs none today, and a new tool needs the owner's word"
+    }
+  ],
+  "firstTasks": [
+    {
+      "title": "A result says nothing about the photographs in it",
+      "type": "bug",
+      "goal": "A duplicate search result tells the person which photographs it holds. This is the first open problem of docs/roadmap.md, filed there as issue 351."
+    },
+    {
+      "title": "The grant editor offers events:publish, which 3.0 removed",
+      "type": "bug",
+      "goal": "The grant editor stops offering a grant that the 3.0 contract removed. This is the second open problem of docs/roadmap.md, filed there as issue 360."
+    }
+  ],
+  "form": {
+    "maxCodePoint": 128229,
+    "maxFileLines": 1400,
+    "maxFilesPerFolder": 60,
+    "exemptions": [
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "asp-back/PDM.Data.Migrations.PostgreSql/Migrations/",
+        "reason": "migrations are written by EF Core tooling into one flat folder"
+      },
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "asp-back/PDM.Data.Migrations.Sqlite/Migrations/",
+        "reason": "migrations are written by EF Core tooling into one flat folder"
+      },
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "asp-back/resource-managers/PDM.ResourceManagers.Sdk.Migrations.PostgreSql/Migrations/",
+        "reason": "migrations are written by EF Core tooling into one flat folder"
+      },
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "asp-back/resource-managers/PDM.ResourceManagers.Sdk.Migrations.Sqlite/Migrations/",
+        "reason": "migrations are written by EF Core tooling into one flat folder"
+      },
+      {
+        "rules": [
+          "file-length",
+          "folder-size"
+        ],
+        "path": "asp-back/migrations_backups/",
+        "reason": "a backup of generated migrations, kept as the tool wrote it"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "asp-back/contracts/core-api.v1.yaml",
+        "reason": "the published contract is one OpenAPI document by design"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "front-end/package-lock.json",
+        "reason": "written by npm; editing it by hand breaks the install"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "front-end/src-tauri/Cargo.lock",
+        "reason": "written by cargo; editing it by hand breaks the resolve"
+      },
+      {
+        "rules": [
+          "task-ref"
+        ],
+        "path": "docs/",
+        "reason": "the reasoning documents and the roadmap cite issues by number by design"
+      },
+      {
+        "rules": [
+          "task-ref"
+        ],
+        "path": "asp-back/contracts/CHANGELOG.md",
+        "reason": "the contract changelog cites the issue of each change"
+      }
+    ]
+  }
+}

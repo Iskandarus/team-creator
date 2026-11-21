@@ -75,6 +75,7 @@ export function contextOf(spec, config) {
     worktreeCopy: codes(config.worktrees.copy),
     worktreeCopyLine: spoken(codes(config.worktrees.copy)),
     formCheck: commandLine(FORM_CHECK.run),
+    form: { ...config.form, strict: config.form.maxCodePoint <= 126 && config.form.maxFileLines <= 350 && config.form.maxFilesPerFolder <= 7 },
     alwaysChecks: config.checks.always.map((check) => step({ ...check, folder: '.' })),
     areaChecks,
     exemptions: config.form.exemptions.map((item) => ({ what: item.path ? `\`${item.path}\`` : `files named \`${item.name.source}\``, rules: item.rules.join(', '), reason: item.reason })),

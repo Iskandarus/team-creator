@@ -4,7 +4,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test } from 'node:test';
-import { BRANCH, recordedRuns, regate, renderTeam } from '../../compare/gate.mjs';
+import { BRANCH, RUNS, recordedRuns, regate, renderTeam } from '../../compare/gate.mjs';
 import { runScore } from './support.mjs';
 
 after(removeTempFolders);
@@ -43,6 +43,12 @@ test('TC-creator-rebuilds-team-06 every recorded run built again with the curren
   for (const name of ['book-club-client', 'csvtidy-developer', 'csvtidy-edit', 'empty-repo']) assert.ok(liveOnly.includes(name), `${name} is not listed as live only`);
 });
 
+test('the recorded tgrm-rebuild-client run scores 89 under the current scorer, with every line as recorded', () => {
+  const result = regate(join(RUNS, 'tgrm-rebuild-client'));
+
+  assert.deepEqual([result.score, result.recorded, result.moved], [89, 89, []]);
+});
+
 test('TC-creator-rebuilds-team-06 a recorded run keeps its score under the same build', () => {
   const run = recordedRun();
 
@@ -60,6 +66,7 @@ test('TC-creator-rebuilds-team-06 a build that drops qa-mobile.md fails naming L
 
   assert.equal(result.ok, false);
   assert.ok(result.down.some(({ id, from, to }) => id === 'L04' && from === 'same' && to === 'close'), JSON.stringify(result.down));
+  assert.ok(result.moved.some(({ id, to }) => id === 'L04' && to === 'close'), JSON.stringify(result.moved));
   assert.match(result.said, /\bL04 close < same\b/);
   assert.match(result.said, new RegExp(`score ${result.score}, recorded ${result.recorded}$`));
   assert.ok(result.score < result.recorded);

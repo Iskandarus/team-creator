@@ -37,11 +37,14 @@ export function teamOn(repo, branch) {
   if (config === null) throw new Error(`${branch} holds no ${CONFIG}`);
   const record = json(shown(repo, branch, RECORD));
   const spec = record?.spec ?? null;
+  const written = Object.keys(record?.files ?? {}).sort();
   const text = (path) => shown(repo, branch, path) ?? '';
   return {
     branch,
     config,
     spec,
+    written,
+    textAt: text,
     agents: agentsOn(repo, branch),
     claude: text('CLAUDE.md'),
     teamDoc: text('docs/workflow/team.md'),

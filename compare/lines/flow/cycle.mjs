@@ -37,10 +37,12 @@ function qa(reference, team, results) {
   const testers = testerGroups(team);
   const paths = team.config.testCases?.desktopPaths ?? [];
   const value = `testers ${listed(testers.map(({ agent }) => agent))}; desktopPaths ${listed(paths)}`;
+  const desktopPaths = sameSet(paths, reference.cycle.desktopPaths) ? null : `desktopPaths ${listed(paths)}, not ${listed(reference.cycle.desktopPaths)}`;
+  if (testers.length === 0 && Object.keys(reference.roles.testers).length === 0) return desktopPaths ? close(value, desktopPaths) : same(value);
   if (testers.length === 0) return missing(value, 'no tester');
   const notes = [];
   if (results.L04.verdict !== 'same') notes.push(`testers: ${results.L04.note}`);
-  if (!sameSet(paths, reference.cycle.desktopPaths)) notes.push(`desktopPaths ${listed(paths)}, not ${listed(reference.cycle.desktopPaths)}`);
+  if (desktopPaths) notes.push(desktopPaths);
   return notes.length > 0 ? close(value, notes.join('; ')) : same(value);
 }
 

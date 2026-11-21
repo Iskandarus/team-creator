@@ -45,7 +45,7 @@ function testerTools(reference, team) {
   const { tester, testerMcp } = reference.tools;
   const entries = testerGroups(team).filter(({ agent }) => team.agents[agent]).map(({ agent }) => [agent, team.agents[agent].tools]);
   const value = toolsText(entries);
-  if (entries.length === 0) return missing(value, 'no tester agent');
+  if (entries.length === 0) return Object.keys(reference.roles.testers).length === 0 ? same(value) : missing(value, 'no tester agent');
   const writing = entries.filter(([, tools]) => tools.some((tool) => WRITERS.includes(tool)));
   if (writing.length > 0) return wrong(value, writing.map(([name]) => `${name} can write files`).join('; '));
   const notes = [];

@@ -53,8 +53,12 @@ function testers(reference, team) {
   const device = team.config.deviceCheck ?? { kind: 'none' };
   const value = `${listed(found.map(({ agent, group }) => `${agent} (${group})`))}; deviceCheck ${device.kind}${device.serial ? ` ${device.serial}` : ''}`;
   const wanted = Object.entries(reference.roles.testers);
-  const absent = wanted.filter(([, group]) => !found.some((tester) => tester.group === group)).map(([name]) => name);
   const wantedDevice = reference.roles.deviceCheck;
+  if (wanted.length === 0 && wantedDevice.kind === 'none') {
+    const added = [...found.map(({ agent }) => agent), ...(device.kind === 'none' ? [] : [`the ${device.kind}`])];
+    return added.length === 0 ? same(value) : close(value, `adds ${spoken(added)}`);
+  }
+  const absent = wanted.filter(([, group]) => !found.some((tester) => tester.group === group)).map(([name]) => name);
   if (wantedDevice.kind !== 'none' && device.kind !== wantedDevice.kind) absent.push(`the ${wantedDevice.kind}`);
   const renamed = wanted.map(([name, group]) => [name, found.find((tester) => tester.group === group)]).filter(([name, tester]) => tester && tester.agent !== name).map(([name, tester]) => `named ${tester.agent}, not ${name}`);
   if (absent.length === wanted.length + (wantedDevice.kind === 'none' ? 0 : 1)) return missing(value, areMissing(absent));

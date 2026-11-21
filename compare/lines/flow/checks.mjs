@@ -49,7 +49,7 @@ function testCaseFolders(reference, team) {
   const absent = without(wanted, folders);
   const extra = without(folders, wanted);
   if (absent.length === 0 && extra.length === 0) return same(value);
-  if (absent.length === wanted.length) return missing(value, 'none of the folders');
+  if (wanted.length > 0 && absent.length === wanted.length) return missing(value, 'none of the folders');
   return close(value, [absent.length > 0 ? `lacks ${spoken(absent)}` : '', extra.length > 0 ? `adds ${spoken(extra)}` : ''].filter(Boolean).join('; '));
 }
 
@@ -65,6 +65,7 @@ function securityPaths(reference, team) {
   const value = listed(entries.map(({ name, paths }) => `${name} (${paths.length === 0 ? 'no paths' : paths.join(' ')})`));
   const paths = entries.flatMap((entry) => entry.paths);
   const wanted = reference.checks.securityPaths;
+  if (wanted.length === 0) return paths.length === 0 ? same(value) : close(value, 'adds paths the reference does not hold');
   const unmatched = wanted.filter((entry) => !entry.paths.some((path) => paths.some((given) => overlaps(given, path)))).map(({ name }) => name);
   if (unmatched.length === wanted.length) return missing(value, paths.length === 0 ? 'the security paths name no path' : 'no path overlaps a security path of the reference');
   return unmatched.length > 0 ? close(value, `no path for ${spoken(unmatched)}`) : same(value);

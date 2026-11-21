@@ -51,23 +51,24 @@ export function textOf({ lines, points, score }, { unresolved, problems }) {
   return `${out.join('\n')}\n`;
 }
 
-const cell = (text) => String(text).replace(/\|/g, '\\|');
+export const cell = (text) => String(text).replace(/\|/g, '\\|');
+
+/** Every line as a row of a Markdown table, with its header. */
+export const lineTable = (lines) => ['| ID | Line | Reference | Team | Verdict | Note |', '|---|---|---|---|---|---|', ...lines.map((line) => `| ${line.id} | ${cell(line.line)} | ${cell(line.reference)} | ${cell(line.team)} | ${line.verdict} | ${cell(line.note)} |`)];
+
+export const acceptedList = (accepted) => (accepted.length === 0 ? ['None.'] : accepted.map((entry) => `- ${entry.id}: ${entry.reason} (the owner, ${entry.date})`));
 
 export function markdownOf({ lines, points, score }, { unresolved }, accepted) {
-  const rows = lines.map((line) => `| ${line.id} | ${cell(line.line)} | ${cell(line.reference)} | ${cell(line.team)} | ${line.verdict} | ${cell(line.note)} |`);
-  const kept = accepted.map((entry) => `- ${entry.id}: ${entry.reason} (the owner, ${entry.date})`);
   return [
     '# Checklist: the rebuilt team against the reference',
     '',
     `Score ${score}: ${points} of ${2 * lines.length} points over ${lines.length} lines (same 2, close 1, missing 0, wrong 0). Unresolved: ${unresolved.length === 0 ? 'none' : unresolved.join(', ')}.`,
     '',
-    '| ID | Line | Reference | Team | Verdict | Note |',
-    '|---|---|---|---|---|---|',
-    ...rows,
+    ...lineTable(lines),
     '',
     '## Accepted by the owner',
     '',
-    ...(kept.length === 0 ? ['None.'] : kept),
+    ...acceptedList(accepted),
     '',
   ].join('\n');
 }

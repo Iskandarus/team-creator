@@ -50,12 +50,13 @@ function recordState(root, build) {
   return { state: 'commit' };
 }
 
-export function propose(root, base) {
+/** What a proposal of the built team would commit, or its refusal in one line, read without changing the project; an edit is only named. */
+export function proposalOf(root, base) {
   mustBeOn(root, base);
   const common = gitCommonDir(root);
   const build = readJson(join(common, BUILD_RESULT));
   if (build === null) throw new Refusal('No team was built here: run the build step first.');
-  if (build.mode === 'edit') return proposeEdit(root, base, build, readJson(join(common, SPEC_COPY)));
+  if (build.mode === 'edit') return { edit: true, common, build };
   const written = Array.isArray(build.written) ? build.written : [];
   const { team: writtenTeam, owner: ownedWritten } = ownersOf(root, build, written);
   const committed = committedOf(root, build, [...new Set([...written, ...Object.keys(recordedHashes(build))])]);
@@ -72,10 +73,17 @@ export function propose(root, base) {
   const team = record.state === 'commit' ? [...writtenTeam, TEAM_RECORD] : writtenTeam;
   const foreign = changedPaths(root).filter(({ path }) => !team.includes(path)).map(({ path }) => path);
   if (foreign.length > 0) throw new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.`);
-  if (writtenTeam.length === 0 && committed.length > 0) return { ok: true, nothingToPropose: true, message: 'The team files are already committed: there is nothing to propose.' };
+  if (writtenTeam.length === 0 && committed.length > 0) return { done: { ok: true, nothingToPropose: true, message: 'The team files are already committed: there is nothing to propose.' } };
   if (writtenTeam.length === 0) throw new Refusal('The files the build wrote are gone: nothing to propose.');
   if (record.state === 'gone') throw new Refusal(`The creator's record ${TEAM_RECORD} the build wrote is gone: run the build again; nothing was committed.`);
   for (const branch of [BRANCH, EDIT_BRANCH]) if (tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], root).ok) throw new Refusal(`The branch ${branch} already exists; delete it or merge its pull request first.`);
+  return { common, build, team };
+}
+
+export function propose(root, base) {
+  const { edit, done, common, build, team } = proposalOf(root, base);
+  if (edit) return proposeEdit(root, base, build, readJson(join(common, SPEC_COPY)));
+  if (done) return done;
   return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: COMMITS, title: TITLE, bodyOf: (form) => proposalBody({ spec: readJson(join(common, SPEC_COPY)), build, form }) });
 }
 

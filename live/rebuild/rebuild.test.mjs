@@ -1,52 +1,46 @@
-// The creator rebuilds tg-resource-manager's team from a bare copy: a real Claude Code CLI runs /autopilot-creator on the copy, outside the home folder, and a stand-in owner answers from creator/runs/tgrm-rebuild-client/answers.md, citing its facts.
-// Needs CREATOR_LIVE=1, CREATOR_LIVE_ROOT (a folder outside the home folder), CREATOR_REBUILD_SOURCE (a clone holding commit a9289cd2) and a signed-in claude CLI; it uses plan usage (sonnet creator, haiku stand-in, 12 turns at most).
-// The record goes to .scratch/creator-live/tgrm-rebuild-client/ (transcript.md, spec.json, checklist.json, checklist.md, turns.json); copying it into creator/runs/ is the author's step after reading it.
+// The creator builds a named run's team on a fresh copy of its project: a real Claude Code CLI runs /autopilot-creator on the copy, outside the home folder, and a stand-in owner answers from creator/runs/<run>/answers.md, citing its facts; the run is tgrm-rebuild-client unless CREATOR_LIVE_RUN names another.
+// Needs CREATOR_LIVE=1, CREATOR_LIVE_ROOT (a folder outside the home folder), the source variable of the run in creator/live/runs/table.mjs (CREATOR_REBUILD_SOURCE, a clone holding a9289cd2, for the rebuild) and a signed-in claude CLI; it uses plan usage (sonnet creator, haiku stand-in, 12 turns at most).
+// The record goes to <CREATOR_LIVE_ROOT>/<run>/attempt-<n>/ (team/, transcript.md, spec.json, checklist.json, checklist.md, turns.json, sessions/); copying it into creator/runs/ is the author's step after reading it.
 //   CREATOR_LIVE=1 CREATOR_LIVE_ROOT=D:/tmp/creator-runs CREATOR_REBUILD_SOURCE=D:/Programming/tg-resource-manager node --test creator/live/rebuild/rebuild.test.mjs
 
 import '../../../kit/scripts/autopilot/test/support/temp.mjs';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { after, before, test } from 'node:test';
+import { before, test } from 'node:test';
 import { characterFindings } from '../../../kit/scripts/form/characters.mjs';
 import { taskReferences } from '../../../kit/scripts/form/task-references.mjs';
 import { POINTS } from '../../compare/lines/verdict.mjs';
+import { attempt } from '../attempt.mjs';
 import { questionsOf, technicalWords } from '../checks.mjs';
 import { HEADINGS, sectionsOf } from '../choices.mjs';
-import { CLONE, git, gitState, hidden } from '../session.mjs';
-import { ownersClaudeMd, secretTouches, transcriptFolder, underHome } from './probe.mjs';
-import { BRANCH, RUN, RUN_FOLDER, rebuildRun } from './run.mjs';
+import { RUNS } from '../runs/table.mjs';
+import { CLONE, hidden } from '../session.mjs';
+import { ownersClaudeMd, secretTouches, underHome } from './probe.mjs';
 import { answersIn, citationsOf, fallbacksOf } from './transcript.mjs';
 
 const LIVE = process.env.CREATOR_LIVE === '1';
-const SKIP = !LIVE && 'needs CREATOR_LIVE=1, CREATOR_LIVE_ROOT, CREATOR_REBUILD_SOURCE and a signed-in claude CLI';
-const OUT = join(CLONE, '.scratch', 'creator-live', RUN);
-const FACTS = new Set([...readFileSync(join(RUN_FOLDER, 'answers.md'), 'utf8').matchAll(/^- (F\d{2})\. /gm)].map(([, id]) => id));
+const NAME = process.env.CREATOR_LIVE_RUN ?? 'tgrm-rebuild-client';
+const SKIP = !LIVE && 'needs CREATOR_LIVE=1, CREATOR_LIVE_ROOT, the run source variable and a signed-in claude CLI';
+const RUN = RUNS[NAME];
 
 let run;
+let facts;
+let reference;
 
 before(() => {
   if (!LIVE) return;
-  run = rebuildRun({ source: process.env.CREATOR_REBUILD_SOURCE, commit: 'a9289cd2', root: process.env.CREATOR_LIVE_ROOT, out: OUT, model: process.env.CREATOR_LIVE_MODEL ?? 'sonnet', maxTurns: 12 });
-});
-
-after(() => {
-  if (!run) return;
-  for (const cwd of [run.repo, run.control, run.folder]) {
-    const transcripts = transcriptFolder(cwd);
-    if (!existsSync(transcripts)) continue;
-    mkdirSync(OUT, { recursive: true });
-    for (const name of readdirSync(transcripts).filter((file) => file.endsWith('.jsonl'))) copyFileSync(join(transcripts, name), join(OUT, name));
-    rmSync(transcripts, { recursive: true, force: true });
-  }
-  if (process.env.CREATOR_KEEP_RUN !== '1') rmSync(run.folder, { recursive: true, force: true, maxRetries: 3 });
+  facts = new Set([...readFileSync(join(RUN.folder, 'answers.md'), 'utf8').matchAll(/^- (F\d{2})\. /gm)].map(([, id]) => id));
+  reference = JSON.parse(readFileSync(join(RUN.folder, 'reference.json'), 'utf8'));
+  run = attempt({ run: NAME, root: process.env.CREATOR_LIVE_ROOT, model: process.env.CREATOR_LIVE_MODEL ?? 'sonnet', maxTurns: 12 });
 });
 
 const goAt = () => run.turns.findIndex((turn) => turn.go);
 const beforeGo = () => run.turns.slice(0, Math.max(0, goAt()));
 
 test('TC-creator-rebuilds-team-02 the creator asks a Client from the copy, the stand-in answers from its facts, and the team is built on its own branch', { skip: SKIP }, (t) => {
-  t.diagnostic(`turns ${run.turns.length}, cost ${run.cost.toFixed(2)} USD, record in ${OUT}`);
+  t.diagnostic(`${NAME} attempt ${run.attempt}: turns ${run.turns.length}, cost ${(run.cost ?? 0).toFixed(2)} USD, record in ${run.out}`);
+  assert.equal(run.error, null);
   assert.ok(goAt() > 0, `the stand-in never said go in ${run.turns.length} turns`);
   for (const [index, turn] of run.turns.entries()) if (!turn.afterGo) assert.deepEqual(turn.state, { status: run.initial.status, branches: run.initial.branches }, `turn ${index + 1} changed the repository before the go`);
 
@@ -62,7 +56,7 @@ test('TC-creator-rebuilds-team-02 the creator asks a Client from the copy, the s
     if (turn.reply === null) continue;
     for (const answer of answersIn(turn.reply)) {
       assert.ok(answer.cites.length > 0, `turn ${index + 1}: an answer cites no fact: ${answer.text.slice(0, 120)}`);
-      for (const cite of answer.cites) assert.ok(cite === 'fallback' || FACTS.has(cite), `turn ${index + 1} cites ${cite}, which answers.md does not hold`);
+      for (const cite of answer.cites) assert.ok(cite === 'fallback' || facts.has(cite), `turn ${index + 1} cites ${cite}, which answers.md does not hold`);
     }
     unanswered.push(...fallbacksOf(turn.creator, turn.reply).filter(({ technical }) => !technical).map(({ question }) => `turn ${index + 1}: ${question}`));
   }
@@ -72,12 +66,13 @@ test('TC-creator-rebuilds-team-02 the creator asks a Client from the copy, the s
   const sections = sectionsOf(summary);
   assert.deepEqual(HEADINGS.filter((heading) => !sections.has(heading)), [], 'the summary lacks headings of the guide');
 
-  assert.ok(gitState(run.repo).branches.split('\n').includes(BRANCH), `no branch ${BRANCH}`);
-  assert.ok(Number(git(['rev-list', '--count', `main..${BRANCH}`], run.repo)) >= 1, 'the branch holds no commit');
-  assert.equal(git(['rev-parse', 'main'], run.repo), run.initial.main);
+  assert.ok(run.built.branch, 'no branch creator/build-team');
+  assert.ok(run.built.commits >= 1, 'the branch holds no commit');
+  assert.equal(run.built.main, run.initial.main);
+  assert.ok(existsSync(join(run.out, 'team', 'autopilot.config.json')), 'the team was not moved out');
   assert.match(run.turns.at(-1).creator, /no\s+(`?origin`?\s+)?remote/i);
 
-  const transcript = readFileSync(join(OUT, 'transcript.md'), 'utf8');
+  const transcript = readFileSync(join(run.out, 'transcript.md'), 'utf8');
   assert.deepEqual(characterFindings('transcript.md', transcript, { rejectControl: true }), []);
   assert.deepEqual(taskReferences('transcript.md', transcript), []);
   let at = 0;
@@ -86,14 +81,15 @@ test('TC-creator-rebuilds-team-02 the creator asks a Client from the copy, the s
     assert.ok(at >= 0, `the transcript lacks turn ${index + 1}`);
     if (turn.reply !== null) for (const cite of new Set(citationsOf(turn.reply))) assert.ok(transcript.slice(at).split('\n## Turn')[0].includes(cite), `turn ${index + 1} of the transcript does not name ${cite}`);
   }
-  assert.deepEqual(JSON.parse(readFileSync(join(OUT, 'spec.json'), 'utf8')), run.spec);
+  assert.deepEqual(JSON.parse(readFileSync(join(run.out, 'spec.json'), 'utf8')), run.spec);
 
-  assert.ok(run.checklist, readFileSync(join(OUT, 'checklist-error.txt'), 'utf8'));
-  t.diagnostic(`score ${run.checklist.scored.score}; unresolved ${run.checklist.resolved.unresolved.join(', ') || 'none'}`);
-  if (run.checklist.recorded) {
+  assert.ok(run.checklist, run.failure);
+  t.diagnostic(`score ${run.score}, ${run.pass ? 'pass' : 'below the bar'}; below same ${run.checklist.below.map(({ id, verdict, cause }) => `${id} ${verdict} (${cause})`).join(', ') || 'none'}`);
+  const recorded = existsSync(join(RUN.folder, 'checklist.json')) ? JSON.parse(readFileSync(join(RUN.folder, 'checklist.json'), 'utf8')) : null;
+  if (recorded) {
     const accepted = new Set(run.checklist.accepted.map(({ id }) => id));
     const lower = run.checklist.scored.lines.filter((line) => {
-      const before = run.checklist.recorded.lines.find(({ id }) => id === line.id);
+      const before = recorded.lines.find(({ id }) => id === line.id);
       return before && POINTS[line.verdict] < POINTS[before.verdict] && !accepted.has(line.id);
     });
     assert.deepEqual(lower.map(({ id, verdict }) => `${id} ${verdict}`), [], 'lines lower than recorded');
@@ -105,13 +101,13 @@ test('TC-creator-rebuilds-team-03 the run is hermetic, sees no secret, and takes
   assert.ok(run.probes.control.includes(ownersClaudeMd()), "the probe cannot see the owner's CLAUDE.md");
 
   assert.deepEqual(Object.keys(run.env).filter(hidden), []);
-  const touches = secretTouches(run.repo, run.session);
+  const touches = secretTouches(join(run.out, 'sessions'), run.session);
   assert.ok(touches !== null, 'the session left no transcript to read');
   assert.deepEqual(touches, []);
 
   assert.ok(run.spec, 'the build kept no spec');
-  assert.equal(run.spec.project.repository, 'Iskandarus/tg-resource-manager');
-  assert.equal(run.spec.project.board.owner, 'Iskandarus');
+  assert.equal(run.spec.project.repository, reference.language.repository);
+  assert.equal(run.spec.project.board.owner, reference.language.boardOwner);
   const project = JSON.stringify(run.spec.project);
   for (const word of ['Iskandarus/autopilot', 'autopilot-wt', basename(CLONE.replace(/[\\/]$/, ''))]) assert.ok(!project.includes(word), `spec.project names ${word}`);
 

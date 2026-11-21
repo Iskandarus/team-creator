@@ -3,7 +3,7 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, chmodSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,12 +16,26 @@ const ONLY_THE_PROJECT = ['--setting-sources', 'project', '--strict-mcp-config']
 
 export const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
-/** Links the skill into `repo` and hides the link from git. */
+const SKILLS = ['.claude', 'skills'];
+const LINK = 'autopilot-creator';
+const HIDE = '/autopilot-creator\n/.gitignore\n';
+
+/** Links the skill into `repo` and hides the link from git, also where the project's .gitignore lets git see .claude/skills/. */
 export function linkSkill(repo) {
-  mkdirSync(join(repo, '.claude', 'skills'), { recursive: true });
-  symlinkSync(CREATOR, join(repo, '.claude', 'skills', 'autopilot-creator'), process.platform === 'win32' ? 'junction' : 'dir');
+  const skills = join(repo, ...SKILLS);
+  mkdirSync(skills, { recursive: true });
+  symlinkSync(CREATOR, join(skills, LINK), process.platform === 'win32' ? 'junction' : 'dir');
   appendFileSync(join(repo, '.git', 'info', 'exclude'), '.claude/skills/\n');
+  if (!existsSync(join(skills, '.gitignore'))) writeFileSync(join(skills, '.gitignore'), HIDE);
   return repo;
+}
+
+/** Removes the link of the skill from `repo`, never what it leads to, and the file that hid it. */
+export function unlinkSkill(repo) {
+  const skills = join(repo, ...SKILLS);
+  if (lstatSync(join(skills, LINK), { throwIfNoEntry: false })) unlinkSync(join(skills, LINK));
+  const hide = join(skills, '.gitignore');
+  if (existsSync(hide) && readFileSync(hide, 'utf8') === HIDE) rmSync(hide);
 }
 
 /** A git repository named `name` with the given files in one commit (or one empty commit), the skill linked in and hidden from git, and no remote. */

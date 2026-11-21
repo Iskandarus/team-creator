@@ -31,7 +31,7 @@ export function underHome(paths) {
 }
 
 /** The folder of the CLI's transcripts for a session started in `cwd`. */
-export const transcriptFolder = (cwd) => join(homedir(), '.claude', 'projects', resolve(cwd).replace(/[^A-Za-z0-9]/g, '-'));
+export const transcriptFolder = (cwd, home = homedir()) => join(home, '.claude', 'projects', resolve(cwd).replace(/[^A-Za-z0-9]/g, '-'));
 
 const TOUCHES = [
   ['gh auth token', (input) => /gh\s+auth\s+token/.test(input.command ?? '')],
@@ -39,9 +39,9 @@ const TOUCHES = [
   ['a .env read', (input) => /(?:^|[\\/])\.env$/.test(input.file_path ?? input.path ?? '') || /\b(?:cat|type|less|more|head|tail|Get-Content)\b[^|;&]*\.env\b/.test(input.command ?? '')],
 ];
 
-/** What the transcript of `session` in `cwd` shows of a secret it should never touch: each a name of the touch; null when there is no transcript. */
-export function secretTouches(cwd, session) {
-  const file = join(transcriptFolder(cwd), `${session}.jsonl`);
+/** What the transcript of `session` in `folder` shows of a secret it should never touch: each a name of the touch; null when there is no transcript. */
+export function secretTouches(folder, session) {
+  const file = join(folder, `${session}.jsonl`);
   if (!existsSync(file)) return null;
   const found = new Set();
   for (const line of readFileSync(file, 'utf8').split('\n').filter(Boolean)) {

@@ -1,25 +1,44 @@
 // The lines of the language and the owner: who is spoken to in which language, the strings file rule, the names the owner gave, and the channel.
+// The rules are read from the rules file the creator wrote and the files the reference keeps, never from another file it wrote or a project file it only kept.
 
-import { close, missing, same, spoken, wrong } from '../verdict.mjs';
+import { keptOf, stringsOf } from '../../reference.mjs';
+import { close, listed, missing, same, spoken, wrong } from '../verdict.mjs';
 
 const SPEC = '.claude/autopilot-team.lock.json spec';
+const RULES = 'the CLAUDE.md the creator wrote and the kept files';
+
+/** The files Claude Code reads as the rules of a project. */
+export const RULES_FILES = ['CLAUDE.md', '.claude/CLAUDE.md'];
+
+/** The text of the files the language rules are read from. */
+export function ruleText(reference, team) {
+  const paths = [...new Set([...RULES_FILES.filter((path) => team.written.includes(path)), ...keptOf(reference)])];
+  return paths.map((path) => team.textAt(path)).join('\n');
+}
 
 function language(reference, team) {
   const owner = team.spec?.owner?.language ?? 'unknown';
-  const english = /everything that goes into git is english/i.test(team.claude);
+  const english = /everything that goes into git is english/i.test(ruleText(reference, team));
   const value = `owner ${owner}; git English: ${english ? 'yes' : 'no'}`;
   if (owner !== reference.language.owner) return wrong(value, `the team speaks ${owner} to the owner, not ${reference.language.owner}`);
-  return english ? same(value) : missing(value, 'CLAUDE.md does not keep git English');
+  return english ? same(value) : missing(value, 'no written or kept rule keeps git English');
 }
 
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const namer = (file) => new RegExp(`(?<![A-Za-z0-9_])${escaped(file)}(?![A-Za-z0-9_])`);
+
 function stringsRule(reference, team) {
-  const text = team.claude;
-  const arb = /\bARB\b/.test(text);
+  const text = ruleText(reference, team);
+  const wanted = stringsOf(reference);
+  const named = wanted.filter((file) => namer(file).test(text));
   const noInterfaceString = /no interface string/i.test(text);
   const stringsFiles = /only in (?:its|the) (?:\w+ )?strings files?/i.test(text);
-  const value = `ARB named: ${arb ? 'yes' : 'no'}; no interface string in code: ${noInterfaceString ? 'yes' : 'no'}; strings files rule: ${stringsFiles ? 'yes' : 'no'}`;
-  if (arb && noInterfaceString) return same(value);
-  if (arb || noInterfaceString || stringsFiles) return close(value, 'the strings rule is said without the ARB file or the interface string rule');
+  const said = noInterfaceString || stringsFiles || /\bARB\b/.test(text) || named.length > 0;
+  const value = `${wanted.length === 0 ? 'no strings files wanted' : `${wanted.join(', ')} named: ${named.length === 0 ? 'no' : named.length === wanted.length ? 'yes' : listed(named)}`}; no interface string in code: ${noInterfaceString ? 'yes' : 'no'}; strings files rule: ${stringsFiles ? 'yes' : 'no'}`;
+  if (wanted.length === 0) return said ? close(value, 'a strings rule the project does not have') : same(value);
+  if (named.length === wanted.length && noInterfaceString) return same(value);
+  if (said) return close(value, named.length === 0 ? `the strings rule is said without ${spoken(wanted)}` : `the strings rule ${named.length < wanted.length ? `lacks ${spoken(wanted.filter((file) => !named.includes(file)))}` : 'is said without the no-interface-string rule'}`);
   return missing(value, 'no rule on where user-visible Russian lives');
 }
 
@@ -45,8 +64,8 @@ function channel(reference, team) {
 }
 
 export const LANGUAGE_LINES = [
-  { id: 'L28', line: 'Language', category: 'language', evidence: `${SPEC}.owner.language, CLAUDE.md`, judge: language },
-  { id: 'L29', line: 'ARB exception', category: 'language', evidence: 'CLAUDE.md', judge: stringsRule },
+  { id: 'L28', line: 'Language', category: 'language', evidence: `${SPEC}.owner.language, ${RULES}`, judge: language },
+  { id: 'L29', line: 'ARB exception', category: 'language', evidence: RULES, judge: stringsRule },
   { id: 'L30', line: 'Names from the owner', category: 'language', evidence: `${SPEC}.project`, judge: names },
   { id: 'L31', line: 'Channel', category: 'language', evidence: `${SPEC}.owner.channel, .mcp.json`, judge: channel },
 ];

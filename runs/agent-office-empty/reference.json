@@ -1,0 +1,110 @@
+{
+  "source": { "repository": "Iskandarus/agent-office", "commit": "21326bd7", "start": "nothing: its README holds only the title agent-office and no description", "board": "the existing GitHub Project Agent Office, number 14, of the account Iskandarus", "accepted": "the owner, 2026-11-21", "from": "docs/office/, office/ and the office decisions of Iskandarus/tg-resource-manager, where the office is built until it moves" },
+  "lines": {
+    "L01": "flutter (lib/, test/, integration_test/, packages/, bin/, assets/, windows/), design (docs/design/), docs (docs/), ops (scripts/, .githooks/); the Flutter app sits at the repository root",
+    "L02": "reviewer for flutter; lead for design, docs and ops",
+    "L03": "test-designer, reviewer, fixer",
+    "L04": "qa-desktop (Windows build); deviceCheck none",
+    "L05": "common, lead, qa, design",
+    "L06": "Read, Grep, Glob, Edit, Write, Bash; no MCP",
+    "L07": "test-designer and reviewer: Read, Grep, Glob, Bash",
+    "L08": "Read, Grep, Glob, Bash; no MCP; no Edit or Write",
+    "L09": "full author tools, small model",
+    "L10": "folders disjoint, an inner folder belongs to the inner role; readers and testers write nothing",
+    "L11": "the team.md rule",
+    "L12": "the owner merges, squash only",
+    "L13": "no secret variables and no secret files",
+    "L14": "a worktree folder outside the repo; nothing to copy",
+    "L15": "test-designer and test-cases.md with the levels unit, integration, device-windows",
+    "L16": "a Test cases section in every author file",
+    "L17": "reviewer.md and fixer.md with the L02 route",
+    "L18": "qa-desktop and testCases.desktopPaths lib/, packages/ and windows/",
+    "L19": "Waiting for owner status, owner.channel bot, owner.merges",
+    "L20": "Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled, in order",
+    "L21": "Agent options are the roles and the agents; Test on present with testers",
+    "L22": "check-repo-form",
+    "L23": "app (the Flutter folders): pub get, dart format --set-exit-if-changed, analyze, test; the pubspec dependency rule",
+    "L24": "the 2 entries of testCases.folders",
+    "L25": "hosting, the Claude Code adapter, the run and the settings (matched by path overlap)",
+    "L26": "maxCodePoint 126, 350 lines, 7 files, task references refused",
+    "L27": "docs/design/mockups/, .claude/agents/, the ARB files, lib/l10n/, packages/",
+    "L28": "owner Russian, git English, bot Russian",
+    "L29": "Russian only in the ARB files; no interface string in Dart",
+    "L30": "repository Iskandarus/agent-office, board owner Iskandarus, no name of the creator's clone",
+    "L31": "bot; .mcp.json carries the service variables"
+  },
+  "roles": {
+    "authors": {
+      "flutter": { "folders": ["lib/", "test/", "integration_test/", "packages/", "bin/", "assets/", "windows/"], "review": "reviewer" },
+      "design": { "folders": ["docs/design/"], "review": "lead" },
+      "docs": { "folders": ["docs/"], "review": "lead" },
+      "ops": { "folders": ["scripts/", ".githooks/"], "review": "lead" }
+    },
+    "every": ["test-designer", "reviewer", "fixer"],
+    "testers": { "qa-desktop": "desktop" },
+    "deviceCheck": { "kind": "none" },
+    "decisionFiles": ["common", "lead", "qa", "design"]
+  },
+  "tools": {
+    "author": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
+    "authorMcp": {},
+    "reader": ["Read", "Grep", "Glob", "Bash"],
+    "tester": ["Read", "Grep", "Glob", "Bash"],
+    "fixerModel": "haiku"
+  },
+  "restrictions": {
+    "secretVariables": [],
+    "secretFiles": [],
+    "worktreeCopy": []
+  },
+  "cycle": {
+    "levels": ["unit", "integration", "device-windows"],
+    "desktopPaths": ["lib/", "packages/", "windows/"],
+    "channel": "bot"
+  },
+  "board": {
+    "statuses": ["Backlog", "Todo", "In progress", "In review", "Ready for test", "In test", "Waiting for owner", "Blocked", "Done", "Cancelled"]
+  },
+  "checks": {
+    "always": [],
+    "areas": [
+      { "label": "app", "paths": ["lib/", "test/", "integration_test/", "packages/", "bin/", "assets/", "windows/"], "runs": ["flutter pub get", "dart format --output=none --set-exit-if-changed lib test integration_test", "flutter analyze", "flutter test"] }
+    ],
+    "dependencies": [{ "folder": ".", "files": ["pubspec.yaml", "pubspec.lock"] }],
+    "testCaseFolders": ["test/", "integration_test/"],
+    "securityPaths": [
+      { "name": "the hosting of a session", "paths": ["lib/hosting/"] },
+      { "name": "the Claude Code adapter", "paths": ["lib/providers/claude_code/"] },
+      { "name": "the autopilot run", "paths": ["lib/run/"] },
+      { "name": "the office's settings", "paths": ["lib/settings/"] }
+    ]
+  },
+  "form": {
+    "maxCodePoint": 126,
+    "maxFileLines": 350,
+    "maxFilesPerFolder": 7,
+    "exemptions": ["docs/design/mockups/", ".claude/agents/", "\\.arb$", "lib/l10n/", "packages/"]
+  },
+  "language": {
+    "owner": "Russian",
+    "repository": "Iskandarus/agent-office",
+    "boardOwner": "Iskandarus",
+    "forbidden": ["Iskandarus/autopilot", "autopilot-wt"],
+    "channel": "bot"
+  },
+  "stack": {
+    "forbidden": ["emulator", "adb", "Android", "Supabase", "pen.dev", "TDLib"]
+  },
+  "notes": {
+    "rules": [
+      "The look comes from the office design artifact dd21c9b2, and the mockups stay in step with it",
+      "One night look: the office has no light versions",
+      "A provider-neutral agent model; the Claude Code adapter is the only code that knows Claude Code's files",
+      "Interface strings live in the ARB files",
+      "The board gate holds at 2 dp, with named residuals"
+    ],
+    "firstTasks": [
+      "No new issues and no new board: the existing board, Project 14 of Iskandarus, with its open items in their order"
+    ]
+  }
+}

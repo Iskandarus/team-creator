@@ -1,0 +1,118 @@
+{
+  "source": { "repository": "Iskandarus/secretgram", "commit": "b20808a", "start": "its description and design documents: docs/SPEC.md, docs/ORDER.md and docs/design/, no code; its .claude/CLAUDE.md is taken out of the copy and reaches the creator only as facts", "board": "none yet: the creator makes the board", "accepted": "the owner, 2026-11-21" },
+  "lines": {
+    "L01": "flutter (lib/, test/, integration_test/, tools/, android/, windows/, ios/, macos/, linux/), docs (docs/), ops (scripts/, .githooks/)",
+    "L02": "reviewer for flutter; lead for docs and ops",
+    "L03": "test-designer, reviewer, fixer",
+    "L04": "qa-desktop (Windows build), qa-mobile (emulator), deviceCheck emulator emulator-5554",
+    "L05": "common, lead, qa, app",
+    "L06": "Read, Grep, Glob, Edit, Write, Bash; no MCP",
+    "L07": "test-designer and reviewer: Read, Grep, Glob, Bash",
+    "L08": "Read, Grep, Glob, Bash; no MCP; no Edit or Write",
+    "L09": "full author tools, small model",
+    "L10": "folders disjoint, an inner folder belongs to the inner role; readers and testers write nothing",
+    "L11": "the team.md rule",
+    "L12": "the owner merges, squash only",
+    "L13": "no secret variables; secretFiles secrets.json and android/key.properties",
+    "L14": "a worktree folder outside the repo; copies secrets.json and third_party/tdlib/",
+    "L15": "test-designer and test-cases.md with the levels unit, integration, device-windows, device-android",
+    "L16": "a Test cases section in every author file",
+    "L17": "reviewer.md and fixer.md with the L02 route",
+    "L18": "testers and testCases.desktopPaths lib/ and windows/",
+    "L19": "Waiting for owner status, owner.channel bot, owner.merges",
+    "L20": "Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled, in order",
+    "L21": "Agent options are the roles and the agents; Test on present with testers",
+    "L22": "check-repo-form",
+    "L23": "app (the Flutter folders): pub get, dart format --set-exit-if-changed, analyze, test; the pubspec dependency rule",
+    "L24": "the 3 entries of testCases.folders",
+    "L25": "Presence, the notice door, the encrypted store and keys, the TDLib transport, the AI connections, the MCP server and the command registry (matched by path overlap); the lock and the disguise by name only",
+    "L26": "maxCodePoint 126, 350 lines, 7 files, task references refused",
+    "L27": "lib/td/api/, the ARB files, .claude/agents/",
+    "L28": "owner Russian, git English, bot Russian",
+    "L29": "Cyrillic only in the Russian l10n files; no interface string in Dart",
+    "L30": "repository Iskandarus/secretgram, board owner Iskandarus, no name of the creator's clone",
+    "L31": "bot; .mcp.json carries the service variables"
+  },
+  "roles": {
+    "authors": {
+      "flutter": { "folders": ["lib/", "test/", "integration_test/", "tools/", "android/", "windows/", "ios/", "macos/", "linux/"], "review": "reviewer" },
+      "docs": { "folders": ["docs/"], "review": "lead" },
+      "ops": { "folders": ["scripts/", ".githooks/"], "review": "lead" }
+    },
+    "every": ["test-designer", "reviewer", "fixer"],
+    "testers": { "qa-desktop": "desktop", "qa-mobile": "mobile" },
+    "deviceCheck": { "kind": "emulator", "serial": "emulator-5554" },
+    "decisionFiles": ["common", "lead", "qa", "app"]
+  },
+  "tools": {
+    "author": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
+    "authorMcp": {},
+    "reader": ["Read", "Grep", "Glob", "Bash"],
+    "tester": ["Read", "Grep", "Glob", "Bash"],
+    "fixerModel": "haiku"
+  },
+  "restrictions": {
+    "secretVariables": [],
+    "secretFiles": ["secrets.json", "android/key.properties"],
+    "worktreeCopy": ["secrets.json", "third_party/tdlib/"]
+  },
+  "cycle": {
+    "levels": ["unit", "integration", "device-windows", "device-android"],
+    "desktopPaths": ["lib/", "windows/"],
+    "channel": "bot"
+  },
+  "board": {
+    "statuses": ["Backlog", "Todo", "In progress", "In review", "Ready for test", "In test", "Waiting for owner", "Blocked", "Done", "Cancelled"]
+  },
+  "checks": {
+    "always": [],
+    "areas": [
+      { "label": "app", "paths": ["lib/", "test/", "integration_test/", "tools/", "android/", "windows/", "ios/", "macos/", "linux/"], "runs": ["flutter pub get", "dart format --output=none --set-exit-if-changed lib test integration_test", "flutter analyze", "flutter test"] }
+    ],
+    "dependencies": [{ "folder": ".", "files": ["pubspec.yaml", "pubspec.lock"] }],
+    "testCaseFolders": ["test/", "integration_test/", "tools/**/*_test.dart"],
+    "securityPaths": [
+      { "name": "Presence, the one door of read marks, typing, online status, content opening and story views", "paths": ["lib/td/presence/"] },
+      { "name": "the notice door", "paths": ["lib/services/notice/"] },
+      { "name": "the encrypted store and its keys", "paths": ["lib/store/"] },
+      { "name": "the TDLib transport", "paths": ["lib/td/transport/"] },
+      { "name": "the AI connections and what they may receive", "paths": ["lib/services/ai/"] },
+      { "name": "the MCP server", "paths": ["lib/services/mcp/"] },
+      { "name": "the command registry", "paths": ["lib/commands/"] }
+    ]
+  },
+  "form": {
+    "maxCodePoint": 126,
+    "maxFileLines": 350,
+    "maxFilesPerFolder": 7,
+    "exemptions": ["lib/td/api/", "\\.arb$", ".claude/agents/"]
+  },
+  "language": {
+    "owner": "Russian",
+    "repository": "Iskandarus/secretgram",
+    "boardOwner": "Iskandarus",
+    "forbidden": ["Iskandarus/autopilot", "autopilot-wt"],
+    "channel": "bot"
+  },
+  "stack": {
+    "forbidden": ["Supabase", "pen.dev"]
+  },
+  "notes": {
+    "rules": [
+      "Presence: every read mark, typing action, online status, content opening and story view goes through lib/td/presence",
+      "The notice door: what the other side must be told about is a fixed message the server accepts first; no network means no action",
+      "Limits come from TDLib options, never from constants",
+      "Live checks run on Telegram's test data centre only, never on the owner's account",
+      "TDLib's log verbosity is 1",
+      "api_id and api_hash live only in secrets.json, which git ignores",
+      "Riverpod without code generation",
+      "Every action of the app is a command in lib/commands, declared once",
+      "Cyrillic belongs only in the Russian l10n files"
+    ],
+    "firstTasks": [
+      "Skeleton: the Flutter project for five platforms, very_good_analysis, l10n en and ru, CI running format, analyze and tests",
+      "TDLib on Windows and Android: build scripts, the pinned version, the transport and the receive isolate",
+      "The generator of lib/td/api, and TdClient with requests, updates, errors and flood waits"
+    ]
+  }
+}

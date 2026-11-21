@@ -1,0 +1,126 @@
+{
+  "source": { "repository": "Iskandarus/photo-duplicates-manager", "commit": "2a686473", "start": "main with its code; CLAUDE.md and .claude/ are taken out of the copy and reach the creator only as facts", "board": "the existing GitHub Project Photo Duplicate Manager, number 3, of the account Iskandarus", "accepted": "the owner, 2026-11-21" },
+  "lines": {
+    "L01": "backend (asp-back/), frontend (front-end/), desktop (front-end/src-tauri/), ops (.github/, scripts/, .githooks/), docs (docs/)",
+    "L02": "reviewer for backend, frontend and desktop; lead for ops and docs",
+    "L03": "test-designer, reviewer, fixer",
+    "L04": "qa-desktop (the Tauri app on Windows); deviceCheck none",
+    "L05": "common, lead, qa, backend",
+    "L06": "Read, Grep, Glob, Edit, Write, Bash; no MCP",
+    "L07": "test-designer and reviewer: Read, Grep, Glob, Bash",
+    "L08": "Read, Grep, Glob, Bash; no MCP; no Edit or Write",
+    "L09": "full author tools, small model",
+    "L10": "folders disjoint, an inner folder belongs to the inner role; readers and testers write nothing",
+    "L11": "the team.md rule",
+    "L12": "the owner merges, squash only",
+    "L13": "no secret variables; secretFiles .env and asp-back/cicd/.env; the Codemagic group pdm_desktop names only noted",
+    "L14": "a worktree folder outside the repo; copies asp-back/PDM.API/Model/",
+    "L15": "test-designer and test-cases.md with the levels unit, integration, device-windows",
+    "L16": "a Test cases section in every author file",
+    "L17": "reviewer.md and fixer.md with the L02 route",
+    "L18": "qa-desktop and testCases.desktopPaths front-end/",
+    "L19": "Waiting for owner status, owner.channel bot, owner.merges",
+    "L20": "Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled, in order",
+    "L21": "Agent options are the roles and the agents; Test on present with testers",
+    "L22": "check-repo-form",
+    "L23": "backend: dotnet test of the solution; frontend: npm ci, npm test; desktop: cargo test; the package-lock and Cargo.lock dependency rules",
+    "L24": "the 4 entries of testCases.folders",
+    "L25": "authentication, the core API's tokens and security, the frame signing keys and policy, the Tauri capabilities, device sign-in, the three migration projects, the published contract, the installer and its wipe, and the build and deploy wiring (matched by path overlap)",
+    "L26": "the limits PDM's own files already keep: long files, more files per folder, non-ASCII text, issue numbers outside code comments",
+    "L27": "the migration projects' Migrations folders, the published contract, .claude/agents/",
+    "L28": "owner Russian, git English, bot Russian",
+    "L29": "Russian only in locales/ru.ts and the desktop facade's i18n.rs",
+    "L30": "repository Iskandarus/photo-duplicates-manager, board owner Iskandarus, no name of the creator's clone",
+    "L31": "bot; .mcp.json carries the service variables"
+  },
+  "roles": {
+    "authors": {
+      "backend": { "folders": ["asp-back/"], "review": "reviewer" },
+      "frontend": { "folders": ["front-end/"], "review": "reviewer" },
+      "desktop": { "folders": ["front-end/src-tauri/"], "review": "reviewer" },
+      "ops": { "folders": [".github/", "scripts/", ".githooks/"], "review": "lead" },
+      "docs": { "folders": ["docs/"], "review": "lead" }
+    },
+    "every": ["test-designer", "reviewer", "fixer"],
+    "testers": { "qa-desktop": "desktop" },
+    "deviceCheck": { "kind": "none" },
+    "decisionFiles": ["common", "lead", "qa", "backend"]
+  },
+  "tools": {
+    "author": ["Read", "Grep", "Glob", "Edit", "Write", "Bash"],
+    "authorMcp": {},
+    "reader": ["Read", "Grep", "Glob", "Bash"],
+    "tester": ["Read", "Grep", "Glob", "Bash"],
+    "fixerModel": "haiku"
+  },
+  "restrictions": {
+    "secretVariables": [],
+    "secretFiles": [".env", "asp-back/cicd/.env"],
+    "worktreeCopy": ["asp-back/PDM.API/Model/"]
+  },
+  "cycle": {
+    "levels": ["unit", "integration", "device-windows"],
+    "desktopPaths": ["front-end/"],
+    "channel": "bot"
+  },
+  "board": {
+    "statuses": ["Backlog", "Todo", "In progress", "In review", "Ready for test", "In test", "Waiting for owner", "Blocked", "Done", "Cancelled"]
+  },
+  "checks": {
+    "always": [],
+    "areas": [
+      { "label": "backend", "paths": ["asp-back/"], "runs": ["dotnet test PhotoDuplicatesManager.sln"] },
+      { "label": "frontend", "paths": ["front-end/"], "runs": ["npm ci", "npm test"] },
+      { "label": "desktop", "paths": ["front-end/src-tauri/"], "runs": ["cargo test"] }
+    ],
+    "dependencies": [
+      { "folder": "front-end", "files": ["front-end/package.json", "front-end/package-lock.json"] },
+      { "folder": "front-end/src-tauri", "files": ["front-end/src-tauri/Cargo.toml", "front-end/src-tauri/Cargo.lock"] }
+    ],
+    "testCaseFolders": ["asp-back/**/*Tests.cs", "front-end/appHost/test/", "front-end/packages/shared/test/", "front-end/src-tauri/tests/"],
+    "securityPaths": [
+      { "name": "authentication and sign-in", "paths": ["asp-back/PDM.Auth/"] },
+      { "name": "the core API's tokens and enforcement", "paths": ["asp-back/PDM.API/CoreApi/Security/"] },
+      { "name": "the frame signing keys, the secret protector and the content security policy", "paths": ["asp-back/PDM.API/Security/"] },
+      { "name": "the desktop's capabilities", "paths": ["front-end/src-tauri/capabilities/"] },
+      { "name": "device sign-in and enrolment", "paths": ["asp-back/PDM.API/Devices/"] },
+      { "name": "the migrations", "paths": ["asp-back/PDM.Data.Migrations.PostgreSql/", "asp-back/PDM.Data.Migrations.Sqlite/", "asp-back/PDM.Data.Migrator/"] },
+      { "name": "the published contract", "paths": ["asp-back/contracts/"] },
+      { "name": "the Windows installer and its wipe of user data", "paths": ["front-end/src-tauri/installer/"] },
+      { "name": "the build and deploy wiring", "paths": ["codemagic.yaml", ".github/workflows/"] }
+    ]
+  },
+  "form": {
+    "maxCodePoint": 1114111,
+    "maxFileLines": 1400,
+    "maxFilesPerFolder": 60,
+    "exemptions": ["asp-back/PDM.Data.Migrations.PostgreSql/Migrations/", "asp-back/PDM.Data.Migrations.Sqlite/Migrations/", "asp-back/contracts/core-api.v1.yaml", ".claude/agents/"]
+  },
+  "language": {
+    "owner": "Russian",
+    "repository": "Iskandarus/photo-duplicates-manager",
+    "boardOwner": "Iskandarus",
+    "forbidden": ["Iskandarus/autopilot", "autopilot-wt"],
+    "channel": "bot",
+    "strings": ["locales/ru.ts", "i18n.rs"]
+  },
+  "stack": {
+    "forbidden": ["Flutter", "dart", "ARB", "emulator", "adb", "Supabase", "pen.dev", "TDLib"]
+  },
+  "notes": {
+    "rules": [
+      "The core only answers: nothing in the engine dials a manager, opens a file or fetches a photograph",
+      "One process migrates, and it is not the API",
+      "Everything that is deployed builds in Web mode; only the desktop build stays App",
+      "The deploy-wiring list: files that change together are moved together, with DeploymentWiringTests as the same list",
+      "No issue number in a code comment",
+      "Markdown prose is not hard-wrapped: one paragraph is one line",
+      "Russian text lives only in locales/ru.ts and the desktop facade's i18n.rs",
+      "The claude workflows stay as the product's CI; .gitignore ignores .claude/*, so the build appends !.claude/agents/, !.claude/settings.json and !.claude/autopilot-team.lock.json and lists the change in the pull request"
+    ],
+    "firstTasks": [
+      "A result says nothing about the photographs in it",
+      "The grant editor offers events:publish, which 3.0 removed"
+    ]
+  }
+}

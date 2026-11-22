@@ -9,7 +9,7 @@ import { Refusal, git, lines } from '../.kit/kit/scripts/autopilot/kit/git.mjs';
 import { readTag } from '../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { SetupError } from './state.mjs';
 
-export const KIT_SOURCE = 'https://github.com/Iskandarus/autopilot.git';
+export const KIT_SOURCE = 'https://github.com/Iskandarus/autopilot-kit.git';
 
 const VERSION_TAG = /^refs\/tags\/v(\d+(?:\.\d+)*)$/;
 const LOADER = 'scripts/autopilot/config/load.mjs';

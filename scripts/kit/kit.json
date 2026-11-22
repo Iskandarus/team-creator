@@ -1,5 +1,9 @@
 {
-  "source": "https://github.com/Iskandarus/autopilot.git",
+  "source": "https://github.com/Iskandarus/autopilot-kit.git",
   "tag": "v6",
-  "oldTag": "v1"
+  "oldTag": "v1",
+  "addProject": {
+    "source": "https://github.com/Iskandarus/autopilot.git",
+    "ref": "main"
+  }
 }

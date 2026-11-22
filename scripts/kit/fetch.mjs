@@ -1,6 +1,7 @@
 // Puts the parts of the autopilot at the pinned tag that the creator reads (kit/, autopilot-kit.json, scripts/add-project/) into .kit/.
 // Needs node 18+ and git on PATH, and read access to the source. Run it from anywhere:
-//   node scripts/kit/fetch.mjs [--source <git url or folder>] [--tag <tag>] [--into <folder>]
+// The first kit tag (oldTag of kit.json) goes the same way into `old/` of that folder, for the test of a kit too old to load a configuration.
+//   node scripts/kit/fetch.mjs [--source <git url or folder>] [--tag <tag>] [--old-tag <tag>] [--into <folder>]
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -42,11 +43,14 @@ export function fetchKit({ source, tag, into }) {
 
 function main(args) {
   const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
-  const { source, tag } = pinned();
+  const { source, tag, oldTag } = pinned();
   const settings = { source: option('--source', source), tag: option('--tag', tag), into: resolve(option('--into', join(ROOT, '.kit'))) };
+  const old = { ...settings, tag: option('--old-tag', oldTag), into: join(settings.into, 'old') };
   try {
-    const cloned = fetchKit(settings);
-    console.log(cloned ? `kit ${settings.tag} fetched into ${settings.into}` : `kit ${settings.tag} already in ${settings.into}`);
+    for (const each of [settings, old]) {
+      const cloned = fetchKit(each);
+      console.log(cloned ? `kit ${each.tag} fetched into ${each.into}` : `kit ${each.tag} already in ${each.into}`);
+    }
     return 0;
   } catch (error) {
     console.error(error.message);

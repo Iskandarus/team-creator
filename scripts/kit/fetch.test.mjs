@@ -36,6 +36,7 @@ test('TC-creator-own-repo-kit-01 the pinned tag is a version tag of the autopilo
   const { source: url, tag } = pinned();
   assert.equal(url, 'https://github.com/Iskandarus/autopilot.git');
   assert.match(tag, /^v\d+(\.\d+)*$/);
+  assert.equal(pinned().oldTag, 'v1');
 });
 
 test('TC-creator-own-repo-kit-02 a fetch keeps the kit, its manifest and the add-project scripts of the tag and nothing else', () => {
@@ -69,6 +70,14 @@ test('TC-creator-own-repo-kit-06 the command fetches when it is started through 
   const target = join(TEMP, 'linked-cache');
   const result = spawnSync(process.execPath, [join(link, 'scripts', 'kit', 'fetch.mjs'), '--source', source, '--tag', 'v1', '--into', target], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), `kit v1 fetched into ${target}`);
+  assert.equal(result.stdout.trim().split('\n')[0], `kit v1 fetched into ${target}`);
   assert.equal(readFileSync(join(target, 'kit', 'name.txt'), 'utf8'), 'first');
+});
+
+test('TC-creator-own-repo-kit-07 the command also puts the old tag into old/ beside the pinned one', () => {
+  const target = join(TEMP, 'both-cache');
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL('./fetch.mjs', import.meta.url)), '--source', source, '--tag', 'v2', '--old-tag', 'v1', '--into', target], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(join(target, 'kit', 'name.txt'), 'utf8'), 'second');
+  assert.equal(readFileSync(join(target, 'old', 'kit', 'name.txt'), 'utf8'), 'first');
 });

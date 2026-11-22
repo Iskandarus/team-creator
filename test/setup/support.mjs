@@ -14,22 +14,21 @@ const REGISTER = fileURLToPath(new URL('../../setup/register/register.mjs', impo
 const FAKE_GH = readFileSync(new URL('./fake-gh.mjs', import.meta.url), 'utf8');
 const KIT_ROOT = join(KIT, '..');
 const KIT_SOURCE_FILES = ['kit', 'autopilot-kit.json'];
-const OLD_LOADER = `export class ConfigError extends Error {}
-export const validConfig = () => { throw new ConfigError("roles.core.model is not a field"); };
-`;
+const OLD_KIT_ROOT = join(KIT_ROOT, 'old');
 const commitIdentity = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.autocrlf=false'];
 let kitWork;
 
-function kitWorkRepo() {
-  if (kitWork) return kitWork;
-  kitWork = join(tempFolder('kit-work-'), 'work');
-  mkdirSync(kitWork);
-  for (const name of KIT_SOURCE_FILES) cpSync(join(KIT_ROOT, name), join(kitWork, name), { recursive: true });
-  git(['init', '-q', '-b', 'main'], kitWork);
-  git(['add', '-A'], kitWork);
-  execFileSync('git', [...commitIdentity, 'commit', '-q', '-m', 'kit'], { cwd: kitWork });
-  return kitWork;
+function kitFilesRepo(root) {
+  const work = join(tempFolder('kit-work-'), 'work');
+  mkdirSync(work);
+  for (const name of KIT_SOURCE_FILES) cpSync(join(root, name), join(work, name), { recursive: true });
+  git(['init', '-q', '-b', 'main'], work);
+  git(['add', '-A'], work);
+  execFileSync('git', [...commitIdentity, 'commit', '-q', '-m', 'kit'], { cwd: work });
+  return work;
 }
+
+const kitWorkRepo = () => (kitWork ??= kitFilesRepo(KIT_ROOT));
 
 function bareSource(work, tag) {
   const bare = join(tempFolder('kit-source-'), 'kit.git');
@@ -41,15 +40,8 @@ function bareSource(work, tag) {
 /** A bare repository of the pinned kit tag's files whose only tag is `tag`, and its file URL. */
 export const releaseSource = (tag) => bareSource(kitWorkRepo(), tag);
 
-/** The same, whose configuration loader refuses every configuration the way the first kit tag refuses a role with a model. */
-export function oldKitSource(tag) {
-  const work = join(tempFolder('old-kit-work-'), 'work');
-  cpSync(kitWorkRepo(), work, { recursive: true });
-  writeFileSync(join(work, 'kit', 'scripts', 'autopilot', 'config', 'load.mjs'), OLD_LOADER);
-  git(['add', '-A'], work);
-  execFileSync('git', [...commitIdentity, 'commit', '-q', '-m', 'old loader'], { cwd: work });
-  return bareSource(work, tag);
-}
+/** A bare repository of the real first kit tag's files (fetched into `.kit/old`) whose only tag is `tag`, and its file URL. */
+export const oldKitSource = (tag) => bareSource(kitFilesRepo(OLD_KIT_ROOT), tag);
 
 /** The project after the build, the propose step and the owner's merge of the team into main. */
 export function mergedProject(spec) {

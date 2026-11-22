@@ -1,6 +1,6 @@
 # Team creator
 
-The `/autopilot-creator` skill for Claude Code. It asks a project's owner about the project, in as many rounds as it needs, and hands the team of agents to the owner as one pull request ([SKILL.md](SKILL.md), [guide.md](guide.md)). It lives in this repository, apart from the autopilot ([Iskandarus/autopilot](https://github.com/Iskandarus/autopilot)): the service and the kit installed into projects stay there.
+The `/autopilot-creator` skill for Claude Code. It asks a project's owner about the project, in as many rounds as it needs, and hands the team of agents to the owner as one pull request ([SKILL.md](SKILL.md), [guide.md](guide.md)). It lives in this repository, apart from the autopilot: the kit installed into projects is in [Iskandarus/autopilot-kit](https://github.com/Iskandarus/autopilot-kit) and the service is in [Iskandarus/autopilot](https://github.com/Iskandarus/autopilot).
 
 ## What is here
 
@@ -28,7 +28,7 @@ and elsewhere `ln -s <clone> ~/.claude/skills/autopilot-creator`. Then fetch the
 
 ## The kit
 
-The creator reads the kit's own code and files (the config loader, the form check, the seeds, the issue template) from a tag of Iskandarus/autopilot, never from a neighbouring folder. `scripts/kit/kit.json` pins the source and the tag; `node scripts/kit/fetch.mjs` puts that tag's `kit/` into `.kit/`, which git ignores. A project's setup installs the newest tag of the source, as before. The fetch also puts the first kit tag (`oldTag`) into `.kit/old/`, which the test of a kit too old to load a configuration builds its source from.
+The creator reads the kit's own code and files (the config loader, the form check, the seeds, the issue template) from a tag of [Iskandarus/autopilot-kit](https://github.com/Iskandarus/autopilot-kit), never from a neighbouring folder. `scripts/kit/kit.json` pins the source and the tag; `node scripts/kit/fetch.mjs` puts that tag's `kit/` into `.kit/`, which git ignores, and beside it the `scripts/add-project/` of the service repository (`addProject` of the same file, the branch `main` of Iskandarus/autopilot), which the registration step reads. The service stays private, so that fetch needs read access to it. A project's setup installs the newest tag of the source, as before. The fetch also puts the first kit tag (`oldTag`) into `.kit/old/`, which the test of a kit too old to load a configuration builds its source from.
 
 ## Tests
 

@@ -1,6 +1,6 @@
 # Working on the team creator
 
-The team creator is the `/autopilot-creator` skill: it builds a team of agents for a project by asking its owner, and hands the team over as one pull request. [README.md](README.md) says what is where and how to install and test it; [guide.md](guide.md) and `references/` say how it works and what it knows. Read the part you are about to change before changing it. The autopilot kit and service are in [Iskandarus/autopilot](https://github.com/Iskandarus/autopilot); this repository reads the kit only from the tag pinned in `scripts/kit/kit.json`.
+The team creator is the `/autopilot-creator` skill: it builds a team of agents for a project by asking its owner, and hands the team over as one pull request. [README.md](README.md) says what is where and how to install and test it; [guide.md](guide.md) and `references/` say how it works and what it knows. Read the part you are about to change before changing it. The autopilot kit is in [Iskandarus/autopilot-kit](https://github.com/Iskandarus/autopilot-kit) and the service in [Iskandarus/autopilot](https://github.com/Iskandarus/autopilot); this repository reads the kit only from the tag pinned in `scripts/kit/kit.json`.
 
 ## Language
 

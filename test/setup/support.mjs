@@ -15,7 +15,8 @@ const FAKE_GH = readFileSync(new URL('./fake-gh.mjs', import.meta.url), 'utf8');
 const KIT_ROOT = join(KIT, '..');
 const KIT_SOURCE_FILES = ['kit', 'autopilot-kit.json'];
 const OLD_KIT_ROOT = join(KIT_ROOT, 'old');
-const commitIdentity = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.autocrlf=false'];
+const keepLineEndings = ['-c', 'core.autocrlf=false'];
+const commitIdentity = ['-c', 'user.name=t', '-c', 'user.email=t@t', ...keepLineEndings];
 let kitWork;
 
 function kitFilesRepo(root) {
@@ -23,7 +24,7 @@ function kitFilesRepo(root) {
   mkdirSync(work);
   for (const name of KIT_SOURCE_FILES) cpSync(join(root, name), join(work, name), { recursive: true });
   git(['init', '-q', '-b', 'main'], work);
-  git(['add', '-A'], work);
+  git([...keepLineEndings, 'add', '-A'], work);
   execFileSync('git', [...commitIdentity, 'commit', '-q', '-m', 'kit'], { cwd: work });
   return work;
 }

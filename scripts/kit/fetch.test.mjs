@@ -1,9 +1,10 @@
 import { TEMP } from '../../.kit/kit/scripts/autopilot/test/support/temp.mjs';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { fetchKit, pinned } from './fetch.mjs';
 
 const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8' });
@@ -60,4 +61,14 @@ test('TC-creator-own-repo-kit-05 a tag the source lacks fails with its name and 
   assert.throws(() => fetchKit({ source, tag: 'v9', into }), /cannot fetch the kit tag v9/);
   assert.equal(readFileSync(join(into, 'kit', 'name.txt'), 'utf8'), 'second');
   assert.equal(existsSync(`${into}.partial`), false);
+});
+
+test('TC-creator-own-repo-kit-06 the command fetches when it is started through a link to the repository', () => {
+  const link = join(TEMP, 'skill-link');
+  symlinkSync(fileURLToPath(new URL('../../', import.meta.url)), link, process.platform === 'win32' ? 'junction' : 'dir');
+  const target = join(TEMP, 'linked-cache');
+  const result = spawnSync(process.execPath, [join(link, 'scripts', 'kit', 'fetch.mjs'), '--source', source, '--tag', 'v1', '--into', target], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), `kit v1 fetched into ${target}`);
+  assert.equal(readFileSync(join(target, 'kit', 'name.txt'), 'utf8'), 'first');
 });

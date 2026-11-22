@@ -1,0 +1,37 @@
+# Team creator
+
+The `/autopilot-creator` skill for Claude Code. It asks a project's owner about the project, in as many rounds as it needs, and hands the team of agents to the owner as one pull request ([SKILL.md](SKILL.md), [guide.md](guide.md)). It lives in this repository, apart from the autopilot ([Iskandarus/autopilot](https://github.com/Iskandarus/autopilot)): the service and the kit installed into projects stay there.
+
+## What is here
+
+| Folder | What it holds |
+| --- | --- |
+| `build/` | The team spec, its checks and the render of the templates into a project; `propose.mjs` commits the team and opens its pull request |
+| `edit/` | Reads the team a project already has and edits it, keeping what the project changed |
+| `setup/` | Sets the project up after the merge: the board, the kit at its newest tag, the first tasks; `register/` hands the owner the add-project block |
+| `compare/` | The scorer and the gate that compare a built team with a reference |
+| `live/` | Dry runs and scored attempts with a real Claude Code CLI; they run only on request |
+| `runs/`, `references/`, `specs/`, `templates/` | The recorded runs and their facts, what the creator knows about fitting a team, model specs, the files of a team |
+| `test/` | The offline unit suite |
+| `scripts/` | The kit fetch, the test runner and the form check |
+
+## Install the skill
+
+The skill runs from a clone of this repository and is never installed into a project. Link the clone into the skills folder of Claude Code, as a link and not as a plugin, which would prefix the name. On Windows:
+
+```
+git clone https://github.com/Iskandarus/team-creator.git
+cmd /c mklink /J "%USERPROFILE%\.claude\skills\autopilot-creator" "<clone>"
+```
+
+and elsewhere `ln -s <clone> ~/.claude/skills/autopilot-creator`. Then fetch the kit once with `node <clone>/scripts/kit/fetch.mjs`. A link that points at the old `creator/` folder of Iskandarus/autopilot is replaced: remove the link (`rmdir` on Windows, which leaves the target alone) and make it again.
+
+## The kit
+
+The creator reads the kit's own code and files (the config loader, the form check, the seeds, the issue template) from a tag of Iskandarus/autopilot, never from a neighbouring folder. `scripts/kit/kit.json` pins the source and the tag; `node scripts/kit/fetch.mjs` puts that tag's `kit/` into `.kit/`, which git ignores. A project's setup installs the newest tag of the source, as before.
+
+## Tests
+
+`node scripts/test.mjs` fetches the kit and runs the offline unit suite; `node scripts/test.mjs <file>` runs one file. The dry runs of `live/dry-run.test.mjs` drive a real, signed-in Claude Code CLI with a stand-in owner who answers from `runs/<run>/answers.md`; they run only with `CREATOR_LIVE=1` and cost plan usage. `node live/attempt.mjs --run <name> --root <live root>` makes one live attempt of a named run of `live/runs/table.mjs` and scores it ([keeping-current.md](references/keeping-current.md#the-recorded-runs-and-the-gate)). `live/setup-real.test.mjs` checks the owner's real run of the setup and the registration once, read-only, with `CREATOR_SETUP_LIVE=1`; the offline suite skips it.
+
+`node scripts/form/check.mjs` checks the form rules of [CLAUDE.md](CLAUDE.md) over the files git knows.

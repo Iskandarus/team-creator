@@ -2,7 +2,7 @@
 
 The `/autopilot-creator` skill builds a team of agents for a project by asking its owner. What it knows about fitting a team to a project is what these files say. They were distilled from the first project the autopilot ran, a Flutter app with a hosted Postgres backend, Node scripts and a Python service, and they hold only what is expected to hold for other projects.
 
-This folder sits at the root of the repository, beside `kit/` and not inside it: the kit is what a project installs and commits, while the creator runs from this repository and is never installed into a project.
+This folder sits at the root of the creator's own repository: the kit is what a project installs and commits, and it lives in Iskandarus/autopilot, while the creator runs from its own clone and is never installed into a project.
 
 ## What each reference is for
 

@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { useConfig } from '../../kit/scripts/autopilot/config/active.mjs';
+import { useConfig } from '../.kit/kit/scripts/autopilot/config/active.mjs';
 import { setUpBoard } from '../setup/board.mjs';
 import { setupState } from '../setup/state.mjs';
 

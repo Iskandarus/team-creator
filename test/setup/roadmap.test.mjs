@@ -1,7 +1,7 @@
 import { ghCalls, lines, mergedProject, releaseSource, runSetup, setupEnvironment, specOf, statusesOnBoard, writeModel } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, afterEach, before, test } from 'node:test';
-import { fakeService } from '../../../kit/scripts/autopilot/test/support/fake-service.mjs';
+import { fakeService } from '../../.kit/kit/scripts/autopilot/test/support/fake-service.mjs';
 import { removeTempFolders } from '../support.mjs';
 
 const TITLES = ['Read a CSV file and print its rows', 'Trim the cells', 'Describe the options in the README'];

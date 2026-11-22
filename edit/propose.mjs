@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sameContent } from '../../kit/scripts/autopilot/kit/project.mjs';
+import { sameContent } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { Refusal, proposeOnBranch } from '../build/branch.mjs';
 import { changedPaths, git, ignoredPaths } from '../build/git.mjs';
 import { OWNER_REASONS, hashOf, holdsSomething } from '../build/ownership.mjs';

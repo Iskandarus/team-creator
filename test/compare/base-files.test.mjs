@@ -13,6 +13,7 @@ const TEAM_LINES = '!.claude/agents/\n!.claude/settings.json\n!.claude/autopilot
 function repoWithBranch(ignore) {
   const repo = tempFolder('base-repo');
   git(['init', '-q', '-b', 'main'], repo);
+  git(['config', 'core.autocrlf', 'false'], repo);
   writeFileSync(join(repo, 'CLAUDE.md'), '# Own rules\n');
   writeFileSync(join(repo, '.gitignore'), ignore);
   git(['add', '-A'], repo);

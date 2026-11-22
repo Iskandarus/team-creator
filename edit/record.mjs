@@ -1,7 +1,7 @@
 // The creator's record of the team it wrote, committed with the team: the clone's commit, the spec and the hash of every file it wrote.
 
 import { fileURLToPath } from 'node:url';
-import { TEAM_RECORD } from '../../kit/scripts/autopilot/kit/project.mjs';
+import { TEAM_RECORD } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { gitBytes, tryGit } from '../build/git.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 
@@ -10,7 +10,7 @@ export { TEAM_RECORD };
 export const BUILD_BRANCH = 'creator/build-team';
 export const EDIT_BRANCH = 'creator/edit-team';
 const CREATOR_BRANCHES = [BUILD_BRANCH, EDIT_BRANCH];
-const CLONE = fileURLToPath(new URL('../../', import.meta.url));
+const CLONE = fileURLToPath(new URL('../', import.meta.url));
 
 const byPath = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
 

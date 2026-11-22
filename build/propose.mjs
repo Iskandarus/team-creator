@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Commits the files the ownership rule gives to the team, with the creator's record, on one new branch, pushes that branch and opens its pull request; main and the product's files are left as they are. After a build that edited the team it proposes the edit.
-//   node creator/build/propose.mjs [--target <project folder>] [--base main]
+//   node build/propose.mjs [--target <project folder>] [--base main]
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';

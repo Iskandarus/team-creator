@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { CONFIG_FILE } from '../../kit/scripts/autopilot/config/load.mjs';
+import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { git } from '../build/git.mjs';
 import { blockingFile, hasLinkedAncestor, hashOf } from '../build/ownership.mjs';
 import { LANGUAGE_ASIDE, teamFiles } from '../build/render/files.mjs';

@@ -1,7 +1,7 @@
 import { lines, mergedProject, releaseSource, runRegister, runSetup, setupEnvironment, specOf } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { after, afterEach, before, test } from 'node:test';
-import { fakeService } from '../../../../kit/scripts/autopilot/test/support/fake-service.mjs';
+import { fakeService } from '../../../.kit/kit/scripts/autopilot/test/support/fake-service.mjs';
 import { removeTempFolders } from '../../support.mjs';
 
 const BLOCK = ['NAME=book-club \\', 'REPO=example/book-club \\', 'GITHUB_PROJECT=7 \\', 'CLIENT_URL_VARIABLE=BOOKCLUB_AUTOPILOT_URL \\', 'CLIENT_TOKEN_VARIABLE=BOOKCLUB_AUTOPILOT_TOKEN \\', 'bash ../scripts/add-project/register.sh'];

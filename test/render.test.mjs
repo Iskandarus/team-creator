@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
-import { loadConfig } from '../../kit/scripts/autopilot/config/load.mjs';
+import { loadConfig } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 
 after(removeTempFolders);
 

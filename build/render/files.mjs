@@ -1,13 +1,13 @@
 // Every file of a rendered team, as a map from its path in the project to its text.
 
 import { readFileSync } from 'node:fs';
-import { mcpOf } from '../../../kit/scripts/autopilot/kit/seed/mcp.mjs';
+import { mcpOf } from '../../.kit/kit/scripts/autopilot/kit/seed/mcp.mjs';
 import { configOf } from './config.mjs';
 import { contextOf } from './context.mjs';
 import { settingsOf } from './settings.mjs';
 import { TemplateError, renderFile } from './template.mjs';
 
-const KIT = new URL('../../../kit/', import.meta.url);
+const KIT = new URL('../../.kit/kit/', import.meta.url);
 const KIT_SEEDS = ['.github/pull_request_template.md', '.github/ISSUE_TEMPLATE/task.md', '.github/ISSUE_TEMPLATE/bug.md', '.github/ISSUE_TEMPLATE/config.yml'];
 const SEED_LEVELS = /^ {2}- A project that tests on devices adds its device levels to its own copy of this file\..*$/m;
 const SEED_OWNER = /^This file is a seed of the autopilot kit: .*$/m;

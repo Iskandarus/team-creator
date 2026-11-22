@@ -61,7 +61,7 @@ test('the dry run finds the topics a reply leaves to the creator, by the answer 
 });
 
 test('every deferred topic of the dry run is one the csvtidy answers leave to the creator', () => {
-  const lines = readFileSync(join(CLONE, 'creator', 'runs', 'csvtidy-developer', 'answers.md'), 'utf8').split('\n');
+  const lines = readFileSync(join(CLONE, 'runs', 'csvtidy-developer', 'answers.md'), 'utf8').split('\n');
   for (const { topic, pattern } of CSVTIDY_DEFERRED) assert.ok(lines.some((line) => pattern.test(line) && /decide yourself/i.test(line)), topic);
 });
 

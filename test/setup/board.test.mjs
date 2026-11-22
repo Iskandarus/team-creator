@@ -1,7 +1,7 @@
 import { emptyRepo, ghCalls, removeTempFolders, specOf, tempFolder } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
-import { useConfig } from '../../../kit/scripts/autopilot/config/active.mjs';
+import { useConfig } from '../../.kit/kit/scripts/autopilot/config/active.mjs';
 import { configOf } from '../../build/render/config.mjs';
 import { validSpec } from '../../build/spec/validate.mjs';
 import { setUpBoard } from '../../setup/board.mjs';

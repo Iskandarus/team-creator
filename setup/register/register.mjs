@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // The registration step after the setup: the add-project block with the board's number and the owner's steps, then the check of the service with the project's own token.
-//   node creator/setup/register/register.mjs [--target <project folder>]
+//   node setup/register/register.mjs [--target <project folder>]
 // Exits as scripts/add-project/check.sh does: 0 registered, 1 not registered or a variable unset, 2 when the service does not answer.
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { useConfig } from '../../../kit/scripts/autopilot/config/active.mjs';
-import { settingsFromEnvironment } from '../../../kit/scripts/autopilot/service/api.mjs';
+import { useConfig } from '../../.kit/kit/scripts/autopilot/config/active.mjs';
+import { settingsFromEnvironment } from '../../.kit/kit/scripts/autopilot/service/api.mjs';
 import { SPEC_COPY } from '../../build/build.mjs';
 import { gitCommonDir, repositoryRoot } from '../../build/git.mjs';
 import { addProjectLines } from '../../build/render/add-project.mjs';

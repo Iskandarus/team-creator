@@ -1,4 +1,4 @@
-import { V1_COMMIT, ghCalls, git, kitSourceAt, lines, mergedProject, releaseSource, runNode, runSetup, setupEnvironment, setupRecord, specOf } from './support.mjs';
+import { ghCalls, git, lines, mergedProject, oldKitSource, releaseSource, runNode, runSetup, setupEnvironment, setupRecord, specOf } from './support.mjs';
 import assert from 'node:assert/strict';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ after(removeTempFolders);
 const NO_SERVICE = { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' };
 
 test('TC-creator-setup-02 a kit whose newest tag cannot load the configuration stops the setup before it writes anything', async () => {
-  const source = kitSourceAt('v1', V1_COMMIT);
+  const source = oldKitSource('v1');
   const { repo, main } = mergedProject(specOf('go-cli'));
   const { env, log } = setupEnvironment({}, NO_SERVICE);
 

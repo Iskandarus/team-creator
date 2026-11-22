@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Renders a team from its spec into a project with the creator's record of what it wrote; nothing is written when the spec does not fit, and a file at a team path is kept unless the ownership rule gives it to the team. On a main that holds the record it edits the team instead.
-//   node creator/build/build.mjs --spec <file, or - for stdin> [--target <project folder>]; a spec file inside the project is removed once its copy is kept
+//   node build/build.mjs --spec <file, or - for stdin> [--target <project folder>]; a spec file inside the project is removed once its copy is kept
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -127,7 +127,7 @@ function option(args, name) {
 function main(args) {
   const source = option(args, '--spec');
   if (source === undefined) {
-    console.error('Usage: node creator/build/build.mjs --spec <file, or - for stdin> [--target <project folder>]');
+    console.error('Usage: node build/build.mjs --spec <file, or - for stdin> [--target <project folder>]');
     return 2;
   }
   const root = repositoryRoot(resolve(option(args, '--target') ?? '.'));

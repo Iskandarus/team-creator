@@ -28,7 +28,7 @@ and elsewhere `ln -s <clone> ~/.claude/skills/autopilot-creator`. Then fetch the
 
 ## The kit
 
-The creator reads the kit's own code and files (the config loader, the form check, the seeds, the issue template) from a tag of Iskandarus/autopilot, never from a neighbouring folder. `scripts/kit/kit.json` pins the source and the tag; `node scripts/kit/fetch.mjs` puts that tag's `kit/` into `.kit/`, which git ignores. A project's setup installs the newest tag of the source, as before.
+The creator reads the kit's own code and files (the config loader, the form check, the seeds, the issue template) from a tag of Iskandarus/autopilot, never from a neighbouring folder. `scripts/kit/kit.json` pins the source and the tag; `node scripts/kit/fetch.mjs` puts that tag's `kit/` into `.kit/`, which git ignores. A project's setup installs the newest tag of the source, as before. The fetch also puts the first kit tag (`oldTag`) into `.kit/old/`, which the test of a kit too old to load a configuration builds its source from.
 
 ## Tests
 

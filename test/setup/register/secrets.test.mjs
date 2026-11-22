@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { after, afterEach, test } from 'node:test';
-import { fakeService } from '../../../../kit/scripts/autopilot/test/support/fake-service.mjs';
+import { fakeService } from '../../../.kit/kit/scripts/autopilot/test/support/fake-service.mjs';
 import { SPEC_COPY } from '../../../build/build.mjs';
 import { looksSecret } from '../../../build/spec/refuse/secrets.mjs';
 import { commonDir, filesUnder, removeTempFolders, tempFolder } from '../../support.mjs';

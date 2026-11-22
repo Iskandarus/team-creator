@@ -59,7 +59,7 @@ test('the build removes a spec file written inside the project once it has kept 
 test('the build runs when it is started through a link to the skill folder, as the installed skill starts it', () => {
   const repo = emptyRepo();
   const link = join(tempFolder('link-'), 'autopilot-creator');
-  symlinkSync(join(CLONE, 'creator'), link, process.platform === 'win32' ? 'junction' : 'dir');
+  symlinkSync(CLONE, link, process.platform === 'win32' ? 'junction' : 'dir');
   const spec = join(repo, 'autopilot-team-spec.json');
   writeFileSync(spec, JSON.stringify(specOf('go-cli')));
 

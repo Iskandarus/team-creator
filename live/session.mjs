@@ -7,8 +7,8 @@ import { appendFileSync, chmodSync, existsSync, lstatSync, mkdirSync, readFileSy
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const CLONE = fileURLToPath(new URL('../../', import.meta.url));
-const CREATOR = join(CLONE, 'creator');
+export const CLONE = fileURLToPath(new URL('../', import.meta.url));
+const CREATOR = CLONE;
 const TURN_MS = 20 * 60 * 1000;
 const CREATOR_TOOLS = ['Read', 'Glob', 'Grep', 'Write', 'Edit', 'Bash(git remote*)', 'Bash(git status*)', 'Bash(git log*)', 'Bash(git branch*)', 'Bash(git diff*)', 'Bash(git ls-files*)', 'Bash(git rev-parse*)', 'Bash(ls*)', 'Bash(cat *)', 'Bash(node *)'];
 

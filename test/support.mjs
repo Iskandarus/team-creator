@@ -1,22 +1,22 @@
 // Temp repositories, the build and the propose steps run as child processes, and the scans the creator's tests share.
 
-import { TEMP } from '../../kit/scripts/autopilot/test/support/temp.mjs';
+import { TEMP } from '../.kit/kit/scripts/autopilot/test/support/temp.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { childEnvironment } from '../../kit/scripts/autopilot/test/support/cli-shim.mjs';
+import { childEnvironment } from '../.kit/kit/scripts/autopilot/test/support/cli-shim.mjs';
 
 export { TEMP };
 
-export const CLONE = fileURLToPath(new URL('../../', import.meta.url));
-export const KIT = join(CLONE, 'kit');
-const BUILD = join(CLONE, 'creator', 'build', 'build.mjs');
-const PROPOSE = join(CLONE, 'creator', 'build', 'propose.mjs');
+export const CLONE = fileURLToPath(new URL('../', import.meta.url));
+export const KIT = join(CLONE, '.kit', 'kit');
+const BUILD = join(CLONE, 'build', 'build.mjs');
+const PROPOSE = join(CLONE, 'build', 'propose.mjs');
 
 export const BANNED = ['flutter', 'dart', '.arb', 'emulator', 'adb', 'device-android', 'device-windows', 'pen.dev', 'supabase', 'postgrest', 'rls', 'tdlib', 'tg-resource-manager', 'tgrm', 'dart_defines', 'app/', 'office/'];
 
-export const specOf = (name) => JSON.parse(readFileSync(join(CLONE, 'creator', 'specs', `${name}.json`), 'utf8'));
+export const specOf = (name) => JSON.parse(readFileSync(join(CLONE, 'specs', `${name}.json`), 'utf8'));
 
 export const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 

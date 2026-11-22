@@ -1,6 +1,6 @@
 // The client kit's autopilot.config.json of a team, checked by the kit's own loader before it is written.
 
-import { ConfigError, validConfig } from '../../../kit/scripts/autopilot/config/load.mjs';
+import { ConfigError, validConfig } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { SPEC, SpecError } from '../spec/fields.mjs';
 
 /** The number a configuration is checked with while its board does not exist yet; the setup writes the real one. */

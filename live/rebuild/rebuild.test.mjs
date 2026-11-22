@@ -1,15 +1,15 @@
-// The creator builds a named run's team on a fresh copy of its project: a real Claude Code CLI runs /autopilot-creator on the copy, outside the home folder, and a stand-in owner answers from creator/runs/<run>/answers.md, citing its facts; the run is tgrm-rebuild-client unless CREATOR_LIVE_RUN names another.
-// Needs CREATOR_LIVE=1, CREATOR_LIVE_ROOT (a folder outside the home folder), the source variable of the run in creator/live/runs/table.mjs (CREATOR_REBUILD_SOURCE, a clone holding a9289cd2, for the rebuild) and a signed-in claude CLI; it uses plan usage (opus creator, haiku stand-in, 12 turns at most).
-// The record goes to <CREATOR_LIVE_ROOT>/<run>/attempt-<n>/ (team/, transcript.md, spec.json, checklist.json, checklist.md, turns.json, sessions/); copying it into creator/runs/ is the author's step after reading it.
-//   CREATOR_LIVE=1 CREATOR_LIVE_ROOT=D:/tmp/creator-runs CREATOR_REBUILD_SOURCE=D:/Programming/tg-resource-manager node --test creator/live/rebuild/rebuild.test.mjs
+// The creator builds a named run's team on a fresh copy of its project: a real Claude Code CLI runs /autopilot-creator on the copy, outside the home folder, and a stand-in owner answers from runs/<run>/answers.md, citing its facts; the run is tgrm-rebuild-client unless CREATOR_LIVE_RUN names another.
+// Needs CREATOR_LIVE=1, CREATOR_LIVE_ROOT (a folder outside the home folder), the source variable of the run in live/runs/table.mjs (CREATOR_REBUILD_SOURCE, a clone holding a9289cd2, for the rebuild) and a signed-in claude CLI; it uses plan usage (opus creator, haiku stand-in, 12 turns at most).
+// The record goes to <CREATOR_LIVE_ROOT>/<run>/attempt-<n>/ (team/, transcript.md, spec.json, checklist.json, checklist.md, turns.json, sessions/); copying it into runs/ is the author's step after reading it.
+//   CREATOR_LIVE=1 CREATOR_LIVE_ROOT=D:/tmp/creator-runs CREATOR_REBUILD_SOURCE=D:/Programming/tg-resource-manager node --test live/rebuild/rebuild.test.mjs
 
-import '../../../kit/scripts/autopilot/test/support/temp.mjs';
+import '../../.kit/kit/scripts/autopilot/test/support/temp.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { before, test } from 'node:test';
-import { characterFindings } from '../../../kit/scripts/form/characters.mjs';
-import { taskReferences } from '../../../kit/scripts/form/task-references.mjs';
+import { characterFindings } from '../../.kit/kit/scripts/form/characters.mjs';
+import { taskReferences } from '../../.kit/kit/scripts/form/task-references.mjs';
 import { POINTS } from '../../compare/lines/verdict.mjs';
 import { attempt } from '../attempt.mjs';
 import { questionsOf, technicalWords } from '../checks.mjs';

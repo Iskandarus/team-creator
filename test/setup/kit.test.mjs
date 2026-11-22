@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { after, before, test } from 'node:test';
-import { readTag } from '../../../kit/scripts/autopilot/kit/source.mjs';
+import { readTag } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { removeTempFolders } from '../support.mjs';
 
 after(removeTempFolders);

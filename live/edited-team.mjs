@@ -15,13 +15,13 @@ export const EDITED = ['CLAUDE.md', '.claude/agents/core.md'];
 const VENDOR_RULE = '- **Never edit vendor/.** It is synced from upstream.';
 
 function step(script, args, repo) {
-  return spawnSync(process.execPath, [join(CLONE, 'creator', 'build', script), ...args, '--target', repo], { cwd: repo, encoding: 'utf8', windowsHide: true });
+  return spawnSync(process.execPath, [join(CLONE, 'build', script), ...args, '--target', repo], { cwd: repo, encoding: 'utf8', windowsHide: true });
 }
 
 /** Builds the go-cli team in `repo`, merges it into main as the owner would, and commits the project's two edits of it. */
 export function mergeEditedTeam(repo, folder) {
   const spec = join(folder, 'go-cli.json');
-  writeFileSync(spec, readFileSync(join(CLONE, 'creator', 'specs', 'go-cli.json')));
+  writeFileSync(spec, readFileSync(join(CLONE, 'specs', 'go-cli.json')));
   const built = step('build.mjs', ['--spec', spec], repo);
   if (built.status !== 0) throw new Error(`the build failed: ${built.stderr}`);
   step('propose.mjs', [], repo);

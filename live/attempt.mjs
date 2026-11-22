@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // One live attempt of a named run of the creator: a fresh copy of the run's source in its starting state under the live root, the creator with the stand-in owner answering from the run's facts, then everything the attempt made moved into `<root>/<run>/attempt-<n>/` and scored, and the copy put back to its start.
-//   node creator/live/attempt.mjs --run <name> --root <live root> [--source <clone>] [--model opus] [--max-turns 12]; exits 0 when the attempt passes the bar, 1 otherwise
+//   node live/attempt.mjs --run <name> --root <live root> [--source <clone>] [--model opus] [--max-turns 12]; exits 0 when the attempt passes the bar, 1 otherwise
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';

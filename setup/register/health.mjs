@@ -1,6 +1,6 @@
 // The check of a registration with the project's own token, answering as scripts/add-project/check.sh does: 0 registered, 1 not this project's, 2 no answer.
 
-import { ServiceError, connect } from '../../../kit/scripts/autopilot/service/api.mjs';
+import { ServiceError, connect } from '../../.kit/kit/scripts/autopilot/service/api.mjs';
 
 export const HEALTH_TIMEOUT_MS = 10 * 1000;
 

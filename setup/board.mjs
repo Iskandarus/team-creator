@@ -1,12 +1,12 @@
 // The project's board: created and linked once, with the kit's ten statuses in their order, the Agent field and, only with testers, Test on.
 
-import { useConfig } from '../../kit/scripts/autopilot/config/active.mjs';
-import { validConfig } from '../../kit/scripts/autopilot/config/load.mjs';
-import { AGENT_FIELD, agentOptions, ensureAgentField } from '../../kit/scripts/autopilot/parallel/agent.mjs';
-import { graphql } from '../../kit/scripts/autopilot/parallel/fields/graphql.mjs';
-import { findField } from '../../kit/scripts/autopilot/parallel/fields/select.mjs';
-import { TEST_ON_FIELD, ensureTestOnField, ensureTestOnOptions, hasTesters, testOnOptions } from '../../kit/scripts/autopilot/parallel/fields/test-on.mjs';
-import { STATUS, STATUS_FIELD, boardItems, ensureStatuses } from '../../kit/scripts/autopilot/parallel/project.mjs';
+import { useConfig } from '../.kit/kit/scripts/autopilot/config/active.mjs';
+import { validConfig } from '../.kit/kit/scripts/autopilot/config/load.mjs';
+import { AGENT_FIELD, agentOptions, ensureAgentField } from '../.kit/kit/scripts/autopilot/parallel/agent.mjs';
+import { graphql } from '../.kit/kit/scripts/autopilot/parallel/fields/graphql.mjs';
+import { findField } from '../.kit/kit/scripts/autopilot/parallel/fields/select.mjs';
+import { TEST_ON_FIELD, ensureTestOnField, ensureTestOnOptions, hasTesters, testOnOptions } from '../.kit/kit/scripts/autopilot/parallel/fields/test-on.mjs';
+import { STATUS, STATUS_FIELD, boardItems, ensureStatuses } from '../.kit/kit/scripts/autopilot/parallel/project.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { SetupError, mustGh } from './state.mjs';
 

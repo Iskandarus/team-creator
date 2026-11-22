@@ -6,7 +6,7 @@ import { join } from 'node:path';
 export const TASK_TEMPLATE = '.github/ISSUE_TEMPLATE/task.md';
 export const CASES_PLACEHOLDER = 'To be written by the test designer before the work.';
 const LATER = 'To be written before the work.';
-const KIT_TEMPLATE = new URL('../../kit/.github/ISSUE_TEMPLATE/task.md', import.meta.url);
+const KIT_TEMPLATE = new URL('../.kit/kit/.github/ISSUE_TEMPLATE/task.md', import.meta.url);
 const SLUG_LINE = 'Slug: `<slug>` (branch `<role>/<slug>`, test case IDs `TC-<slug>-<nn>`)';
 
 /** The task template of the project, or the kit's when the project has none. */

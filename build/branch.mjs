@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gh, git, tryGit } from './git.mjs';
 
-const FORM_CHECK = fileURLToPath(new URL('../../kit/scripts/check-repo-form.mjs', import.meta.url));
+const FORM_CHECK = fileURLToPath(new URL('../.kit/kit/scripts/check-repo-form.mjs', import.meta.url));
 
 /** A proposal that stops with one line for the owner. */
 export class Refusal extends Error {}

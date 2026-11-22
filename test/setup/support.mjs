@@ -1,27 +1,54 @@
 // A project whose team the build made and the owner merged, the kit sources it installs from, and the setup run as a child process with a stand-in gh.
 
-import { TEMP, commonDir, ghCalls, git, projectWithOrigin, runBuild, runPropose, specOf, tempFolder } from '../support.mjs';
+import { KIT, TEMP, commonDir, ghCalls, git, projectWithOrigin, runBuild, runPropose, specOf, tempFolder } from '../support.mjs';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { childEnvironment } from '../../../kit/scripts/autopilot/test/support/cli-shim.mjs';
-import { KIT_FOLDER, releaseSource } from '../../../kit/scripts/autopilot/test/release/support.mjs';
+import { childEnvironment } from '../../.kit/kit/scripts/autopilot/test/support/cli-shim.mjs';
 
-export { TEMP, ghCalls, git, releaseSource, specOf };
+export { TEMP, ghCalls, git, specOf };
 
 const SETUP = fileURLToPath(new URL('../../setup/setup.mjs', import.meta.url));
 const REGISTER = fileURLToPath(new URL('../../setup/register/register.mjs', import.meta.url));
 const FAKE_GH = readFileSync(new URL('./fake-gh.mjs', import.meta.url), 'utf8');
-export const V1_COMMIT = 'dcbba1fa30fc2f5b902d1a5a32691b50ad49cb1f';
+const KIT_ROOT = join(KIT, '..');
+const KIT_SOURCE_FILES = ['kit', 'autopilot-kit.json'];
+const OLD_LOADER = `export class ConfigError extends Error {}
+export const validConfig = () => { throw new ConfigError("roles.core.model is not a field"); };
+`;
+const commitIdentity = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.autocrlf=false'];
+let kitWork;
 
-/** A bare clone of the kit repository whose only tag is `tag` at `commit`, and its file URL. */
-export function kitSourceAt(tag, commit) {
+function kitWorkRepo() {
+  if (kitWork) return kitWork;
+  kitWork = join(tempFolder('kit-work-'), 'work');
+  mkdirSync(kitWork);
+  for (const name of KIT_SOURCE_FILES) cpSync(join(KIT_ROOT, name), join(kitWork, name), { recursive: true });
+  git(['init', '-q', '-b', 'main'], kitWork);
+  git(['add', '-A'], kitWork);
+  execFileSync('git', [...commitIdentity, 'commit', '-q', '-m', 'kit'], { cwd: kitWork });
+  return kitWork;
+}
+
+function bareSource(work, tag) {
   const bare = join(tempFolder('kit-source-'), 'kit.git');
-  const top = git(['rev-parse', '--show-toplevel'], KIT_FOLDER);
-  execFileSync('git', ['clone', '-q', '--bare', '--no-local', '--no-tags', pathToFileURL(top).href, bare]);
-  git(['tag', tag, commit], bare);
+  execFileSync('git', ['clone', '-q', '--bare', '--no-local', '--no-tags', pathToFileURL(work).href, bare]);
+  git(['tag', tag, 'HEAD'], bare);
   return { bare, url: pathToFileURL(bare).href };
+}
+
+/** A bare repository of the pinned kit tag's files whose only tag is `tag`, and its file URL. */
+export const releaseSource = (tag) => bareSource(kitWorkRepo(), tag);
+
+/** The same, whose configuration loader refuses every configuration the way the first kit tag refuses a role with a model. */
+export function oldKitSource(tag) {
+  const work = join(tempFolder('old-kit-work-'), 'work');
+  cpSync(kitWorkRepo(), work, { recursive: true });
+  writeFileSync(join(work, 'kit', 'scripts', 'autopilot', 'config', 'load.mjs'), OLD_LOADER);
+  git(['add', '-A'], work);
+  execFileSync('git', [...commitIdentity, 'commit', '-q', '-m', 'old loader'], { cwd: work });
+  return bareSource(work, tag);
 }
 
 /** The project after the build, the propose step and the owner's merge of the team into main. */

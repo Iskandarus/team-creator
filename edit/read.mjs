@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Reads the team a project already has, and changes nothing: its roles, testers and rule sections, the folders no role covers, and which team files are as the creator's record holds them.
-//   node creator/edit/read.mjs [--target <project folder>]; prints one JSON line
+//   node edit/read.mjs [--target <project folder>]; prints one JSON line
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONFIG_FILE } from '../../kit/scripts/autopilot/config/load.mjs';
-import { LOCK_FILE } from '../../kit/scripts/autopilot/kit/project.mjs';
+import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
+import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { BUILD_RESULT } from '../build/build.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { isTeamPath } from '../build/render/files.mjs';

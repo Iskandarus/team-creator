@@ -5,8 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Refusal, git, lines } from '../../kit/scripts/autopilot/kit/git.mjs';
-import { readTag } from '../../kit/scripts/autopilot/kit/source.mjs';
+import { Refusal, git, lines } from '../.kit/kit/scripts/autopilot/kit/git.mjs';
+import { readTag } from '../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { SetupError } from './state.mjs';
 
 export const KIT_SOURCE = 'https://github.com/Iskandarus/autopilot.git';

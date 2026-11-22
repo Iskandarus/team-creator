@@ -1,4 +1,4 @@
-import '../../../../kit/scripts/autopilot/test/support/temp.mjs';
+import '../../../.kit/kit/scripts/autopilot/test/support/temp.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'node:test';
 import { HEALTH_TIMEOUT_MS, checkRegistration } from '../../../setup/register/health.mjs';
 
-const CHECK_SH = fileURLToPath(new URL('../../../../scripts/add-project/check.sh', import.meta.url));
+const CHECK_SH = fileURLToPath(new URL('../../../.kit/scripts/add-project/check.sh', import.meta.url));
 
 let server;
 

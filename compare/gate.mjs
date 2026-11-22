@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The gate of the recorded runs: each run with a spec, a reference and a checklist is built again with the current build, on its recorded base files when it has them, and scored; no line may score lower than recorded, no team file may hold a stack word of the run, and the project's own files must stay as they are.
-//   node creator/compare/gate.mjs; exits 1 when a run scores lower or a team breaks its stack words or its kept files
+//   node compare/gate.mjs; exits 1 when a run scores lower or a team breaks its stack words or its kept files
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';

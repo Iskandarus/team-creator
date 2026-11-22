@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Sets a project up for the autopilot after the owner merged its team: the board, the kit on a pull request of its own, and the first roadmap. A second run does only what is missing.
-//   node creator/setup/setup.mjs [--target <project folder>] [--from <kit source>] [--ref <tag>] [--base main]
+//   node setup/setup.mjs [--target <project folder>] [--from <kit source>] [--ref <tag>] [--base main]
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONFIG_FILE } from '../../kit/scripts/autopilot/config/load.mjs';
-import { LOCK_FILE } from '../../kit/scripts/autopilot/kit/project.mjs';
+import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
+import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { SPEC_COPY } from '../build/build.mjs';
 import { changedPaths, git, gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';

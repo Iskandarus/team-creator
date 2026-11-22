@@ -3,8 +3,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { STATUS, setStatus } from '../../kit/scripts/autopilot/parallel/project.mjs';
-import { ServiceError, connect, settingsFromEnvironment } from '../../kit/scripts/autopilot/service/api.mjs';
+import { STATUS, setStatus } from '../.kit/kit/scripts/autopilot/parallel/project.mjs';
+import { ServiceError, connect, settingsFromEnvironment } from '../.kit/kit/scripts/autopilot/service/api.mjs';
 import { addProjectLines } from '../build/render/add-project.mjs';
 import { issueBody, taskTemplate } from './issue-body.mjs';
 import { projectName } from './register/block.mjs';

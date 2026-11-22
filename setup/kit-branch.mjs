@@ -3,9 +3,9 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CONFIG_FILE } from '../../kit/scripts/autopilot/config/load.mjs';
-import { runKit } from '../../kit/scripts/autopilot/kit/kit.mjs';
-import { LOCK_FILE } from '../../kit/scripts/autopilot/kit/project.mjs';
+import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
+import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
+import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { changedPaths, git, trackedFiles, tryGit } from '../build/git.mjs';
 import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';

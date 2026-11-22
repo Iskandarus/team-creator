@@ -1,6 +1,6 @@
 // Refuses a task number in any text of the spec, since the team record holds the whole spec and the kit's form check refuses one there.
 
-import { taskReferences } from '../../../../kit/scripts/form/task-references.mjs';
+import { taskReferences } from '../../../.kit/kit/scripts/form/task-references.mjs';
 import { refuse } from '../fields.mjs';
 
 function* textsOf(value, field) {

@@ -1,10 +1,10 @@
-// The creator's dry runs: a real Claude Code CLI runs /autopilot-creator in a throwaway repository with no remote, a gh that fails every call and no AUTOPILOT_* variable, and a stand-in owner answers from creator/runs/<run>/answers.md.
+// The creator's dry runs: a real Claude Code CLI runs /autopilot-creator in a throwaway repository with no remote, a gh that fails every call and no AUTOPILOT_* variable, and a stand-in owner answers from runs/<run>/answers.md.
 // Needs CREATOR_LIVE=1 and a signed-in claude CLI; CREATOR_LIVE_MODEL picks the creator's model (opus by default). Each run costs plan usage; its turns and cost go to .scratch/creator-live/.
 // The CLI loads the project's settings only and no MCP server, so the owner's skills, plugins and servers stay out of the run; a throwaway repository under the home folder (as %TEMP% is on Windows) still loads the owner's ~/.claude/CLAUDE.md through its parent folders.
 // The checks read English words (checks.mjs, choices.mjs): they do not prove that a question put in other words is absent, that a reason is true or that the team fits the project.
-//   CREATOR_LIVE=1 node --test creator/live/dry-run.test.mjs
+//   CREATOR_LIVE=1 node --test live/dry-run.test.mjs
 
-import { TEMP } from '../../kit/scripts/autopilot/test/support/temp.mjs';
+import { TEMP } from '../.kit/kit/scripts/autopilot/test/support/temp.mjs';
 import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';

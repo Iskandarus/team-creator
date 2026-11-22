@@ -2,7 +2,7 @@
 
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sameContent } from '../../kit/scripts/autopilot/kit/project.mjs';
+import { sameContent } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { OWNER_REASONS, hasLinkedAncestor, hashOf, ownersOf, recordedHashes } from '../build/ownership.mjs';
 import { headBytes } from './record.mjs';
 

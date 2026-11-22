@@ -2,21 +2,21 @@
 // Needs CREATOR_SETUP_LIVE=1; CREATOR_SETUP_TARGET, the project's folder on main after the owner merged creator/setup-kit; the project's service variables (the names of its autopilot.config.json) in the environment or the Windows user environment;
 // gh signed in with read access to the repository and its project; CREATOR_SETUP_TRANSCRIPT, the creator's session transcript (a .jsonl file, or a folder of them); and CREATOR_SETUP_HELP_ANSWERED=1 once the new bot answered the owner's /help.
 // It proves that the kit is current at the newest tag, the board has the kit's fields, the first issues are open with their labels and placeholder, the service knows the token as the project's on its board, the roadmap lists the first issues in order, the bot polls, and no transcript line has a token shape or holds the project's token or a 12-character slice of it.
-//   CREATOR_SETUP_LIVE=1 CREATOR_SETUP_TARGET=<project> CREATOR_SETUP_TRANSCRIPT=<file> CREATOR_SETUP_HELP_ANSWERED=1 node --test creator/live/setup-real.test.mjs
+//   CREATOR_SETUP_LIVE=1 CREATOR_SETUP_TARGET=<project> CREATOR_SETUP_TRANSCRIPT=<file> CREATOR_SETUP_HELP_ANSWERED=1 node --test live/setup-real.test.mjs
 
-import '../../kit/scripts/autopilot/test/support/temp.mjs';
+import '../.kit/kit/scripts/autopilot/test/support/temp.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { useConfig } from '../../kit/scripts/autopilot/config/active.mjs';
-import { CONFIG_FILE, validConfig } from '../../kit/scripts/autopilot/config/load.mjs';
-import { LOCK_FILE } from '../../kit/scripts/autopilot/kit/project.mjs';
-import { agentOptions } from '../../kit/scripts/autopilot/parallel/agent.mjs';
-import { TEST_ON_FIELD, hasTesters, testOnOptions } from '../../kit/scripts/autopilot/parallel/fields/test-on.mjs';
-import { STATUS } from '../../kit/scripts/autopilot/parallel/project.mjs';
-import { connect, settingsFromEnvironment } from '../../kit/scripts/autopilot/service/api.mjs';
+import { useConfig } from '../.kit/kit/scripts/autopilot/config/active.mjs';
+import { CONFIG_FILE, validConfig } from '../.kit/kit/scripts/autopilot/config/load.mjs';
+import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { agentOptions } from '../.kit/kit/scripts/autopilot/parallel/agent.mjs';
+import { TEST_ON_FIELD, hasTesters, testOnOptions } from '../.kit/kit/scripts/autopilot/parallel/fields/test-on.mjs';
+import { STATUS } from '../.kit/kit/scripts/autopilot/parallel/project.mjs';
+import { connect, settingsFromEnvironment } from '../.kit/kit/scripts/autopilot/service/api.mjs';
 import { SPEC_COPY } from '../build/build.mjs';
 import { gh, git, gitCommonDir } from '../build/git.mjs';
 import { looksSecret } from '../build/spec/refuse/secrets.mjs';

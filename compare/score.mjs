@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Scores a team the creator built against a reference team, line by line, and exits 1 while a missing or wrong line has no acceptance of the owner.
-//   node creator/compare/score.mjs --reference <reference.json> --team <project> --branch <branch> [--checklist <checklist.json>] [--out <folder>] [--forbid <word> ...]
+//   node compare/score.mjs --reference <reference.json> --team <project> --branch <branch> [--checklist <checklist.json>] [--out <folder>] [--forbid <word> ...]
 
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

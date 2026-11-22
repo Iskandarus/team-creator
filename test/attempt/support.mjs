@@ -7,10 +7,10 @@ import { dirname, join } from 'node:path';
 import { transcriptFolder } from '../../live/rebuild/probe.mjs';
 import { START } from '../../live/runs/table.mjs';
 
-export const ATTEMPT = join(CLONE, 'creator', 'live', 'attempt.mjs');
-const BUILD = join(CLONE, 'creator', 'build', 'build.mjs');
-const PROPOSE = join(CLONE, 'creator', 'build', 'propose.mjs');
-const REFERENCE = join(CLONE, 'creator', 'runs', 'tgrm-rebuild-client', 'reference.json');
+export const ATTEMPT = join(CLONE, 'live', 'attempt.mjs');
+const BUILD = join(CLONE, 'build', 'build.mjs');
+const PROPOSE = join(CLONE, 'build', 'propose.mjs');
+const REFERENCE = join(CLONE, 'runs', 'tgrm-rebuild-client', 'reference.json');
 
 export const SUMMARY = ['Here is the team.', '', '**Roles**', '- core writes the code because it is a Go tool', '', 'Shall I build it?'].join('\n');
 

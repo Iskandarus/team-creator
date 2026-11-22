@@ -1,0 +1,9 @@
+{
+  "maxCodePoint": 126,
+  "maxFileLines": 350,
+  "maxFilesPerFolder": 7,
+  "exemptions": [
+    { "rules": ["task-ref"], "path": "runs/pdm-own-claude/base/", "reason": "the files photo-duplicates-manager keeps as its own, byte for byte, which the gate rebuilds the team on; that project allows issue numbers outside code comments" },
+    { "rules": ["file-length"], "path": "runs/", "reason": "the records of the creator's live attempts (spec, checklist, transcript), kept exactly as the build and the scorer wrote them, since the gate rebuilds and scores from them" }
+  ]
+}

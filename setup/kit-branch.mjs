@@ -61,7 +61,7 @@ function install(root, raw, { source, tag, board }) {
   const recorded = recordConfig(root, config);
   writeFileSync(join(root, CONFIG_FILE), config);
   git(['add', '--', CONFIG_FILE, ...(recorded ? [TEAM_RECORD] : [])], root);
-  git(['commit', '-q', '-m', boardCommit(board.number)], root);
+  if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board.number)], root);
   const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
   if (code !== 0) throw new SetupError(err.join(' '));
   git(['add', '--', ...changedPaths(root).map(({ path }) => path)], root);

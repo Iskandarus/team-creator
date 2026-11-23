@@ -71,6 +71,23 @@ test('TC-creator-setup-01 installs the kit at v2 with its lock on creator/setup-
   loadsAndIsCurrent(repo);
 });
 
+test('TC-creator-setup-board-set-01 a configuration that already names the board gets no board commit, and the kit still reaches its pull request', async () => {
+  const spec = specOf('go-cli');
+  spec.project.board.number = 7;
+  const { repo, main } = mergedProject(spec);
+  const { env, log } = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
+
+  const result = await runSetup(repo, env, ['--from', source.url]);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(show(repo, BRANCH, 'autopilot.config.json')).project.number, 7);
+  assert.deepEqual(git(['log', '--format=%s', `main..${BRANCH}`], repo).split('\n'), ['Install the autopilot kit at v2 with its lock']);
+  assert.deepEqual(git(['diff', '--name-only', 'main', BRANCH], repo).split('\n').sort(), [LOCK, ...fetched.kit.keys()].sort());
+  assert.equal(ghCalls(log).filter((call) => call.startsWith('pr create')).length, 1);
+  assert.equal(git(['rev-parse', 'main'], repo), main);
+  assert.equal(git(['status', '--porcelain'], repo), '');
+});
+
 test('TC-creator-setup-01 the installed kit still loads and is current after the branch is checked out again with core.autocrlf=true', async () => {
   const { repo } = mergedProject(specOf('go-cli'));
   const { env } = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });

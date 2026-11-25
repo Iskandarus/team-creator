@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { after, before, test } from 'node:test';
 import { readTag } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { removeTempFolders } from '../support.mjs';
+import { ownBoard } from './board/support.mjs';
 
 after(removeTempFolders);
 
@@ -54,7 +55,7 @@ test('TC-creator-setup-01 installs the kit at v2 with its lock on creator/setup-
   const lock = JSON.parse(show(repo, BRANCH, LOCK));
   assert.deepEqual(lock, { source: source.url, tag: 'v2', commit: git(['rev-parse', 'v2^{commit}'], source.bare), files: Object.fromEntries([...fetched.kit].map(([path, entry]) => [path, entry.hash]).sort(([a], [b]) => (a < b ? -1 : 1))) });
   assert.equal(JSON.parse(show(repo, BRANCH, 'autopilot.config.json')).project.number, 7);
-  assert.equal(JSON.parse(show(repo, 'main', 'autopilot.config.json')).project.number, 1);
+  assert.equal(JSON.parse(show(repo, 'main', 'autopilot.config.json')).project.number, undefined);
   const changed = git(['diff', '--name-only', 'main', BRANCH], repo).split('\n').sort();
   assert.deepEqual(changed, ['autopilot.config.json', TEAM_RECORD, LOCK, ...fetched.kit.keys()].sort());
 
@@ -75,7 +76,7 @@ test('TC-creator-setup-board-set-01 a configuration that already names the board
   const spec = specOf('go-cli');
   spec.project.board.number = 7;
   const { repo, main } = mergedProject(spec);
-  const { env, log } = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
+  const { env, log } = setupEnvironment({ projects: { 7: ownBoard({ number: 7 }) } }, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
 
   const result = await runSetup(repo, env, ['--from', source.url]);
 

@@ -4,7 +4,7 @@
     "name": "Book club",
     "repository": "example/book-club",
     "summary": "A web page where the twelve members of a book club propose books and vote on the next one each month.",
-    "board": { "owner": "example", "number": 2 }
+    "board": { "owner": "example" }
   },
   "owner": { "language": "English", "level": "Client", "channel": "bot", "merges": "The owner merges every pull request, squash only, with the Merge button in the bot" },
   "service": { "urlVariable": "BOOKCLUB_AUTOPILOT_URL", "tokenVariable": "BOOKCLUB_AUTOPILOT_TOKEN" },

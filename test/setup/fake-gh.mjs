@@ -31,7 +31,7 @@ function refuse(line) {
   process.exit(1);
 }
 
-const projectOf = (number) => model.projects[number] ?? refuse(`could not find project ${number}`);
+const projectOf = (number) => model.projects[number] ?? refuse(`GraphQL: Could not resolve to a ProjectV2 with the number ${number}. (user.projectV2)`);
 const projects = () => Object.values(model.projects);
 const fieldById = (id) => projects().flatMap((project) => project.fields).find((field) => field.id === id);
 
@@ -42,8 +42,9 @@ function statusOf(project, item) {
 
 function project([verb, number]) {
   if (verb === 'create') {
-    const created = { number: model.nextProject++, owner: flag('--owner'), title: flag('--title'), links: [], items: [] };
+    const created = { number: model.nextProject++, owner: flag('--owner'), title: flag('--title'), links: [], items: [], views: [] };
     created.id = `PVT_${created.number}`;
+    created.url = `https://github.com/users/${created.owner}/projects/${created.number}`;
     created.fields = [{ id: `STATUS_${created.number}`, name: 'Status', options: options(['Todo', 'In Progress', 'Done']) }];
     model.projects[created.number] = created;
     answer({ number: created.number, id: created.id });
@@ -53,7 +54,7 @@ function project([verb, number]) {
     board.links.push(flag('--repo'));
     answer('');
   }
-  if (verb === 'view') answer({ id: board.id, number: board.number, title: board.title });
+  if (verb === 'view') answer({ id: board.id, number: board.number, title: board.title, url: board.url });
   if (verb === 'field-list') answer({ fields: board.fields.map(({ id, name, options: listed }) => ({ id, name, type: 'ProjectV2SingleSelectField', options: listed })), totalCount: board.fields.length });
   if (verb === 'item-list') answer({ items: board.items.map((item) => ({ id: item.id, status: statusOf(board, item), content: { type: 'Issue', number: item.number, url: item.url } })) });
   if (verb === 'item-add') {
@@ -76,8 +77,36 @@ function itemEdit() {
   answer('');
 }
 
+const itemById = (id) => projects().flatMap((board) => board.items).find((item) => item.id === id) ?? refuse(`no item ${id}`);
+
+function writeValues(variables) {
+  const data = {};
+  for (const key of Object.keys(variables).filter((name) => /^i\d+$/.test(name))) {
+    const index = key.slice(1);
+    itemById(variables[key]).values[variables.f] = variables[`o${index}`];
+    data[`r${index}`] = { clientMutationId: null };
+  }
+  answer({ data });
+}
+
+function readValues(field) {
+  const board = projects().find((candidate) => candidate.fields.some((owned) => owned.id === field.id));
+  const valueOf = (item) => {
+    const option = field.options.find((candidate) => candidate.id === item.values[field.id]);
+    return option ? { name: option.name, optionId: option.id } : null;
+  };
+  const nodes = board.items.map((item) => ({ id: item.id, value: valueOf(item) }));
+  answer({ data: { rateLimit: { remaining: 5000, resetAt: '2026-01-01T00:00:00Z' }, node: { options: field.options, project: { id: board.id, items: { nodes, pageInfo: { hasNextPage: false, endCursor: null } } } } } });
+}
+
 function graphql() {
   const { query, variables } = JSON.parse(readFileSync(0, 'utf8'));
+  if (query.includes('updateProjectV2ItemFieldValue(')) writeValues(variables);
+  if (query.includes('fieldValueByName(')) readValues(fieldById(variables.id) ?? refuse('no such field'));
+  if (query.includes('views(')) {
+    const board = projects().find((candidate) => candidate.id === variables.p) ?? refuse('no such project');
+    answer({ data: { node: { views: { nodes: board.views ?? [] } } } });
+  }
   if (query.includes('createProjectV2Field(')) {
     const board = projects().find((candidate) => candidate.id === variables.p) ?? refuse('no such project');
     const field = { id: newId('FIELD'), name: variables.n, options: options(variables.o.map(({ name }) => name)) };
@@ -112,6 +141,9 @@ if (group === 'project' && rest[0] === 'item-edit') itemEdit();
 if (group === 'project') project(rest);
 if (group === 'api' && rest[0] === 'graphql') graphql();
 if (group === 'issue') issue(rest);
+if (group === 'repo' && rest[0] === 'view' && flag('--json') === 'projectsV2') {
+  answer({ projectsV2: { Nodes: projects().filter((board) => board.links.includes(rest[1])).map(({ id, number, title, url }) => ({ id, number, title, url })) } });
+}
 if (group === 'label' && rest[0] === 'list') answer(model.labels.map((name) => ({ name })));
 if (group === 'label' && rest[0] === 'create') {
   model.labels.push(rest[1]);

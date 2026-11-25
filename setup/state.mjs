@@ -22,7 +22,7 @@ export function setupState(common) {
   return { state, save };
 }
 
-const lastLine = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean).at(-1) ?? 'no reason given';
+export const lastLine = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean).at(-1) ?? 'no reason given';
 
 /** Runs gh and answers its output, or refuses naming the command and the last line gh gave. */
 export function mustGh(args, root) {

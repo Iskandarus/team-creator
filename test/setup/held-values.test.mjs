@@ -138,7 +138,7 @@ test('once the owner does what that line says, the next run puts the values back
   assert.deepEqual(statusOf(repo), []);
 });
 
-test('the card values of a field the board does not have yet stay on disk as they were and out of the kit commit', async () => {
+test('TC-creator-setup-held-values-08 the card values of a field the board does not have stay on disk as they were and out of the kit commit', async () => {
   const { repo } = mergedProject(namingBoard());
   const waiting = '.autopilot/field-values-Test on.json';
   writeIn(repo, waiting, '{"PVTI_1":"Desktop"}');
@@ -147,8 +147,8 @@ test('the card values of a field the board does not have yet stay on disk as the
   const result = await runSetup(repo, fake.env, ['--from', source.url]);
 
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(lines(result.stdout).includes(`The board has no Test on field yet, so the card values in ${waiting} stay there for a later run.`), result.stdout);
-  assert.equal(readFileSync(join(repo, waiting), 'utf8'), '{"PVTI_1":"Desktop"}');
+  assert.ok(lines(result.stdout).includes(`The board has no Test on field, so the card values in ${waiting} stay there.`), result.stdout);
+  assert.deepEqual(readFileSync(join(repo, waiting)), Buffer.from('{"PVTI_1":"Desktop"}'));
   assert.deepEqual(statusOf(repo), [`?? ${waiting}`]);
   assert.deepEqual(kitCommitPaths(repo).filter((path) => path.includes('.autopilot/')), []);
 });

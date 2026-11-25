@@ -48,7 +48,7 @@ function finishWaiting(root, names, say) {
   for (const name of names) {
     const field = findField(root, name);
     if (!field) {
-      say(`The board has no ${name} field yet, so the card values in ${heldPath(root, name)} stay there for a later run.`);
+      say(`The board has no ${name} field, so the card values in ${heldPath(root, name)} stay there.`);
       continue;
     }
     stopUnfinished(name, { waiting: finishHeld(root, field) });

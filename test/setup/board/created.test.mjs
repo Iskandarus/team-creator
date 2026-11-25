@@ -1,4 +1,4 @@
-import { STATUSES, TEST_ON_LINE, VIEW_LINE, boardStep, ghCalls, removeTempFolders, restoreEnvironment, specWithoutBoard } from './support.mjs';
+import { STATUSES, TEST_ON_LINE, VIEW_LINE, boardStep, ghCalls, removeTempFolders, restoreEnvironment, specOf } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
 
@@ -6,7 +6,7 @@ afterEach(restoreEnvironment);
 after(removeTempFolders);
 
 test('TC-creator-setup-03 creates and links the board once, with the ten statuses in order, Agent from the config and no Test on without testers', () => {
-  const { run, said, fake, fields } = boardStep(specWithoutBoard('go-cli'));
+  const { run, said, fake, fields } = boardStep(specOf('go-cli'));
 
   const { board } = run();
 
@@ -20,7 +20,7 @@ test('TC-creator-setup-03 creates and links the board once, with the ten statuse
 });
 
 test('TC-creator-setup-03 with testers the board gets Test on and the owner is told to switch it on in the view', () => {
-  const { run, said, fields } = boardStep(specWithoutBoard('worked-example'));
+  const { run, said, fields } = boardStep(specOf('worked-example'));
 
   run();
 
@@ -34,7 +34,7 @@ test('TC-creator-setup-03 with testers the board gets Test on and the owner is t
 });
 
 test('TC-creator-setup-03 a second board step creates no second board and rewrites no field', () => {
-  const { run, fake, fields } = boardStep(specWithoutBoard('worked-example'));
+  const { run, fake, fields } = boardStep(specOf('worked-example'));
   run();
   const first = fields();
 

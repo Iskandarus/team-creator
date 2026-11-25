@@ -1,4 +1,4 @@
-import { KIT, agentsIn, bannedIn, emptyRepo, git, kitSkillDocLinks, removeTempFolders, runBuild, runFormCheck, sectionOf, specOf } from './support.mjs';
+import { KIT, agentsIn, bannedIn, builtConfig, emptyRepo, git, kitSkillDocLinks, removeTempFolders, runBuild, runFormCheck, sectionOf, specOf } from './support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +30,7 @@ describe('TC-autopilot-creator-03 renders a generic team for three other stacks'
 
       assert.deepEqual(agentsIn(repo), [...Object.keys(expected.roles), ...EVERY_TEAM].sort());
 
-      const config = loadConfig(repo);
+      const config = builtConfig(repo);
       assert.deepEqual(Object.fromEntries(Object.entries(config.roles).map(([role, { folders }]) => [role, folders])), expected.roles);
       assert.equal(config.deviceCheck.kind, 'none');
       assert.deepEqual(config.secretVariables, expected.secrets);
@@ -65,7 +65,7 @@ test('TC-autopilot-creator-04 renders the worked example as the first project ha
 
   assert.deepEqual(agentsIn(repo), ['design', 'docs', 'fixer', 'flutter', 'ops', 'qa-desktop', 'qa-mobile', 'reviewer', 'supabase', 'test-designer']);
 
-  const config = loadConfig(repo);
+  const config = builtConfig(repo);
   const kit = loadConfig(KIT);
   assert.deepEqual(config.roles, kit.roles);
   assert.deepEqual(config.deviceCheck, { kind: 'emulator', serial: 'emulator-5554' });
@@ -113,7 +113,7 @@ describe('the review and the model of a role reach the configuration', () => {
     const written = JSON.parse(readFileSync(join(repo, 'autopilot.config.json'), 'utf8'));
     assert.deepEqual([written.roles.core.review, written.roles.core.model], ['lead', 'opus']);
     assert.deepEqual([written.roles.docs.review, written.roles.docs.model], ['reviewer', 'haiku']);
-    const loaded = loadConfig(repo).roles;
+    const loaded = builtConfig(repo).roles;
     assert.deepEqual([loaded.core.review, loaded.core.model], ['lead', 'opus']);
   });
 
@@ -124,15 +124,15 @@ describe('the review and the model of a role reach the configuration', () => {
     assert.equal(result.status, 0, result.stderr);
     const written = JSON.parse(readFileSync(join(repo, 'autopilot.config.json'), 'utf8'));
     assert.deepEqual(written.roles.core, { folders: ['cmd/', 'internal/'], description: spec.roles.core.description, model: 'sonnet', review: 'reviewer' });
-    assert.equal(loadConfig(repo).roles.core.review, 'reviewer');
-    assert.equal(loadConfig(repo).roles.core.model, 'sonnet');
+    assert.equal(builtConfig(repo).roles.core.review, 'reviewer');
+    assert.equal(builtConfig(repo).roles.core.model, 'sonnet');
   });
 
   test('TC-creator-role-review-05 renders the review of the first project for its worked example', () => {
     const { repo, result } = build(specOf('worked-example'));
 
     assert.equal(result.status, 0, result.stderr);
-    const { roles } = loadConfig(repo);
+    const { roles } = builtConfig(repo);
     for (const name of ['ops', 'design', 'docs']) assert.equal(roles[name].review, 'lead', name);
     for (const name of ['flutter', 'supabase']) assert.equal(roles[name].review, 'reviewer', name);
     assert.deepEqual(roles, loadConfig(KIT).roles);
@@ -142,7 +142,7 @@ describe('the review and the model of a role reach the configuration', () => {
     const { repo, result } = build(specOf('worked-example'));
 
     assert.equal(result.status, 0, result.stderr);
-    const { roles } = loadConfig(repo);
+    const { roles } = builtConfig(repo);
     const expected = { docs: 'haiku', flutter: 'sonnet', supabase: 'sonnet', ops: 'sonnet', design: 'sonnet' };
     for (const [name, model] of Object.entries(expected)) {
       assert.equal(roles[name].model, model, name);
@@ -158,7 +158,7 @@ test('the spec gives the configuration its secret files and the security paths t
   const result = runBuild({ ...spec, secretFiles: ['config/local.env'], securityPaths }, repo);
   assert.equal(result.status, 0, result.stderr);
 
-  const config = loadConfig(repo);
+  const config = builtConfig(repo);
   assert.deepEqual(config.secretFiles, ['config/local.env']);
   assert.deepEqual(config.securityPaths, [{ name: 'the file writer', paths: ['internal/write/', 'cmd/csvtidy/main.go'] }]);
   const security = sectionOf(readFileSync(join(repo, '.claude', 'agents', 'reviewer.md'), 'utf8'), 'Security paths');
@@ -170,8 +170,8 @@ test('a spec with security phrases alone gives the configuration no security pat
   const spec = specOf('go-cli');
   const repo = emptyRepo();
   assert.equal(runBuild(spec, repo).status, 0);
-  assert.deepEqual(loadConfig(repo).securityPaths, []);
-  assert.deepEqual(loadConfig(repo).secretFiles, []);
+  assert.deepEqual(builtConfig(repo).securityPaths, []);
+  assert.deepEqual(builtConfig(repo).secretFiles, []);
 
   const refused = runBuild({ ...spec, securityPaths: [{ name: 'the file writer', paths: [] }] }, emptyRepo());
   assert.equal(refused.status, 1);

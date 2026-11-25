@@ -6,6 +6,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { childEnvironment } from '../.kit/kit/scripts/autopilot/test/support/cli-shim.mjs';
+import { validConfig } from '../.kit/kit/scripts/autopilot/config/load.mjs';
+import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';
 
 export { TEMP };
 
@@ -15,6 +17,9 @@ const BUILD = join(CLONE, 'build', 'build.mjs');
 const PROPOSE = join(CLONE, 'build', 'propose.mjs');
 
 export const BANNED = ['flutter', 'dart', '.arb', 'emulator', 'adb', 'device-android', 'device-windows', 'pen.dev', 'supabase', 'postgrest', 'rls', 'tdlib', 'tg-resource-manager', 'tgrm', 'dart_defines', 'app/', 'office/'];
+
+/** The configuration the build wrote into `repo`, read by the kit's loader with the board number the setup gives it later. */
+export const builtConfig = (repo) => validConfig(withBoard(JSON.parse(readFileSync(join(repo, 'autopilot.config.json'), 'utf8')), BOARD_TO_COME));
 
 export const specOf = (name) => JSON.parse(readFileSync(join(CLONE, 'specs', `${name}.json`), 'utf8'));
 

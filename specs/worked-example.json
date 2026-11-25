@@ -4,7 +4,7 @@
     "name": "TG Resource Manager",
     "repository": "Iskandarus/tg-resource-manager",
     "summary": "A Flutter resource manager that keeps large files in a Telegram chat the user owns, sent on the user's behalf through TDLib, and keeps their structure, links, photos and tags in Supabase. Android first, then Windows.",
-    "board": { "owner": "Iskandarus", "number": 12 }
+    "board": { "owner": "Iskandarus" }
   },
   "owner": { "language": "Russian", "level": "Developer", "channel": "bot", "merges": "The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub" },
   "service": { "urlVariable": "AUTOPILOT_API_URL", "tokenVariable": "AUTOPILOT_API_TOKEN" },

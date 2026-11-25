@@ -68,13 +68,6 @@ export function setupEnvironment(model = {}, extra = {}) {
   return { env, log, model: () => JSON.parse(readFileSync(state, 'utf8')), state };
 }
 
-/** The spec of `name` without its board number, so the setup creates the board. */
-export function specWithoutBoard(name) {
-  const spec = specOf(name);
-  delete spec.project.board.number;
-  return spec;
-}
-
 export const writeModel = (fake, model) => writeFileSync(fake.state, JSON.stringify(model));
 
 /** Each card of board 7 in the stand-in's model as its issue number and the name of its Status. */

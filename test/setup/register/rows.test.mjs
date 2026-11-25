@@ -1,4 +1,4 @@
-import { ghCalls, lines, mergedProject, releaseSource, runSetup, setupEnvironment, specOf, specWithoutBoard, statusesOnBoard } from '../support.mjs';
+import { ghCalls, lines, mergedProject, releaseSource, runSetup, setupEnvironment, specOf, statusesOnBoard } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { after, afterEach, before, test } from 'node:test';
 import { fakeService } from '../../../.kit/kit/scripts/autopilot/test/support/fake-service.mjs';
@@ -26,7 +26,7 @@ const addedRows = () => service.state.added.map(({ issue, position }) => [issue,
 const beginsALine = (text, line) => lines(text).some((said) => said.startsWith(line));
 
 function setUpProject() {
-  const { repo } = mergedProject(specWithoutBoard('go-cli'));
+  const { repo } = mergedProject(specOf('go-cli'));
   const fake = setupEnvironment({ labels: ['bug', 'enhancement', 'documentation'] });
   return { repo, fake, run: (variables) => runSetup(repo, { ...fake.env, ...variables }, ['--from', source.url]) };
 }

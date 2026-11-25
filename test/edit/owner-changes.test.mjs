@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { releaseSource, runSetup, setupEnvironment, specWithoutBoard } from '../setup/support.mjs';
+import { releaseSource, runSetup, setupEnvironment } from '../setup/support.mjs';
 import { removeTempFolders } from '../support.mjs';
 
 after(removeTempFolders);
@@ -28,7 +28,7 @@ const withoutDocs = () => {
 };
 
 test('TC-creator-edit-mode-04 (a) after the setup merged board 7 the config is the creator own: rewritten with the new role on board 7, not listed as edited', async () => {
-  const { repo } = mergedProject(specWithoutBoard('go-cli'));
+  const { repo } = mergedProject(specOf('go-cli'));
   const fake = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
   const setup = await runSetup(repo, fake.env, ['--from', releaseSource('v1').url]);
   assert.equal(setup.status, 0, setup.stderr);

@@ -1,4 +1,4 @@
-import { ghCalls, git, lines, mergedProject, releaseSource, runRegister, runSetup, setupEnvironment, specOf, specWithoutBoard } from '../support.mjs';
+import { ghCalls, git, lines, mergedProject, releaseSource, runRegister, runSetup, setupEnvironment, specOf } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -25,7 +25,7 @@ after(removeTempFolders);
 
 /** The project with an ignored .env that holds both values, the way a real one would. */
 function projectWithDotEnv() {
-  const project = mergedProject(specWithoutBoard('web-front-end'));
+  const project = mergedProject(specOf('web-front-end'));
   writeFileSync(join(project.repo, '.gitignore'), '.env\n');
   git(['add', '.gitignore'], project.repo);
   git(['commit', '-q', '-m', 'Ignore the local environment file'], project.repo);
@@ -91,7 +91,7 @@ test('TC-creator-register-02 neither the project token nor GH_TOKEN leaves the e
 });
 
 test('TC-creator-register-02 a first task whose title holds a bot token is refused before any issue is filed, naming firstTasks[1].title and never the value', async () => {
-  const { repo } = mergedProject(specWithoutBoard('web-front-end'));
+  const { repo } = mergedProject(specOf('web-front-end'));
   const copy = join(commonDir(repo), SPEC_COPY);
   const spec = JSON.parse(readFileSync(copy, 'utf8'));
   spec.firstTasks[1].title = `Post the votes with ${BOT_TOKEN} each month`;

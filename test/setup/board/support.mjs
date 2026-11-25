@@ -8,9 +8,9 @@ import { configOf } from '../../../build/render/config.mjs';
 import { validSpec } from '../../../build/spec/validate.mjs';
 import { setUpBoard } from '../../../setup/board.mjs';
 import { SETUP_RESULT, setupState } from '../../../setup/state.mjs';
-import { setupEnvironment, specWithoutBoard } from '../support.mjs';
+import { setupEnvironment } from '../support.mjs';
 
-export { ghCalls, removeTempFolders, specOf, specWithoutBoard };
+export { ghCalls, removeTempFolders, specOf };
 
 export const STATUSES = ['Backlog', 'Todo', 'In progress', 'In review', 'Ready for test', 'In test', 'Waiting for owner', 'Blocked', 'Done', 'Cancelled'];
 export const VIEW_LINE = /choose its Board layout and group it by Status/;

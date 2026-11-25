@@ -1,4 +1,4 @@
-import { ghCalls, git, lines, mergedProject, oldKitSource, releaseSource, runNode, runSetup, setupEnvironment, setupRecord, specOf, specWithoutBoard } from './support.mjs';
+import { ghCalls, git, lines, mergedProject, oldKitSource, releaseSource, runNode, runSetup, setupEnvironment, setupRecord, specOf } from './support.mjs';
 import assert from 'node:assert/strict';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ const NO_SERVICE = { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' };
 
 test('TC-creator-setup-02 a kit whose newest tag cannot load the configuration stops the setup before it writes anything', async () => {
   const source = oldKitSource('v1');
-  const { repo, main } = mergedProject(specWithoutBoard('go-cli'));
+  const { repo, main } = mergedProject(specOf('go-cli'));
   const { env, log } = setupEnvironment({}, NO_SERVICE);
 
   const result = await runSetup(repo, env, ['--from', source.url]);
@@ -28,7 +28,7 @@ test('TC-creator-setup-02 a kit whose newest tag cannot load the configuration s
 
 test('TC-creator-setup-02 the update check of an installed project refuses a kit file edited after the install', async () => {
   const source = releaseSource('v2');
-  const { repo } = mergedProject(specWithoutBoard('go-cli'));
+  const { repo } = mergedProject(specOf('go-cli'));
   const { env } = setupEnvironment({}, NO_SERVICE);
   assert.equal((await runSetup(repo, env, ['--from', source.url])).status, 0);
   git(['switch', '-q', 'creator/setup-kit'], repo);

@@ -1,9 +1,12 @@
-// The project's board: the one the configuration names, or one created once; linked, with the kit's ten statuses in their order, the Agent field and, only with testers, Test on.
+// The project's board: the one the configuration names, or one created once; linked, with the card values a stopped run left on disk put back first, the kit's ten statuses in their order, the Agent field and, only with testers, Test on.
 
+import { relative, sep } from 'node:path';
 import { useConfig } from '../.kit/kit/scripts/autopilot/config/active.mjs';
 import { CONFIG_FILE, validConfig } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { AGENT_FIELD, agentOptions, ensureAgentField } from '../.kit/kit/scripts/autopilot/parallel/agent.mjs';
 import { graphql } from '../.kit/kit/scripts/autopilot/parallel/fields/graphql.mjs';
+import { heldFile, readHeld } from '../.kit/kit/scripts/autopilot/parallel/fields/held-values.mjs';
+import { finishHeld } from '../.kit/kit/scripts/autopilot/parallel/fields/options.mjs';
 import { findField } from '../.kit/kit/scripts/autopilot/parallel/fields/select.mjs';
 import { TEST_ON_FIELD, ensureTestOnField, ensureTestOnOptions, hasTesters, testOnOptions } from '../.kit/kit/scripts/autopilot/parallel/fields/test-on.mjs';
 import { STATUS, STATUS_FIELD, boardItems, ensureStatuses } from '../.kit/kit/scripts/autopilot/parallel/project.mjs';
@@ -14,6 +17,35 @@ import { SetupError, lastLine, mustGh } from './state.mjs';
 const REWRITE = 'mutation($f:ID!,$o:[ProjectV2SingleSelectFieldOptionInput!]!){updateProjectV2Field(input:{fieldId:$f,singleSelectOptions:$o}){projectV2Field{... on ProjectV2SingleSelectField{id}}}}';
 const VIEWS = 'query($p:ID!){node(id:$p){... on ProjectV2{views(first:50){nodes{layout verticalGroupByFields(first:5){nodes{... on ProjectV2FieldCommon{name}}}}}}}}';
 const SHELL_SAFE = /^[^"%^&|<>\r\n]+$/;
+const HELD_FIELDS = [STATUS_FIELD, AGENT_FIELD, TEST_ON_FIELD];
+
+const heldPath = (root, name) => relative(root, heldFile(root, name)).split(sep).join('/');
+
+function stopUnfinished(name, { waiting, refused }) {
+  if (waiting || refused) throw new SetupError(`The ${name} field is not finished: ${refused ?? `${waiting.left} values wait in ${waiting.file}`}.`);
+}
+
+/** The fields whose card values wait on disk; a file that does not hold them stops the step with the kit's own line. */
+function heldFields(root) {
+  try {
+    return HELD_FIELDS.filter((name) => readHeld(root, name) !== null);
+  } catch (error) {
+    throw new SetupError(error.message);
+  }
+}
+
+/** Puts back the card values a stopped run left on disk for each of `names` the board has a field for, before any option changes. */
+function finishWaiting(root, names, say) {
+  for (const name of names) {
+    const field = findField(root, name);
+    if (!field) {
+      say(`The board has no ${name} field yet, so the card values in ${heldPath(root, name)} stay there for a later run.`);
+      continue;
+    }
+    stopUnfinished(name, { waiting: finishHeld(root, field) });
+    say(`Put back the ${name} values a stopped run left in ${heldPath(root, name)}.`);
+  }
+}
 
 function createBoard(root, raw, spec, { state, save }, say) {
   const { owner } = raw.project;
@@ -60,14 +92,14 @@ function setStatuses(root, say) {
   if (added.length > 0) say(`Added the ${STATUS_FIELD} options ${added.join(', ')}.`);
   const kept = names.filter((name) => !wanted.includes(name));
   if (kept.length > 0 && !refused) say(`The board has cards, so its own ${STATUS_FIELD} options ${kept.join(', ')} stay beside the kit's ten.`);
-  if (waiting || refused) throw new SetupError(`The ${STATUS_FIELD} field is not finished: ${refused ?? `${waiting.left} values wait in ${waiting.file}`}.`);
+  stopUnfinished(STATUS_FIELD, { waiting, refused });
 }
 
 function setAgents(root, say) {
   const agent = ensureAgentField(root);
   if (agent.created) say(`Added the ${AGENT_FIELD} field with ${agentOptions().join(', ')}.`);
   if (agent.added.length > 0) say(`Added the ${AGENT_FIELD} options ${agent.added.join(', ')}.`);
-  if (agent.waiting || agent.refused) throw new SetupError(`The ${AGENT_FIELD} field is not finished: ${agent.refused ?? `${agent.waiting.left} values wait in ${agent.waiting.file}`}.`);
+  stopUnfinished(AGENT_FIELD, agent);
 }
 
 function setTestOn(root, say) {
@@ -76,9 +108,9 @@ function setTestOn(root, say) {
     say(`Added the ${TEST_ON_FIELD} field with ${testOnOptions().join(', ')}.`);
     return;
   }
-  const { added, waiting, refused } = ensureTestOnOptions(root);
-  if (added.length > 0) say(`Added the ${TEST_ON_FIELD} options ${added.join(', ')}.`);
-  if (waiting || refused) throw new SetupError(`The ${TEST_ON_FIELD} field is not finished: ${refused ?? `${waiting.left} values wait in ${waiting.file}`}.`);
+  const options = ensureTestOnOptions(root);
+  if (options.added.length > 0) say(`Added the ${TEST_ON_FIELD} options ${options.added.join(', ')}.`);
+  stopUnfinished(TEST_ON_FIELD, options);
 }
 
 /** Whether the board has a view of the Board layout whose columns are its Status; false when the API cannot tell. */
@@ -102,8 +134,9 @@ function boardGuide(board, owner, testers, hasView) {
   return [...(hasView ? [] : [addView]), ...(testers ? [testOn] : [])];
 }
 
-/** Takes the board the configuration names or creates one unless the record holds a board, links it, makes its fields what the kit reads, and answers it with the owner's steps by hand. */
+/** Takes the board the configuration names or creates one unless the record holds a board, links it, puts back the card values a stopped run left, makes its fields what the kit reads, and answers it with the owner's steps by hand. */
 export function setUpBoard({ root, raw, spec, record, say }) {
+  const held = heldFields(root);
   if (!record.state.board) {
     const named = raw.project.number;
     if (named === undefined) createBoard(root, raw, spec, record, say);
@@ -112,6 +145,7 @@ export function setUpBoard({ root, raw, spec, record, say }) {
   const { board } = record.state;
   if (!board.linked) linkBoard(root, raw, record, say);
   useConfig(validConfig(withBoard(raw, board.number)));
+  finishWaiting(root, held, say);
   setStatuses(root, say);
   setAgents(root, say);
   setTestOn(root, say);

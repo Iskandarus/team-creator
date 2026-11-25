@@ -43,5 +43,5 @@ export function boardStep(rawSpec, model = {}) {
   const said = [];
   const run = () => setUpBoard({ root, raw: configOf(spec).raw, spec, record, say: (line) => said.push(line) });
   const fields = (number = 7) => Object.fromEntries(fake.model().projects[number].fields.map((field) => [field.name, field.options.map((option) => option.name)]));
-  return { run, said, fake, record, fields, recordWritten: () => existsSync(join(common, SETUP_RESULT)) };
+  return { run, said, fake, record, fields, root, recordWritten: () => existsSync(join(common, SETUP_RESULT)), saved: () => setupState(common).state };
 }

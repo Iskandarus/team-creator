@@ -9,6 +9,7 @@ const SECRET = /ghp_|github_pat_|\d{5,}:[A-Za-z0-9_-]{5,}|\b[0-9a-f]{64}\b/;
 function csvtidy(overrides = {}) {
   const spec = specOf('go-cli');
   spec.service.tokenVariable = 'CSVTIDY_AUTOPILOT_API_TOKEN';
+  spec.project.board.number = 1;
   return { ...spec, ...overrides };
 }
 

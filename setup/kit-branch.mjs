@@ -15,7 +15,16 @@ import { SetupError, mustGh } from './state.mjs';
 export const SETUP_BRANCH = 'creator/setup-kit';
 const TITLE = 'Install the autopilot kit and point it at the board';
 
-const boardCommit = (number) => `Point the autopilot at the board, project ${number}\n\nThe setup created the GitHub Project of the team and linked it to the\nrepository; the kit's steps find it by this number. The creator's record\nholds the new hash of the configuration, so an edit of the team does\nnot take it for the project's.`;
+const BOARD_ORIGIN = {
+  created: "The setup created the GitHub Project of the team and linked it to the\nrepository; the kit's steps find it by this number.",
+  existing: "The board the team's configuration names was the project's already\nand is linked to the repository; the kit's steps find it by this\nnumber.",
+};
+const BOARD_WHY = {
+  created: 'The board number points them at the board the setup created and linked to this repository.',
+  existing: "The board number points them at the project's own board, which the team's configuration names and which is linked to this repository.",
+};
+const originOf = (board) => (board.existing ? 'existing' : 'created');
+const boardCommit = (board) => `Point the autopilot at the board, project ${board.number}\n\n${BOARD_ORIGIN[originOf(board)]} The creator's\nrecord holds the new hash of the configuration, so an edit of the\nteam does not take it for the project's.`;
 const kitCommit = (tag) => `Install the autopilot kit at ${tag} with its lock\n\nThe kit's scripts, form check, hooks and skills; the lock holds the\nsource, the commit and the hash of every kit file, so an update\nrefuses a kit file edited in the project.`;
 
 function body({ tag, source, board, summary, guide, registration }) {
@@ -26,7 +35,7 @@ function body({ tag, source, board, summary, guide, registration }) {
     '',
     '## Why',
     '',
-    'The team runs on the kit: its steps, its form check, its hooks and its skills. The board number points them at the board the setup created and linked to this repository.',
+    `The team runs on the kit: its steps, its form check, its hooks and its skills. ${BOARD_WHY[originOf(board)]}`,
     '',
     '## How verified',
     '',
@@ -61,7 +70,7 @@ function install(root, raw, { source, tag, board }) {
   const recorded = recordConfig(root, config);
   writeFileSync(join(root, CONFIG_FILE), config);
   git(['add', '--', CONFIG_FILE, ...(recorded ? [TEAM_RECORD] : [])], root);
-  if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board.number)], root);
+  if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board)], root);
   const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
   if (code !== 0) throw new SetupError(err.join(' '));
   git(['add', '--', ...changedPaths(root).map(({ path }) => path)], root);

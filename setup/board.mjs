@@ -10,7 +10,7 @@ import { finishHeld } from '../.kit/kit/scripts/autopilot/parallel/fields/option
 import { findField } from '../.kit/kit/scripts/autopilot/parallel/fields/select.mjs';
 import { TEST_ON_FIELD, ensureTestOnField, ensureTestOnOptions, hasTesters, testOnOptions } from '../.kit/kit/scripts/autopilot/parallel/fields/test-on.mjs';
 import { STATUS, STATUS_FIELD, boardItems, ensureStatuses } from '../.kit/kit/scripts/autopilot/parallel/project.mjs';
-import { gh } from '../build/git.mjs';
+import { changedPaths, gh } from '../build/git.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { SetupError, lastLine, mustGh } from './state.mjs';
 
@@ -20,6 +20,12 @@ const SHELL_SAFE = /^[^"%^&|<>\r\n]+$/;
 const HELD_FIELDS = [STATUS_FIELD, AGENT_FIELD, TEST_ON_FIELD];
 
 const heldPath = (root, name) => relative(root, heldFile(root, name)).split(sep).join('/');
+
+/** The paths `git status` lists in the project, less the untracked files of card values the kit holds for the board's fields. */
+export function changesBesideHeld(root) {
+  const held = HELD_FIELDS.map((name) => heldPath(root, name));
+  return changedPaths(root).filter(({ path, untracked }) => !(untracked && held.includes(path))).map(({ path }) => path);
+}
 
 function stopUnfinished(name, { waiting, refused }) {
   if (waiting || refused) throw new SetupError(`The ${name} field is not finished: ${refused ?? `${waiting.left} values wait in ${waiting.file}`}.`);

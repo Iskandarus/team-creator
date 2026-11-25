@@ -6,10 +6,11 @@ import { join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { changedPaths, git, trackedFiles, tryGit } from '../build/git.mjs';
+import { git, trackedFiles, tryGit } from '../build/git.mjs';
 import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
+import { changesBesideHeld } from './board.mjs';
 import { SetupError, mustGh } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
@@ -73,7 +74,7 @@ function install(root, raw, { source, tag, board }) {
   if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board)], root);
   const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
   if (code !== 0) throw new SetupError(err.join(' '));
-  git(['add', '--', ...changedPaths(root).map(({ path }) => path)], root);
+  git(['add', '--', ...changesBesideHeld(root)], root);
   git(['commit', '-q', '-m', kitCommit(tag)], root);
   return out[0];
 }

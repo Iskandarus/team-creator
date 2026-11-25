@@ -1,0 +1,251 @@
+{
+  "repository": "Iskandarus/team-creator",
+  "project": {
+    "owner": "Iskandarus",
+    "number": 17
+  },
+  "service": {
+    "urlVariable": "TEAM_CREATOR_AUTOPILOT_URL",
+    "tokenVariable": "TEAM_CREATOR_AUTOPILOT_TOKEN"
+  },
+  "secretVariables": [],
+  "roles": {
+    "core": {
+      "folders": [
+        "build/",
+        "compare/",
+        "docs/",
+        "edit/",
+        "live/",
+        "references/",
+        "runs/",
+        "setup/",
+        "specs/",
+        "templates/",
+        "test/"
+      ],
+      "description": "Works on the creator's scripts, templates, guide, references and tests",
+      "model": "sonnet",
+      "review": "reviewer"
+    },
+    "ops": {
+      "folders": [
+        "scripts/",
+        ".githooks/"
+      ],
+      "description": "Works in scripts/ and .githooks/",
+      "model": "sonnet",
+      "review": "lead"
+    }
+  },
+  "agents": {
+    "test-designer": "Writes the test cases of an issue",
+    "fixer": "Fixes what a review found"
+  },
+  "decisionFiles": [
+    "common",
+    "lead",
+    "app"
+  ],
+  "securityPaths": [
+    {
+      "name": "the ownership of a project's files",
+      "paths": [
+        "build/ownership.mjs",
+        "build/gitignore.mjs",
+        "edit/build.mjs"
+      ]
+    },
+    {
+      "name": "the commits, pushes, pull requests, boards and issues the creator makes in a project",
+      "paths": [
+        "build/propose.mjs",
+        "build/branch.mjs",
+        "build/git.mjs",
+        "edit/propose.mjs",
+        "setup/board.mjs",
+        "setup/issue-body.mjs",
+        "setup/kit-branch.mjs",
+        "setup/kit-tag.mjs",
+        "setup/roadmap.mjs",
+        "setup/setup.mjs",
+        "setup/state.mjs"
+      ]
+    },
+    {
+      "name": "the tokens",
+      "paths": [
+        "setup/register/",
+        "build/spec/refuse/secrets.mjs"
+      ]
+    },
+    {
+      "name": "the permissions of a built team",
+      "paths": [
+        "build/render/settings.mjs",
+        "templates/agents/"
+      ]
+    }
+  ],
+  "hooksPath": ".githooks",
+  "checks": {
+    "form": {
+      "name": "check-repo-form",
+      "run": [
+        "node",
+        "scripts/check-repo-form.mjs"
+      ]
+    },
+    "always": [
+      {
+        "name": "unit suite",
+        "run": [
+          "node",
+          "scripts/test.mjs"
+        ],
+        "ownTemp": true
+      }
+    ],
+    "areas": []
+  },
+  "dependencies": [],
+  "testCases": {
+    "folders": [
+      "test/",
+      "live/**/*.test.mjs",
+      "scripts/**/*.test.mjs"
+    ]
+  },
+  "deviceCheck": {
+    "kind": "none"
+  },
+  "worktrees": {
+    "folder": "../../tmp/team-creator-wt",
+    "copy": [
+      ".kit/"
+    ]
+  },
+  "form": {
+    "maxCodePoint": 126,
+    "maxFileLines": 350,
+    "maxFilesPerFolder": 7,
+    "docs": {
+      "folder": "docs/",
+      "forbiddenExtensions": [
+        ".html",
+        ".css",
+        ".js"
+      ],
+      "neverExempt": [
+        ".js"
+      ]
+    },
+    "exemptions": [
+      {
+        "rules": [
+          "folder-size"
+        ],
+        "path": ".claude/agents/",
+        "reason": "Claude Code reads the subagents of a project only from this one folder"
+      },
+      {
+        "rules": [
+          "non-ascii"
+        ],
+        "path": "scripts/autopilot/strings.ru.json",
+        "reason": "the texts the autopilot kit sends the owner, kept in one data file so that none is typed into code"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": ".claude/autopilot-team.lock.json",
+        "reason": "the team creator record holds the whole spec of the team in one file, which the creator writes and reads back"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "autopilot.config.json",
+        "reason": "the kit configuration of the team, one JSON file the creator writes and the kit reads, longer than the ceiling on a large project"
+      },
+      {
+        "rules": [
+          "folder-size"
+        ],
+        "path": "./",
+        "exact": true,
+        "reason": "the repository root holds the files tools expect there: the skill's SKILL.md beside its guide, the README, CLAUDE.md, the kit configuration, the MCP servers and the git settings"
+      },
+      {
+        "rules": [
+          "task-ref"
+        ],
+        "path": "runs/pdm-own-claude/base/",
+        "reason": "the files photo-duplicates-manager keeps as its own, byte for byte, which the gate rebuilds the team on; that project allows issue numbers outside code comments"
+      },
+      {
+        "rules": [
+          "file-length"
+        ],
+        "path": "runs/",
+        "reason": "the records of the creator's live attempts (spec, checklist, transcript), kept exactly as the build and the scorer wrote them, since the gate rebuilds and scores from them"
+      }
+    ],
+    "owners": [
+      {
+        "prefix": "references/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": "templates/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": ".githooks/",
+        "owner": "the ops engineer"
+      },
+      {
+        "prefix": "compare/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": "scripts/",
+        "owner": "the ops engineer"
+      },
+      {
+        "prefix": "build/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": "setup/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": "specs/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": "docs/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": "edit/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": "live/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": "runs/",
+        "owner": "the Node engineer"
+      },
+      {
+        "prefix": "test/",
+        "owner": "the Node engineer"
+      }
+    ],
+    "otherOwner": "the author of the change"
+  }
+}

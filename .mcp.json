@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "roadmap": {
+      "type": "http",
+      "url": "${TEAM_CREATOR_AUTOPILOT_URL}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${TEAM_CREATOR_AUTOPILOT_TOKEN}"
+      }
+    }
+  }
+}

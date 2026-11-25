@@ -2,7 +2,7 @@
 
 import { addProjectLines, blockName } from '../../build/render/add-project.mjs';
 
-/** The spec with `number` as its board, so the block names the board the setup created. */
+/** The spec with `number` as its board, so the block names the setup's board. */
 const onBoard = (spec, number) => ({ ...spec, project: { ...spec.project, board: { ...spec.project.board, number } } });
 
 export const projectName = (spec) => blockName(spec.project.name, spec.project.repository);

@@ -145,7 +145,7 @@ The Developer level asks everything above, more briefly, and adds these. A Devel
 | --- | --- |
 | Whether the project is run by the autopilot, and on which machine? | The kit install, the relay, the status line for the limits (COST-12) |
 | The bot for this project: who creates it, and how the token and chat id reach the service (as secrets the owner enters, never printed)? | The project's registration in the service |
-| The GitHub Project board to use or create? | The board and its columns |
+| The GitHub Project board: the one the project already uses, or a new one? Asked whenever the owner's account has a board for the project (titled for it, or linked to its repository), which `gh project list --owner <owner>` shows | `project.board.number` when the owner keeps it, so the setup takes that board with its cards; left out otherwise, and the setup creates the board and its columns |
 
 ## A project that already has a team
 

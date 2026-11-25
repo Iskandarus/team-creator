@@ -11,7 +11,7 @@ export function roleLines(spec) {
   return [...roles, '- `test-designer`, `reviewer` and `fixer`: every team has them, so the cases come before the work, a reader other than the author reviews it, and a round of mechanical findings costs little.', ...testers];
 }
 
-const PREVIEW = "Not to paste yet: after the merge the creator's setup creates the board, and its registration step hands this block again with the board's number, the one to paste. This one shows what the registration will ask.";
+const PREVIEW = "Not to paste yet: after the merge the creator's setup takes or creates the board, and its registration step hands this block again with the board's number, the one to paste. This one shows what the registration will ask.";
 
 const registration = (spec) => (spec.owner?.channel === 'bot' ? [PREVIEW, '', ...addProjectLines(spec)] : addProjectLines(spec));
 
@@ -43,7 +43,7 @@ export function proposalBody({ spec, build, form }) {
     '## Next',
     '',
     '- The owner reads the roles and the rules and merges this pull request, or sends it back with what to change.',
-    "- Then the creator's setup step creates the board, opens a second pull request with the autopilot kit and files the first tasks, with the owner; with the bot channel its registration step hands the block above again with the board's number.",
+    "- Then the creator's setup step takes or creates the board, opens a second pull request with the autopilot kit and files the first tasks, with the owner; with the bot channel its registration step hands the block above again with the board's number.",
   ];
   return `${lines.join('\n')}\n`;
 }

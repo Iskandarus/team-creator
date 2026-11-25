@@ -4,7 +4,7 @@
 
 - [README.md](README.md) - what the project is and the rules of the product that must not be broken. Read it before the first change.
 - `docs/` - the decisions behind the project and the workflow. Read the part you are about to change before changing it.
-- The roadmap - the order of the work, one row per open issue{{#if owner.bot}}, kept in the autopilot service ([docs/ops/service.md](docs/ops/service.md)) and read with the `roadmap` MCP server of `.mcp.json`{{/if}}. The status of every issue is on the GitHub Project board of `{{project.board.owner}}` whose number `project.number` of `autopilot.config.json` holds; the setup after the team's merge creates the board and writes that number.
+- The roadmap - the order of the work, one row per open issue{{#if owner.bot}}, kept in the autopilot service ([docs/ops/service.md](docs/ops/service.md)) and read with the `roadmap` MCP server of `.mcp.json`{{/if}}. The status of every issue is on the GitHub Project board of `{{project.board.owner}}` whose number `project.number` of `autopilot.config.json` holds; the setup after the team's merge takes the board the spec names or creates one, and writes that number.
 
 This file holds the rules of the work and the traps that are easy to fall into. A new rule is one bullet here; its argument goes to `docs/`.
 

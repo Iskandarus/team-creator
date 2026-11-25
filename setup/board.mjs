@@ -21,9 +21,12 @@ const HELD_FIELDS = [STATUS_FIELD, AGENT_FIELD, TEST_ON_FIELD];
 
 const heldPath = (root, name) => relative(root, heldFile(root, name)).split(sep).join('/');
 
+/** The paths in the project, relative to it, of the files where the kit holds the card values of the board's fields. */
+export const heldPaths = (root) => HELD_FIELDS.map((name) => heldPath(root, name));
+
 /** The paths `git status` lists in the project, less the untracked files of card values the kit holds for the board's fields. */
 export function changesBesideHeld(root) {
-  const held = HELD_FIELDS.map((name) => heldPath(root, name));
+  const held = heldPaths(root);
   return changedPaths(root).filter(({ path, untracked }) => !(untracked && held.includes(path))).map(({ path }) => path);
 }
 

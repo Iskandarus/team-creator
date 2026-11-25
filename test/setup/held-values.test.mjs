@@ -12,6 +12,7 @@ const NO_SERVICE = { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' };
 const BRANCH = 'creator/setup-kit';
 const HELD = '.autopilot/field-values-Status.json';
 const CONFIG = 'autopilot.config.json';
+const TRACKED = `git tracks ${HELD}, where the kit keeps card values on disk: stop that with git rm --cached "${HELD}" and a commit, and the next run puts the values back; nothing was changed.`;
 
 let source;
 
@@ -32,6 +33,12 @@ const statusOf = (repo) => git(['status', '--porcelain', '-z', '--untracked-file
 function writeIn(repo, path, text) {
   mkdirSync(dirname(join(repo, path)), { recursive: true });
   writeFileSync(join(repo, path), text);
+}
+
+function commitIn(repo, path, text) {
+  writeIn(repo, path, text);
+  git(['add', '--', path], repo);
+  git(['commit', '-q', '-m', 'Keep the card values'], repo);
 }
 
 test('TC-creator-setup-held-values-03 the next run of a setup cut while Status values wait passes the clean check, puts them back and leaves them out of the kit commit', async () => {
@@ -85,19 +92,50 @@ for (const [name, path, change] of OTHER_CHANGES) {
   });
 }
 
-test('a changed file of Status values that git tracks is refused like any other change', async () => {
+test('TC-creator-setup-held-values-07 a file of card values that git tracks stops the setup with the line that says how to stop tracking it', async () => {
   const { repo } = mergedProject(namingBoard());
-  writeIn(repo, HELD, '{"PVTI_1":"Todo"}');
-  git(['add', '--', HELD], repo);
-  git(['commit', '-q', '-m', 'Keep the card values'], repo);
+  const bytes = '{"PVTI_11":"Todo"}';
+  commitIn(repo, HELD, bytes);
+  const { env, log } = setupEnvironment({ projects: { 7: ownBoard({ number: 7, items: [card(11, 'OPT_Done')] }) } }, NO_SERVICE);
+
+  const result = await runSetup(repo, env, ['--from', source.url]);
+
+  assert.equal(result.status, 1, result.stdout);
+  assert.deepEqual(lines(result.stderr), [TRACKED]);
+  assert.deepEqual(ghCalls(log), []);
+  assert.equal(setupRecord(repo), null);
+  assert.equal(git(['ls-files', '--', HELD], repo), HELD);
+  assert.deepEqual(readFileSync(join(repo, HELD)), Buffer.from(bytes));
+  assert.deepEqual(statusOf(repo), []);
+});
+
+test('a changed file of Status values that git tracks gets the line that says how to stop tracking it', async () => {
+  const { repo } = mergedProject(namingBoard());
+  commitIn(repo, HELD, '{"PVTI_1":"Todo"}');
   writeIn(repo, HELD, '{"PVTI_1":"Done"}');
   const { env, log } = setupEnvironment({}, NO_SERVICE);
 
   const result = await runSetup(repo, env, ['--from', source.url]);
 
   assert.equal(result.status, 1, result.stdout);
-  assert.deepEqual(lines(result.stderr), [`Uncommitted changes: ${HELD}. Commit or remove them first; nothing was changed.`]);
+  assert.deepEqual(lines(result.stderr), [TRACKED]);
   assert.deepEqual(ghCalls(log), []);
+});
+
+test('once the owner does what that line says, the next run puts the values back and the file goes', async () => {
+  const { repo } = mergedProject(namingBoard());
+  commitIn(repo, HELD, '{"PVTI_11":"Todo","PVTI_12":"Done"}');
+  git(['rm', '-q', '--cached', HELD], repo);
+  git(['commit', '-q', '-m', 'Stop tracking the card values'], repo);
+  const items = [card(11, null), card(12, null)];
+  const fake = setupEnvironment({ projects: { 7: ownBoard({ number: 7, options: ['Todo', 'In progress', 'Done'], items }) } }, NO_SERVICE);
+
+  const result = await runSetup(repo, fake.env, ['--from', source.url]);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(existsSync(join(repo, HELD)), false);
+  assert.deepEqual(statusesOnBoard(fake.model()).filter(([number]) => number > 10), [[11, 'Todo'], [12, 'Done']]);
+  assert.deepEqual(statusOf(repo), []);
 });
 
 test('the card values of a field the board does not have yet stay on disk as they were and out of the kit commit', async () => {

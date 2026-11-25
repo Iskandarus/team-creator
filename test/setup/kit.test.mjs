@@ -95,7 +95,7 @@ test("TC-creator-setup-named-board-04 the kit's pull request says whether the bo
   const kept = setupEnvironment({ projects: { 7: ownBoard({ number: 7 }) } }, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
   assert.equal((await runSetup(mergedProject(named).repo, kept.env, ['--from', source.url])).status, 0);
   const keptBody = kept.model().pulls[0].body;
-  assert.match(keptBody, /points them at the project's own board, which the spec names/);
+  assert.match(keptBody, /points them at the project's own board, which the team's configuration names/);
   assert.doesNotMatch(keptBody, /the setup created/);
 
   const created = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });

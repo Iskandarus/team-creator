@@ -53,13 +53,13 @@ function setStatuses(root, say) {
   if (names.join('\n') === wanted.join('\n')) return;
   if (boardItems(root).length === 0) {
     graphql(root, REWRITE, { f: field.id, o: wanted.map((name) => ({ name, color: 'GRAY', description: '' })) });
-    say(`Set the ${STATUS_FIELD} options of the board to ${wanted.join(', ')}.`);
+    say(`Set the ${STATUS_FIELD} options of the board to ${wanted.join(', ')}, in place of ${names.join(', ')}.`);
     return;
   }
   const { added, waiting, refused } = ensureStatuses(root);
   if (added.length > 0) say(`Added the ${STATUS_FIELD} options ${added.join(', ')}.`);
   const kept = names.filter((name) => !wanted.includes(name));
-  if (kept.length > 0) say(`The board has cards, so its own ${STATUS_FIELD} options ${kept.join(', ')} stay beside the kit's ten.`);
+  if (kept.length > 0 && !refused) say(`The board has cards, so its own ${STATUS_FIELD} options ${kept.join(', ')} stay beside the kit's ten.`);
   if (waiting || refused) throw new SetupError(`The ${STATUS_FIELD} field is not finished: ${refused ?? `${waiting.left} values wait in ${waiting.file}`}.`);
 }
 

@@ -17,11 +17,11 @@ const TITLE = 'Install the autopilot kit and point it at the board';
 
 const BOARD_ORIGIN = {
   created: "The setup created the GitHub Project of the team and linked it to the\nrepository; the kit's steps find it by this number.",
-  existing: "The board the spec names was the project's already; the setup linked\nit to the repository where it was not, and the kit's steps find it by\nthis number.",
+  existing: "The board the team's configuration names was the project's already\nand is linked to the repository; the kit's steps find it by this\nnumber.",
 };
 const BOARD_WHY = {
   created: 'The board number points them at the board the setup created and linked to this repository.',
-  existing: "The board number points them at the project's own board, which the spec names and the setup linked to this repository where it was not.",
+  existing: "The board number points them at the project's own board, which the team's configuration names and which is linked to this repository.",
 };
 const originOf = (board) => (board.existing ? 'existing' : 'created');
 const boardCommit = (board) => `Point the autopilot at the board, project ${board.number}\n\n${BOARD_ORIGIN[originOf(board)]} The creator's\nrecord holds the new hash of the configuration, so an edit of the\nteam does not take it for the project's.`;

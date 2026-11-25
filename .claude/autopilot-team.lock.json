@@ -1,0 +1,288 @@
+{
+  "creator": "22057a5cd786f744838a1b1dc65592e3a869a9c8",
+  "spec": {
+    "spec": 1,
+    "project": {
+      "name": "team-creator",
+      "repository": "Iskandarus/team-creator",
+      "summary": "The /autopilot-creator skill for Claude Code: Node scripts, a guide and references that ask a project's owner about the project in rounds, build a team of agents for it and hand the team over as one pull request, then set the project up with its GitHub Project board, the autopilot kit at its newest tag and its first tasks. The skill runs from this clone, linked into the skills folder, and reads the kit only from the tag pinned in scripts/kit/kit.json.",
+      "board": {
+        "owner": "Iskandarus",
+        "number": 17
+      }
+    },
+    "owner": {
+      "language": "Russian",
+      "level": "Developer",
+      "channel": "bot",
+      "merges": "The owner merges, squash only"
+    },
+    "service": {
+      "urlVariable": "TEAM_CREATOR_AUTOPILOT_URL",
+      "tokenVariable": "TEAM_CREATOR_AUTOPILOT_TOKEN"
+    },
+    "secretVariables": [],
+    "secretFiles": [],
+    "roles": {
+      "core": {
+        "folders": [
+          "build/",
+          "compare/",
+          "docs/",
+          "edit/",
+          "live/",
+          "references/",
+          "runs/",
+          "setup/",
+          "specs/",
+          "templates/",
+          "test/"
+        ],
+        "title": "Node engineer",
+        "description": "Works on the creator's scripts, templates, guide, references and tests",
+        "duties": "the build, edit, setup and compare scripts, the templates of a team, SKILL.md, guide.md, the references, the model specs, the recorded runs and the tests",
+        "reason": "one writer for the skill, since its scripts, its guide and its templates change together and the tests quote the texts",
+        "review": "reviewer",
+        "decisions": [
+          "app"
+        ],
+        "rules": [
+          "SKILL.md, guide.md and references/ are the skill's behaviour: a change to what the build, the edit or the setup does changes them in the same pull request.",
+          "The recorded runs in runs/ stay exactly as the build and the scorer wrote them; they change only by a rerun of those scripts, never by hand.",
+          "The kit is read only from .kit/, fetched at the tag pinned in scripts/kit/kit.json, never from a neighbouring folder or a clone of the kit.",
+          "A test that makes folders imports the kit's temp.mjs through test/support.mjs before anything else, and removes what it made whether it passed or failed.",
+          "The live runs under live/ spend plan usage or touch real GitHub, and run only when the task names them, with their variable."
+        ],
+        "traps": [
+          "This clone is the live skill, linked from ~/.claude/skills/autopilot-creator: a branch checked out here changes the skill for every session, so the work stays in its worktree.",
+          "The unit suite fakes gh, the service and the home folder; a test that needs the network or a signed-in CLI belongs in live/ behind its variable.",
+          "A template or a guide text that names a tool of one stack leaks into every team the creator builds; the banned words of test/support.mjs catch the known ones."
+        ]
+      },
+      "ops": {
+        "folders": [
+          "scripts/",
+          ".githooks/"
+        ],
+        "title": "ops engineer",
+        "description": "Works in scripts/ and .githooks/",
+        "duties": "the kit fetch and its pin, the test runner, the form check and the kit's scripts and hooks",
+        "reason": "the kit installs its scripts and hooks into scripts/ and .githooks/, beside the creator's own kit fetch, test runner and form check",
+        "review": "lead",
+        "rules": [
+          "The kit's files under scripts/autopilot/, scripts/form/, scripts/team-plugin/, scripts/check-repo-form.mjs and .githooks/ come from the kit; a change to one goes to the kit's repository as an issue with an Origin section.",
+          "The pin in scripts/kit/kit.json moves only by the owner's decision, and the move runs the full suite on the new tag."
+        ]
+      }
+    },
+    "deviceCheck": {
+      "kind": "none"
+    },
+    "checks": {
+      "always": [
+        {
+          "name": "unit suite",
+          "run": [
+            "node",
+            "scripts/test.mjs"
+          ],
+          "ownTemp": true
+        }
+      ],
+      "areas": []
+    },
+    "dependencies": [],
+    "testCases": {
+      "folders": [
+        "test/",
+        "live/**/*.test.mjs",
+        "scripts/**/*.test.mjs"
+      ]
+    },
+    "worktrees": {
+      "folder": "../../tmp/team-creator-wt",
+      "copy": [
+        ".kit/"
+      ]
+    },
+    "securityPaths": [
+      {
+        "name": "the ownership of a project's files",
+        "paths": [
+          "build/ownership.mjs",
+          "build/gitignore.mjs",
+          "edit/build.mjs"
+        ]
+      },
+      {
+        "name": "the commits, pushes, pull requests, boards and issues the creator makes in a project",
+        "paths": [
+          "build/propose.mjs",
+          "build/branch.mjs",
+          "build/git.mjs",
+          "edit/propose.mjs",
+          "setup/board.mjs",
+          "setup/issue-body.mjs",
+          "setup/kit-branch.mjs",
+          "setup/kit-tag.mjs",
+          "setup/roadmap.mjs",
+          "setup/setup.mjs",
+          "setup/state.mjs"
+        ]
+      },
+      {
+        "name": "the tokens",
+        "paths": [
+          "setup/register/",
+          "build/spec/refuse/secrets.mjs"
+        ]
+      },
+      {
+        "name": "the permissions of a built team",
+        "paths": [
+          "build/render/settings.mjs",
+          "templates/agents/"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "title": "The live skill",
+        "bullets": [
+          "This clone is the skill: ~/.claude/skills/autopilot-creator links to it, so work happens only in worktrees, and the Lead brings each merge here with git pull --ff-only on main right after it.",
+          "Live runs (CREATOR_LIVE=1, CREATOR_SETUP_LIVE=1, live/attempt.mjs) run only when the task names them.",
+          "Never touched: other projects' repositories, boards and issues outside a live run the task names; the kit and service repositories, where a change is an issue with an Origin section; the VPS; the skills and settings under ~/.claude; runs/ by hand.",
+          "The kit pin in scripts/kit/kit.json moves only by the owner's decision."
+        ]
+      }
+    ],
+    "decisionFiles": [
+      "common",
+      "lead",
+      "app"
+    ],
+    "decisions": {
+      "common": [
+        "The team writes to the owner in Russian; everything that goes into git stays English (owner, setup).",
+        "This clone is the live skill, linked from ~/.claude/skills/autopilot-creator: work happens only in worktrees, and the Lead brings each merge into this folder with git pull --ff-only on main right after it (owner, setup).",
+        "Live runs that spend plan usage or touch real GitHub run only when the task names them (owner, setup).",
+        "The full unit suite, node scripts/test.mjs, runs on every pull request with no time limit (owner, setup).",
+        "The project has no secret variables and no secret files (owner, setup).",
+        "A new worktree gets a copy of .kit/ instead of fetching it, since the fetch needs the network and read access to the private service repository (owner, setup).",
+        "Never touched: other projects' repositories, boards and issues outside a live run the task names; the kit and service repositories, where a change goes as an issue with an Origin section; the VPS; the skills and settings under ~/.claude; the recorded runs in runs/ by hand (creator, setup)."
+      ],
+      "lead": [
+        "Moving the kit pin in scripts/kit/kit.json to a newer tag is the owner's decision; the Lead decides everything else (owner, setup).",
+        "Several tasks run at once only when independent, with no files in common and at most three authors (owner, setup).",
+        "The fourth round of a task goes to the owner, with a split or a change of approach offered (owner, setup).",
+        "The owner hears of each finished task; while the owner is away the work goes on with whatever does not need the answer; there are no quiet hours; plan limits follow the kit's rule (owner, setup).",
+        "The team's board is the Team Creator project 17 of Iskandarus with its open issues; the setup runs only once it takes the board the spec names (owner, setup).",
+        "The main branch is taken as green until the first full run of the suite says otherwise; a red main is fixed or recorded with the owner before the first task (owner, setup).",
+        "The strongest reviewer reads the ownership of a project's files, the creator's writes to git and GitHub, the tokens and the permissions of a built team (creator, setup)."
+      ],
+      "app": [
+        "Once the kit is installed, its scripts/check-repo-form.mjs is the one form check of the repository, with the exemptions in autopilot.config.json (owner, setup).",
+        "The creator reads the kit only from the tag pinned in scripts/kit/kit.json (CLAUDE.md)."
+      ]
+    },
+    "notTaken": [
+      {
+        "choice": "A separate docs role",
+        "reason": "the guide, the references and the reasoning docs are the skill's behaviour and change with the scripts and tests that quote them, so the Node engineer keeps them"
+      },
+      {
+        "choice": "A tester",
+        "reason": "the skill has no screens and no devices; the offline suite and the live runs a task names prove it"
+      },
+      {
+        "choice": "A formatter or a linter",
+        "reason": "the project has no manifest and no dependency, and the suite and the form check are its checks"
+      },
+      {
+        "choice": "The creator's own form check beside the kit's",
+        "reason": "the owner chose one set of form rules in one place"
+      },
+      {
+        "choice": "A new board made by the setup",
+        "reason": "the owner keeps the Team Creator board with its open issues"
+      },
+      {
+        "choice": "Questions in the chat",
+        "reason": "the owner chose the Telegram bot"
+      },
+      {
+        "choice": "Fetching .kit/ in each new worktree",
+        "reason": "it needs the network and read access to the private service repository"
+      },
+      {
+        "choice": "The strongest review of all of build/",
+        "reason": "the rest of it is caught by the suite and the reviewer"
+      },
+      {
+        "choice": "A role for .github/",
+        "reason": "it will hold only the kit's issue and pull request templates, and no workflow"
+      },
+      {
+        "choice": "Worktrees beside the clone in D:/Programming",
+        "reason": "the owner's rules keep that folder for permanent clones, so worktrees go under D:/tmp"
+      }
+    ],
+    "firstTasks": [
+      {
+        "title": "Replace the creator's own form check with the kit's",
+        "type": "enhancement",
+        "goal": "Once the kit is installed, scripts/form/check.mjs and scripts/form/form.json are removed, CLAUDE.md and the README name node scripts/check-repo-form.mjs, and the form exemptions live only in autopilot.config.json.",
+        "slug": "kit-form-check"
+      }
+    ],
+    "form": {
+      "exemptions": [
+        {
+          "rules": [
+            "folder-size"
+          ],
+          "path": "./",
+          "exact": true,
+          "reason": "the repository root holds the files tools expect there: the skill's SKILL.md beside its guide, the README, CLAUDE.md, the kit configuration, the MCP servers and the git settings"
+        },
+        {
+          "rules": [
+            "task-ref"
+          ],
+          "path": "runs/pdm-own-claude/base/",
+          "reason": "the files photo-duplicates-manager keeps as its own, byte for byte, which the gate rebuilds the team on; that project allows issue numbers outside code comments"
+        },
+        {
+          "rules": [
+            "file-length"
+          ],
+          "path": "runs/",
+          "reason": "the records of the creator's live attempts (spec, checklist, transcript), kept exactly as the build and the scorer wrote them, since the gate rebuilds and scores from them"
+        }
+      ]
+    }
+  },
+  "files": {
+    ".claude/CLAUDE.md": "97bd1d4edcb036f2eb07afcd7e52072fd1f6afdaf4de67aff0e84e94b00ff9b1",
+    ".claude/agents/core.md": "e2f644336e26e3b846e83c73ef7ca2077737c40b13b2402827e5ceb8a795358d",
+    ".claude/agents/fixer.md": "07bb3551649802bcb28cdabfb611faf2e01bcf2a68527a7e6044bf26f3a4f679",
+    ".claude/agents/ops.md": "14a30dfcf56d995653f7c3c4a65bd39df73aa0faa1aabeac357770368e3e6608",
+    ".claude/agents/reviewer.md": "178a8d97abbbba0f31e32ec1b7bb456d6867f097b80018152d1fc39512d9e713",
+    ".claude/agents/test-designer.md": "9c5dce817c866a39fea827542f8470d123ade5e8f9f70b5244433621d166a03f",
+    ".claude/settings.json": "1b665ec773e5bfcf9c10ae2c0a1a4c0cc9e7aa42ad8d0211cf6b5924c84833c3",
+    ".github/ISSUE_TEMPLATE/bug.md": "edab271f37965e846ecb4e24b847e13adfa7112c2d4d49a27e9e067726a10ba5",
+    ".github/ISSUE_TEMPLATE/config.yml": "13064e7bea658e01e718b414fbb7b3b244f36411fe25ee2055c151f7b534547a",
+    ".github/ISSUE_TEMPLATE/task.md": "048867ea08c0a7b3f02230daa46846be5e1182583d7f79f5a4d28b6d22537f69",
+    ".github/pull_request_template.md": "623509f2fe572620048d1a3ad46272833c65857a3a28523a268b873c0ea5406e",
+    ".mcp.json": "25c56fd49c9db56e8a4561206c3a1239c5810ba75960aafb3178693faf23cd67",
+    "autopilot.config.json": "bef3a3ce2aca5a7e6fc1f7568e82144daaacb359bba0e6d7cce44e1d67fc4f99",
+    "docs/ops/service.md": "f2383c64efadef6cb66a05d2e9e2009e4f9844bed3d39c8711e56e32c0ce0ba3",
+    "docs/workflow/autopilot.md": "c5a9dd07fde37f158ee8545a3baefd9379158dfc413504f4258644335653605b",
+    "docs/workflow/autopilot/failure-block.md": "7cefedf522853d877dee1f5537e15f0189c7d8a742c27543261d3f30ebf248bf",
+    "docs/workflow/autopilot/relay.md": "7d01dd59eb5034f7fe54b46479a0057710d6d2f8445c2419cbb7c9393f425129",
+    "docs/workflow/autopilot/run-journal.md": "0d9a3a40372ad1f637447540435948be3c5f86fa366fb2c3a65d6ab810dc0ae3",
+    "docs/workflow/autopilot/testers.md": "6f5ede79c1531f6de3fa357d8329b7c6509f70e011ddd0647afe20fd1cfe3405",
+    "docs/workflow/team.md": "30d3bcee7d46f8f2c9689daf7f87ea7cf7211c64cb443d8463cf7f79e4e6782f",
+    "docs/workflow/test-cases.md": "04d4c845bd1c4f1364f2fa51cb639bed06e125699ec2c41922067fa0681d9119"
+  }
+}

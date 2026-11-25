@@ -15,6 +15,7 @@ test('TC-creator-setup-03 creates and links the board once, with the ten statuse
   assert.deepEqual(calls.filter((call) => call.startsWith('project create')), ['project create --owner example --title csvtidy --format json']);
   assert.deepEqual(calls.filter((call) => call.startsWith('project link')), ['project link 7 --owner example --repo example/csvtidy']);
   assert.deepEqual(fields(), { Status: STATUSES, Agent: ['core', 'docs', 'test-designer', 'fixer'] });
+  assert.ok(said.includes(`Set the Status options of the board to ${STATUSES.join(', ')}, in place of Todo, In Progress, Done.`), said.join('\n'));
   assert.ok(said.some((line) => VIEW_LINE.test(line)), said.join('\n'));
   assert.ok(!said.some((line) => TEST_ON_LINE.test(line)), said.join('\n'));
 });

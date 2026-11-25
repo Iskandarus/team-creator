@@ -19,7 +19,7 @@ This skill's folder is a clone of Iskandarus/team-creator, linked into the skill
 
 ## Until the owner says go, change nothing
 
-Before the owner's explicit go, the repository stays exactly as it was: no file written, moved or deleted, no branch, no commit, no `git add`, no install, no hook, no change to the git config. Read only: `git status`, `git log`, `git branch`, `git remote -v`, the file tree, the README, the manifests (`package.json`, `go.mod`, `pyproject.toml` and the like) and the code. A summary or a plan answered with "ok", "looks good" or a question is not a go: ask whether to build it.
+Before the owner's explicit go, the repository stays exactly as it was: no file written, moved or deleted, no branch, no commit, no `git add`, no install, no hook, no change to the git config. Read only: `git status`, `git log`, `git branch`, `git remote -v`, the file tree, the README, the manifests (`package.json`, `go.mod`, `pyproject.toml` and the like), the code, and on GitHub the owner's boards and the ones linked to the repository (`gh project list --owner <owner>`, `gh repo view <owner/name> --json projectsV2`). A summary or a plan answered with "ok", "looks good" or a question is not a go: ask whether to build it.
 
 ## A team the project already has
 

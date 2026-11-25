@@ -79,7 +79,7 @@ Each question is written as it can be asked. The right column says what the answ
 | How often do you want news: each finished task, a daily summary, only questions? | The notices and the report caption |
 | When you are away, should the work go on with what does not need you, or wait? | The batch and stop rules of the run (OWN-07) |
 | Is there a time the computer must be left alone? | The relay's schedule and the load rules (HOST-09) |
-| Should the team work on the board "<title>" you already have on GitHub for this project? Asked only when the owner's account has a board titled for the project or linked to its repository, which `gh project list --owner <owner>` and `gh repo view <owner/name> --json projectsV2` show; otherwise nothing is asked | `project.board.number` when the owner keeps it, so the setup takes that board with its cards; left out otherwise, and the setup creates the board |
+| Should the team work on the board "<title>" you already have on GitHub for this project? | `project.board.number` when the owner keeps it, so the setup takes that board with its cards; left out otherwise, and the setup creates the board. Asked only when the owner's account has a board titled for the project or linked to its repository, which `gh project list --owner <owner>` and `gh repo view <owner/name> --json projectsV2` show; a title that holds a technical word is described in plain words instead. When gh cannot read them (not signed in, no remote yet), asked as "Do the tasks of this project already live on a board on GitHub?" |
 
 ### Limits
 

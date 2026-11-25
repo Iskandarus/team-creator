@@ -24,8 +24,7 @@ export const builtConfig = (repo) => validConfig(withBoard(JSON.parse(readFileSy
 /** Writes into the configuration the build wrote the board number the setup gives it later, so the kit's form check can load it. */
 export function giveBoardToCome(repo) {
   const file = join(repo, 'autopilot.config.json');
-  writeFileSync(file, `${JSON.stringify(withBoard(JSON.parse(readFileSync(file, 'utf8')), BOARD_TO_COME), null, 2)}
-`);
+  writeFileSync(file, `${JSON.stringify(withBoard(JSON.parse(readFileSync(file, 'utf8')), BOARD_TO_COME), null, 2)}\n`);
 }
 
 export const specOf = (name) => JSON.parse(readFileSync(join(CLONE, 'specs', `${name}.json`), 'utf8'));

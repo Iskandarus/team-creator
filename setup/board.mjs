@@ -53,7 +53,7 @@ function setStatuses(root, say) {
   if (names.join('\n') === wanted.join('\n')) return;
   if (boardItems(root).length === 0) {
     graphql(root, REWRITE, { f: field.id, o: wanted.map((name) => ({ name, color: 'GRAY', description: '' })) });
-    say(`Set the ${STATUS_FIELD} options of the board to ${wanted.join(', ')}, in place of ${names.join(', ')}.`);
+    say(`Set the ${STATUS_FIELD} options of the board to ${wanted.join(', ')}${names.length > 0 ? `, in place of ${names.join(', ')}` : ''}.`);
     return;
   }
   const { added, waiting, refused } = ensureStatuses(root);

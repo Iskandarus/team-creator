@@ -89,6 +89,22 @@ test('TC-creator-setup-board-set-01 a configuration that already names the board
   assert.equal(git(['status', '--porcelain'], repo), '');
 });
 
+test("TC-creator-setup-named-board-04 the kit's pull request says whether the board was the project's already or the setup created it", async () => {
+  const named = specOf('go-cli');
+  named.project.board.number = 7;
+  const kept = setupEnvironment({ projects: { 7: ownBoard({ number: 7 }) } }, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
+  assert.equal((await runSetup(mergedProject(named).repo, kept.env, ['--from', source.url])).status, 0);
+  const keptBody = kept.model().pulls[0].body;
+  assert.match(keptBody, /points them at the project's own board, which the spec names/);
+  assert.doesNotMatch(keptBody, /the setup created/);
+
+  const created = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
+  const { repo } = mergedProject(specOf('go-cli'));
+  assert.equal((await runSetup(repo, created.env, ['--from', source.url])).status, 0);
+  assert.match(created.model().pulls[0].body, /points them at the board the setup created and linked to this repository/);
+  assert.match(git(['log', '-1', '--format=%B', `${BRANCH}~1`], repo), /The setup created the GitHub Project of the team/);
+});
+
 test('TC-creator-setup-01 the installed kit still loads and is current after the branch is checked out again with core.autocrlf=true', async () => {
   const { repo } = mergedProject(specOf('go-cli'));
   const { env } = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });

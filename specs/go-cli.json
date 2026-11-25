@@ -4,7 +4,7 @@
     "name": "csvtidy",
     "repository": "example/csvtidy",
     "summary": "A command line tool that cleans CSV files: it trims cells, fixes quoting and line ends, and reports the rows it could not read.",
-    "board": { "owner": "example" }
+    "board": { "owner": "example", "number": 1 }
   },
   "owner": { "language": "English", "level": "Developer", "channel": "bot", "merges": "The owner merges every pull request, squash only, with the Merge button in the bot or on GitHub" },
   "service": { "urlVariable": "CSVTIDY_AUTOPILOT_URL", "tokenVariable": "CSVTIDY_AUTOPILOT_TOKEN" },

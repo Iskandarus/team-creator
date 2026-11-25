@@ -1,4 +1,4 @@
-import { TEMP, ghCalls, git, lines, mergedProject, releaseSource, runNode, runSetup, setupEnvironment, specOf } from './support.mjs';
+import { TEMP, ghCalls, git, lines, mergedProject, releaseSource, runNode, runSetup, setupEnvironment, specOf, specWithoutBoard } from './support.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,7 +41,7 @@ function loadsAndIsCurrent(repo) {
 }
 
 test('TC-creator-setup-01 installs the kit at v2 with its lock on creator/setup-kit, opens one pull request and leaves main as it was', async () => {
-  const { repo, origin, main } = mergedProject(specOf('go-cli'));
+  const { repo, origin, main } = mergedProject(specWithoutBoard('go-cli'));
   const seedsOnMain = Object.fromEntries(SEEDS.map((path) => [path, show(repo, 'main', path)]));
   const { env, log } = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
 
@@ -99,14 +99,14 @@ test("TC-creator-setup-named-board-04 the kit's pull request says whether the bo
   assert.doesNotMatch(keptBody, /the setup created/);
 
   const created = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
-  const { repo } = mergedProject(specOf('go-cli'));
+  const { repo } = mergedProject(specWithoutBoard('go-cli'));
   assert.equal((await runSetup(repo, created.env, ['--from', source.url])).status, 0);
   assert.match(created.model().pulls[0].body, /points them at the board the setup created and linked to this repository/);
   assert.match(git(['log', '-1', '--format=%B', `${BRANCH}~1`], repo), /The setup created the GitHub Project of the team/);
 });
 
 test('TC-creator-setup-01 the installed kit still loads and is current after the branch is checked out again with core.autocrlf=true', async () => {
-  const { repo } = mergedProject(specOf('go-cli'));
+  const { repo } = mergedProject(specWithoutBoard('go-cli'));
   const { env } = setupEnvironment({}, { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' });
   assert.equal((await runSetup(repo, env, ['--from', source.url])).status, 0);
   git(['switch', '-q', BRANCH], repo);

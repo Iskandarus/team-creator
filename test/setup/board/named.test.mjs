@@ -31,7 +31,7 @@ test('TC-creator-setup-named-board-01 takes the linked board the spec names and 
   assert.deepEqual(record.state.board, board);
   const calls = ghCalls(fake.log);
   assert.ok(!calls.some((call) => call.startsWith('project create') || call.startsWith('project link')), calls.join('\n'));
-  assert.ok(said.includes('Took the board the spec names: project 9 of example, "The old board".'), said.join('\n'));
+  assert.ok(said.includes('Took the board autopilot.config.json names: project 9 of example, "The old board".'), said.join('\n'));
 });
 
 test('TC-creator-setup-named-board-02 links the board the spec names once when it is not linked yet', () => {

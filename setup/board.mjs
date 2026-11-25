@@ -1,7 +1,7 @@
-// The project's board: the one the spec names, or one created once; linked, with the kit's ten statuses in their order, the Agent field and, only with testers, Test on.
+// The project's board: the one the configuration names, or one created once; linked, with the kit's ten statuses in their order, the Agent field and, only with testers, Test on.
 
 import { useConfig } from '../.kit/kit/scripts/autopilot/config/active.mjs';
-import { validConfig } from '../.kit/kit/scripts/autopilot/config/load.mjs';
+import { CONFIG_FILE, validConfig } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { AGENT_FIELD, agentOptions, ensureAgentField } from '../.kit/kit/scripts/autopilot/parallel/agent.mjs';
 import { graphql } from '../.kit/kit/scripts/autopilot/parallel/fields/graphql.mjs';
 import { findField } from '../.kit/kit/scripts/autopilot/parallel/fields/select.mjs';
@@ -30,12 +30,12 @@ const linkedBoards = (root, repository) => (JSON.parse(mustGh(['repo', 'view', r
 function takeBoard(root, raw, number, { state, save }, say) {
   const { owner } = raw.project;
   const read = gh(['project', 'view', String(number), '--owner', owner, '--format', 'json'], root);
-  if (!read.ok) throw new SetupError(`The spec names board ${number} of ${owner}, and gh cannot read it: ${lastLine(read.stderr || read.stdout)} Nothing was written.`);
+  if (!read.ok) throw new SetupError(`${CONFIG_FILE} names board ${number} of ${owner}, and gh cannot read it: ${lastLine(read.stderr || read.stdout)} Nothing was written.`);
   const board = JSON.parse(read.stdout);
   const linked = linkedBoards(root, raw.repository).includes(number);
   state.board = { number, id: board.id ?? null, url: board.url ?? null, linked, existing: true };
   save();
-  say(`Took the board the spec names: project ${number} of ${owner}, "${board.title}".`);
+  say(`Took the board ${CONFIG_FILE} names: project ${number} of ${owner}, "${board.title}".`);
 }
 
 function linkBoard(root, raw, { state, save }, say) {
@@ -102,10 +102,10 @@ function boardGuide(board, owner, testers, hasView) {
   return [...(hasView ? [] : [addView]), ...(testers ? [testOn] : [])];
 }
 
-/** Takes the board the spec names or creates one unless the record holds a board, links it, makes its fields what the kit reads, and answers it with the owner's steps by hand. */
+/** Takes the board the configuration names or creates one unless the record holds a board, links it, makes its fields what the kit reads, and answers it with the owner's steps by hand. */
 export function setUpBoard({ root, raw, spec, record, say }) {
   if (!record.state.board) {
-    const named = spec.project.board.number;
+    const named = raw.project.number;
     if (named === undefined) createBoard(root, raw, spec, record, say);
     else takeBoard(root, raw, named, record, say);
   }

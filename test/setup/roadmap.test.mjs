@@ -1,4 +1,4 @@
-import { ghCalls, lines, mergedProject, releaseSource, runSetup, setupEnvironment, specOf, statusesOnBoard, writeModel } from './support.mjs';
+import { ghCalls, lines, mergedProject, releaseSource, runSetup, setupEnvironment, specOf, specWithoutBoard, statusesOnBoard, writeModel } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, afterEach, before, test } from 'node:test';
 import { fakeService } from '../../.kit/kit/scripts/autopilot/test/support/fake-service.mjs';
@@ -33,7 +33,7 @@ function assertFiled(model, count) {
 
 test('TC-creator-setup-04 files the first tasks in order with one type label each, puts them on the board in Todo and adds their rows at their positions', async () => {
   service = await csvtidyService();
-  const { repo } = mergedProject(specOf('go-cli'));
+  const { repo } = mergedProject(specWithoutBoard('go-cli'));
   const fake = setupEnvironment({ labels: ['bug', 'enhancement'] }, serviceOf('CSVTIDY'));
 
   const result = await runSetup(repo, fake.env, ['--from', source.url]);
@@ -55,7 +55,7 @@ test('TC-creator-setup-04 files the first tasks in order with one type label eac
 
 test("TC-creator-setup-own-token-01 checks the registration with the project's own token once, then adds the three rows with it", async () => {
   service = await csvtidyService();
-  const { repo } = mergedProject(specOf('go-cli'));
+  const { repo } = mergedProject(specWithoutBoard('go-cli'));
   const fake = setupEnvironment({}, serviceOf('CSVTIDY'));
 
   const result = await runSetup(repo, fake.env, ['--from', source.url]);
@@ -70,7 +70,7 @@ test("TC-creator-setup-own-token-01 checks the registration with the project's o
 
 test('TC-creator-setup-04 a second run after gh refused the third issue files only the third and creates no second board', async () => {
   service = await csvtidyService();
-  const { repo } = mergedProject(specOf('go-cli'));
+  const { repo } = mergedProject(specWithoutBoard('go-cli'));
   const fake = setupEnvironment({ labels: ['bug', 'enhancement'], refuseTitles: [TITLES[2]] }, serviceOf('CSVTIDY'));
 
   const first = await runSetup(repo, fake.env, ['--from', source.url]);
@@ -100,7 +100,7 @@ test('TC-creator-setup-04 a second run after gh refused the third issue files on
 
 test('TC-creator-setup-04 a project that wants the questions in the chat gets the kit, the board and its issues and no registration', async () => {
   service = await fakeService();
-  const { repo } = mergedProject(specOf('python-pipeline'));
+  const { repo } = mergedProject(specWithoutBoard('python-pipeline'));
   const fake = setupEnvironment({}, serviceOf('SALES'));
 
   const result = await runSetup(repo, fake.env, ['--from', source.url]);

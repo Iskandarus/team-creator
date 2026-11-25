@@ -1,4 +1,4 @@
-import { lines, mergedProject, releaseSource, runRegister, runSetup, setupEnvironment, specOf } from '../support.mjs';
+import { lines, mergedProject, releaseSource, runRegister, runSetup, setupEnvironment, specOf, specWithoutBoard } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { after, afterEach, before, test } from 'node:test';
 import { fakeService } from '../../../.kit/kit/scripts/autopilot/test/support/fake-service.mjs';
@@ -18,7 +18,7 @@ let service;
 
 before(async () => {
   const source = releaseSource('v2');
-  ({ repo } = mergedProject(specOf('web-front-end')));
+  ({ repo } = mergedProject(specWithoutBoard('web-front-end')));
   const fake = setupEnvironment({}, { BOOKCLUB_AUTOPILOT_URL: '', BOOKCLUB_AUTOPILOT_TOKEN: '' });
   env = fake.env;
   const setup = await runSetup(repo, env, ['--from', source.url]);

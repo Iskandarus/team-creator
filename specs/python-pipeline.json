@@ -4,7 +4,7 @@
     "name": "Sales pipeline",
     "repository": "example/sales-pipeline",
     "summary": "A nightly data pipeline that loads the shop's orders into the warehouse and builds the weekly sales tables.",
-    "board": { "owner": "example" }
+    "board": { "owner": "example", "number": 4 }
   },
   "owner": { "language": "English", "level": "Client", "channel": "chat", "merges": "The owner merges every pull request on GitHub" },
   "service": { "urlVariable": "SALES_AUTOPILOT_URL", "tokenVariable": "SALES_AUTOPILOT_TOKEN" },

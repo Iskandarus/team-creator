@@ -8,9 +8,9 @@ import { configOf } from '../../../build/render/config.mjs';
 import { validSpec } from '../../../build/spec/validate.mjs';
 import { setUpBoard } from '../../../setup/board.mjs';
 import { SETUP_RESULT, setupState } from '../../../setup/state.mjs';
-import { setupEnvironment } from '../support.mjs';
+import { setupEnvironment, specWithoutBoard } from '../support.mjs';
 
-export { ghCalls, removeTempFolders, specOf };
+export { ghCalls, removeTempFolders, specOf, specWithoutBoard };
 
 export const STATUSES = ['Backlog', 'Todo', 'In progress', 'In review', 'Ready for test', 'In test', 'Waiting for owner', 'Blocked', 'Done', 'Cancelled'];
 export const VIEW_LINE = /choose its Board layout and group it by Status/;
@@ -24,13 +24,6 @@ export function restoreEnvironment() {
     if (value === undefined) delete process.env[name];
     else process.env[name] = value;
   }
-}
-
-/** The spec of `name` with no board number, so the setup creates its board. */
-export function specWithoutBoard(name) {
-  const spec = specOf(name);
-  delete spec.project.board.number;
-  return spec;
 }
 
 /** A board the owner already has, with the Status options GitHub starts with unless `options` names others. */

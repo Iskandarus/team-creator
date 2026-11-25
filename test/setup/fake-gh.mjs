@@ -79,7 +79,11 @@ function itemEdit() {
 
 const itemById = (id) => projects().flatMap((board) => board.items).find((item) => item.id === id) ?? refuse(`no item ${id}`);
 
+/** Writes a batch of card values; once `valueWritesLeft` of the model is 0 it refuses each batch, and `valueWrites` counts every batch it received. */
 function writeValues(variables) {
+  model.valueWrites = (model.valueWrites ?? 0) + 1;
+  if (model.valueWritesLeft === 0) refuse('GraphQL: the stand-in refuses card value writes now');
+  if (Number.isInteger(model.valueWritesLeft)) model.valueWritesLeft -= 1;
   const data = {};
   for (const key of Object.keys(variables).filter((name) => /^i\d+$/.test(name))) {
     const index = key.slice(1);

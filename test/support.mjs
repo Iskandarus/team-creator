@@ -21,6 +21,13 @@ export const BANNED = ['flutter', 'dart', '.arb', 'emulator', 'adb', 'device-and
 /** The configuration the build wrote into `repo`, read by the kit's loader with the board number the setup gives it later. */
 export const builtConfig = (repo) => validConfig(withBoard(JSON.parse(readFileSync(join(repo, 'autopilot.config.json'), 'utf8')), BOARD_TO_COME));
 
+/** Writes into the configuration the build wrote the board number the setup gives it later, so the kit's form check can load it. */
+export function giveBoardToCome(repo) {
+  const file = join(repo, 'autopilot.config.json');
+  writeFileSync(file, `${JSON.stringify(withBoard(JSON.parse(readFileSync(file, 'utf8')), BOARD_TO_COME), null, 2)}
+`);
+}
+
 export const specOf = (name) => JSON.parse(readFileSync(join(CLONE, 'specs', `${name}.json`), 'utf8'));
 
 export const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();

@@ -1,4 +1,4 @@
-import { KIT, agentsIn, bannedIn, builtConfig, emptyRepo, git, kitSkillDocLinks, removeTempFolders, runBuild, runFormCheck, sectionOf, specOf } from './support.mjs';
+import { KIT, agentsIn, bannedIn, builtConfig, emptyRepo, git, giveBoardToCome, kitSkillDocLinks, removeTempFolders, runBuild, runFormCheck, sectionOf, specOf } from './support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,6 +39,7 @@ describe('TC-autopilot-creator-03 renders a generic team for three other stacks'
 
       for (const path of written) assert.deepEqual(bannedIn(readFileSync(join(repo, path), 'utf8')), [], `${path} names the first project`);
 
+      giveBoardToCome(repo);
       git(['add', '-A'], repo);
       const form = runFormCheck(repo);
       assert.equal(form.status, 0, form.stdout);

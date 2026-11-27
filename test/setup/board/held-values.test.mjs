@@ -64,7 +64,7 @@ test('TC-creator-setup-held-values-01 a run cut while Status values wait says ho
 
   const stop = stopOf(run);
 
-  const [, file] = stop.match(/3 values wait in (.+), since /) ?? assert.fail(stop);
+  const [, file] = stop.match(new RegExp(`3 values wait in (.+), since ${REFUSED_WRITES}\\.$`)) ?? assert.fail(stop);
   assert.ok(file.replaceAll('\\', '/').endsWith('.autopilot/field-values-Status.json'), file);
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { PVTI_1: 'Todo', PVTI_2: 'In Progress', PVTI_3: 'Done' });
 

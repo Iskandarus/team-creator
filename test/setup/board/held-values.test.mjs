@@ -36,7 +36,8 @@ function valuesOf(model, fieldName) {
 
 const optionsOf = (model, fieldName) => model.projects[BOARD].fields.find((field) => field.name === fieldName).options;
 const heldIn = (root, field) => JSON.parse(readFileSync(heldFile(root, field), 'utf8'));
-const notFinished = (root, field, count) => `The ${field} field is not finished: ${count} values wait in ${heldFile(root, field)}.`;
+const REFUSED_WRITES = 'GraphQL: the stand-in refuses card value writes now';
+const notFinished = (root, field, count) => `The ${field} field is not finished: ${count} values wait in ${heldFile(root, field)}, since ${REFUSED_WRITES}.`;
 
 function stopOf(run) {
   try {
@@ -63,7 +64,7 @@ test('TC-creator-setup-held-values-01 a run cut while Status values wait says ho
 
   const stop = stopOf(run);
 
-  const [, file] = stop.match(/3 values wait in (.+)\.$/) ?? assert.fail(stop);
+  const [, file] = stop.match(/3 values wait in (.+), since /) ?? assert.fail(stop);
   assert.ok(file.replaceAll('\\', '/').endsWith('.autopilot/field-values-Status.json'), file);
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { PVTI_1: 'Todo', PVTI_2: 'In Progress', PVTI_3: 'Done' });
 

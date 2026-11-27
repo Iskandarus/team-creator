@@ -1,6 +1,7 @@
 import { STATUSES, boardStep, ghCalls, ownBoard, removeTempFolders, restoreEnvironment, specOf } from './support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { after, afterEach, test } from 'node:test';
 import { heldFile } from '../../../.kit/kit/scripts/autopilot/parallel/fields/held-values.mjs';
 import { SetupError } from '../../../setup/state.mjs';
@@ -123,5 +124,29 @@ for (const [call, refusal, stop, board] of [
     else assert.equal(fake.model().valueWrites, 1);
     assert.deepEqual(slept, []);
     assert.deepEqual(pausesSaid(said), []);
+  });
+}
+
+const HELD = { PVTI_1: 'Todo', PVTI_2: 'In Progress', PVTI_3: 'Done' };
+const GONE = { PVTI_1: 'Review', PVTI_2: 'Review', PVTI_3: 'Review' };
+const emptyCards = () => [card(1), card(2), card(3)];
+
+for (const [name, model, held, reason] of [
+  ['every card value write refused', { projects: { [BOARD]: ownBoard({ items: emptyCards() }) }, valueWritesLeft: 0 }, HELD, REFUSED_WRITES],
+  ['a board with no cards', { projects: { [BOARD]: ownBoard() } }, HELD, 'the read shows no cards on the board, which cannot be told from a broken read'],
+  ['a held name no option of the field has', { projects: { [BOARD]: ownBoard({ items: emptyCards() }) } }, GONE, 'an option these values name is gone from the field'],
+  ['a refusal whose reason ends with a period', { projects: { [BOARD]: ownBoard({ items: emptyCards() }) }, refusals: [{ call: 'api graphql', query: VALUE_WRITE, stderr: `${REFUSED_WRITES}.` }] }, HELD, REFUSED_WRITES],
+]) {
+  test(`TC-creator-setup-rate-limits-06 held Status values the step cannot put back stop it with the kit's reason, on ${name}`, () => {
+    const { run, root } = boardStep(namingBoard(), model);
+    const file = heldFile(root, 'Status');
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(held));
+
+    const error = stopOf(run);
+
+    assert.ok(error instanceof SetupError, error.stack);
+    assert.equal(error.message, `The Status field is not finished: 3 values wait in ${file}, since ${reason}.`);
+    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), held);
   });
 }

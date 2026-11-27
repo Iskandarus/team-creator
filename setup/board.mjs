@@ -31,8 +31,10 @@ export function changesBesideHeld(root) {
   return changedPaths(root).filter(({ path, untracked }) => !(untracked && held.includes(path))).map(({ path }) => path);
 }
 
+const since = (reason) => (reason ? `, since ${reason.replace(/\.$/, '')}` : '');
+
 function stopUnfinished(name, { waiting, refused }) {
-  if (waiting || refused) throw new SetupError(`The ${name} field is not finished: ${refused ?? `${waiting.left} values wait in ${waiting.file}`}.`);
+  if (waiting || refused) throw new SetupError(`The ${name} field is not finished: ${refused ?? `${waiting.left} values wait in ${waiting.file}${since(waiting.reason)}`}.`);
 }
 
 /** The fields whose card values wait on disk; a file that does not hold them stops the step with the kit's own line. */

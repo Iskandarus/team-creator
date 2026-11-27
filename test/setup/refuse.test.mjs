@@ -53,7 +53,7 @@ for (const [name, stderr, kept] of [
     spec.project.board.number = 9;
     const { repo } = mergedProject(spec);
     const model = { projects: { 9: ownBoard() }, refusals: [{ call: 'project field-list', stderr: stderr.map((line) => `  ${line}  `).join('\n') }] };
-    const { env } = setupEnvironment(model, { ...NO_SERVICE, NODE_NO_WARNINGS: '1' });
+    const { env } = setupEnvironment(model, NO_SERVICE);
 
     const result = await runSetup(repo, env, ['--from', releaseSource('v2').url]);
 

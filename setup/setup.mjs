@@ -88,6 +88,7 @@ async function main(args) {
     await setUp(root, { base: option(args, '--base', 'main'), source: option(args, '--from', KIT_SOURCE), ref: option(args, '--ref') });
     return 0;
   } catch (error) {
+    await new Promise(setImmediate);
     if (error instanceof SetupError) console.error(error.message);
     else console.error(`The setup stopped: ${detailLines(error.message)}; what it did is kept, and a second run goes on from there.`);
     return 1;

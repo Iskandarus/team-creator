@@ -9,7 +9,7 @@ export const isRateLimit = (stderr) => /rate limit/i.test(stderr) || stderr.incl
 
 const pauseCell = new Int32Array(new SharedArrayBuffer(4));
 
-/** Blocks the process for `ms`, since every gh call of the setup and the kit is synchronous. */
+/** Blocks the process for `ms`. */
 export const sleepFor = (ms) => {
   Atomics.wait(pauseCell, 0, 0, ms);
 };

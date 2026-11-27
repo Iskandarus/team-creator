@@ -1,6 +1,6 @@
 // The description of the pull request that proposes an edit of the team: what the creator changed, and every file of the project's it kept, with what it would have changed there.
 
-import { roleLines, section } from '../build/render/body.mjs';
+import { formLine, roleLines, section } from '../build/render/body.mjs';
 import { TEAM_RECORD } from './record.mjs';
 
 const code = (text) => `\`${text}\``;
@@ -66,7 +66,7 @@ export function editBody({ spec, build, form }) {
     '## How verified',
     '',
     `- The build compared every team file on \`main\` with its hash in \`${TEAM_RECORD}\`, where a checkout's line ends are not an edit, and checked the configuration with the autopilot kit's own loader before it wrote a file.`,
-    `- The kit's form check on this branch: ${form}.`,
+    formLine(form),
     '',
     '## Next',
     '',

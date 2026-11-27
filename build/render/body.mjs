@@ -15,6 +15,9 @@ const PREVIEW = "Not to paste yet: after the merge the creator's setup takes or 
 
 const registration = (spec) => (spec.owner?.channel === 'bot' ? [PREVIEW, '', ...addProjectLines(spec)] : addProjectLines(spec));
 
+/** The line of a proposal body that gives the result of the kit's form check on its branch. */
+export const formLine = (form) => `- The kit's form check on this branch: ${phrase(form)}.`;
+
 export const section = (title, lines) => (lines.length === 0 ? [] : ['', `### ${title}`, '', ...lines]);
 
 export function proposalBody({ spec, build, form }) {
@@ -38,7 +41,7 @@ export function proposalBody({ spec, build, form }) {
     '## How verified',
     '',
     '- The build checked the configuration with the autopilot kit\'s own loader before it wrote a file.',
-    `- The kit's form check on this branch: ${form}.`,
+    formLine(form),
     '',
     '## Next',
     '',

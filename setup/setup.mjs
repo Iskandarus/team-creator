@@ -70,6 +70,9 @@ export async function setUp(root, { base = 'main', source = KIT_SOURCE, ref, say
   }
 }
 
+/** The lines of an error message, the kit's kept stderr among them, trimmed and joined with one space. */
+const detailLines = (message) => String(message).split('\n').map((line) => line.trim()).filter(Boolean).join(' ');
+
 function option(args, name, fallback) {
   const at = args.indexOf(name);
   return at === -1 ? fallback : args[at + 1];
@@ -86,7 +89,7 @@ async function main(args) {
     return 0;
   } catch (error) {
     if (error instanceof SetupError) console.error(error.message);
-    else console.error(`The setup stopped: ${String(error.message).trim().split('\n')[0]}; what it did is kept, and a second run goes on from there.`);
+    else console.error(`The setup stopped: ${detailLines(error.message)}; what it did is kept, and a second run goes on from there.`);
     return 1;
   }
 }

@@ -1,4 +1,4 @@
-// The kit's form check over the files of a branch and its result in one line; a configuration that names no board yet is read by the check with the stand-in number, and stays on disk as committed.
+// The kit's form check over the files of a branch and its result in one line; a configuration that names no board yet is read by the check with the stand-in number.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ const FINDINGS_SUFFIX = 'in files the project already had; the first task fixes 
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The configuration text with the stand-in board added on its last line, so every other line stays as it is; null when it names a board or is no JSON object. */
+/** The configuration text with the stand-in board added before its closing brace; null when it names a board or is no JSON object. */
 export function standInText(text) {
   let raw;
   try {

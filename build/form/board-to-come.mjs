@@ -1,4 +1,4 @@
-// Loaded before the kit's form check by `--import`: reads of the one configuration file named in CREATOR_FORM_TARGET answer with the stand-in text of CREATOR_FORM_STAND_IN, so the file on disk stays as committed.
+// Loaded before the kit's form check by `--import`: reads of the one configuration file named in CREATOR_FORM_TARGET answer with the stand-in text of CREATOR_FORM_STAND_IN.
 
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';

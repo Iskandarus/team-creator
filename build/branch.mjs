@@ -1,25 +1,15 @@
 // What a proposal of the team and one of its edit share: the commits by group on a new branch, the kit's form check, the push and the pull request.
 
-import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { formCheck } from './form/check.mjs';
 import { gh, git, tryGit } from './git.mjs';
-
-const FORM_CHECK = fileURLToPath(new URL('../.kit/kit/scripts/check-repo-form.mjs', import.meta.url));
 
 /** A proposal that stops with one line for the owner. */
 export class Refusal extends Error {}
 
 export const under = (path, prefixes) => prefixes.some((prefix) => (prefix.endsWith('/') ? path.startsWith(prefix) : path === prefix));
-
-function formCheck(root) {
-  const result = spawnSync(process.execPath, [FORM_CHECK], { cwd: root, encoding: 'utf8' });
-  if (result.status === 0) return 'clean';
-  const findings = (result.stdout ?? '').split('\n').find((line) => line.startsWith('FAILED')) ?? 'it did not run';
-  return `${findings.trim()} in files the project already had; the first task fixes them or names their exemptions`;
-}
 
 function commitGroups(root, paths, groups) {
   const commits = [];

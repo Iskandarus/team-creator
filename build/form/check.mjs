@@ -1,0 +1,59 @@
+// The kit's form check over the files of a branch and its result in one line; a configuration that names no board yet is read by the check with the stand-in number, and stays on disk as committed.
+
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BOARD_TO_COME, withBoard } from '../render/config.mjs';
+
+const FORM_CHECK = fileURLToPath(new URL('../../.kit/kit/scripts/check-repo-form.mjs', import.meta.url));
+const BOARD_HOOK = new URL('./board-to-come.mjs', import.meta.url).href;
+const CONFIG = 'autopilot.config.json';
+const FINDINGS_SUFFIX = 'in files the project already had; the first task fixes them or names their exemptions';
+
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The configuration text with the stand-in board added on its last line, so every other line stays as it is; null when it names a board or is no JSON object. */
+export function standInText(text) {
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isObject(raw) || !(raw.project === undefined || isObject(raw.project)) || raw.project?.number !== undefined) return null;
+  const end = text.lastIndexOf('}');
+  const project = `"project":${JSON.stringify(withBoard(raw, BOARD_TO_COME).project)}`;
+  return `${text.slice(0, end)}${Object.keys(raw).length === 0 ? '' : ','}${project}${text.slice(end)}`;
+}
+
+function standInOf(root) {
+  const file = join(root, CONFIG);
+  return existsSync(file) ? standInText(readFileSync(file, 'utf8')) : null;
+}
+
+function runCheck(root, standIn) {
+  if (standIn === null) return spawnSync(process.execPath, [FORM_CHECK], { cwd: root, encoding: 'utf8' });
+  const folder = mkdtempSync(join(tmpdir(), 'creator-form-'));
+  try {
+    const file = join(folder, CONFIG);
+    writeFileSync(file, standIn);
+    const env = { ...process.env, CREATOR_FORM_TARGET: join(root, CONFIG), CREATOR_FORM_STAND_IN: file };
+    return spawnSync(process.execPath, ['--import', BOARD_HOOK, FORM_CHECK], { cwd: root, env, encoding: 'utf8' });
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const linesOf = (text) => (text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+
+/** `clean`, the check's FAILED line with what it means for the team, or `it did not run: ` and the check's own first line. */
+export function formCheck(root) {
+  const result = runCheck(root, standInOf(root));
+  if (result.status === 0) return 'clean';
+  const findings = linesOf(result.stdout).find((line) => line.startsWith('FAILED'));
+  if (findings !== undefined) return `${findings} ${FINDINGS_SUFFIX}`;
+  const reason = linesOf(result.stderr)[0] ?? result.error?.message ?? `the check stopped with exit code ${result.status} and printed no reason`;
+  return `it did not run: ${reason}`;
+}

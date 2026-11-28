@@ -51,7 +51,8 @@ test('TC-creator-own-repo-kit-01 the pinned tag is a version tag of the kit repo
   assert.equal(url, 'https://github.com/Iskandarus/autopilot-kit.git');
   assert.match(tag, /^v\d+(\.\d+)*$/);
   assert.equal(pinned().oldTag, 'v1');
-  assert.deepEqual(scripts, { source: 'https://github.com/Iskandarus/autopilot.git', ref: 'main' });
+  assert.equal(scripts.source, 'https://github.com/Iskandarus/autopilot.git');
+  assert.match(scripts.ref, /^[0-9a-f]{40}$/);
 });
 
 test('TC-creator-own-repo-kit-02 a fetch keeps the kit and its manifest of the tag and the add-project scripts of the service and nothing else', () => {
@@ -171,6 +172,16 @@ function stampedAtMain(folder) {
 }
 
 const stampedAtPinned = (folder) => fetchKit({ source, tag: 'v2', into: folder, addProject: { source: SERVICE_URL, ref: pinnedCommit }, env: access });
+
+test('TC-no-service-access-02 the service scripts are pinned to a commit, and a fetch at it gets that commit past a moved main and stamps it', () => {
+  const { addProject: pin } = pinned();
+  const folder = join(TEMP, 'pinned-kit');
+  fetchKit({ source, tag: 'v2', into: folder, addProject: { source: moved, ref: pinnedCommit } });
+  assert.match(pin.ref, /^[0-9a-f]{40}$/);
+  assert.equal(pin.source, SERVICE_URL);
+  assert.equal(readFileSync(join(folder, 'scripts', 'add-project', 'check.sh'), 'utf8'), 'service check');
+  assert.ok(readFileSync(join(folder, '.fetched-tag'), 'utf8').includes(pinnedCommit));
+});
 
 const staleStamps = [
   ['stamp at commit A, new pin B', 'commit-cache', stampedAtPinned, mainCommit, 'newer'],

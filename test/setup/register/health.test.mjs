@@ -1,6 +1,6 @@
 import '../../../.kit/kit/scripts/autopilot/test/support/temp.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'node:test';
@@ -25,7 +25,7 @@ async function standIn(answer) {
 
 const check = (url, options = {}) => checkRegistration({ name: 'book-club', board: 7, settings: { url, token: 'book-club-token', urlVariable: 'BOOKCLUB_AUTOPILOT_URL', tokenVariable: 'BOOKCLUB_AUTOPILOT_TOKEN' }, ...options });
 
-test('the check waits for /health as long as check.sh does', () => {
+test('the check waits for /health as long as check.sh does', { skip: existsSync(CHECK_SH) ? false : 'no add-project scripts in .kit' }, () => {
   const waits = [...readFileSync(CHECK_SH, 'utf8').matchAll(/curl [^\n]*-m (\d+)/g)].map(([, seconds]) => Number(seconds) * 1000);
 
   assert.deepEqual(waits, [10000, 10000]);

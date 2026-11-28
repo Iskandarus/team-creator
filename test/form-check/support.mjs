@@ -31,14 +31,14 @@ export function proposeWithPulls(repo) {
   return { run, result: json === undefined ? null : JSON.parse(json), pulls: () => fake.model().pulls ?? [] };
 }
 
-/** Runs the branch proposal both proposals share on `repo`, committing `paths` in one group, with a stand-in gh, and gives its result. */
-export function proposeOnBranchOf(repo, { branch, paths }) {
+/** Runs the branch proposal both proposals share on `repo`, committing `paths` in one group, with a stand-in gh and the extra `env`, and gives its result. */
+export function proposeOnBranchOf(repo, { branch, paths, env = {} }) {
   const fake = setupEnvironment();
   const options = { base: 'main', branch, paths, groups: [{ paths, message: 'Add the files of the case' }], title: 'The case' };
   const script = `const { proposeOnBranch } = await import(${JSON.stringify(BRANCH_MODULE)});
 const options = JSON.parse(process.argv[1]);
 console.log(JSON.stringify(proposeOnBranch(process.cwd(), { ...options, bodyOf: (form) => 'form: ' + form })));`;
-  const run = spawnSync(process.execPath, ['--input-type=module', '-e', script, JSON.stringify(options)], { cwd: repo, env: fake.env, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', script, JSON.stringify(options)], { cwd: repo, env: { ...fake.env, ...env }, encoding: 'utf8' });
   if (run.status !== 0) throw new Error(`the proposal failed: ${run.stderr}`);
   return { result: JSON.parse(run.stdout.trim().split('\n').pop()), pulls: () => fake.model().pulls ?? [] };
 }

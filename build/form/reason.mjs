@@ -1,0 +1,94 @@
+// The reason a form check that did not run gives: the line of its error, with the home folder cut to ~ and every other path of the machine cut to the path inside the project, the kit or the creator.
+
+import { realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const CREATOR = fileURLToPath(new URL('../../', import.meta.url));
+const KIT = join(CREATOR, '.kit', 'kit');
+const ERROR_LINES = [/^\w*Error\b/, /^[A-Z]\w+: /];
+const FLAGS = process.platform === 'win32' ? 'gi' : 'g';
+
+const PATH_CHARACTER = String.raw`[^\\/:*?"'\x60<>|\s(),]`;
+const SEGMENT = `${PATH_CHARACTER}+`;
+const REST = String.raw`(?:${SEGMENT}(?: +${SEGMENT})*[\\/])*(?:${SEGMENT})?`;
+const PATH_END = String.raw`(?=\.*(?!${PATH_CHARACTER}))`;
+const URL_PREFIX = String.raw`(?:file:\/\/(?:[\w.-]+(?=\/))?\/?)?`;
+const FILE_URL = String.raw`file:\/\/(?:[\w.-]+(?=\/))?(?:\/?[A-Za-z]:)?[^\s'"\x60<>():]*`;
+const DRIVE = String.raw`(?<!\w)[A-Za-z]:[\\/]${REST}`;
+const UNC = String.raw`(?:\\\\|(?<=^|[\s'"\x60(\[=,<])\/\/)${SEGMENT}[\\/]${REST}`;
+const ROOTED = String.raw`(?<=^|[\s'"\x60(\[=,:<])\/(?:${SEGMENT}(?: +${SEGMENT})*\/)*${SEGMENT}`;
+const TILDE = String.raw`~[\\/]${REST}`;
+const SENTENCE_END = /(?<=[^\\/.])[.,]+$/;
+
+const escaped = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/^([a-z]):$/, (drive, letter) => `[${letter}${letter.toUpperCase()}]:`);
+const literalOf = (anchor) => String.raw`(?<!\w)${URL_PREFIX}${anchor.split('/').map(escaped).join(String.raw`[\\/]`)}${PATH_END}(?:[\\/]${REST})?`;
+const machinePathsOf = (roots) => new RegExp([...roots.flat().map(literalOf), FILE_URL, DRIVE, UNC, ROOTED, TILDE].join('|'), FLAGS);
+
+const byteOf = (byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`.replace(/[A-F]/g, (letter) => `[${letter}${letter.toLowerCase()}]`);
+const characterOf = (character) => (/[\w.~-]/.test(character) ? escaped(character) : `(?:${escaped(character)}|${[...Buffer.from(character)].map(byteOf).join('')})`);
+const spelledOf = (shape, separator) => shape.split('/').map((segment) => (/^[a-z]:$/i.test(segment) ? escaped(segment) : [...segment].map(characterOf).join(''))).join(separator);
+
+/** The first line that reads as an error message, else the first line; undefined for none. */
+export const errorLine = (lines) => lines.find((line) => ERROR_LINES.some((pattern) => pattern.test(line))) ?? lines[0];
+
+const forward = (path) => path.replace(/\\/g, '/').replace(/^([A-Za-z]):/, (drive, letter) => `${letter.toLowerCase()}:`).replace(/\/+$/, '');
+const blind = (path) => (process.platform === 'win32' ? path.toLowerCase() : path);
+const isFilesystemRoot = (shape) => /^(?:[a-z]:)?$/i.test(shape) || /^\/\/[^/]+(?:\/[^/]+)?$/.test(shape);
+
+function realOf(path) {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return path;
+  }
+}
+
+const shapesOf = (path) => [...new Set([path, realOf(path)].map(forward))];
+const rootsOf = (root) => [root, KIT, CREATOR].map(shapesOf);
+const tailsOf = (home, roots) => roots.flat().filter((root) => blind(root) === blind(home) || blind(root).startsWith(`${blind(home)}/`)).map((root) => root.slice(home.length + 1));
+
+/** The home folder as written and as its real path, in either separator form and percent-encoded or not, up to a name boundary and unless a root inside it follows; null for a home that is empty or a filesystem root. */
+function homePatternOf(home, roots) {
+  const shapes = shapesOf(home).filter((shape) => !isFilesystemRoot(shape)).sort((a, b) => b.length - a.length);
+  if (shapes.length === 0) return null;
+  const tails = [...new Set(shapes.flatMap((shape) => tailsOf(shape, roots)))].map((tail) => (tail === '' ? '' : `${spelledOf(tail, String.raw`[\\/]`)}${PATH_END}`));
+  const unlessRoot = tails.length === 0 ? '' : String.raw`(?![\\/](?:${tails.join('|')}))`;
+  return new RegExp(`(?:${shapes.map((shape) => spelledOf(shape, String.raw`[\\/]+`)).join('|')})${unlessRoot}(?![\\w-]|\\.\\w)`, FLAGS);
+}
+
+function nativeOf(candidate) {
+  if (!candidate.startsWith('file:')) return candidate;
+  try {
+    return fileURLToPath(candidate);
+  } catch {
+    return candidate.replace(/^file:\/+/, '');
+  }
+}
+
+function insideOf(path, roots) {
+  for (const group of roots) {
+    for (const anchor of group) {
+      const head = blind(path.slice(0, anchor.length));
+      if (head !== blind(anchor)) continue;
+      if (path.length === anchor.length) return '.';
+      if (path[anchor.length] === '/') return path.slice(anchor.length + 1);
+    }
+  }
+  return null;
+}
+
+function cut(candidate, roots) {
+  const tail = SENTENCE_END.exec(candidate)?.[0] ?? '';
+  const path = forward(nativeOf(candidate.slice(0, candidate.length - tail.length)));
+  return (insideOf(path, roots) ?? path.split('/').pop()) + tail;
+}
+
+/** `text` with the `home` folder itself cut to ~, then each path of the machine cut to its path inside the project at `root`, the kit or the creator, else to its file name. */
+export const withoutMachinePaths = (text, root, home = homedir()) => {
+  const roots = rootsOf(root);
+  const homePattern = homePatternOf(home, roots);
+  const homeless = homePattern === null ? text : text.replace(homePattern, '~');
+  return homeless.replace(machinePathsOf(roots), (candidate) => cut(candidate, roots));
+};

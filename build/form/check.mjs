@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOARD_TO_COME, withBoard } from '../render/config.mjs';
+import { errorLine, withoutMachinePaths } from './reason.mjs';
 
 const FORM_CHECK = fileURLToPath(new URL('../../.kit/kit/scripts/check-repo-form.mjs', import.meta.url));
 const BOARD_HOOK = new URL('./board-to-come.mjs', import.meta.url).href;
@@ -48,12 +49,12 @@ function runCheck(root, standIn) {
 
 const linesOf = (text) => (text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
-/** `clean`, the check's FAILED line with what it means for the team, or `it did not run: ` and the check's own first line. */
+/** `clean`, the check's FAILED line with what it means for the team, or `it did not run: ` and the check's error line with no path of the machine. */
 export function formCheck(root) {
   const result = runCheck(root, standInOf(root));
   if (result.status === 0) return 'clean';
   const findings = linesOf(result.stdout).find((line) => line.startsWith('FAILED'));
   if (findings !== undefined) return `${findings} ${FINDINGS_SUFFIX}`;
-  const reason = linesOf(result.stderr)[0] ?? result.error?.message ?? `the check stopped with exit code ${result.status} and printed no reason`;
-  return `it did not run: ${reason}`;
+  const reason = errorLine(linesOf(result.stderr)) ?? result.error?.message ?? `the check stopped with exit code ${result.status} and printed no reason`;
+  return `it did not run: ${withoutMachinePaths(reason, root)}`;
 }

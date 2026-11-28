@@ -101,7 +101,7 @@ for (const [call, sent, named, own] of [
     assert.equal(slept.reduce((sum, ms) => sum + ms, 0), 495000);
     assert.deepEqual(pausesSaid(said), [15, 30, 60, 90, 120, 180].map((seconds, index) => pauseLine(named, seconds, index + 1)));
     assert.equal(saved().board.number, BOARD);
-    assert.match(error.message.split('\n').at(-1), /API rate limit exceeded for user ID 1\.$/);
+    if (!own) assert.equal(error.message.split('\n').at(-1), PRIMARY, error.message);
     if (own) assert.ok(error instanceof SetupError && error.message === 'gh repo view failed: GraphQL: API rate limit exceeded for user ID 1.', error.stack);
   });
 }

@@ -62,3 +62,39 @@ const UNUSUAL_CUTS = [
 test('TC-form-check-crash-reason-10 a forward-slash UNC path and a rooted path after a colon or an angle bracket are cut', () => {
   for (const [text, cut] of UNUSUAL_CUTS) assert.equal(withoutMachinePaths(text, SPACED_ROOT, '/home/nobody'), cut);
 });
+
+const FOLLOWED_HOMES = [String.raw`C:\Users\iskan`, String.raw`C:\Users\John Smith`];
+const FOLLOWERS = [';', '}', '!', '&', '#'];
+const lastSegmentOf = (home) => new RegExp(home.split('\\').pop().split(' ').join('|'));
+
+describe('TC-form-check-crash-reason-11 the home followed by any character a message puts after a path is cut to ~', () => {
+  for (const home of FOLLOWED_HOMES) {
+    test(`TC-form-check-crash-reason-11 ${home}`, () => {
+      const examples = [[`open [${home}] x`, 'open [~] x'], ...FOLLOWERS.map((follower) => [`${home}${follower}`, `~${follower}`])];
+      for (const [text, cut] of examples) {
+        const form = withoutMachinePaths(text, SPACED_ROOT, home);
+
+        assert.equal(form, cut);
+        assert.doesNotMatch(form, lastSegmentOf(home));
+      }
+    });
+  }
+});
+
+const ROOT_HOMES = [['a home of /', '/'], ['an empty home', ''], ['a home of a drive root', 'C:\\']];
+const NO_PATH = 'Error: EACCES: permission denied, open notes';
+
+describe('TC-form-check-crash-reason-12 a home that is empty or a filesystem root is never replaced', () => {
+  for (const [label, home] of ROOT_HOMES) {
+    test(`TC-form-check-crash-reason-12 ${label}`, () => {
+      assert.equal(withoutMachinePaths(NO_PATH, SPACED_ROOT, home), NO_PATH);
+    });
+  }
+});
+
+test('TC-form-check-crash-reason-13 an unencoded file URL under a home with a space leaves no part of the user name', () => {
+  const form = withoutMachinePaths('load file:///C:/Users/John Smith/x.mjs:3', SPACED_ROOT, String.raw`C:\Users\John Smith`);
+
+  assert.doesNotMatch(form, /John|Smith/);
+  assert.equal(form, 'load x.mjs:3');
+});

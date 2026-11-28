@@ -34,4 +34,4 @@ The creator reads the kit's own code and files (the config loader, the form chec
 
 `node scripts/test.mjs` fetches the kit and runs the offline unit suite; `node scripts/test.mjs <file>` runs one file. The dry runs of `live/dry-run.test.mjs` drive a real, signed-in Claude Code CLI with a stand-in owner who answers from `runs/<run>/answers.md`; they run only with `CREATOR_LIVE=1` and cost plan usage. `node live/attempt.mjs --run <name> --root <live root>` makes one live attempt of a named run of `live/runs/table.mjs` and scores it ([keeping-current.md](references/keeping-current.md#the-recorded-runs-and-the-gate)). `live/setup-real.test.mjs` checks the owner's real run of the setup and the registration once, read-only, with `CREATOR_SETUP_LIVE=1`; the offline suite skips it.
 
-`node scripts/form/check.mjs` checks the form rules of [CLAUDE.md](CLAUDE.md) over the files git knows.
+`node scripts/check-repo-form.mjs` checks the form rules of [CLAUDE.md](CLAUDE.md) over the files git knows; its exemptions are in `autopilot.config.json`, each with its reason.

@@ -49,13 +49,13 @@ const shapesOf = (path) => [...new Set([path, realOf(path)].map(forward))];
 const rootsOf = (root) => [root, KIT, CREATOR].map(shapesOf);
 const tailsOf = (home, roots) => roots.flat().filter((root) => blind(root) === blind(home) || blind(root).startsWith(`${blind(home)}/`)).map((root) => root.slice(home.length + 1));
 
-/** The home folder as written and as its real path, in either separator form and percent-encoded or not, unless a root inside it follows; null for a home that is empty or a filesystem root. */
+/** The home folder as written and as its real path, in either separator form and percent-encoded or not, up to a name boundary and unless a root inside it follows; null for a home that is empty or a filesystem root. */
 function homePatternOf(home, roots) {
   const shapes = shapesOf(home).filter((shape) => !isFilesystemRoot(shape)).sort((a, b) => b.length - a.length);
   if (shapes.length === 0) return null;
   const tails = [...new Set(shapes.flatMap((shape) => tailsOf(shape, roots)))].map((tail) => (tail === '' ? '' : `${spelledOf(tail, String.raw`[\\/]`)}${PATH_END}`));
   const unlessRoot = tails.length === 0 ? '' : String.raw`(?![\\/](?:${tails.join('|')}))`;
-  return new RegExp(`(?:${shapes.map((shape) => spelledOf(shape, String.raw`[\\/]+`)).join('|')})${unlessRoot}`, FLAGS);
+  return new RegExp(`(?:${shapes.map((shape) => spelledOf(shape, String.raw`[\\/]+`)).join('|')})${unlessRoot}(?![\\w-]|\\.\\w)`, FLAGS);
 }
 
 function nativeOf(candidate) {

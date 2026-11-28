@@ -98,3 +98,14 @@ test('TC-form-check-crash-reason-13 an unencoded file URL under a home with a sp
   assert.doesNotMatch(form, /John|Smith/);
   assert.equal(form, 'load x.mjs:3');
 });
+
+const BESIDE_HOME_CUTS = [
+  ['/home/user', '/home/user-data/proj', 'open /home/user-data/proj/src/a.go', 'open src/a.go'],
+  ['/home/user', '/home/user-data/proj', 'load file:///home/user-data/proj/a.mjs:3', 'load a.mjs:3'],
+  [String.raw`C:\Users\jo`, String.raw`C:\Users\john\proj`, String.raw`open C:\Users\john\proj\src\a.go`, 'open src/a.go'],
+  [String.raw`C:\Users\John Smith`, String.raw`D:\work\proj`, String.raw`open C:\Users\John Smith.old\x`, 'open x'],
+];
+
+test('TC-form-check-crash-reason-14 a folder beside the home whose name starts with the home name keeps its own cut', () => {
+  for (const [home, root, text, cut] of BESIDE_HOME_CUTS) assert.equal(withoutMachinePaths(text, root, home), cut);
+});

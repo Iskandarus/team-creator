@@ -9,17 +9,19 @@ const CREATOR = fileURLToPath(new URL('../../', import.meta.url));
 const KIT = join(CREATOR, '.kit', 'kit');
 const ERROR_LINES = [/^\w*Error\b/, /^[A-Z]\w+: /];
 
-const PATH_CHARACTER = String.raw`[^\\/:*?"'\x60<>|\s()]`;
+const PATH_CHARACTER = String.raw`[^\\/:*?"'\x60<>|\s(),]`;
 const SEGMENT = `${PATH_CHARACTER}+`;
 const REST = String.raw`(?:${SEGMENT}(?: +${SEGMENT})*[\\/])*(?:${SEGMENT})?`;
-const FILE_URL = String.raw`file:\/\/(?:\/?[A-Za-z]:)?[^\s'"\x60<>():]*`;
+const PATH_END = String.raw`(?=\.*(?!${PATH_CHARACTER}))`;
+const FILE_URL = String.raw`file:\/\/(?:[\w.-]+(?=\/))?(?:\/?[A-Za-z]:)?[^\s'"\x60<>():]*`;
 const DRIVE = String.raw`(?<!\w)[A-Za-z]:[\\/]${REST}`;
-const UNC = String.raw`\\\\${SEGMENT}[\\/]${REST}`;
-const ROOTED = String.raw`(?<=^|[\s'"\x60(\[=,])\/(?:${SEGMENT}(?: +${SEGMENT})*\/)*${SEGMENT}`;
+const UNC = String.raw`(?:\\\\|(?<=^|[\s'"\x60(\[=,<])\/\/)${SEGMENT}[\\/]${REST}`;
+const ROOTED = String.raw`(?<=^|[\s'"\x60(\[=,:<])\/(?:${SEGMENT}(?: +${SEGMENT})*\/)*${SEGMENT}`;
+const SENTENCE_END = /(?<=[^\\/.])[.,]+$/;
 
 const escaped = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/^([a-z]):$/, (drive, letter) => `[${letter}${letter.toUpperCase()}]:`);
-const literalOf = (anchor) => String.raw`(?<!\w)${anchor.split('/').map(escaped).join(String.raw`[\\/]`)}(?!${PATH_CHARACTER})(?:[\\/]${REST})?`;
-const machinePathsOf = (anchors) => new RegExp([FILE_URL, ...anchors.flat().map(literalOf), DRIVE, UNC, ROOTED].join('|'), process.platform === 'win32' ? 'gi' : 'g');
+const literalOf = (anchor) => String.raw`(?<!\w)${anchor.split('/').map(escaped).join(String.raw`[\\/]`)}${PATH_END}(?:[\\/]${REST})?`;
+const machinePathsOf = (roots, homes) => new RegExp([FILE_URL, ...roots.flat().map(literalOf), ...homes.map(literalOf), DRIVE, UNC, ROOTED].join('|'), process.platform === 'win32' ? 'gi' : 'g');
 
 /** The first line that reads as an error message, else the first line; undefined for none. */
 export const errorLine = (lines) => lines.find((line) => ERROR_LINES.some((pattern) => pattern.test(line))) ?? lines[0];
@@ -35,7 +37,8 @@ function realOf(path) {
   }
 }
 
-const anchorsOf = (root) => [root, KIT, CREATOR].map((path) => [...new Set([path, realOf(path)].map(forward))]);
+const shapesOf = (path) => [...new Set([path, realOf(path)].map(forward))];
+const rootsOf = (root) => [root, KIT, CREATOR].map(shapesOf);
 
 function nativeOf(candidate) {
   if (!candidate.startsWith('file:')) return candidate;
@@ -46,8 +49,8 @@ function nativeOf(candidate) {
   }
 }
 
-function insideOf(path, anchors) {
-  for (const group of anchors) {
+function insideOf(path, roots) {
+  for (const group of roots) {
     for (const anchor of group) {
       const head = blind(path.slice(0, anchor.length));
       if (head !== blind(anchor)) continue;
@@ -58,16 +61,16 @@ function insideOf(path, anchors) {
   return null;
 }
 
-const HOME = [...new Set([homedir(), realOf(homedir())].map(forward))];
-const isHome = (path) => HOME.some((home) => blind(home) === blind(path));
-
-function cut(candidate, anchors) {
-  const path = forward(nativeOf(candidate));
-  return insideOf(path, anchors) ?? (isHome(path) ? '~' : path.split('/').pop());
+function cut(candidate, roots, homes) {
+  const tail = SENTENCE_END.exec(candidate)?.[0] ?? '';
+  const path = forward(nativeOf(candidate.slice(0, candidate.length - tail.length)));
+  const isHome = homes.some((home) => blind(home) === blind(path));
+  return (insideOf(path, roots) ?? (isHome ? '~' : path.split('/').pop())) + tail;
 }
 
-/** `text` with each path of the machine cut to its path inside the project at `root`, the kit or the creator, the home folder itself to ~, else to its file name. */
-export const withoutMachinePaths = (text, root) => {
-  const anchors = anchorsOf(root);
-  return text.replace(machinePathsOf(anchors), (candidate) => cut(candidate, anchors));
+/** `text` with each path of the machine cut to its path inside the project at `root`, the kit or the creator, the `home` folder itself to ~, else to its file name. */
+export const withoutMachinePaths = (text, root, home = homedir()) => {
+  const roots = rootsOf(root);
+  const homes = shapesOf(home);
+  return text.replace(machinePathsOf(roots, homes), (candidate) => cut(candidate, roots, homes));
 };

@@ -19,6 +19,17 @@ A configuration that names a board, one that is not JSON, and a missing one go t
 
 - `clean` when the check exits with 0.
 - The check's `FAILED: repo form, <n> finding(s).` line, followed by "in files the project already had; the first task fixes them or names their exemptions", when its output holds one.
-- `it did not run: ` and the first non-empty line the check printed to its standard error otherwise, such as a configuration the loader refuses (exit code 2) or a crash; such a result never says the project's files fail.
+- `it did not run: ` and the reason the check printed to its standard error otherwise, such as a configuration the loader refuses (exit code 2) or a crash; such a result never says the project's files fail.
 
 The proposal pushes and opens the pull request whichever result it got.
+
+## The reason of a check that did not run
+
+The reason goes into the body of a pull request in the owner's project, so it names the error and holds no path of the machine, which would publish the user's name and the layout of the disk. The code is `build/form/reason.mjs`.
+
+- **The line.** The lines of the standard error are trimmed, and the reason is the first that reads as an error message, matching `/^\w*Error\b/` or `/^[A-Z]\w+: /`, and the first non-empty one only when none does. A loader refusal is one line of its own, such as `autopilot.config.json: form is missing.`, and comes out as it is. A crash prints its stack location first (`node:fs:735`, `file:///C:/Users/<name>/...:44`), the source line and a caret, and then the error, such as `Error: EISDIR: illegal operation on a directory, read`; trimming keeps an indented stack line from matching.
+- **The paths.** Every `file://` URL and every absolute path in that line, a drive path in either separator form, a UNC path or a rooted one, is cut: to the path inside the project, else inside the kit's `.kit/kit/`, else inside the creator's own folder, with forward slashes; any other path to its file name. A line number after a path stays, so a location in a test of the creator reads `test/form-check/crash-hook.mjs:<line>`, and the project root itself reads `.`.
+- **Matching.** The drive letter is matched case-blind, and on Windows the whole path, since its file system is. Each root is matched both as given and as its real path, since git names the root by its real path. A root with spaces is matched as written before any other pattern; elsewhere a folder name may hold spaces only when a separator follows it, so a file name ends at the first space or quote.
+- **What stays.** A path relative to nothing (`notes/plan.md`), a module name such as `node:fs` and a web URL are no paths of the machine and stay as they are.
+
+A test makes the check crash with a hook that `NODE_OPTIONS=--import` loads into the check's process. When a value that is not an Error is thrown while a module is evaluated, Node reports it at a line of its own, `node:internal/modules/run_main:107`, not at the throw; so the case of a thrown string, which needs the location of the throw, has the hook throw it again from a later turn of the event loop, where Node reports the hook's own line. The real check of a project gets that `node:internal` line as its reason in such a crash: no path of the machine, and no message either.

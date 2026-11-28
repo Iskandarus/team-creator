@@ -7,7 +7,7 @@ import { pinned } from '../../../scripts/kit/fetch.mjs';
 import { git, tempFolder } from '../../support.mjs';
 
 export const SERVICE_URL = pinned().addProject.source;
-export const CHECK_SH = 'service check';
+const CHECK_SH = 'service check';
 
 const commitIdentity = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.autocrlf=false'];
 

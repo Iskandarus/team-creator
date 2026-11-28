@@ -22,6 +22,9 @@ Your first step, before the work: read {{member.decisionsLine}} in the decisions
 - You never start, stop or drive the device of the device check, `{{device.serial}}`: it is the mobile tester's, who may be using it while you work.
 {{/if}}
 {{/if}}
+{{#if member.url}}
+- You check in a browser at the address of the device check, `{{member.url}}`, where the build of the head you were given is served from your QA folder.
+{{/if}}
 {{#each member.rules}}
 - {{.}}
 {{/each}}

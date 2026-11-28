@@ -43,6 +43,7 @@ Each question is written as it can be asked. The right column says what the answ
 | On what should it run: a phone (Android, iPhone), a computer (Windows, Mac), in a browser? Which comes first? | The stack, the author roles, the testers and their device levels |
 | Must it work without the internet? | The offline rules, the cases about losing the network |
 | What devices do you have for checking: a phone, a Windows or Mac computer? | Whether testers can check on a real device or only an emulator; an iPhone app needs a Mac |
+| Should someone check it in a browser, at the address it opens on your machine? Asked of a web front end, and of an app with a server build the owner wants checked in a browser (the same app served from a server and opened there): the creator proposes a browser tester for both | A browser tester `qa-browser` (group `browser`, level `device-web`) beside the desktop tester, with its own queue, and `deviceCheck` `{ "kind": "browser", "url": "<the address>" }`; never beside a phone tester, since the kit takes one device check per project |
 
 ### Data and secrets
 
@@ -127,7 +128,7 @@ The Developer level asks everything above, more briefly, and adds these. A Devel
 | Ask | It decides |
 | --- | --- |
 | What an integration test may use (a database in a container, a test account, a sandbox of a provider)? | The integration level and the headers of those tests |
-| Devices, emulators and their serials, browsers, screen sizes to check? | `deviceCheck`, the testers, their device levels |
+| Devices, emulators and their serials, browsers and the address the build opens on, screen sizes to check? | `deviceCheck`, the testers, their device levels |
 | Separate test data (an account or a space only for tests)? | The testers' spaces (TEAM-28) |
 | How long a full test run may take on the machine? | How often full runs happen, the parallelism (HOST-09) |
 

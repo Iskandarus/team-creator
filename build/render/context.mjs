@@ -45,7 +45,7 @@ function member(member, files, leaveOut, config, others = []) {
 export function contextOf(spec, config) {
   const files = spec.decisionFiles;
   const roles = spec.roles.map((role) => member(role, files, ['lead', 'qa'], config, spec.roles.filter((other) => other !== role)));
-  const testers = spec.testers.map((tester) => ({ ...member(tester, files, ['lead'], config), drives: tester.group === 'mobile' }));
+  const testers = spec.testers.map((tester) => ({ ...member(tester, files, ['lead'], config), drives: tester.group === 'mobile', url: tester.group === 'browser' ? spec.deviceCheck.url : null }));
   const levels = [...new Set(spec.testers.map((tester) => tester.level))];
   const areaChecks = config.checks.areas.map((area) => ({
     paths: spoken(codes(area.paths), 'or'),

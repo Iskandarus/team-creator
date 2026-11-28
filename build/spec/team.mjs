@@ -7,7 +7,7 @@ const RESERVED = [...READ_ONLY_AGENTS, 'qa-both'];
 const TOOL = /^(Read|Grep|Glob|Edit|Write|Bash|WebFetch|WebSearch|mcp__[A-Za-z0-9_-]+)$/;
 const MODELS = ['haiku', 'sonnet', 'opus'];
 const REVIEWS = ['lead', 'reviewer'];
-const GROUPS = ['desktop', 'mobile'];
+const GROUPS = ['desktop', 'mobile', 'browser'];
 const LEVEL = /^device-[a-z0-9-]+$/;
 const TESTER = /^qa-[a-z0-9-]+$/;
 const DEVICE_KIND_LEVEL = /^device-(?:emulators?|simulators?)$/;
@@ -52,6 +52,7 @@ export function roles(value, files) {
     const field = `roles.${name}`;
     text(name, field, NAME, 'is not a lowercase name');
     if (RESERVED.includes(name) || TESTER.test(name)) refuse(field, 'is the name of an agent every team has or of a tester');
+    if (GROUPS.includes(name)) refuse(field, `is the name of a tester group (${GROUPS.join(', ')}), which the kit keeps apart from the roles: name the layer for what it holds, as shell or web`);
     object(role, field, ['folders', 'review', ...COMMON], ['folders']);
     const folders = list(role.folders, `${field}.folders`, (item, at) => {
       const owned = folder(item, at);
@@ -77,6 +78,7 @@ export function testers(value = {}, deviceCheck, files) {
     if (groups.has(group)) refuse(`${field}.group`, `repeats the group of testers.${groups.get(group)}`);
     groups.set(group, name);
     if (group === 'mobile' && deviceCheck.kind !== 'emulator') refuse(`${field}.group`, 'mobile needs deviceCheck.kind emulator');
+    if (group === 'browser' && deviceCheck.kind !== 'browser') refuse(`${field}.group`, 'browser needs deviceCheck.kind browser');
     const read = member(tester, field, files, TESTER_TOOLS);
     if (read.tools.some((tool) => tool === 'Edit' || tool === 'Write')) refuse(`${field}.tools`, 'gives a tester Edit or Write; a tester edits nothing');
     const level = text(tester.level, `${field}.level`, LEVEL, 'must be device-<name>');

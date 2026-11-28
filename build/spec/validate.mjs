@@ -13,6 +13,8 @@ const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCa
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
 const LEAD_FILES = ['common', 'lead'];
+const DEVICE_KINDS = ['none', 'emulator', 'browser'];
+const WEB_ADDRESS = /^https?:\/\/\S+$/;
 const OWN_VOICE = /\b(?:I|[Mm]e|[Mm]y|[Mm]yself|[Mm]ine)\b/;
 
 function merges(value) {
@@ -44,12 +46,13 @@ function owner(value) {
 }
 
 function deviceCheck(value) {
-  object(value, 'deviceCheck', ['kind', 'serial'], ['kind']);
-  if (oneOf(value.kind, 'deviceCheck.kind', ['none', 'emulator']) === 'none') {
-    if (value.serial !== undefined) refuse('deviceCheck.serial', 'is only for the emulator');
-    return { kind: 'none' };
-  }
-  return { kind: 'emulator', serial: text(value.serial, 'deviceCheck.serial') };
+  object(value, 'deviceCheck', ['kind', 'serial', 'url'], ['kind']);
+  const kind = oneOf(value.kind, 'deviceCheck.kind', DEVICE_KINDS);
+  if (kind !== 'browser' && value.url !== undefined) refuse('deviceCheck.url', 'is only for the browser');
+  if (kind !== 'emulator' && value.serial !== undefined) refuse('deviceCheck.serial', 'is only for the emulator');
+  if (kind === 'none') return { kind };
+  if (kind === 'browser') return { kind, url: text(value.url, 'deviceCheck.url', WEB_ADDRESS, 'must be an http or https address') };
+  return { kind, serial: text(value.serial, 'deviceCheck.serial') };
 }
 
 function decisionFiles(value = LEAD_FILES) {

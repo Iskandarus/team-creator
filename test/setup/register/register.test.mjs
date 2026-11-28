@@ -1,8 +1,11 @@
 import { lines, mergedProject, releaseSource, runRegister, runSetup, setupEnvironment, specOf } from '../support.mjs';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 import { fakeService } from '../../../.kit/kit/scripts/autopilot/test/support/fake-service.mjs';
 import { removeTempFolders } from '../../support.mjs';
+import { SERVICE_URL, noServiceGit, scriptsRun, serviceGit, serviceRepository } from './scripts.mjs';
 
 const BLOCK = ['NAME=book-club \\', 'REPO=example/book-club \\', 'GITHUB_PROJECT=7 \\', 'CLIENT_URL_VARIABLE=BOOKCLUB_AUTOPILOT_URL \\', 'CLIENT_TOKEN_VARIABLE=BOOKCLUB_AUTOPILOT_TOKEN \\', 'bash ../scripts/add-project/register.sh'];
 const TOKEN_SH = 'NAME=book-club CLIENT_TOKEN_VARIABLE=BOOKCLUB_AUTOPILOT_TOKEN bash ../scripts/add-project/token.sh';
@@ -28,8 +31,8 @@ before(async () => {
 afterEach(() => service?.close());
 after(removeTempFolders);
 
-async function register(variables) {
-  const result = await runRegister(repo, { ...env, ...variables });
+async function register(variables, scripts) {
+  const result = await runRegister(repo, { ...env, ...variables }, scripts);
   const said = lines(result.stdout);
   const at = said.indexOf(HEADING);
   assert.notEqual(at, -1, result.stdout + result.stderr);
@@ -118,4 +121,34 @@ test('the setup of a bot project leaves the rows to the registration and names i
 
   assert.equal(waiting.length, 1, setupSaid.join('\n'));
   assert.match(waiting[0], /register[\\/]register\.mjs --target .+` hands the owner the block with the board's number and checks it; once BOOKCLUB_AUTOPILOT_URL and BOOKCLUB_AUTOPILOT_TOKEN are set/);
+});
+
+test('TC-no-service-access-06 with the service repository out of reach the bot channel exits 1 naming it, the pinned commit and read access, prints no block and sends no request', async () => {
+  service = await standIn();
+  const { commit } = serviceRepository();
+  const scripts = scriptsRun({ commit, git: noServiceGit() });
+
+  const result = await runRegister(repo, { ...env, ...variablesOf(service.url, service.token) }, scripts);
+
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.deepEqual(lines(result.stderr), [`The bot channel needs the add-project scripts of ${SERVICE_URL} at ${commit}, and this machine cannot read that repository: sign in to git with an account that can read Iskandarus/autopilot, then run the registration again.`]);
+  assert.doesNotMatch(result.stdout + result.stderr, /NAME=/);
+  assert.deepEqual(service.state.requests, []);
+  assert.deepEqual(readdirSync(scripts.into), []);
+});
+
+test('TC-no-service-access-06 with the service repository readable the bot channel puts the scripts of the pinned commit in the folder and hands the block', async () => {
+  service = await standIn();
+  const { path, commit } = serviceRepository();
+  const scripts = scriptsRun({ commit, git: serviceGit(path) });
+
+  const { status, handed, check } = await register(variablesOf(service.url, service.token), scripts);
+
+  assert.equal(readFileSync(join(scripts.into, 'scripts', 'add-project', 'check.sh'), 'utf8'), 'service check');
+  const [block, token] = fenced(handed);
+  assert.deepEqual(block, BLOCK);
+  assert.deepEqual(token, [TOKEN_SH]);
+  assert.deepEqual(check, ['registered: book-club']);
+  assert.equal(status, 0);
 });

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { fetchKit, pinned } from './fetch.mjs';
+import { fetchAddProject, fetchKit, pinned } from './fetch.mjs';
 
 const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8' });
 const commit = (cwd, message) => git(['-c', 'user.name=T', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', message], cwd);
@@ -51,7 +51,8 @@ test('TC-creator-own-repo-kit-01 the pinned tag is a version tag of the kit repo
   assert.equal(url, 'https://github.com/Iskandarus/autopilot-kit.git');
   assert.match(tag, /^v\d+(\.\d+)*$/);
   assert.equal(pinned().oldTag, 'v1');
-  assert.deepEqual(scripts, { source: 'https://github.com/Iskandarus/autopilot.git', ref: 'main' });
+  assert.equal(scripts.source, 'https://github.com/Iskandarus/autopilot.git');
+  assert.match(scripts.ref, /^[0-9a-f]{40}$/);
 });
 
 test('TC-creator-own-repo-kit-02 a fetch keeps the kit and its manifest of the tag and the add-project scripts of the service and nothing else', () => {
@@ -96,7 +97,7 @@ test('TC-creator-own-repo-kit-07 the command also puts the old tag into old/ bes
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(join(target, 'kit', 'name.txt'), 'utf8'), 'second');
   assert.equal(readFileSync(join(target, 'old', 'kit', 'name.txt'), 'utf8'), 'first');
-  assert.equal(readFileSync(join(target, 'scripts', 'add-project', 'check.sh'), 'utf8'), 'service check');
+  assert.equal(existsSync(join(target, 'scripts', 'add-project')), false);
   assert.equal(existsSync(join(target, 'old', 'scripts')), false);
 });
 
@@ -122,4 +123,99 @@ test('TC-creator-own-repo-kit-09 a folder fetched with other add-project scripts
   assert.equal(readFileSync(join(into, 'scripts', 'add-project', 'check.sh'), 'utf8'), 'service check');
   assert.equal(fetchKit({ source, tag: 'v2', into, addProject }), true);
   assert.equal(readFileSync(join(into, 'scripts', 'add-project', 'check.sh'), 'utf8'), 'newer');
+});
+
+const SERVICE_URL = 'https://github.com/Iskandarus/autopilot.git';
+
+function movedService() {
+  const moved = join(TEMP, 'moved-service');
+  mkdirSync(join(moved, 'scripts', 'add-project'), { recursive: true });
+  git(['init', '-q', '-b', 'main'], moved);
+  git(['config', 'uploadpack.allowAnySHA1InWant', 'true'], moved);
+  const commits = ['service check', 'newer'].map((text) => {
+    writeFileSync(join(moved, 'scripts', 'add-project', 'check.sh'), text);
+    git(['add', '-A'], moved);
+    commit(moved, text);
+    return git(['rev-parse', 'HEAD'], moved).trim();
+  });
+  return { moved, pinnedCommit: commits[0], mainCommit: commits[1] };
+}
+
+function gitEnvironment(name, target) {
+  const config = join(TEMP, `${name}.gitconfig`);
+  git(['config', '--file', config, `url.${target.replaceAll('\\', '/')}.insteadOf`, SERVICE_URL], TEMP);
+  return { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_GLOBAL: config };
+}
+
+const { moved, pinnedCommit, mainCommit } = movedService();
+const noAccess = gitEnvironment('no-access', join(TEMP, 'no-such-service'));
+const access = gitEnvironment('access', moved);
+const fetchCommand = fileURLToPath(new URL('./fetch.mjs', import.meta.url));
+
+test('TC-no-service-access-01 the default fetch puts the kit and its old tag in place with the service unreachable and no add-project scripts', () => {
+  const target = join(TEMP, 'no-access-cache');
+  const result = spawnSync(process.execPath, [fetchCommand, '--source', source, '--tag', 'v2', '--old-tag', 'v1', '--into', target], { encoding: 'utf8', env: noAccess });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(result.stdout.trim().split(/\r?\n/), [`kit v2 fetched into ${target}`, `kit v1 fetched into ${join(target, 'old')}`]);
+  assert.equal(readFileSync(join(target, 'kit', 'name.txt'), 'utf8'), 'second');
+  assert.equal(readFileSync(join(target, 'old', 'kit', 'name.txt'), 'utf8'), 'first');
+  assert.equal(existsSync(join(target, 'scripts', 'add-project')), false);
+  assert.equal(existsSync(join(target, 'old', 'scripts', 'add-project')), false);
+});
+
+function stampedAtMain(folder) {
+  fetchKit({ source, tag: 'v2', into: folder });
+  mkdirSync(join(folder, 'scripts', 'add-project'), { recursive: true });
+  writeFileSync(join(folder, 'scripts', 'add-project', 'check.sh'), 'from main');
+  writeFileSync(join(folder, '.fetched-tag'), `${source} v2 add-project ${SERVICE_URL} main`);
+}
+
+const stampedAtPinned = (folder) => fetchKit({ source, tag: 'v2', into: folder, addProject: { source: SERVICE_URL, ref: pinnedCommit }, env: access });
+
+test('TC-no-service-access-02 the service scripts are pinned to a commit, and a fetch at it gets that commit past a moved main and stamps it', () => {
+  const { addProject: pin } = pinned();
+  const folder = join(TEMP, 'pinned-kit');
+  fetchKit({ source, tag: 'v2', into: folder, addProject: { source: moved, ref: pinnedCommit } });
+  assert.match(pin.ref, /^[0-9a-f]{40}$/);
+  assert.equal(pin.source, SERVICE_URL);
+  assert.equal(readFileSync(join(folder, 'scripts', 'add-project', 'check.sh'), 'utf8'), 'service check');
+  assert.ok(readFileSync(join(folder, '.fetched-tag'), 'utf8').includes(pinnedCommit));
+});
+
+const staleStamps = [
+  ['stamp at commit A, new pin B', 'commit-cache', stampedAtPinned, mainCommit, 'newer'],
+  ['the old stamp at main, new pin X', 'main-cache', stampedAtMain, pinnedCommit, 'service check'],
+];
+
+for (const [example, name, stamp, pin, check] of staleStamps) {
+  test(`TC-no-service-access-03 a folder of the same kit tag with a stale service pin gets the scripts of the new pin once: ${example}`, () => {
+    const folder = join(TEMP, name);
+    stamp(folder);
+    const fetch = () => fetchKit({ source, tag: 'v2', into: folder, addProject: { source: SERVICE_URL, ref: pin }, env: access });
+    assert.equal(fetch(), true);
+    assert.equal(readFileSync(join(folder, 'scripts', 'add-project', 'check.sh'), 'utf8'), check);
+    assert.equal(readFileSync(join(folder, 'kit', 'name.txt'), 'utf8'), 'second');
+    assert.equal(fetch(), false);
+  });
+}
+
+test('TC-no-service-access-04 with the service unreachable a request for the add-project scripts fails in one line and leaves the folder as it was', () => {
+  const folder = join(TEMP, 'unreachable-cache');
+  fetchKit({ source, tag: 'v2', into: folder, env: noAccess });
+  const requests = [
+    () => fetchAddProject({ into: folder, source: SERVICE_URL, commit: pinnedCommit, env: noAccess }),
+    () => fetchKit({ source, tag: 'v2', into: folder, addProject: { source: SERVICE_URL, ref: pinnedCommit }, env: noAccess }),
+  ];
+  for (const request of requests) {
+    assert.throws(request, (error) => {
+      assert.ok(error.message.startsWith(`cannot fetch the add-project scripts of ${SERVICE_URL} at ${pinnedCommit}: `), error.message);
+      assert.equal(error.message.includes('\n'), false);
+      return true;
+    });
+    assert.equal(readFileSync(join(folder, 'kit', 'name.txt'), 'utf8'), 'second');
+    assert.equal(existsSync(join(folder, 'scripts', 'add-project')), false);
+    assert.equal(existsSync(`${folder}.partial`), false);
+    assert.equal(existsSync(`${folder}.partial.add-project`), false);
+  }
 });

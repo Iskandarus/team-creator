@@ -4,6 +4,6 @@
   "oldTag": "v1",
   "addProject": {
     "source": "https://github.com/Iskandarus/autopilot.git",
-    "ref": "main"
+    "ref": "82bec89379a285af2c4c3595a2b1231868ac648c"
   }
 }

@@ -22,7 +22,14 @@
         "setup/",
         "specs/",
         "templates/",
-        "test/"
+        "test/",
+        "CLAUDE.md",
+        "README.md",
+        "SKILL.md",
+        "guide.md",
+        ".gitignore",
+        "autopilot.config.json",
+        "autopilot-kit.lock.json"
       ],
       "description": "Works on the creator's scripts, templates, guide, references and tests",
       "model": "sonnet",

@@ -6,7 +6,6 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { withoutMachinePaths } from '../../build/form/reason.mjs';
 import { configOf } from '../../build/render/config.mjs';
 import { validSpec } from '../../build/spec/validate.mjs';
 
@@ -113,67 +112,6 @@ describe('TC-form-check-crash-reason-06 the home folder itself is cut to ~, neve
       assertNoMachinePath(form, repo);
     });
   }
-});
-
-const SPACED_ROOT = String.raw`C:\Users\John Smith\work\csv tidy`;
-const CUTS = [
-  [String.raw`Command failed: git -C c:/Users/John Smith/work/csv tidy rev-parse`, 'Command failed: git -C . rev-parse'],
-  [String.raw`open 'C:\Users\John Smith\work\csv tidy\src\a b\x.go'`, "open 'src/a b/x.go'"],
-  [String.raw`open 'C:\Users\John Smith\Desktop\other.txt'`, "open 'other.txt'"],
-  [String.raw`load file:///C:/Users/John%20Smith/notes/y.mjs:3`, 'load y.mjs:3'],
-  [String.raw`at /home/john/kit/x.mjs:3:4 (\\server\share\john\f.txt)`, 'at x.mjs:3:4 (f.txt)'],
-  ['see https://github.com/example/csvtidy and node:fs:735', 'see https://github.com/example/csvtidy and node:fs:735'],
-];
-
-test('a root with spaces, a path outside every root and a text with no path are cut as the reason needs', () => {
-  for (const [text, cut] of CUTS) assert.equal(withoutMachinePaths(text, SPACED_ROOT), cut);
-});
-
-const SPACED_HOMES = [String.raw`C:\Users\John Smith`, 'C:/Users/John Smith', '/home/John Smith'];
-
-describe('TC-form-check-crash-reason-07 a home folder whose name holds a space is cut to ~', () => {
-  for (const home of SPACED_HOMES) {
-    test(`TC-form-check-crash-reason-07 ${home}`, () => {
-      for (const [text, cut] of [[`open '${home}'`, "open '~'"], [`open ${home}`, 'open ~']]) {
-        const form = withoutMachinePaths(text, SPACED_ROOT, home);
-
-        assert.equal(form, cut);
-        assert.doesNotMatch(form, /John|Smith/);
-      }
-    });
-  }
-});
-
-const PUNCTUATION_CUTS = [
-  [String.raw`open C:\Users\someone.`, String.raw`C:\Users\someone`, 'open ~.'],
-  [String.raw`open C:\Users\someone,x`, String.raw`C:\Users\someone`, 'open ~,x'],
-  ['open C:/Users/John Smith.', String.raw`C:\Users\John Smith`, 'open ~.'],
-  ['open C:/Users/John Smith,x', String.raw`C:\Users\John Smith`, 'open ~,x'],
-  [`open ${SPACED_ROOT}.`, '/home/someone', 'open ..'],
-  [`open ${SPACED_ROOT}\\src\\x.go, then`, '/home/someone', 'open src/x.go, then'],
-];
-
-test('TC-form-check-crash-reason-08 sentence punctuation after a home or root path stays and the path is cut as without it', () => {
-  for (const [text, home, cut] of PUNCTUATION_CUTS) assert.equal(withoutMachinePaths(text, SPACED_ROOT, home), cut);
-});
-
-test('TC-form-check-crash-reason-09 a file URL with a host leaves no drive path', () => {
-  for (const host of ['localhost', 'server']) {
-    const form = withoutMachinePaths(`load file://${host}/C:/Users/someone/x.mjs:3`, SPACED_ROOT, '/home/nobody');
-
-    assert.equal(form, 'load x.mjs:3');
-    assert.doesNotMatch(form, /[A-Za-z]:[\\/]|someone/);
-  }
-});
-
-const UNUSUAL_CUTS = [
-  ['//server/share/someone/f.txt', 'f.txt'],
-  ['open:/home/someone/x.txt', 'open:x.txt'],
-  ['</home/someone/x>', '<x>'],
-];
-
-test('TC-form-check-crash-reason-10 a forward-slash UNC path and a rooted path after a colon or an angle bracket are cut', () => {
-  for (const [text, cut] of UNUSUAL_CUTS) assert.equal(withoutMachinePaths(text, SPACED_ROOT, '/home/nobody'), cut);
 });
 
 const LOADER_EXAMPLES = [

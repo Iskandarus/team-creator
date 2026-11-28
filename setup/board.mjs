@@ -12,6 +12,7 @@ import { TEST_ON_FIELD, ensureTestOnField, ensureTestOnOptions, hasTesters, test
 import { STATUS, STATUS_FIELD, boardItems, ensureStatuses } from '../.kit/kit/scripts/autopilot/parallel/project.mjs';
 import { changedPaths, gh } from '../build/git.mjs';
 import { withBoard } from '../build/render/config.mjs';
+import { waitOutRateLimits, waitingOut } from './github/rate-limits.mjs';
 import { SetupError, lastLine, mustGh } from './state.mjs';
 
 const REWRITE = 'mutation($f:ID!,$o:[ProjectV2SingleSelectFieldOptionInput!]!){updateProjectV2Field(input:{fieldId:$f,singleSelectOptions:$o}){projectV2Field{... on ProjectV2SingleSelectField{id}}}}';
@@ -30,8 +31,10 @@ export function changesBesideHeld(root) {
   return changedPaths(root).filter(({ path, untracked }) => !(untracked && held.includes(path))).map(({ path }) => path);
 }
 
+const since = (reason) => (reason ? `, since ${reason.replace(/\.$/, '')}` : '');
+
 function stopUnfinished(name, { waiting, refused }) {
-  if (waiting || refused) throw new SetupError(`The ${name} field is not finished: ${refused ?? `${waiting.left} values wait in ${waiting.file}`}.`);
+  if (waiting || refused) throw new SetupError(`The ${name} field is not finished: ${refused ?? `${waiting.left} values wait in ${waiting.file}${since(waiting.reason)}`}.`);
 }
 
 /** The fields whose card values wait on disk; a file that does not hold them stops the step with the kit's own line. */
@@ -70,13 +73,20 @@ const linkedBoards = (root, repository) => (JSON.parse(mustGh(['repo', 'view', r
 
 function takeBoard(root, raw, number, { state, save }, say) {
   const { owner } = raw.project;
-  const read = gh(['project', 'view', String(number), '--owner', owner, '--format', 'json'], root);
+  const args = ['project', 'view', String(number), '--owner', owner, '--format', 'json'];
+  const read = waitingOut('project view', () => gh(args, root));
   if (!read.ok) throw new SetupError(`${CONFIG_FILE} names board ${number} of ${owner}, and gh cannot read it: ${lastLine(read.stderr || read.stdout)} Nothing was written.`);
   const board = JSON.parse(read.stdout);
-  const linked = linkedBoards(root, raw.repository).includes(number);
-  state.board = { number, id: board.id ?? null, url: board.url ?? null, linked, existing: true };
+  state.board = { number, id: board.id ?? null, url: board.url ?? null, existing: true };
   save();
   say(`Took the board ${CONFIG_FILE} names: project ${number} of ${owner}, "${board.title}".`);
+}
+
+/** Records whether the board is linked to the repository, unless the record already says. */
+function settleLinked(root, raw, { state, save }) {
+  if (state.board.linked !== undefined) return;
+  state.board.linked = linkedBoards(root, raw.repository).includes(state.board.number);
+  save();
 }
 
 function linkBoard(root, raw, { state, save }, say) {
@@ -143,8 +153,7 @@ function boardGuide(board, owner, testers, hasView) {
   return [...(hasView ? [] : [addView]), ...(testers ? [testOn] : [])];
 }
 
-/** Takes the board the configuration names or creates one unless the record holds a board, links it, puts back the card values a stopped run left, makes its fields what the kit reads, and answers it with the owner's steps by hand. */
-export function setUpBoard({ root, raw, spec, record, say }) {
+function boardSteps({ root, raw, spec, record, say }) {
   const held = heldFields(root);
   if (!record.state.board) {
     const named = raw.project.number;
@@ -152,6 +161,7 @@ export function setUpBoard({ root, raw, spec, record, say }) {
     else takeBoard(root, raw, named, record, say);
   }
   const { board } = record.state;
+  settleLinked(root, raw, record);
   if (!board.linked) linkBoard(root, raw, record, say);
   useConfig(validConfig(withBoard(raw, board.number)));
   finishWaiting(root, held, say);
@@ -161,4 +171,14 @@ export function setUpBoard({ root, raw, spec, record, say }) {
   const guide = boardGuide(board, raw.project.owner, hasTesters(), hasStatusBoardView(root, board));
   for (const line of guide) say(line);
   return { board, guide };
+}
+
+/** Takes the board the configuration names or creates one unless the record holds a board, links it, puts back the card values a stopped run left, makes its fields what the kit reads, and answers it with the owner's steps by hand; every gh call waits out rate limits, pausing with `sleep`. */
+export function setUpBoard({ sleep, ...step }) {
+  const restore = waitOutRateLimits({ say: step.say, sleep });
+  try {
+    return boardSteps(step);
+  } finally {
+    restore();
+  }
 }

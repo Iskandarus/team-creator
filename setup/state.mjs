@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { CREATOR_FOLDER } from '../build/build.mjs';
 import { gh } from '../build/git.mjs';
+import { waitingOut } from './github/rate-limits.mjs';
 
 export const SETUP_RESULT = `${CREATOR_FOLDER}/setup-result.json`;
 
@@ -24,9 +25,9 @@ export function setupState(common) {
 
 export const lastLine = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean).at(-1) ?? 'no reason given';
 
-/** Runs gh and answers its output, or refuses naming the command and the last line gh gave. */
+/** Runs gh, waiting out rate limits, and answers its output, or refuses naming the command and the last line gh gave. */
 export function mustGh(args, root) {
-  const result = gh(args, root);
+  const result = waitingOut(args.slice(0, 2).join(' '), () => gh(args, root));
   if (!result.ok) throw new SetupError(`gh ${args.slice(0, 2).join(' ')} failed: ${lastLine(result.stderr || result.stdout)}`);
   return result.stdout;
 }

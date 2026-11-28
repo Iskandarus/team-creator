@@ -31,6 +31,19 @@ function refuse(line) {
   process.exit(1);
 }
 
+const input = args[0] === 'api' && args[1] === 'graphql' ? readFileSync(0, 'utf8') : '';
+
+/** Refuses the call with the stderr of the first rule of `refusals` that matches its start and, for GraphQL, a text of its query; a rule with `times` refuses that many calls. */
+function refuseByRule() {
+  const call = args.join(' ');
+  const rule = (model.refusals ?? []).find((candidate) => call.startsWith(candidate.call) && input.includes(candidate.query ?? '') && candidate.times !== 0);
+  if (!rule) return;
+  if (Number.isInteger(rule.times)) rule.times -= 1;
+  refuse(rule.stderr);
+}
+
+refuseByRule();
+
 const projectOf = (number) => model.projects[number] ?? refuse(`GraphQL: Could not resolve to a ProjectV2 with the number ${number}. (user.projectV2)`);
 const projects = () => Object.values(model.projects);
 const fieldById = (id) => projects().flatMap((project) => project.fields).find((field) => field.id === id);
@@ -104,7 +117,7 @@ function readValues(field) {
 }
 
 function graphql() {
-  const { query, variables } = JSON.parse(readFileSync(0, 'utf8'));
+  const { query, variables } = JSON.parse(input);
   if (query.includes('updateProjectV2ItemFieldValue(')) writeValues(variables);
   if (query.includes('fieldValueByName(')) readValues(fieldById(variables.id) ?? refuse('no such field'));
   if (query.includes('views(')) {

@@ -32,7 +32,7 @@ export function ownBoard({ number = 9, repository = 'example/csvtidy', linked = 
   return { number, id: `PVT_${number}`, owner: 'example', title: 'The old board', url: `https://github.com/users/example/projects/${number}`, links: linked ? [repository] : [], items, views, fields: [status] };
 }
 
-/** The board step on an empty repository and an empty record, with the stand-in gh answering from `model`. */
+/** The board step on an empty repository and an empty record, with the stand-in gh answering from `model` and every pause recorded in `slept`. */
 export function boardStep(rawSpec, model = {}) {
   const spec = validSpec(rawSpec);
   const fake = setupEnvironment(model);
@@ -41,7 +41,8 @@ export function boardStep(rawSpec, model = {}) {
   const common = tempFolder('common-');
   const record = setupState(common);
   const said = [];
-  const run = () => setUpBoard({ root, raw: configOf(spec).raw, spec, record, say: (line) => said.push(line) });
+  const slept = [];
+  const run = () => setUpBoard({ root, raw: configOf(spec).raw, spec, record, say: (line) => said.push(line), sleep: (ms) => slept.push(ms) });
   const fields = (number = 7) => Object.fromEntries(fake.model().projects[number].fields.map((field) => [field.name, field.options.map((option) => option.name)]));
-  return { run, said, fake, record, fields, root, recordWritten: () => existsSync(join(common, SETUP_RESULT)), saved: () => setupState(common).state };
+  return { run, said, slept, fake, record, fields, root, recordWritten: () => existsSync(join(common, SETUP_RESULT)), saved: () => setupState(common).state };
 }

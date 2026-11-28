@@ -13,6 +13,7 @@ import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
+import { waitOutRateLimits } from './github/rate-limits.mjs';
 import { KIT_SOURCE, checkTag, newestTag } from './kit-tag.mjs';
 import { proposeKit } from './kit-branch.mjs';
 import { registrationBlock } from './register/block.mjs';
@@ -48,8 +49,8 @@ function teamOf(root, base, common) {
   }
 }
 
-/** Runs every step of the setup on the project at `root`, saying each thing it did with `say`. */
-export async function setUp(root, { base = 'main', source = KIT_SOURCE, ref, say = console.log } = {}) {
+/** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`. */
+export async function setUp(root, { base = 'main', source = KIT_SOURCE, ref, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
   const { spec, raw } = teamOf(root, base, common);
   const record = setupState(common);
@@ -58,11 +59,19 @@ export async function setUp(root, { base = 'main', source = KIT_SOURCE, ref, say
   const kitDone = Boolean(state.kit) || trackedFiles(root).includes(LOCK_FILE);
   const tag = state.kit?.tag ?? (kitDone ? null : ref ?? newestTag(source));
   if (!kitDone) checkTag(source, tag, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME));
-  const { board, guide } = setUpBoard({ root, raw, spec, record, say });
-  const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board.number) : [];
-  proposeKit({ root, base, raw, target: { source: state.kit?.source ?? source, tag, board }, record, guide, registration, say });
-  await fileRoadmap({ root, spec, record, say });
+  const restore = waitOutRateLimits({ say, sleep });
+  try {
+    const { board, guide } = setUpBoard({ root, raw, spec, record, say, sleep });
+    const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board.number) : [];
+    proposeKit({ root, base, raw, target: { source: state.kit?.source ?? source, tag, board }, record, guide, registration, say });
+    await fileRoadmap({ root, spec, record, say });
+  } finally {
+    restore();
+  }
 }
+
+/** The lines of an error message, the kit's kept stderr among them, trimmed and joined with one space. */
+const detailLines = (message) => String(message).split('\n').map((line) => line.trim()).filter(Boolean).join(' ');
 
 function option(args, name, fallback) {
   const at = args.indexOf(name);
@@ -79,8 +88,9 @@ async function main(args) {
     await setUp(root, { base: option(args, '--base', 'main'), source: option(args, '--from', KIT_SOURCE), ref: option(args, '--ref') });
     return 0;
   } catch (error) {
+    await new Promise(setImmediate);
     if (error instanceof SetupError) console.error(error.message);
-    else console.error(`The setup stopped: ${String(error.message).trim().split('\n')[0]}; what it did is kept, and a second run goes on from there.`);
+    else console.error(`The setup stopped: ${detailLines(error.message)}; what it did is kept, and a second run goes on from there.`);
     return 1;
   }
 }

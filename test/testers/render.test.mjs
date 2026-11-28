@@ -33,5 +33,5 @@ test('TC-browser-tester-05 the testers doc and the test cases doc list the brows
   const cases = read('docs/workflow/test-cases.md').split('\n');
 
   assert.ok(testers.includes('| `qa-browser` | `browser` | `device-web` | '), testers);
-  assert.ok(cases.some((line) => line.trimStart().startsWith('- `device-web`: checked by `qa-browser`')), cases.join('\n'));
+  assert.ok(cases.some((line) => line.startsWith('  - `device-web`: checked by `qa-browser`')), cases.join('\n'));
 });

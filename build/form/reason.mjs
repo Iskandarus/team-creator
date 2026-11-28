@@ -1,6 +1,7 @@
 // The reason a form check that did not run gives: the line of its error, with every path of the machine cut to the path inside the project, the kit or the creator.
 
 import { realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -57,12 +58,15 @@ function insideOf(path, anchors) {
   return null;
 }
 
+const HOME = [...new Set([homedir(), realOf(homedir())].map(forward))];
+const isHome = (path) => HOME.some((home) => blind(home) === blind(path));
+
 function cut(candidate, anchors) {
   const path = forward(nativeOf(candidate));
-  return insideOf(path, anchors) ?? path.split('/').pop();
+  return insideOf(path, anchors) ?? (isHome(path) ? '~' : path.split('/').pop());
 }
 
-/** `text` with each path of the machine cut to its path inside the project at `root`, the kit or the creator, else to its file name. */
+/** `text` with each path of the machine cut to its path inside the project at `root`, the kit or the creator, the home folder itself to ~, else to its file name. */
 export const withoutMachinePaths = (text, root) => {
   const anchors = anchorsOf(root);
   return text.replace(machinePathsOf(anchors), (candidate) => cut(candidate, anchors));

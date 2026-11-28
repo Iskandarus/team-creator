@@ -97,7 +97,25 @@ test('TC-form-check-crash-reason-04 a thrown non-Error falls back to its locatio
   assertNoMachinePath(form, repo);
 });
 
-const SPACED_ROOT = String.raw`C:\Users\John Smith\work\csv tidy`;
+const HOME_EXAMPLES = [
+  { label: "the home folder's own separators", home: () => homedir() },
+  { label: 'the other separator form', home: () => (homedir().includes('\\') ? forward(homedir()) : backward(homedir())) },
+];
+const userNameOf = () => homedir().split(/[\\/]/).filter(Boolean).pop();
+
+describe('TC-form-check-crash-reason-06 the home folder itself is cut to ~, never to the user name', () => {
+  for (const { label, home } of HOME_EXAMPLES) {
+    test(`TC-form-check-crash-reason-06 ${label}`, () => {
+      const { repo, form } = crashedProposal('error', () => `EACCES: permission denied, open '${home()}'`);
+
+      assert.equal(form, "it did not run: Error: EACCES: permission denied, open '~'");
+      assert.ok(!form.includes(userNameOf()), `${form} holds the user name`);
+      assertNoMachinePath(form, repo);
+    });
+  }
+});
+
+const SPACED_ROOT =String.raw`C:\Users\John Smith\work\csv tidy`;
 const CUTS = [
   [String.raw`Command failed: git -C c:/Users/John Smith/work/csv tidy rev-parse`, 'Command failed: git -C . rev-parse'],
   [String.raw`open 'C:\Users\John Smith\work\csv tidy\src\a b\x.go'`, "open 'src/a b/x.go'"],

@@ -26,6 +26,17 @@ function namingBoard() {
   return spec;
 }
 
+/** The merged team of board 7 with a committed .gitignore that does not ignore .autopilot/, as in a project built before the build added that line. */
+function mergedWithoutStateLine() {
+  const project = mergedProject(namingBoard());
+  const { repo } = project;
+  const kept = readFileSync(join(repo, '.gitignore'), 'utf8').split('\n').filter((line) => line.trim() !== '.autopilot/').join('\n');
+  writeFileSync(join(repo, '.gitignore'), kept);
+  git(['commit', '-q', '-m', 'Stop ignoring the autopilot state folder', '--', '.gitignore'], repo);
+  git(['push', '-q', 'origin', 'main'], repo);
+  return { ...project, main: git(['rev-parse', 'main'], repo) };
+}
+
 const card = (number, option) => ({ id: `PVTI_${number}`, url: `https://github.com/example/csvtidy/issues/${number}`, number, values: { STATUS_7: option } });
 const kitCommitPaths = (repo) => git(['log', '--name-only', '--format=', `main..${BRANCH}`], repo).split('\n').filter(Boolean);
 const statusOf = (repo) => git(['status', '--porcelain', '-z', '--untracked-files=all'], repo).split('\0').filter(Boolean);
@@ -37,12 +48,12 @@ function writeIn(repo, path, text) {
 
 function commitIn(repo, path, text) {
   writeIn(repo, path, text);
-  git(['add', '--', path], repo);
+  git(['add', '-f', '--', path], repo);
   git(['commit', '-q', '-m', 'Keep the card values'], repo);
 }
 
 test('TC-creator-setup-held-values-03 the next run of a setup cut while Status values wait passes the clean check, puts them back and leaves them out of the kit commit', async () => {
-  const { repo } = mergedProject(namingBoard());
+  const { repo } = mergedWithoutStateLine();
   const items = [card(11, 'OPT_Todo'), card(12, 'OPT_In_Progress'), card(13, 'OPT_Done')];
   const fake = setupEnvironment({ projects: { 7: ownBoard({ number: 7, items }) }, valueWritesLeft: 1 }, NO_SERVICE);
   const cut = await runSetup(repo, fake.env, ['--from', source.url]);
@@ -73,7 +84,7 @@ let refused;
 
 for (const [name, path, change] of OTHER_CHANGES) {
   test(`TC-creator-setup-held-values-04 the waiting Status values beside ${name} refuse only the other change, before any gh call`, async () => {
-    refused ??= mergedProject(namingBoard()).repo;
+    refused ??= mergedWithoutStateLine().repo;
     writeIn(refused, HELD, '{"PVTI_1":"Todo"}');
     const { env, log } = setupEnvironment({}, NO_SERVICE);
     change(refused);
@@ -93,7 +104,7 @@ for (const [name, path, change] of OTHER_CHANGES) {
 }
 
 test('TC-creator-setup-held-values-07 a file of card values that git tracks stops the setup with the line that says how to stop tracking it', async () => {
-  const { repo } = mergedProject(namingBoard());
+  const { repo } = mergedWithoutStateLine();
   const bytes = '{"PVTI_11":"Todo"}';
   commitIn(repo, HELD, bytes);
   const { env, log } = setupEnvironment({ projects: { 7: ownBoard({ number: 7, items: [card(11, 'OPT_Done')] }) } }, NO_SERVICE);
@@ -110,7 +121,7 @@ test('TC-creator-setup-held-values-07 a file of card values that git tracks stop
 });
 
 test('a changed file of Status values that git tracks gets the line that says how to stop tracking it', async () => {
-  const { repo } = mergedProject(namingBoard());
+  const { repo } = mergedWithoutStateLine();
   commitIn(repo, HELD, '{"PVTI_1":"Todo"}');
   writeIn(repo, HELD, '{"PVTI_1":"Done"}');
   const { env, log } = setupEnvironment({}, NO_SERVICE);
@@ -123,7 +134,7 @@ test('a changed file of Status values that git tracks gets the line that says ho
 });
 
 test('once the owner does what that line says, the next run puts the values back and the file goes', async () => {
-  const { repo } = mergedProject(namingBoard());
+  const { repo } = mergedWithoutStateLine();
   commitIn(repo, HELD, '{"PVTI_11":"Todo","PVTI_12":"Done"}');
   git(['rm', '-q', '--cached', HELD], repo);
   git(['commit', '-q', '-m', 'Stop tracking the card values'], repo);
@@ -139,7 +150,7 @@ test('once the owner does what that line says, the next run puts the values back
 });
 
 test('TC-creator-setup-held-values-08 the card values of a field the board does not have stay on disk as they were and out of the kit commit', async () => {
-  const { repo } = mergedProject(namingBoard());
+  const { repo } = mergedWithoutStateLine();
   const waiting = '.autopilot/field-values-Test on.json';
   writeIn(repo, waiting, '{"PVTI_1":"Desktop"}');
   const fake = setupEnvironment({ projects: { 7: ownBoard({ number: 7 }) } }, NO_SERVICE);

@@ -1,32 +1,22 @@
-import { git, projectWithOrigin, removeTempFolders, runBuild, runPropose, specOf } from '../support.mjs';
+import { git, removeTempFolders, runBuild, runPropose, specOf } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { proposalBody } from '../../build/render/body.mjs';
-import { keptFindings } from '../../compare/files/kept.mjs';
+import { proposalBody } from '../../../build/render/body.mjs';
+import { keptFindings } from '../../../compare/files/kept.mjs';
+import { CLAUDE_LINES, STATE_LINE, projectWith, textIn } from './support.mjs';
 
 after(removeTempFolders);
 
 const IGNORES_CLAUDE = 'node_modules/\n.claude/*\n!.claude/skills/\n';
-const NEGATIONS = ['!.claude/agents/', '!.claude/settings.json', '!.claude/autopilot-team.lock.json'];
-
-function projectIgnoring(text) {
-  const project = projectWithOrigin();
-  writeFileSync(join(project.repo, '.gitignore'), text);
-  git(['add', '.gitignore'], project.repo);
-  git(['commit', '-q', '-m', 'Ignore the local Claude files'], project.repo);
-  return { ...project, main: git(['rev-parse', 'main'], project.repo) };
-}
 
 test('a project whose .gitignore ignores .claude/* gets the three lines that let git see the team, and the team is proposed', () => {
-  const { repo, env, main } = projectIgnoring(IGNORES_CLAUDE);
+  const { repo, env, main } = projectWith(IGNORES_CLAUDE);
 
   const built = runBuild(specOf('go-cli'), repo);
 
   assert.equal(built.status, 0, built.stderr);
-  assert.deepEqual(JSON.parse(built.stdout).gitignoreAdded, NEGATIONS);
-  assert.equal(readFileSync(join(repo, '.gitignore'), 'utf8'), `${IGNORES_CLAUDE}${NEGATIONS.join('\n')}\n`);
+  assert.deepEqual(JSON.parse(built.stdout).gitignoreAdded, [...CLAUDE_LINES, STATE_LINE]);
+  assert.equal(textIn(repo), `${IGNORES_CLAUDE}${[...CLAUDE_LINES, STATE_LINE].join('\n')}\n`);
 
   const proposed = runPropose(repo, env);
 
@@ -38,21 +28,21 @@ test('a project whose .gitignore ignores .claude/* gets the three lines that let
   assert.equal(git(['status', '--porcelain'], repo), '');
 });
 
-test('a .gitignore that already lets git see the team, ignores nothing of it, or ignores all of .claude/ where no line can help, is left as it is', () => {
-  for (const text of ['node_modules/\n', `${IGNORES_CLAUDE}${NEGATIONS.join('\n')}\n`, '.claude/\n']) {
-    const { repo } = projectIgnoring(text);
+test('a .gitignore that already lets git see the team, ignores nothing of it, or ignores all of .claude/ where no line can help, gains no line for .claude/', () => {
+  for (const text of ['node_modules/\n', `${IGNORES_CLAUDE}${CLAUDE_LINES.join('\n')}\n`, '.claude/\n']) {
+    const { repo } = projectWith(text);
 
     const built = runBuild(specOf('go-cli'), repo);
 
     assert.equal(built.status, 0, built.stderr);
-    assert.deepEqual(JSON.parse(built.stdout).gitignoreAdded, []);
-    assert.equal(readFileSync(join(repo, '.gitignore'), 'utf8'), text);
+    assert.deepEqual(JSON.parse(built.stdout).gitignoreAdded, [STATE_LINE]);
+    assert.equal(textIn(repo), `${text}${STATE_LINE}\n`);
   }
 });
 
 test('the pull request lists the lines the build added to .gitignore', () => {
-  const body = proposalBody({ spec: specOf('go-cli'), build: { gitignoreAdded: NEGATIONS }, form: 'clean' });
+  const body = proposalBody({ spec: specOf('go-cli'), build: { gitignoreAdded: CLAUDE_LINES }, form: 'clean' });
 
   assert.match(body, /### Lines added to `\.gitignore`/);
-  for (const line of NEGATIONS) assert.ok(body.includes(`- \`${line}\``), line);
+  for (const line of CLAUDE_LINES) assert.ok(body.includes(`- \`${line}\``), line);
 });

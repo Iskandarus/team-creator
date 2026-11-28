@@ -1,9 +1,9 @@
-// The kept check of a team: its branch only adds files, the project's own files stay byte for byte, and `.gitignore` gains at most the lines that let git see the team.
+// The kept check of a team: its branch only adds files, the project's own files stay byte for byte, and `.gitignore` gains at most the lines that let git see the team and the one that ignores the autopilot's state.
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitBytes } from '../../build/git.mjs';
-import { GITIGNORE_LINES } from '../../build/gitignore.mjs';
+import { ADDED_LINES } from '../../build/gitignore.mjs';
 import { changesOn, textOn } from './stack.mjs';
 
 const SAID = { M: 'is modified', D: 'is deleted', T: 'changes its type' };
@@ -14,7 +14,7 @@ function gitignoreChanges(beforeText, afterText) {
   const before = linesOf(beforeText);
   const after = linesOf(afterText);
   const lost = before.filter((line) => !after.includes(line));
-  const gained = after.filter((line) => !before.includes(line) && !GITIGNORE_LINES.includes(line));
+  const gained = after.filter((line) => !before.includes(line) && !ADDED_LINES.includes(line));
   return [...lost.map((line) => `.gitignore loses ${line}`), ...gained.map((line) => `.gitignore gains ${line}`)];
 }
 
@@ -37,7 +37,7 @@ export function filesUnder(folder) {
   return readdirSync(folder).flatMap((name) => (statSync(join(folder, name)).isDirectory() ? filesUnder(join(folder, name)).map((path) => `${name}/${path}`) : [name]));
 }
 
-/** The base files of `folder` that `branch` does not hold byte for byte; `.gitignore` may gain only the lines that let git see the team. */
+/** The base files of `folder` that `branch` does not hold byte for byte; `.gitignore` may gain only the lines the build adds to it. */
 export function baseFindings(repo, branch, folder) {
   return filesUnder(folder).sort().flatMap((path) => {
     const bytes = gitBytes(['show', `${branch}:${path}`], repo);

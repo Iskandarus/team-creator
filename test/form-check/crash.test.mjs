@@ -114,6 +114,31 @@ describe('TC-form-check-crash-reason-06 the home folder itself is cut to ~, neve
   }
 });
 
+const doubled = (path) => path.replaceAll('\\', '\\\\');
+
+test('TC-doubled-backslash-paths-03 the running user\'s home with doubled backslashes leaves only the file name', () => {
+  const separator = homedir().includes('\\') ? '\\\\' : '/';
+  const { repo, form } = crashedProposal('error', `EACCES: permission denied, open '${doubled(homedir())}${separator}notes.txt'`);
+
+  assert.equal(form, "it did not run: Error: EACCES: permission denied, open 'notes.txt'");
+  assert.ok(!form.includes(userNameOf()), `${form} holds the user name`);
+  for (const shape of [forward(homedir()), backward(homedir()), doubled(homedir())]) assert.ok(!form.includes(shape), `${form} holds ${shape}`);
+  assertNoMachinePath(form, repo);
+});
+
+test('TC-doubled-backslash-paths-05 a configuration that is no JSON and holds a doubled path comes out as the loader\'s line', () => {
+  const { repo } = projectWithOrigin();
+  writeFileSync(join(repo, CONFIG), `${String.raw`{"worktrees": {"folder": C:\\Users\\jdoe\\wt}}`}\n`);
+  mkdirSync(join(repo, 'notes'));
+  writeFileSync(join(repo, PLAN), '# Plan\n\nTidy the CSV files.\n');
+
+  const { result } = proposeOnBranchOf(repo, { branch: BRANCH, paths: [CONFIG, PLAN] });
+
+  assert.equal(result.form, 'it did not run: autopilot.config.json: the file is not valid JSON.');
+  assert.ok(!result.form.includes('jdoe'), result.form);
+  assert.ok(!result.form.includes('\\\\'), result.form);
+});
+
 const LOADER_EXAMPLES = [
   { label: 'form.maxFileLines 0', config: () => ({ ...builtRaw(), form: { ...builtRaw().form, maxFileLines: 0 } }), line: 'autopilot.config.json: form.maxFileLines must be a whole number above 0.' },
   { label: 'no form key', config: () => { const { form, ...rest } = builtRaw(); return rest; }, line: 'autopilot.config.json: form is missing.' },

@@ -13,9 +13,9 @@ export const BRANCH = 'creator/build-team';
 export const UNCOMMITTED = "Uncommitted changes that are not the team's: .gitignore. Commit or remove them first; nothing was committed.";
 export const CLAUDE_LINES = ['!.claude/agents/', '!.claude/settings.json', '!.claude/autopilot-team.lock.json'];
 
-/** Points `core.excludesFile` of `repo` at a file holding `text`, so the owner's global excludes cannot reach `git check-ignore`. */
-export function useExcludesFile(repo, text = '') {
-  const file = join(tempFolder('excludes-'), 'excludes');
+/** Points `core.excludesFile` of `repo` at a file `name` outside it holding `text`, so the owner's global excludes cannot reach `git check-ignore`. */
+export function useExcludesFile(repo, text = '', name = 'excludes') {
+  const file = join(tempFolder('excludes-'), name);
   writeFileSync(file, text);
   git(['config', 'core.excludesFile', file], repo);
   return file;

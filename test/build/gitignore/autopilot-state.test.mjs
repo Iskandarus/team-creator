@@ -1,7 +1,7 @@
-import { commonDir, git, removeTempFolders } from '../../support.mjs';
+import { commonDir, git, removeTempFolders, runBuild, specOf, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { appendFileSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import { after, test } from 'node:test';
 import { keptFindings } from '../../../compare/files/kept.mjs';
 import { recordAt, sha256 } from '../../edit/support.mjs';
@@ -86,7 +86,11 @@ const ELSEWHERE = [
     mkdirSync(join(commonDir(repo), 'info'), { recursive: true });
     appendFileSync(join(commonDir(repo), 'info', 'exclude'), ONLY_STATE);
   }],
-  ['the excludes file', (repo) => useExcludesFile(repo, ONLY_STATE)],
+  ['the excludes file, a file named .gitignore outside the project', (repo) => useExcludesFile(repo, ONLY_STATE, GITIGNORE)],
+  ['the excludes file, a file named .gitignore outside the project that its config names by a relative path', (repo) => {
+    const file = useExcludesFile(repo, ONLY_STATE, GITIGNORE);
+    git(['config', 'core.excludesFile', relative(repo, file).split(sep).join('/')], repo);
+  }],
 ];
 
 for (const [where, ignore] of ELSEWHERE) {
@@ -104,6 +108,22 @@ for (const [where, ignore] of ELSEWHERE) {
     assert.equal(onBranch(repo), ONLY_STATE);
   });
 }
+
+test('TC-ignore-autopilot-state-03 a git check-ignore that fails stops the build instead of reading as not ignored', (t) => {
+  const { repo } = projectWith();
+  try {
+    symlinkSync(tempFolder('state-'), join(repo, '.autopilot'), 'dir');
+  } catch (error) {
+    if (error.code === 'EPERM' || error.code === 'EACCES') return t.skip('the OS refuses a symlink');
+    throw error;
+  }
+
+  const result = runBuild(specOf('go-cli'), repo);
+
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /git check-ignore failed: fatal: pathspec '\.autopilot\/lock\.json' is beyond a symbolic link/);
+  assert.equal(existsSync(join(repo, GITIGNORE)), false);
+});
 
 test('TC-ignore-autopilot-state-04 a .gitignore the owner changed after the build is theirs, and nothing is committed', () => {
   const { repo } = projectWith();

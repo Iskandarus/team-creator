@@ -1,7 +1,7 @@
 // The lines a project's .gitignore gains: those that let git see the team's files under .claude/ when it ignores them, so the pull request carries the team, and the one that ignores the autopilot's state folder.
 
 import { existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, isAbsolute, join } from 'node:path';
+import { basename, join } from 'node:path';
 import { ignoredPaths, tryGit } from './git.mjs';
 import { hashOf } from './ownership.mjs';
 
@@ -41,10 +41,15 @@ export function letGitSeeTeam(root, paths) {
   return [];
 }
 
-/** Whether a .gitignore of the project ignores the autopilot's state; info/exclude and the global excludes file do not count. */
+const tracked = (root, path) => tryGit(['--literal-pathspecs', 'ls-files', '-z', '--', path], root).raw.split('\0').includes(path);
+
+/** Whether a .gitignore git tracks in the project ignores the autopilot's state; info/exclude and the excludes file do not count, whatever their name. */
 function projectIgnoresState(root) {
-  const [source, , pattern] = tryGit(['check-ignore', '--no-index', '-v', '-z', '--stdin'], root, STATE_PROBE).raw.split('\0');
-  return Boolean(source) && !isAbsolute(source) && basename(source) === GITIGNORE && typeof pattern === 'string' && !pattern.startsWith('!');
+  const result = tryGit(['check-ignore', '--no-index', '-v', '-z', '--stdin'], root, STATE_PROBE);
+  if (result.status === 1) return false;
+  if (result.status !== 0) throw new Error(`git check-ignore failed: ${result.stderr}`);
+  const [source, , pattern] = result.raw.split('\0');
+  return basename(source) === GITIGNORE && !pattern.startsWith('!') && tracked(root, source);
 }
 
 function plainOrMissing(path) {

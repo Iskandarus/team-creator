@@ -113,7 +113,7 @@ test('TC-form-check-crash-reason-14 a folder beside the home whose name starts w
 const singleOf = (text) => text.replaceAll('\\\\', '\\');
 
 /** One example of a doubled path: its cut, the same cut of its single-backslash form, and no drive or user name left. */
-function doubledCase(id, examples) {
+function testDoubled(id, examples) {
   for (const [text, root, home, cut] of examples) {
     test(`${id} ${text} with home ${home}`, () => {
       const form = withoutMachinePaths(text, root, home);
@@ -138,7 +138,7 @@ const OUTSIDE_CUTS = [
 ];
 
 describe('TC-doubled-backslash-paths-01 a doubled path outside the home and every root is cut to its file name', () => {
-  doubledCase('TC-doubled-backslash-paths-01', OUTSIDE_CUTS.map(([text, cut]) => [text, PLAIN_ROOT, OTHER_HOME, cut]));
+  testDoubled('TC-doubled-backslash-paths-01', OUTSIDE_CUTS.map(([text, cut]) => [text, PLAIN_ROOT, OTHER_HOME, cut]));
 });
 
 const ROOT_CUTS = [
@@ -147,8 +147,8 @@ const ROOT_CUTS = [
 ];
 
 describe('TC-doubled-backslash-paths-02 a doubled path inside the root is cut to the path inside it', () => {
-  for (const home of ['/home/nobody', String.raw`C:\Users\John Smith`]) doubledCase('TC-doubled-backslash-paths-02', ROOT_CUTS.map(([text, cut]) => [text, SPACED_ROOT, home, cut]));
-  doubledCase('TC-doubled-backslash-paths-02', [[String.raw`open C:\\Users\\john\\proj\\src\\a.go`, String.raw`C:\Users\john\proj`, String.raw`C:\Users\jo`, 'open src/a.go']]);
+  for (const home of ['/home/nobody', String.raw`C:\Users\John Smith`]) testDoubled('TC-doubled-backslash-paths-02', ROOT_CUTS.map(([text, cut]) => [text, SPACED_ROOT, home, cut]));
+  testDoubled('TC-doubled-backslash-paths-02', [[String.raw`open C:\\Users\\john\\proj\\src\\a.go`, String.raw`C:\Users\john\proj`, String.raw`C:\Users\jo`, 'open src/a.go']]);
 });
 
 const HOME_CUTS = [
@@ -159,8 +159,8 @@ const HOME_CUTS = [
 ];
 
 describe('TC-doubled-backslash-paths-03 a doubled home is cut to ~ and a doubled path under a home to its file name', () => {
-  for (const home of [String.raw`C:\Users\John Smith`, 'C:/Users/John Smith']) doubledCase('TC-doubled-backslash-paths-03', HOME_CUTS.map(([text, cut]) => [text, PLAIN_ROOT, home, cut]));
-  doubledCase('TC-doubled-backslash-paths-03', [[String.raw`open 'C:\\Users\\John Smith\\Desktop\\other.txt'`, PLAIN_ROOT, OTHER_HOME, "open 'other.txt'"]]);
+  for (const home of [String.raw`C:\Users\John Smith`, 'C:/Users/John Smith']) testDoubled('TC-doubled-backslash-paths-03', HOME_CUTS.map(([text, cut]) => [text, PLAIN_ROOT, home, cut]));
+  testDoubled('TC-doubled-backslash-paths-03', [[String.raw`open 'C:\\Users\\John Smith\\Desktop\\other.txt'`, PLAIN_ROOT, OTHER_HOME, "open 'other.txt'"]]);
 });
 
 const PARSE_ERROR_CUTS = [
@@ -185,5 +185,5 @@ test('TC-doubled-backslash-paths-07 a single-backslash UNC path right after a na
 });
 
 describe('TC-doubled-backslash-paths-04 a JSON parse error that quotes a doubled path keeps its snippet and loses the path', () => {
-  doubledCase('TC-doubled-backslash-paths-04', PARSE_ERROR_CUTS);
+  testDoubled('TC-doubled-backslash-paths-04', PARSE_ERROR_CUTS);
 });

@@ -1,11 +1,9 @@
 import { lines, mergedProject, releaseSource, runRegister, runSetup, setupEnvironment, specOf } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 import { fakeService } from '../../../.kit/kit/scripts/autopilot/test/support/fake-service.mjs';
 import { removeTempFolders } from '../../support.mjs';
-import { SERVICE_URL, noServiceGit, scriptsRun, serviceGit, serviceRepository } from './scripts.mjs';
+import { kitSnapshot, tracedCommands, withoutService } from './scripts.mjs';
 
 const BLOCK = ['NAME=book-club \\', 'REPO=example/book-club \\', 'GITHUB_PROJECT=7 \\', 'CLIENT_URL_VARIABLE=BOOKCLUB_AUTOPILOT_URL \\', 'CLIENT_TOKEN_VARIABLE=BOOKCLUB_AUTOPILOT_TOKEN \\', 'bash ../scripts/add-project/register.sh'];
 const TOKEN_SH = 'NAME=book-club CLIENT_TOKEN_VARIABLE=BOOKCLUB_AUTOPILOT_TOKEN bash ../scripts/add-project/token.sh';
@@ -31,12 +29,12 @@ before(async () => {
 afterEach(() => service?.close());
 after(removeTempFolders);
 
-async function register(variables, scripts) {
-  const result = await runRegister(repo, { ...env, ...variables }, scripts);
+async function register(variables) {
+  const result = await runRegister(repo, { ...env, ...variables });
   const said = lines(result.stdout);
   const at = said.indexOf(HEADING);
   assert.notEqual(at, -1, result.stdout + result.stderr);
-  return { status: result.status, handed: said.slice(0, at), check: said.slice(at + 1) };
+  return { status: result.status, stderr: result.stderr, handed: said.slice(0, at), check: said.slice(at + 1) };
 }
 
 const fenced = (handed) => {
@@ -123,32 +121,58 @@ test('the setup of a bot project leaves the rows to the registration and names i
   assert.match(waiting[0], /register[\\/]register\.mjs --target .+` hands the owner the block with the board's number and checks it; once BOOKCLUB_AUTOPILOT_URL and BOOKCLUB_AUTOPILOT_TOKEN are set/);
 });
 
-test('TC-no-service-access-06 with the service repository out of reach the bot channel exits 1 naming it, the pinned commit and read access, prints no block and sends no request', async () => {
+test('TC-no-service-access-06 with the service repository out of reach the bot channel hands the block, checks the token and fetches nothing', async () => {
   service = await standIn();
-  const { commit } = serviceRepository();
-  const scripts = scriptsRun({ commit, git: noServiceGit() });
+  const kit = kitSnapshot();
+  const { trace, variables } = withoutService();
 
-  const result = await runRegister(repo, { ...env, ...variablesOf(service.url, service.token) }, scripts);
+  const { status, stderr, handed, check } = await register({ ...variables, ...variablesOf(service.url, service.token) });
 
-  assert.equal(result.status, 1);
-  assert.equal(result.stdout, '');
-  assert.deepEqual(lines(result.stderr), [`The bot channel needs the add-project scripts of ${SERVICE_URL} at ${commit}, and this machine cannot read that repository: sign in to git with an account that can read Iskandarus/autopilot, then run the registration again.`]);
-  assert.doesNotMatch(result.stdout + result.stderr, /NAME=/);
-  assert.deepEqual(service.state.requests, []);
-  assert.deepEqual(readdirSync(scripts.into), []);
-});
-
-test('TC-no-service-access-06 with the service repository readable the bot channel puts the scripts of the pinned commit in the folder and hands the block', async () => {
-  service = await standIn();
-  const { path, commit } = serviceRepository();
-  const scripts = scriptsRun({ commit, git: serviceGit(path) });
-
-  const { status, handed, check } = await register(variablesOf(service.url, service.token), scripts);
-
-  assert.equal(readFileSync(join(scripts.into, 'scripts', 'add-project', 'check.sh'), 'utf8'), 'service check');
+  assert.equal(status, 0);
+  assert.equal(stderr, '');
   const [block, token] = fenced(handed);
   assert.deepEqual(block, BLOCK);
   assert.deepEqual(token, [TOKEN_SH]);
   assert.deepEqual(check, ['registered: book-club']);
-  assert.equal(status, 0);
+  assert.deepEqual(service.state.requests, ['GET /health']);
+  const commands = tracedCommands(trace);
+  assert.ok(commands.some((command) => /\brev-parse\b/.test(command)), commands.join('\n'));
+  assert.deepEqual(commands.filter((command) => /\b(init|fetch|clone)\b/.test(command) || command.includes('Iskandarus/autopilot')), []);
+  assert.deepEqual(kitSnapshot(), kit);
+});
+
+test('TC-register-without-service-01 with the service repository out of reach the step says the service did not answer when the stand-in is closed, with exit 2 and no request', async () => {
+  service = await standIn();
+  const { url } = service;
+  await service.close();
+
+  const { status, handed, check } = await register({ ...withoutService().variables, ...variablesOf(url, service.token) });
+
+  assert.deepEqual(fenced(handed)[0], BLOCK);
+  assert.deepEqual(check, [`The service did not answer at ${url}.`]);
+  assert.equal(status, 2);
+  assert.deepEqual(service.state.requests, []);
+});
+
+test('TC-register-without-service-01 with the service repository out of reach the step names the unset token variable, with exit 1 and no request', async () => {
+  service = await standIn();
+
+  const { status, handed, check } = await register({ ...withoutService().variables, ...variablesOf(service.url, '') });
+
+  assert.deepEqual(fenced(handed)[0], BLOCK);
+  assert.equal(check.length, 1, check.join('\n'));
+  assert.match(check[0], /^BOOKCLUB_AUTOPILOT_TOKEN is not set: /);
+  assert.equal(status, 1);
+  assert.deepEqual(service.state.requests, []);
+});
+
+test("TC-register-without-service-01 with the service repository out of reach the step answers another project's token, with exit 1 and one request", async () => {
+  service = await standIn();
+
+  const { status, handed, check } = await register({ ...withoutService().variables, ...variablesOf(service.url, OTHER.token) });
+
+  assert.deepEqual(fenced(handed)[0], BLOCK);
+  assert.deepEqual(check, ["This token is not book-club's."]);
+  assert.equal(status, 1);
+  assert.deepEqual(service.state.requests, ['GET /health']);
 });

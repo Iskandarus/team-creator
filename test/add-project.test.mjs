@@ -1,10 +1,10 @@
-import { emptyRepo, removeTempFolders, runBuild, specOf } from './support.mjs';
+import { emptyRepo, removeTempFolders, runBuild, specOf, tempFolder } from './support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { lines, runRegister } from './setup/support.mjs';
-import { noServiceGit, scriptsRun } from './setup/register/scripts.mjs';
+import { kitSnapshot, noServiceGit } from './setup/register/scripts.mjs';
 import { proposalBody } from '../build/render/body.mjs';
 
 const build = { kept: [] };
@@ -82,14 +82,16 @@ test('TC-no-service-access-05 the chat channel renders the not-registered line a
   const repo = emptyRepo();
   const built = runBuild(spec, repo);
   assert.equal(built.status, 0, built.stderr);
-  const scripts = scriptsRun({ commit: 'a'.repeat(40), git: noServiceGit() });
+  const kit = kitSnapshot();
+  const into = tempFolder('add-project-');
 
   const body = proposalBody({ spec, build, form: 'clean' });
-  const result = await runRegister(repo, process.env, scripts);
+  const result = await runRegister(repo, { ...process.env, ...noServiceGit() });
 
   assert.deepEqual(registrationSection(body), [NOT_REGISTERED]);
   assert.deepEqual(lines(result.stdout), [NOT_REGISTERED]);
   assert.equal(result.stderr, '');
   assert.equal(result.status, 0);
-  assert.equal(existsSync(join(scripts.into, 'scripts', 'add-project')), false);
+  assert.deepEqual(kitSnapshot(), kit);
+  assert.equal(existsSync(join(into, 'scripts', 'add-project')), false);
 });

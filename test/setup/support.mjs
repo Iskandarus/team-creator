@@ -6,7 +6,6 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { childEnvironment } from '../../.kit/kit/scripts/autopilot/test/support/cli-shim.mjs';
-import { reachableScripts } from './register/scripts.mjs';
 
 export { TEMP, ghCalls, git, specOf };
 
@@ -92,8 +91,7 @@ function runStep(script, repo, env, args) {
 
 export const runSetup = (repo, env, args = []) => runStep(SETUP, repo, env, args);
 
-/** The registration step, its add-project scripts fetched as `scripts` says, from a readable stand-in service by default. */
-export const runRegister = (repo, env, scripts = reachableScripts()) => runStep(REGISTER, repo, { ...env, ...scripts.env }, scripts.args);
+export const runRegister = (repo, env, args = []) => runStep(REGISTER, repo, env, args);
 
 export const setupRecord = (repo) => {
   const file = join(commonDir(repo), 'autopilot', 'creator', 'setup-result.json');

@@ -1,33 +1,16 @@
-import { commonDir, git, removeTempFolders, runBuild, runPropose, specOf } from '../../support.mjs';
+import { commonDir, git, removeTempFolders } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { keptFindings } from '../../../compare/files/kept.mjs';
-import { recordAt, sha256, shown } from '../../edit/support.mjs';
-import { setupEnvironment } from '../../setup/support.mjs';
-import { CLAUDE_LINES, GITIGNORE, STATE_LINE, buildResult, projectWith, textIn, useExcludesFile } from './support.mjs';
+import { recordAt, sha256 } from '../../edit/support.mjs';
+import { BRANCH, CLAUDE_LINES, GITIGNORE, STATE_LINE, UNCOMMITTED, branchExists, buildResult, built, onBranch, projectWith, proposed, textIn, useExcludesFile } from './support.mjs';
 
 after(removeTempFolders);
 
-const BRANCH = 'creator/build-team';
 const ONLY_STATE = `${STATE_LINE}\n`;
 const LINES_SECTION = '### Lines added to `.gitignore`';
-
-const built = (repo) => {
-  const result = runBuild(specOf('go-cli'), repo);
-  assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout);
-};
-
-function proposed(repo) {
-  const fake = setupEnvironment();
-  const result = runPropose(repo, fake.env);
-  return { ...result, body: () => fake.model().pulls?.[0]?.body ?? '' };
-}
-
-const onBranch = (repo, path = GITIGNORE) => shown(repo, BRANCH, path)?.toString('utf8') ?? null;
-const branchExists = (repo) => git(['branch', '--list', BRANCH], repo) !== '';
 
 test('TC-ignore-autopilot-state-01 a project with no .gitignore gets one that ignores the autopilot state folder, and its lock leaves main clean after the merge', () => {
   const { repo } = projectWith();
@@ -130,7 +113,7 @@ test('TC-ignore-autopilot-state-04 a .gitignore the owner changed after the buil
   const result = proposed(repo);
 
   assert.equal(result.status, 1, result.stdout);
-  assert.equal(result.stderr.trim(), "Uncommitted changes that are not the team's: .gitignore. Commit or remove them first; nothing was committed.");
+  assert.equal(result.stderr.trim(), UNCOMMITTED);
   assert.equal(branchExists(repo), false);
   assert.equal(textIn(repo), `${ONLY_STATE}dist/\n`);
 });

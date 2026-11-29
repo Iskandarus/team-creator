@@ -12,7 +12,7 @@ const IGNORES_CLAUDE = '.claude/*\n';
 const IGNORES_MODULES = 'node_modules/\n';
 const LINES_SECTION = '### Lines added to `.gitignore`';
 const REFUSED = symlinksRefused();
-const named = (title, symbolic = true) => (symbolic && REFUSED ? `${title}${FALLBACK}` : title);
+const testNamed = (title, symbolic = true) => (symbolic && REFUSED ? `${title}${FALLBACK}` : title);
 
 function excludeClaude(repo) {
   mkdirSync(join(commonDir(repo), 'info'), { recursive: true });
@@ -79,7 +79,7 @@ const LINKED = [
 ];
 
 for (const [given, make, exclude, symbolic] of LINKED) {
-  test(named(`TC-gitignore-link-guard-02 ${given}: the build adds no line and writes nothing through the link`, symbolic), () => {
+  test(testNamed(`TC-gitignore-link-guard-02 ${given}: the build adds no line and writes nothing through the link`, symbolic), () => {
     const { repo, stillLinked } = make();
     if (exclude) excludeClaude(repo);
 
@@ -89,7 +89,7 @@ for (const [given, make, exclude, symbolic] of LINKED) {
 }
 
 for (const [given, make, exclude, symbolic] of [LINKED[0], LINKED[2]]) {
-  test(named(`TC-gitignore-link-guard-03 ${given}: propose refuses the team files git ignores and leaves the outside file as it was`, symbolic), () => {
+  test(testNamed(`TC-gitignore-link-guard-03 ${given}: propose refuses the team files git ignores and leaves the outside file as it was`, symbolic), () => {
     const { repo, stillLinked } = make();
     if (exclude) excludeClaude(repo);
     built(repo);
@@ -139,7 +139,7 @@ for (const [given, make] of FOLDERS) {
   });
 }
 
-test(named('TC-gitignore-link-guard-05 a .gitignore committed as a symbolic link to an outside node_modules/, nothing in exclude, gets no line and the team is proposed without it'), () => {
+test(testNamed('TC-gitignore-link-guard-05 a .gitignore committed as a symbolic link to an outside node_modules/, nothing in exclude, gets no line and the team is proposed without it'), () => {
   const { repo, stillLinked } = symlinked(IGNORES_MODULES);
 
   assert.deepEqual(built(repo).gitignoreAdded, []);

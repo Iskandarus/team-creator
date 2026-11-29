@@ -15,11 +15,11 @@ const ADD_PROJECT = 'scripts/add-project';
 const KIT_ONLY = 'kit only';
 const NO_KIT = 'no kit';
 
-/** A failed fetch of the add-project scripts; `reason` is `unreadable` when git could not read the commit, `missing` when it has no scripts. */
+/** A failed fetch of the add-project scripts. */
 export class AddProjectError extends Error {
-  constructor(source, commit, reason, detail) {
+  constructor(source, commit, detail) {
     super(`cannot fetch the add-project scripts of ${source} at ${commit}: ${detail}`);
-    Object.assign(this, { source, commit, reason });
+    Object.assign(this, { source, commit });
   }
 }
 
@@ -53,6 +53,7 @@ function firstError(stderr) {
 
 function git(args, env) {
   const ran = spawnSync('git', args, { encoding: 'utf8', env: { GIT_TERMINAL_PROMPT: '0', ...env } });
+  if (ran.error?.code === 'ENOENT') throw new Error('git is not on PATH');
   if (ran.status !== 0) throw new Error(ran.error ? ran.error.message : firstError(ran.stderr ?? ''));
 }
 
@@ -76,9 +77,9 @@ function checkoutAddProject({ source, commit, env }, folder) {
   try {
     checkout(source, commit, folder, env);
   } catch (error) {
-    throw new AddProjectError(source, commit, 'unreadable', error.message);
+    throw new AddProjectError(source, commit, error.message);
   }
-  if (!existsSync(join(folder, ADD_PROJECT))) throw new AddProjectError(source, commit, 'missing', `${commit} has no ${ADD_PROJECT}`);
+  if (!existsSync(join(folder, ADD_PROJECT))) throw new AddProjectError(source, commit, `${commit} has no ${ADD_PROJECT}`);
 }
 
 function withAddProject(scripts, into, use) {

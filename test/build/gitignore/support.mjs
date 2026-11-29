@@ -4,6 +4,7 @@ import { commonDir, git, projectWithOrigin, runBuild, runPropose, specOf, tempFo
 import assert from 'node:assert/strict';
 import { linkSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { shown } from '../../edit/support.mjs';
 import { setupEnvironment } from '../../setup/support.mjs';
 
@@ -106,3 +107,8 @@ export function projectHardLinked(text) {
   assert.equal(git(['status', '--porcelain'], project.repo), '');
   return { ...project, outside };
 }
+
+const FAULT_HOOK = pathToFileURL(join(import.meta.dirname, 'probes', 'git-fault-hook.mjs')).href;
+
+/** The environment of a build whose git call `fault` names (state, status or claude) fails with exit 128. */
+export const faultEnv = (fault) => ({ ...process.env, NODE_OPTIONS: `--import=${FAULT_HOOK}`, CREATOR_GIT_FAULT: fault });

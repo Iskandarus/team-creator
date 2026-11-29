@@ -58,9 +58,10 @@ function writeDecisions(spec, common) {
 
 const readmeOf = (spec) => `# ${spec.project.name}\n\n${spec.readme ?? spec.project.summary}\n`;
 
-function writeRecord(root, files) {
-  const text = recordText({ ...files, creator: creatorCommit() });
-  if (Object.keys(files.files).length === 0 || hasLinkedAncestor(root, TEAM_RECORD)) return null;
+/** The text of the creator's record of `files`, or null when the build writes none: no file of the team, or a linked folder on its way. */
+const recordOf = (root, files) => (Object.keys(files.files).length === 0 || hasLinkedAncestor(root, TEAM_RECORD) ? null : recordText({ ...files, creator: creatorCommit() }));
+
+function writeRecord(root, text) {
   mkdirSync(dirname(join(root, TEAM_RECORD)), { recursive: true });
   writeFileSync(join(root, TEAM_RECORD), text);
   return hashOf(Buffer.from(text, 'utf8'));
@@ -83,24 +84,22 @@ function firstBuild(raw, root, previous) {
   if (readme === 'written') files.set('README.md', readmeOf(spec));
   const blocked = [...[...files.keys()].filter((path) => !projectHas(path)), ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null);
   if (blocked.length > 0) throw new SpecError(`${[...new Set(blocked)].join(', ')}: a file stands where the team needs a folder; move it, and run the build again. Nothing was written.`);
-  const written = [];
-  const kept = [];
-  const hashes = {};
-  for (const [path, text] of files) {
-    if (projectHas(path)) {
-      kept.push(path);
-      continue;
-    }
+  const toWrite = [...files].filter(([path]) => !projectHas(path));
+  const written = toWrite.map(([path]) => path);
+  const kept = [...files.keys()].filter(projectHas);
+  const hashes = Object.fromEntries(toWrite.map(([path, text]) => [path, hashOf(Buffer.from(text, 'utf8'))]));
+  const record = recordOf(root, { spec: raw, files: { ...hashes } });
+  const committed = committedOf(root, previous, kept);
+  const dropped = droppedOf(root, previous, files);
+  const gitignoreAdded = gitignoreOf(root, [...written, ...(record === null ? [] : [TEAM_RECORD])], previous);
+  for (const [path, text] of toWrite) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
-    written.push(path);
-    hashes[path] = hashOf(Buffer.from(text, 'utf8'));
   }
-  const recordHash = writeRecord(root, { spec: raw, files: { ...hashes } });
-  for (const path of committedOf(root, previous, kept)) hashes[path] = recordedHashes(previous)[path];
-  const gitignoreAdded = gitignoreOf(root, [...written, ...(recordHash === null ? [] : [TEAM_RECORD])], previous);
+  const recordHash = record === null ? null : writeRecord(root, record);
+  for (const path of committed) hashes[path] = recordedHashes(previous)[path];
   const gitignore = gitignoreAdded.length === 0 ? null : { added: gitignoreAdded, hash: gitignoreHash(root) };
-  return { spec: raw, result: { written, kept, readme, gitignoreAdded }, stored: { hashes, dropped: droppedOf(root, previous, files), recordHash, gitignore } };
+  return { spec: raw, result: { written, kept, readme, gitignoreAdded }, stored: { hashes, dropped, recordHash, gitignore } };
 }
 
 /** Writes the team, or its edit when main holds the creator's record, into the project at `root` and the first decisions beside its run journal, and answers what it did. */

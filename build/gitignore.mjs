@@ -86,7 +86,7 @@ function onlyBuildLines(root) {
   return !present(join(root, GITIGNORE)) || tracked(root, GITIGNORE);
 }
 
-/** The lines the build adds to .gitignore, those for the team's `paths` under .claude/ first; none while .gitignore is not a plain file or holds a change of the owner's that a commit would take with them. Every git probe but the check of the appended lines runs before the file changes, and a throw leaves its bytes as they were. */
+/** The lines the build adds to .gitignore, those for the team's `paths` under .claude/ first; none while .gitignore is not a plain file or holds a change of the owner's that a commit would take with them. */
 export function teamGitignore(root, paths) {
   if (!plainGitignore(root) || !onlyBuildLines(root)) return [];
   const claude = paths.filter((path) => path.startsWith('.claude/'));

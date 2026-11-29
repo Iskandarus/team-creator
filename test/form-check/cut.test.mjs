@@ -109,3 +109,66 @@ const BESIDE_HOME_CUTS = [
 test('TC-form-check-crash-reason-14 a folder beside the home whose name starts with the home name keeps its own cut', () => {
   for (const [home, root, text, cut] of BESIDE_HOME_CUTS) assert.equal(withoutMachinePaths(text, root, home), cut);
 });
+
+const singleOf = (text) => text.replaceAll('\\\\', '\\');
+
+/** One example of a doubled path: its cut, the same cut of its single-backslash form, and no drive or user name left. */
+function doubledCase(id, examples) {
+  for (const [text, root, home, cut] of examples) {
+    test(`${id} ${text} with home ${home}`, () => {
+      const form = withoutMachinePaths(text, root, home);
+
+      assert.equal(form, cut);
+      assert.equal(withoutMachinePaths(singleOf(text), root, home), form);
+      assert.doesNotMatch(form, /[A-Za-z]:\\\\/);
+      assert.doesNotMatch(form, /jdoe|jo|John|Smith/);
+    });
+  }
+}
+
+const OTHER_HOME = String.raw`C:\Users\iskan`;
+const PLAIN_ROOT = String.raw`D:\work\proj`;
+const OUTSIDE_CUTS = [
+  [String.raw`open "C:\\Users\\John Smith\\x"`, 'open "x"'],
+  [String.raw`path: 'C:\\Users\\jdoe\\x'`, "path: 'x'"],
+  [String.raw`open C:\\Users\\John Smith\\x`, 'open x'],
+  [String.raw`open C:\\Users\\jdoe\\x.`, 'open x.'],
+  [String.raw`open C:\\Users\\jdoe\\x, then`, 'open x, then'],
+  [String.raw`open \\\\server\\share\\jdoe\\f.txt`, 'open f.txt'],
+];
+
+describe('TC-doubled-backslash-paths-01 a doubled path outside the home and every root is cut to its file name', () => {
+  doubledCase('TC-doubled-backslash-paths-01', OUTSIDE_CUTS.map(([text, cut]) => [text, PLAIN_ROOT, OTHER_HOME, cut]));
+});
+
+const ROOT_CUTS = [
+  [String.raw`open 'C:\\Users\\John Smith\\work\\csv tidy\\src\\a b\\x.go'`, "open 'src/a b/x.go'"],
+  [String.raw`git -C C:\\Users\\John Smith\\work\\csv tidy rev-parse`, 'git -C . rev-parse'],
+];
+
+describe('TC-doubled-backslash-paths-02 a doubled path inside the root is cut to the path inside it', () => {
+  for (const home of ['/home/nobody', String.raw`C:\Users\John Smith`]) doubledCase('TC-doubled-backslash-paths-02', ROOT_CUTS.map(([text, cut]) => [text, SPACED_ROOT, home, cut]));
+  doubledCase('TC-doubled-backslash-paths-02', [[String.raw`open C:\\Users\\john\\proj\\src\\a.go`, String.raw`C:\Users\john\proj`, String.raw`C:\Users\jo`, 'open src/a.go']]);
+});
+
+const HOME_CUTS = [
+  [String.raw`open 'C:\\Users\\John Smith'`, "open '~'"],
+  [String.raw`open C:\\Users\\John Smith`, 'open ~'],
+  [String.raw`open 'C:\\Users\\John Smith\\Desktop\\other.txt'`, "open 'other.txt'"],
+  [String.raw`open C:\\Users\\John Smith\\x.`, 'open x.'],
+];
+
+describe('TC-doubled-backslash-paths-03 a doubled home is cut to ~ and a doubled path under a home to its file name', () => {
+  for (const home of [String.raw`C:\Users\John Smith`, 'C:/Users/John Smith']) doubledCase('TC-doubled-backslash-paths-03', HOME_CUTS.map(([text, cut]) => [text, PLAIN_ROOT, home, cut]));
+  doubledCase('TC-doubled-backslash-paths-03', [[String.raw`open 'C:\\Users\\John Smith\\Desktop\\other.txt'`, PLAIN_ROOT, OTHER_HOME, "open 'other.txt'"]]);
+});
+
+const PARSE_ERROR_CUTS = [
+  [String.raw`SyntaxError: Unexpected token 'C', "C:\\Users\\jo\\x" is not valid JSON`, PLAIN_ROOT, '/home/nobody', `SyntaxError: Unexpected token 'C', "x" is not valid JSON`],
+  [String.raw`SyntaxError: Unexpected token 'C', "C:\\Users\\jo" is not valid JSON`, PLAIN_ROOT, String.raw`C:\Users\jo`, `SyntaxError: Unexpected token 'C', "~" is not valid JSON`],
+  [String.raw`SyntaxError: Unexpected token 'C', ..."folder": C:\\Users\\John Smith\\work\\csv tidy\\wt"... is not valid JSON`, SPACED_ROOT, '/home/nobody', `SyntaxError: Unexpected token 'C', ..."folder": wt"... is not valid JSON`],
+];
+
+describe('TC-doubled-backslash-paths-04 a JSON parse error that quotes a doubled path keeps its snippet and loses the path', () => {
+  doubledCase('TC-doubled-backslash-paths-04', PARSE_ERROR_CUTS);
+});

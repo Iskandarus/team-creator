@@ -11,6 +11,7 @@ const isPlan = (path) => typeof path === 'string' && path.replace(/\\/g, '/').en
 function failedRead() {
   if (mode === 'null') return null;
   if (mode === 'error') throw new Error(message);
+  if (mode === 'json') return JSON.parse(message);
   process.once('uncaughtException', (value) => setImmediate(() => {
     throw value;
   }));

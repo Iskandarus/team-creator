@@ -1,4 +1,4 @@
-// The reason a form check that did not run gives: the line of its error, with the home folder cut to ~ and every other path of the machine cut to the path inside the project, the kit or the creator.
+// The reason a form check that did not run gives: the line of its error, with a quoted JSON snippet cut to "...", the home folder to ~ and every other path of the machine cut to the path inside the project, the kit or the creator.
 
 import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -11,22 +11,25 @@ const ERROR_LINES = [/^\w*Error\b/, /^[A-Z]\w+: /];
 const FLAGS = process.platform === 'win32' ? 'gi' : 'g';
 
 const PATH_CHARACTER = String.raw`[^\\/:*?"'\x60<>|\s(),]`;
-const SEPARATOR = String.raw`(?:\\{1,2}|\/)`;
+const NAME_CHARACTER = String.raw`[^\\/:*?"'\x60<>|\s(),=;{}\[\]]`;
+const SEPARATOR = String.raw`(?:\\+|\/)`;
 const SEGMENT = `${PATH_CHARACTER}+`;
 const REST = String.raw`(?:${SEGMENT}(?: +${SEGMENT})*${SEPARATOR})*(?:${SEGMENT})?`;
 const PATH_END = String.raw`(?=\.*(?!${PATH_CHARACTER}))`;
 const URL_PREFIX = String.raw`(?:file:\/\/(?:[\w.-]+(?=\/))?\/?)?`;
 const FILE_URL = String.raw`file:\/\/(?:[\w.-]+(?=\/))?(?:\/?[A-Za-z]:)?[^\s'"\x60<>():]*`;
 const DRIVE = String.raw`(?<!\w)[A-Za-z]:${SEPARATOR}${REST}`;
-const DOUBLED_RELATIVE = String.raw`(?<=${PATH_CHARACTER})\\\\${SEGMENT}\\\\`;
-const UNC = String.raw`(?:(?!${DOUBLED_RELATIVE})\\{2,4}|(?<=^|[\s'"\x60(\[=,<])\/\/)${SEGMENT}${SEPARATOR}${REST}`;
+const EQUAL_RUNS_RELATIVE = String.raw`(?<=${NAME_CHARACTER})(?<run>\\+)${SEGMENT}\k<run>(?!\\)`;
+const UNC = String.raw`(?:(?<!\\)(?!${EQUAL_RUNS_RELATIVE})\\{2,}|(?<=^|[\s'"\x60(\[=,<])\/\/)${SEGMENT}${SEPARATOR}${REST}`;
 const ROOTED = String.raw`(?<=^|[\s'"\x60(\[=,:<])\/(?:${SEGMENT}(?: +${SEGMENT})*\/)*${SEGMENT}`;
+const BACKSLASH_ROOTED = String.raw`(?<=^|[\s'"\x60(\[\]{};=,:<])\\+${SEGMENT}(?: +${SEGMENT})*${SEPARATOR}(?=${PATH_CHARACTER})${REST}`;
 const TILDE = String.raw`~${SEPARATOR}${REST}`;
 const SENTENCE_END = /(?<=[^\\/.])[.,]+$/;
+const JSON_SNIPPET = /(?<=^|[:,] )(?:\.{3})?".*"(?:\.{3})?(?= is not valid JSON)/;
 
 const escaped = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/^([a-z]):$/, (drive, letter) => `[${letter}${letter.toUpperCase()}]:`);
 const literalOf = (anchor) => String.raw`(?<!\w)${URL_PREFIX}${anchor.split('/').map(escaped).join(SEPARATOR)}${PATH_END}(?:${SEPARATOR}${REST})?`;
-const machinePathsOf = (roots) => new RegExp([...roots.flat().map(literalOf), FILE_URL, DRIVE, UNC, ROOTED, TILDE].join('|'), FLAGS);
+const machinePathsOf = (roots) => new RegExp([...roots.flat().map(literalOf), FILE_URL, DRIVE, UNC, ROOTED, BACKSLASH_ROOTED, TILDE].join('|'), FLAGS);
 
 const byteOf = (byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`.replace(/[A-F]/g, (letter) => `[${letter}${letter.toLowerCase()}]`);
 const characterOf = (character) => (/[\w.~-]/.test(character) ? escaped(character) : `(?:${escaped(character)}|${[...Buffer.from(character)].map(byteOf).join('')})`);
@@ -87,10 +90,11 @@ function cut(candidate, roots) {
   return (insideOf(path, roots) ?? path.split('/').pop()) + tail;
 }
 
-/** `text` with the `home` folder itself cut to ~, then each path of the machine cut to its path inside the project at `root`, the kit or the creator, else to its file name. */
+/** `text` with a quoted JSON snippet cut to "...", the `home` folder itself to ~, then each path of the machine to its path inside the project at `root`, the kit or the creator, else to its file name. */
 export const withoutMachinePaths = (text, root, home = homedir()) => {
   const roots = rootsOf(root);
   const homePattern = homePatternOf(home, roots);
-  const homeless = homePattern === null ? text : text.replace(homePattern, '~');
+  const unquoted = text.replace(JSON_SNIPPET, '"..."');
+  const homeless = homePattern === null ? unquoted : unquoted.replace(homePattern, '~');
   return homeless.replace(machinePathsOf(roots), (candidate) => cut(candidate, roots));
 };

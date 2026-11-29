@@ -139,6 +139,15 @@ test('TC-doubled-backslash-paths-05 a configuration that is no JSON and holds a 
   assert.ok(!result.form.includes('\\\\'), result.form);
 });
 
+test('TC-escaped-paths-and-snippets-06 a JSON parse error V8 quotes around a path comes out with its snippet dropped', () => {
+  const { repo, form } = crashedProposal('json', String.raw`["C:\\Users\\jdoe", x]`);
+
+  assert.equal(form, `it did not run: SyntaxError: Unexpected token 'x', "..." is not valid JSON`);
+  assert.ok(!form.includes('jdoe'), form);
+  assert.ok(!form.includes('\\'), form);
+  assertNoMachinePath(form, repo);
+});
+
 const LOADER_EXAMPLES = [
   { label: 'form.maxFileLines 0', config: () => ({ ...builtRaw(), form: { ...builtRaw().form, maxFileLines: 0 } }), line: 'autopilot.config.json: form.maxFileLines must be a whole number above 0.' },
   { label: 'no form key', config: () => { const { form, ...rest } = builtRaw(); return rest; }, line: 'autopilot.config.json: form is missing.' },

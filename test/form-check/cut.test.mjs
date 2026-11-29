@@ -169,6 +169,10 @@ const PARSE_ERROR_CUTS = [
   [String.raw`SyntaxError: Unexpected token 'C', ..."folder": C:\\Users\\John Smith\\work\\csv tidy\\wt"... is not valid JSON`, SPACED_ROOT, '/home/nobody', `SyntaxError: Unexpected token 'C', ..."folder": wt"... is not valid JSON`],
 ];
 
+test('a relative path with doubled backslashes stays as it is, as its single-backslash form does', () => {
+  for (const text of [String.raw`open src\\a\\b.go`, String.raw`open src\a\b.go`]) assert.equal(withoutMachinePaths(text, PLAIN_ROOT, '/home/nobody'), text);
+});
+
 describe('TC-doubled-backslash-paths-04 a JSON parse error that quotes a doubled path keeps its snippet and loses the path', () => {
   doubledCase('TC-doubled-backslash-paths-04', PARSE_ERROR_CUTS);
 });

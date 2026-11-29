@@ -2,7 +2,7 @@
 
 import { existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { ignoredPaths, tryGit } from './git.mjs';
+import { changedPaths, ignoredPaths, tryGit } from './git.mjs';
 import { hashOf } from './ownership.mjs';
 
 export const GITIGNORE = '.gitignore';
@@ -67,5 +67,20 @@ export function ignoreAutopilotState(root) {
   return [STATE_LINE];
 }
 
-/** The lines the build adds to .gitignore, those for the team's `paths` under .claude/ first. */
-export const teamGitignore = (root, paths) => [...letGitSeeTeam(root, paths), ...ignoreAutopilotState(root)];
+function present(path) {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a commit of .gitignore would hold only the build's lines: it is absent, or git tracks it with no uncommitted change. */
+function onlyBuildLines(root) {
+  if (changedPaths(root).some(({ path }) => path === GITIGNORE)) return false;
+  return !present(join(root, GITIGNORE)) || tracked(root, GITIGNORE);
+}
+
+/** The lines the build adds to .gitignore, those for the team's `paths` under .claude/ first; none while .gitignore holds a change of the owner's that a commit would take with them. */
+export const teamGitignore = (root, paths) => (onlyBuildLines(root) ? [...letGitSeeTeam(root, paths), ...ignoreAutopilotState(root)] : []);

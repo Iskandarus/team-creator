@@ -37,6 +37,8 @@ const TEAM_COMMITS = [
   { paths: ['README.md'], message: 'Add a README that says what the project is\n\nThe repository had no file yet.' },
 ];
 
+const notTheTeams = (foreign) => new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.`);
+
 function readJson(path) {
   try {
     return JSON.parse(readFileSync(path, 'utf8'));
@@ -80,11 +82,12 @@ export function proposalOf(root, base) {
   const record = recordState(root, build);
   const recordOwner = record.state === 'owner' ? [{ path: TEAM_RECORD, reason: record.reason }] : [];
   const owner = [...unsettled, ...keptOwner, ...dropped, ...recordOwner];
-  if (owner.length > 0) throw new Refusal(`Files at the paths the build wrote are the owner's, not the team's: ${owner.map(({ path, reason }) => `${path} (${reason})`).join(', ')}. They are left as they are and nothing was committed; the owner commits, moves or removes them, or stops ignoring them in .gitignore, and runs the build again.`);
   const gitignore = build.gitignore?.hash && build.gitignore.hash === gitignoreHash(root) ? [GITIGNORE] : [];
   const team = [...gitignore, ...writtenTeam, ...(record.state === 'commit' ? [TEAM_RECORD] : [])];
   const foreign = changedPaths(root).filter(({ path }) => !team.includes(path)).map(({ path }) => path);
-  if (foreign.length > 0) throw new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.`);
+  if (foreign.includes(GITIGNORE)) throw notTheTeams(foreign);
+  if (owner.length > 0) throw new Refusal(`Files at the paths the build wrote are the owner's, not the team's: ${owner.map(({ path, reason }) => `${path} (${reason})`).join(', ')}. They are left as they are and nothing was committed; the owner commits, moves or removes them, or stops ignoring them in .gitignore, and runs the build again.`);
+  if (foreign.length > 0) throw notTheTeams(foreign);
   if (writtenTeam.length === 0 && committed.length > 0) return { done: { ok: true, nothingToPropose: true, message: 'The team files are already committed: there is nothing to propose.' } };
   if (writtenTeam.length === 0) throw new Refusal('The files the build wrote are gone: nothing to propose.');
   if (record.state === 'gone') throw new Refusal(`The creator's record ${TEAM_RECORD} the build wrote is gone: run the build again; nothing was committed.`);

@@ -148,6 +148,7 @@ test(named('TC-gitignore-link-guard-05 a .gitignore committed as a symbolic link
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(git(['diff', 'main', BRANCH, '--', GITIGNORE], repo), '');
+  assert.notEqual(result.body(), '');
   assert.ok(!result.body().includes(LINES_SECTION), result.body());
   assert.ok(git(['ls-tree', '-r', '--name-only', BRANCH], repo).split('\n').includes('.claude/agents/core.md'));
   assert.deepEqual(keptFindings(repo, { branch: BRANCH }), []);

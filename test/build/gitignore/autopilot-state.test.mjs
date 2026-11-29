@@ -1,11 +1,11 @@
-import { commonDir, git, removeTempFolders, runBuild, specOf, tempFolder } from '../../support.mjs';
+import { commonDir, git, removeTempFolders, runBuild, specOf } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { appendFileSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { after, test } from 'node:test';
 import { keptFindings } from '../../../compare/files/kept.mjs';
 import { recordAt, sha256 } from '../../edit/support.mjs';
-import { BRANCH, CLAUDE_LINES, GITIGNORE, STATE_LINE, UNCOMMITTED, branchExists, buildResult, built, onBranch, projectWith, proposed, textIn, useExcludesFile } from './support.mjs';
+import { BRANCH, CLAUDE_LINES, GITIGNORE, STATE_LINE, UNCOMMITTED, branchExists, buildResult, built, faultEnv, onBranch, projectWith, proposed, textIn, useExcludesFile } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -118,19 +118,13 @@ for (const [where, ignore] of ELSEWHERE) {
   });
 }
 
-test('TC-ignore-autopilot-state-03 a git check-ignore that fails stops the build instead of reading as not ignored', (t) => {
+test('TC-ignore-autopilot-state-03 a git check-ignore that fails stops the build instead of reading as not ignored', () => {
   const { repo } = projectWith();
-  try {
-    symlinkSync(tempFolder('state-'), join(repo, '.autopilot'), 'dir');
-  } catch (error) {
-    if (error.code === 'EPERM' || error.code === 'EACCES') return t.skip('the OS refuses a symlink');
-    throw error;
-  }
 
-  const result = runBuild(specOf('go-cli'), repo);
+  const result = runBuild(specOf('go-cli'), repo, faultEnv('state'));
 
   assert.equal(result.status, 1, result.stdout);
-  assert.match(result.stderr, /git check-ignore failed: fatal: pathspec '\.autopilot\/lock\.json' is beyond a symbolic link/);
+  assert.match(result.stderr, /git check-ignore failed: fatal: the test failed this git call/);
   assert.equal(existsSync(join(repo, GITIGNORE)), false);
 });
 

@@ -59,9 +59,7 @@ export function changedPaths(root) {
 export function ignoredPaths(root, paths) {
   if (paths.length === 0) return [];
   const result = tryGit(['check-ignore', '-z', '--stdin'], root, paths.join('\0'));
-  if (!result.ok && result.raw === '') {
-    if (result.stderr === '') return [];
-    throw new Error(`git check-ignore failed: ${result.stderr}`);
-  }
+  if (result.status === 1) return [];
+  if (result.status !== 0) throw new Error(`git check-ignore failed: ${result.stderr}`);
   return result.raw.split('\0').filter(Boolean);
 }

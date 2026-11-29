@@ -1,5 +1,7 @@
-import { emptyRepo, removeTempFolders, runBuild, specOf } from './support.mjs';
+import { emptyRepo, removeTempFolders, runBuild, specOf, tempFolder } from './support.mjs';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { lines, runRegister } from './setup/support.mjs';
 import { kitSnapshot, noServiceGit } from './setup/register/scripts.mjs';
@@ -81,6 +83,7 @@ test('TC-no-service-access-05 the chat channel renders the not-registered line a
   const built = runBuild(spec, repo);
   assert.equal(built.status, 0, built.stderr);
   const kit = kitSnapshot();
+  const into = tempFolder('add-project-');
 
   const body = proposalBody({ spec, build, form: 'clean' });
   const result = await runRegister(repo, { ...process.env, ...noServiceGit() });
@@ -90,4 +93,5 @@ test('TC-no-service-access-05 the chat channel renders the not-registered line a
   assert.equal(result.stderr, '');
   assert.equal(result.status, 0);
   assert.deepEqual(kitSnapshot(), kit);
+  assert.equal(existsSync(join(into, 'scripts', 'add-project')), false);
 });

@@ -122,4 +122,5 @@ Then the creator runs the step again. Its check answers as `scripts/add-project/
 | `<variable> is not set: ...` | 1 | a service variable is unset on this machine; no request is sent |
 | `The service did not answer at <url>.` | 2 | nothing answers at the address |
 | `The service did not answer at <url>.` | 2 | the address answers 500 or more, as a proxy's 502 does while the service is down; `check.sh` says the same for an empty body and `is not registered` with exit 1 for any other |
+
 Once it answers `registered: <name>`, the creator runs the setup again: it adds the roadmap rows of the first issues, and the owner merges the kit's pull request. The setup checks the registration itself, once, before its first row and only when a row is missing; with any answer but `registered: <name>` it adds no row, exits 1 and begins its last line with the line of the table, so a token that is not the project's own never writes into another project's roadmap.

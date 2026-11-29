@@ -1,5 +1,6 @@
 // The description of the pull request that proposes a team, from its spec and what the build did.
 
+import { STATE_LINE } from '../gitignore.mjs';
 import { addProjectLines } from './add-project.mjs';
 
 const code = (text) => `\`${text}\``;
@@ -18,6 +19,15 @@ const registration = (spec) => (spec.owner?.channel === 'bot' ? [PREVIEW, '', ..
 /** The line of a proposal body that gives the result of the kit's form check on its branch. */
 export const formLine = (form) => `- The kit's form check on this branch: ${phrase(form)}.`;
 
+const SEE_TEAM = "The project's `.gitignore` ignores `.claude/*`; the lines for `.claude/` let git see the team's files there.";
+const IGNORE_STATE = "`.autopilot/` keeps the autopilot's state, such as the relay's lock, out of git, so the main folder stays clean for the kit's checks.";
+
+function gitignoreLines(added) {
+  if (added.length === 0) return [];
+  const reasons = [...(added.some((line) => line !== STATE_LINE) ? [SEE_TEAM] : []), ...(added.includes(STATE_LINE) ? [IGNORE_STATE] : [])];
+  return [`${reasons.join(' ')} Nothing else of the project changes:`, '', ...added.map((line) => `- ${code(line)}`)];
+}
+
 export const section = (title, lines) => (lines.length === 0 ? [] : ['', `### ${title}`, '', ...lines]);
 
 export function proposalBody({ spec, build, form }) {
@@ -30,7 +40,7 @@ export function proposalBody({ spec, build, form }) {
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
     ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
     ...section("The team's language rules beside the project's CLAUDE.md", (build?.written ?? []).includes('.claude/CLAUDE.md') ? ["The project keeps its own `CLAUDE.md`, and it stays byte for byte. The team's language rules went to `.claude/CLAUDE.md`, which Claude Code reads beside it: the Language section of the team's rules and the rule on where user-visible text lives. The other sections the creator writes into a team's `CLAUDE.md` are not applied."] : []),
-    ...section('Lines added to `.gitignore`', (build?.gitignoreAdded ?? []).length === 0 ? [] : ["The project's `.gitignore` ignores `.claude/*`; these lines let git see the team's files there, and nothing else of the project changes:", '', ...build.gitignoreAdded.map((line) => `- ${code(line)}`)]),
+    ...section('Lines added to `.gitignore`', gitignoreLines(build?.gitignoreAdded ?? [])),
     ...(build?.readme === 'body' && spec?.readme ? section('Suggested README additions', [spec.readme]) : []),
     ...(spec ? section('Registering the project in the autopilot service', registration(spec)) : []),
     '',

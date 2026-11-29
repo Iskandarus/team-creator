@@ -49,9 +49,10 @@ export function emptyRepo() {
 
 export const MAIN_GO = 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("tidy")\n}\n';
 export const README = '# csvtidy\n\nCleans CSV files.\n';
+export const IGNORES_STATE = '.autopilot/\n';
 
-/** A project with a Go file, a README and a bare origin, and the environment of a fake gh that logs its calls. */
-export function projectWithOrigin() {
+/** A project with a Go file, a README, a committed `gitignore` when given, and a bare origin, and the environment of a fake gh that logs its calls. */
+export function projectWithOrigin({ gitignore } = {}) {
   const folder = tempFolder('propose-');
   const repo = join(folder, 'project');
   const origin = join(folder, 'origin.git');
@@ -61,6 +62,7 @@ export function projectWithOrigin() {
   mkdirSync(join(repo, 'src'));
   writeFileSync(join(repo, 'src', 'main.go'), MAIN_GO);
   writeFileSync(join(repo, 'README.md'), README);
+  if (gitignore !== undefined) writeFileSync(join(repo, '.gitignore'), gitignore);
   git(['add', '.'], repo);
   git(['commit', '-q', '-m', 'Start the tool'], repo);
   git(['remote', 'add', 'origin', origin], repo);

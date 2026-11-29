@@ -1,4 +1,4 @@
-import { MAIN_GO, README, ghCalls, git, projectWithOrigin, removeTempFolders, runBuild, runPropose, specOf } from './support.mjs';
+import { IGNORES_STATE, MAIN_GO, README, ghCalls, git, projectWithOrigin, removeTempFolders, runBuild, runPropose, specOf } from './support.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +9,7 @@ after(removeTempFolders);
 const TEAM_PATHS = ['.claude/', 'docs/workflow/', 'docs/ops/', '.github/', 'CLAUDE.md', 'autopilot.config.json', '.mcp.json'];
 
 test('TC-autopilot-creator-06 proposes the team on one new branch and one pull request into main', () => {
-  const { repo, origin, log, env, main } = projectWithOrigin();
+  const { repo, origin, log, env, main } = projectWithOrigin({ gitignore: IGNORES_STATE });
   assert.equal(runBuild(specOf('go-cli'), repo).status, 0);
 
   const result = runPropose(repo, env);

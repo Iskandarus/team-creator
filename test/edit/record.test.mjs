@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { projectWithOrigin, removeTempFolders } from '../support.mjs';
+import { IGNORES_STATE, projectWithOrigin, removeTempFolders } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -11,7 +11,7 @@ const TEAM_PATHS = ['.claude/', 'docs/workflow/', 'docs/ops/', '.github/', 'CLAU
 const BRANCH = 'creator/build-team';
 
 test('TC-creator-edit-mode-01 the team pull request commits the creator record of every file the build wrote and no other', () => {
-  const { repo, env } = projectWithOrigin();
+  const { repo, env } = projectWithOrigin({ gitignore: IGNORES_STATE });
   writeFileSync(join(repo, 'CLAUDE.md'), '# Rules the owner wrote\n');
   const spec = specOf('go-cli');
   const built = runBuild(spec, repo);

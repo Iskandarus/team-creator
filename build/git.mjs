@@ -13,7 +13,7 @@ const shellArg = (arg) => {
 
 function spawn(command, args, cwd, { shell = false, env = process.env, input } = {}) {
   const result = spawnSync(command, shell ? args.map(shellArg) : args, { cwd, env, input, encoding: 'utf8', shell, windowsHide: true, maxBuffer: 1 << 26 });
-  return { ok: !result.error && result.status === 0, raw: result.stdout ?? '', stdout: (result.stdout ?? '').trim(), stderr: (result.stderr ?? result.error?.message ?? '').trim() };
+  return { ok: !result.error && result.status === 0, status: result.status, raw: result.stdout ?? '', stdout: (result.stdout ?? '').trim(), stderr: (result.stderr ?? result.error?.message ?? '').trim() };
 }
 
 export const tryGit = (args, cwd, input) => spawn('git', args, cwd, { input });

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { buildEdit } from '../edit/build.mjs';
 import { TEAM_RECORD, committedRecord, creatorCommit, recordText } from '../edit/record.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
-import { gitignoreHash, letGitSeeTeam } from './gitignore.mjs';
+import { gitignoreHash, teamGitignore } from './gitignore.mjs';
 import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, ownersOf, recordedHashes } from './ownership.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
@@ -66,9 +66,9 @@ function writeRecord(root, files) {
   return hashOf(Buffer.from(text, 'utf8'));
 }
 
-/** The lines .gitignore gains so git sees the team, or the ones an earlier build of this worktree added while the file is still as it left it. */
+/** The lines .gitignore gains so git sees the team and ignores the autopilot's state, or the ones an earlier build of this worktree added while the file is still as it left it. */
 function gitignoreOf(root, paths, previous) {
-  const added = letGitSeeTeam(root, paths);
+  const added = teamGitignore(root, paths);
   if (added.length > 0) return added;
   return previous?.gitignore && previous.gitignore.hash === gitignoreHash(root) ? previous.gitignore.added : [];
 }

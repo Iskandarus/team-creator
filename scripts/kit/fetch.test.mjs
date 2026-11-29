@@ -2,6 +2,7 @@ import { TEMP } from '../../.kit/kit/scripts/autopilot/test/support/temp.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -218,4 +219,77 @@ test('TC-no-service-access-04 with the service unreachable a request for the add
     assert.equal(existsSync(`${folder}.partial`), false);
     assert.equal(existsSync(`${folder}.partial.add-project`), false);
   }
+});
+
+function closedPort() {
+  return new Promise((resolvePort) => {
+    const listener = createServer();
+    listener.listen(0, '127.0.0.1', () => {
+      const { port } = listener.address();
+      listener.close(() => resolvePort(port));
+    });
+  });
+}
+
+const PROXIES = /^(http_proxy|https_proxy|all_proxy|no_proxy)$/i;
+const withoutProxies = (env) => ({ ...Object.fromEntries(Object.entries(env).filter(([name]) => !PROXIES.test(name))), NO_PROXY: '127.0.0.1' });
+const withoutGit = (env) => ({ ...Object.fromEntries(Object.entries(env).filter(([name]) => name.toLowerCase() !== 'path')), PATH: join(TEMP, 'no-git-bin') });
+
+const closed = await closedPort();
+const lostNetwork = withoutProxies(gitEnvironment('lost-network', `http://127.0.0.1:${closed}/autopilot.git`));
+const noGit = withoutGit(access);
+mkdirSync(join(TEMP, 'no-git-bin'));
+
+function foldedAtV2(name) {
+  const folder = join(TEMP, name);
+  fetchKit({ source, tag: 'v2', into: folder });
+  return folder;
+}
+
+const serviceFetch = (folder, ref, env) => spawnSync(process.execPath, [fetchCommand, '--source', source, '--tag', 'v2', '--old-tag', 'v1', '--into', folder, '--add-project', '--add-project-ref', ref], { encoding: 'utf8', env });
+
+test('TC-fetch-failure-cause-01 the command with a readable service fetches the kit, its old tag and the add-project scripts', () => {
+  const target = join(TEMP, 'cause-cache');
+  const result = spawnSync(process.execPath, [fetchCommand, '--source', source, '--tag', 'v2', '--old-tag', 'v1', '--into', target, '--add-project', '--add-project-ref', pinnedCommit], { encoding: 'utf8', env: access });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  assert.deepEqual(result.stdout.trim().split(/\r?\n/), [`kit v2 fetched into ${target}`, `kit v1 fetched into ${join(target, 'old')}`]);
+  assert.equal(readFileSync(join(target, 'scripts', 'add-project', 'check.sh'), 'utf8'), 'service check');
+});
+
+const failures = [
+  ['refused', 'refused-cache', noAccess, pinnedCommit, /^fatal: .*no-such-service/],
+  ['lost network', 'network-cache', lostNetwork, pinnedCommit, new RegExp(`^fatal: unable to access 'http://127\.0\.0\.1:${closed}/autopilot\.git/': `)],
+  ['missing commit', 'commit-missing-cache', access, 'a'.repeat(40), /^(fatal|error): .*a{40}/],
+];
+
+for (const [example, name, env, ref, line] of failures) {
+  test(`TC-fetch-failure-cause-02 a failed fetch of the add-project scripts is one line with git's own cause and leaves the folder as it was: ${example}`, () => {
+    const folder = foldedAtV2(name);
+    const result = serviceFetch(folder, ref, env);
+    const lines = result.stderr.trim().split(/\r?\n/);
+    const head = `cannot fetch the add-project scripts of ${SERVICE_URL} at ${ref}: `;
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.equal(lines.length, 1, result.stderr);
+    assert.ok(lines[0].startsWith(head), lines[0]);
+    assert.match(lines[0].slice(head.length), line);
+    assert.doesNotMatch(lines[0], /sign in|read access/);
+    assert.equal(readFileSync(join(folder, 'kit', 'name.txt'), 'utf8'), 'second');
+    assert.equal(existsSync(join(folder, 'scripts', 'add-project')), false);
+    assert.equal(existsSync(`${folder}.partial`), false);
+    assert.equal(existsSync(`${folder}.partial.add-project`), false);
+  });
+}
+
+test('TC-fetch-failure-cause-03 with no git on PATH the add-project fetch and the kit fetch end their line with git is not on PATH', () => {
+  const folder = foldedAtV2('no-git-folder');
+  const cache = join(TEMP, 'no-git-cache');
+  assert.throws(() => fetchAddProject({ into: folder, source: SERVICE_URL, commit: pinnedCommit, env: noGit }), { message: `cannot fetch the add-project scripts of ${SERVICE_URL} at ${pinnedCommit}: git is not on PATH` });
+  assert.throws(() => fetchKit({ source, tag: 'v2', into: cache, env: noGit }), { message: `cannot fetch the kit tag v2 of ${source}: git is not on PATH` });
+  assert.equal(readFileSync(join(folder, 'kit', 'name.txt'), 'utf8'), 'second');
+  assert.equal(existsSync(join(folder, 'scripts', 'add-project')), false);
+  assert.equal(existsSync(`${folder}.partial.add-project`), false);
+  assert.equal(existsSync(cache), false);
+  assert.equal(existsSync(`${cache}.partial`), false);
 });

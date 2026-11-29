@@ -59,10 +59,19 @@ for (const [given, text, added] of WITHOUT_LINE) {
   });
 }
 
-test('TC-ignore-autopilot-state-02 a committed .gitignore ".claude/\\n", where the lines for .claude/ are rolled back, gains only the line for the state folder', () => {
+test('TC-ignore-autopilot-state-02 a committed .gitignore ".claude/\\n", where the lines for .claude/ are rolled back, gains only the line for the state folder, and propose refuses the ignored team files as before', () => {
   const { repo } = projectWith('.claude/\n');
 
   assert.deepEqual(built(repo).gitignoreAdded, [STATE_LINE]);
+  assert.equal(textIn(repo), '.claude/\n.autopilot/\n');
+
+  const result = proposed(repo);
+
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /^Files at the paths the build wrote are the owner's, not the team's: /);
+  assert.match(result.stderr, /\.claude\/autopilot-team\.lock\.json \(git ignores it\)/);
+  assert.doesNotMatch(result.stderr, /\.gitignore \(/);
+  assert.equal(branchExists(repo), false);
   assert.equal(textIn(repo), '.claude/\n.autopilot/\n');
 });
 

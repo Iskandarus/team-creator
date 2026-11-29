@@ -173,6 +173,17 @@ test('TC-doubled-backslash-paths-06 a relative path with doubled backslashes sta
   for (const text of [String.raw`open src\\a\\b.go`, String.raw`open src\a\b.go`]) assert.equal(withoutMachinePaths(text, PLAIN_ROOT, '/home/nobody'), text);
 });
 
+const ATTACHED_UNC_CUTS = [
+  [String.raw`at\\server\share\jdoe\f.txt`, 'atf.txt'],
+  [String.raw`x-\\server\share\jdoe\f.txt`, 'x-f.txt'],
+  [String.raw`...\\server\share\jdoe\f.txt`, '...f.txt'],
+];
+
+test('TC-doubled-backslash-paths-07 a single-backslash UNC path right after a name character or punctuation is cut to its file name', () => {
+  for (const [text, cut] of ATTACHED_UNC_CUTS) assert.equal(withoutMachinePaths(text, PLAIN_ROOT, '/home/nobody'), cut);
+  assert.equal(withoutMachinePaths(String.raw`open src\\a\\b.go`, PLAIN_ROOT, '/home/nobody'), String.raw`open src\\a\\b.go`);
+});
+
 describe('TC-doubled-backslash-paths-04 a JSON parse error that quotes a doubled path keeps its snippet and loses the path', () => {
   doubledCase('TC-doubled-backslash-paths-04', PARSE_ERROR_CUTS);
 });

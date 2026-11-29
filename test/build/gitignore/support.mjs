@@ -2,7 +2,7 @@
 
 import { commonDir, git, projectWithOrigin, runBuild, runPropose, specOf, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { linkSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { shown } from '../../edit/support.mjs';
 import { setupEnvironment } from '../../setup/support.mjs';
@@ -53,3 +53,56 @@ export function proposed(repo) {
 export const onBranch = (repo, path = GITIGNORE) => shown(repo, BRANCH, path)?.toString('utf8') ?? null;
 
 export const branchExists = (repo) => git(['branch', '--list', BRANCH], repo) !== '';
+
+export const OUTSIDE_TIME = new Date('2020-01-01T00:00:00Z');
+
+/** A file holding `text` in a folder of its own outside any project, its mtime set to 2020-01-01; with no text, only its path. */
+export function outsideFile(text) {
+  const file = join(tempFolder('outside-'), 'ignores');
+  if (text === undefined) return file;
+  writeFileSync(file, text);
+  utimesSync(file, OUTSIDE_TIME, OUTSIDE_TIME);
+  return file;
+}
+
+/** Asserts the file outside still holds `text` with its 2020-01-01 mtime. */
+export function assertUntouched(file, text) {
+  assert.equal(readFileSync(file, 'utf8'), text);
+  assert.equal(statSync(file).mtime.toISOString(), OUTSIDE_TIME.toISOString());
+}
+
+/** Whether this machine refuses a symbolic link to a file, as Windows does without the privilege. */
+export function symlinksRefused() {
+  const folder = tempFolder('symlink-probe-');
+  try {
+    symlinkSync(join(folder, 'target'), join(folder, 'link'), 'file');
+    return false;
+  } catch (error) {
+    if (error.code === 'EPERM' || error.code === 'EACCES') return true;
+    throw error;
+  }
+}
+
+export const FALLBACK = ' (this machine refuses a symbolic link: a hard link stands in)';
+
+/** A project whose `.gitignore` is committed as a symbolic link to `target`. */
+export function projectLinkedTo(target) {
+  const project = projectWith();
+  git(['config', 'core.symlinks', 'true'], project.repo);
+  symlinkSync(target, join(project.repo, GITIGNORE), 'file');
+  git(['add', GITIGNORE], project.repo);
+  git(['commit', '-q', '-m', 'Link the ignore file'], project.repo);
+  assert.match(git(['ls-files', '-s', GITIGNORE], project.repo), /^120000 /);
+  assert.equal(git(['status', '--porcelain'], project.repo), '');
+  return project;
+}
+
+/** A project whose committed `.gitignore` holding `text` is a hard link to the file outside, and that file. */
+export function projectHardLinked(text) {
+  const project = projectWith(text);
+  const outside = outsideFile(text);
+  rmSync(join(project.repo, GITIGNORE));
+  linkSync(outside, join(project.repo, GITIGNORE));
+  assert.equal(git(['status', '--porcelain'], project.repo), '');
+  return { ...project, outside };
+}

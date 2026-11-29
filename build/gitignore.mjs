@@ -23,12 +23,25 @@ const textOf = (root) => (existsSync(join(root, GITIGNORE)) ? readFileSync(join(
 
 const append = (root, text, lines) => writeFileSync(join(root, GITIGNORE), `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}${lines.join('\n')}\n`);
 
-export const gitignoreHash = (root) => (existsSync(join(root, GITIGNORE)) ? hashOf(readFileSync(join(root, GITIGNORE))) : null);
+/** Whether the entry at `path` is missing or a plain file no other name shares, so a write to it changes nothing outside the project. */
+function plainOrMissing(path) {
+  let entry;
+  try {
+    entry = lstatSync(path);
+  } catch (error) {
+    return error.code === 'ENOENT';
+  }
+  return entry.isFile() && entry.nlink === 1;
+}
 
-/** Appends the lines git needs to see the team's `paths` under .claude/ when it ignores any of them; the lines added, none when nothing of the team is ignored or the lines would not make all of it seen, as when `.claude/` itself is ignored. */
+const plainGitignore = (root) => plainOrMissing(join(root, GITIGNORE));
+
+export const gitignoreHash = (root) => (plainGitignore(root) && existsSync(join(root, GITIGNORE)) ? hashOf(readFileSync(join(root, GITIGNORE))) : null);
+
+/** Appends the lines git needs to see the team's `paths` under .claude/ when it ignores any of them; the lines added, none when .gitignore is not a plain file, nothing of the team is ignored or the lines would not make all of it seen, as when `.claude/` itself is ignored. */
 export function letGitSeeTeam(root, paths) {
   const claude = paths.filter((path) => path.startsWith('.claude/'));
-  if (claude.length === 0 || ignoredPaths(root, claude).length === 0) return [];
+  if (claude.length === 0 || !plainGitignore(root) || ignoredPaths(root, claude).length === 0) return [];
   const exists = existsSync(join(root, GITIGNORE));
   const text = textOf(root);
   const present = new Set(text.split(/\r?\n/).map((line) => line.trim()));
@@ -52,17 +65,9 @@ function projectIgnoresState(root) {
   return basename(source) === GITIGNORE && !pattern.startsWith('!') && tracked(root, source);
 }
 
-function plainOrMissing(path) {
-  try {
-    return lstatSync(path).isFile();
-  } catch {
-    return true;
-  }
-}
-
 /** Appends the line that ignores the autopilot's state folder unless a .gitignore of the project already ignores it or .gitignore is not a plain file; the lines added. */
 export function ignoreAutopilotState(root) {
-  if (!plainOrMissing(join(root, GITIGNORE)) || projectIgnoresState(root)) return [];
+  if (!plainGitignore(root) || projectIgnoresState(root)) return [];
   append(root, textOf(root), [STATE_LINE]);
   return [STATE_LINE];
 }
@@ -82,5 +87,5 @@ function onlyBuildLines(root) {
   return !present(join(root, GITIGNORE)) || tracked(root, GITIGNORE);
 }
 
-/** The lines the build adds to .gitignore, those for the team's `paths` under .claude/ first; none while .gitignore holds a change of the owner's that a commit would take with them. */
-export const teamGitignore = (root, paths) => (onlyBuildLines(root) ? [...letGitSeeTeam(root, paths), ...ignoreAutopilotState(root)] : []);
+/** The lines the build adds to .gitignore, those for the team's `paths` under .claude/ first; none while .gitignore is not a plain file or holds a change of the owner's that a commit would take with them. */
+export const teamGitignore = (root, paths) => (plainGitignore(root) && onlyBuildLines(root) ? [...letGitSeeTeam(root, paths), ...ignoreAutopilotState(root)] : []);

@@ -259,7 +259,7 @@ test('TC-fetch-failure-cause-01 the command with a readable service fetches the 
 
 const failures = [
   ['refused', 'refused-cache', noAccess, pinnedCommit, /^fatal: .*no-such-service/],
-  ['lost network', 'network-cache', lostNetwork, pinnedCommit, new RegExp(`^fatal: unable to access 'http://127\.0\.0\.1:${closed}/autopilot\.git/': `)],
+  ['lost network', 'network-cache', lostNetwork, pinnedCommit, new RegExp(String.raw`^fatal: unable to access 'http://127\.0\.0\.1:${closed}/autopilot\.git/': `)],
   ['missing commit', 'commit-missing-cache', access, 'a'.repeat(40), /^(fatal|error): .*a{40}/],
 ];
 

@@ -45,7 +45,8 @@ test('TC-edit-git-calls-first-01 an edit build with no fault records the base, t
   for (const path of stored.written) assert.equal(stored.hashes[path], sha256(readFileSync(join(repo, path))), `the hash of ${path}`);
   const edited = (path) => stored.edited.find((item) => item.path === path);
   assert.ok(edited('.claude/agents/core.md'), 'core.md is not edited');
-  assert.ok(Object.hasOwn(edited('.claude/agents/core.md'), 'diff'), 'core.md has no diff field');
+  assert.equal(edited('.claude/agents/core.md').against, 'creator');
+  assert.equal(edited('.claude/agents/core.md').diff, null);
   assert.ok(edited('CLAUDE.md'), 'CLAUDE.md is not edited');
   assert.equal(typeof edited('CLAUDE.md').diff, 'string', 'CLAUDE.md has no diff');
 

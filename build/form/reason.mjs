@@ -1,4 +1,4 @@
-// The reason a form check that did not run gives: the line of its error, with a quoted JSON snippet cut to "...", the home folder to ~ and every other path of the machine cut to the path inside the project, the kit or the creator.
+// The reason a form check that did not run gives: the line of its error, with a quoted JSON snippet cut to "...", the home folder to ~, another user's home folder alone to ... and every other path of the machine cut to the path inside the project, the kit or the creator.
 
 import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -25,12 +25,16 @@ const UNC = String.raw`(?:(?<!\\)(?!${EQUAL_RUNS_RELATIVE})\\{2,}|(?<=^|[${BEFOR
 const ROOTED = String.raw`(?<=^|[${BEFORE_PATH}:])\/(?:${SEGMENT}(?: +${SEGMENT})*\/)*${SEGMENT}`;
 const BACKSLASH_ROOTED = String.raw`(?<=^|[${BEFORE_PATH}:])\\+${SEGMENT}(?: +${SEGMENT})*${SEPARATOR}(?=${PATH_CHARACTER})${REST}`;
 const TILDE = String.raw`~${SEPARATOR}${REST}`;
+const QUOTED_HOME = String.raw`(?<=(?<quote>['"\x60]))(?:[A-Za-z]:)?${SEPARATOR}(?:home|[Uu][Ss][Ee][Rr][Ss])${SEPARATOR}${SEGMENT}(?: +${SEGMENT})+${SEPARATOR}?(?=\k<quote>)`;
+const ONE_SEGMENT = String.raw`\/[^/]+?(?<after>[=;{}[\]]*)$`;
+const LONE_HOMES = [new RegExp(String.raw`^\/(?:home|Users)${ONE_SEGMENT}`), new RegExp(String.raw`^\/?[a-z]:\/users${ONE_SEGMENT}`, 'i')];
+const LONE_BACKSLASH_HOME = new RegExp(String.raw`^\/+users${ONE_SEGMENT}`, 'i');
 const SENTENCE_END = /(?<=[^\\/.])[.,]+$/;
 const JSON_SNIPPET = /(?<=^|[:,] )(?:\.{3})?".*"(?:\.{3})?(?= is not valid JSON)/;
 
 const escaped = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/^([a-z]):$/, (drive, letter) => `[${letter}${letter.toUpperCase()}]:`);
 const literalOf = (anchor) => String.raw`(?<!\w)${URL_PREFIX}${anchor.split('/').map(escaped).join(SEPARATOR)}${PATH_END}(?:${SEPARATOR}${REST})?`;
-const machinePathsOf = (roots) => new RegExp([...roots.flat().map(literalOf), FILE_URL, DRIVE, UNC, ROOTED, BACKSLASH_ROOTED, TILDE].join('|'), FLAGS);
+const machinePathsOf = (roots) => new RegExp([...roots.flat().map(literalOf), QUOTED_HOME, FILE_URL, DRIVE, UNC, ROOTED, BACKSLASH_ROOTED, TILDE].join('|'), FLAGS);
 
 const byteOf = (byte) => `%${byte.toString(16).toUpperCase().padStart(2, '0')}`.replace(/[A-F]/g, (letter) => `[${letter}${letter.toLowerCase()}]`);
 const characterOf = (character) => (/[\w.~-]/.test(character) ? escaped(character) : `(?:${escaped(character)}|${[...Buffer.from(character)].map(byteOf).join('')})`);
@@ -69,8 +73,15 @@ function nativeOf(candidate) {
   try {
     return fileURLToPath(candidate);
   } catch {
-    return candidate.replace(/^file:\/+/, '');
+    return candidate.replace(/^file:\/\/(?:[\w.-]+(?=\/))?/, '');
   }
+}
+
+/** `...` and the delimiters after it for a forward `path` that is another user's home folder, a home-like parent with one segment under it; else null. */
+function loneHomeOf(path, native) {
+  const patterns = native.startsWith('\\') ? [...LONE_HOMES, LONE_BACKSLASH_HOME] : LONE_HOMES;
+  const match = patterns.map((pattern) => pattern.exec(path)).find(Boolean);
+  return match ? `...${match.groups.after}` : null;
 }
 
 function insideOf(path, roots) {
@@ -87,11 +98,12 @@ function insideOf(path, roots) {
 
 function cut(candidate, roots) {
   const tail = SENTENCE_END.exec(candidate)?.[0] ?? '';
-  const path = forward(nativeOf(candidate.slice(0, candidate.length - tail.length))).replace(/(?!^)\/{2,}/g, '/');
-  return (insideOf(path, roots) ?? path.split('/').pop()) + tail;
+  const native = nativeOf(candidate.slice(0, candidate.length - tail.length));
+  const path = forward(native).replace(/(?!^)\/{2,}/g, '/');
+  return (insideOf(path, roots) ?? loneHomeOf(path, native) ?? path.split('/').pop()) + tail;
 }
 
-/** `text` with a quoted JSON snippet cut to "...", the `home` folder itself to ~, then each path of the machine to its path inside the project at `root`, the kit or the creator, else to its file name. */
+/** `text` with a quoted JSON snippet cut to "...", the `home` folder itself to ~, then each path of the machine to its path inside the project at `root`, the kit or the creator, else another user's home folder alone to ... and any other path to its file name. */
 export const withoutMachinePaths = (text, root, home = homedir()) => {
   const roots = rootsOf(root);
   const homePattern = homePatternOf(home, roots);

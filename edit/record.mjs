@@ -32,7 +32,7 @@ export const headBytes = (root, path) => gitBytes(['show', `HEAD:${path}`], root
 
 const plainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** The record HEAD holds, or null when it holds none; a record that cannot be read refuses. */
+/** The record HEAD holds with its text, or null when it holds none; a record that cannot be read refuses. */
 export function committedRecord(root) {
   const bytes = headBytes(root, TEAM_RECORD);
   if (bytes === null) return null;
@@ -43,7 +43,7 @@ export function committedRecord(root) {
     throw new SpecError(`${TEAM_RECORD} is not valid JSON; the owner fixes or removes it on main, and runs the build again.`);
   }
   if (!plainObject(record) || !plainObject(record.files) || Object.values(record.files).some((hash) => typeof hash !== 'string')) throw new SpecError(`${TEAM_RECORD} is not a record of the creator: it needs the files it wrote with their hashes.`);
-  return { creator: record.creator ?? null, spec: plainObject(record.spec) ? record.spec : null, files: record.files };
+  return { creator: record.creator ?? null, spec: plainObject(record.spec) ? record.spec : null, files: record.files, text: bytes.toString('utf8') };
 }
 
 /** The creator's branches that still exist in the project, whose pull requests are not settled yet. */

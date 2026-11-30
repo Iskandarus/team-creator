@@ -2,8 +2,9 @@
 
 import { commonDir, git, runPropose, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 import { faultEnv } from '../../build/gitignore/support.mjs';
 import { callKey } from '../../build/gitignore/probes/git-calls.mjs';
 import { TEAM_RECORD, setupEnvironment } from '../support.mjs';
@@ -53,6 +54,22 @@ export function distinctCalls(calls) {
 
 /** The environment of a build whose call `key` fails at its occurrence `at`. */
 export const callFaultEnv = (key, at) => faultEnv('call', { CREATOR_GIT_FAULT_CALL: key, CREATOR_GIT_FAULT_AT: String(at) });
+
+/** The last non-empty line git prints on stderr for `git show HEAD:<path>` in `repo`, in the C locale. */
+export function showLine(repo, path) {
+  const { LANGUAGE, ...env } = process.env;
+  const result = spawnSync('git', ['show', `HEAD:${path}`], { cwd: repo, env: { ...env, LC_ALL: 'C' }, encoding: 'utf8' });
+  return result.stderr.split(/\r?\n/).filter((line) => line.trim() !== '').at(-1);
+}
+
+/** Deletes the loose object HEAD holds at `path`, a blob or a tree, so git can no longer read it. */
+export function dropObject(repo, path) {
+  const id = git(['rev-parse', `HEAD:${path}`], repo);
+  const object = git(['rev-parse', '--git-path', `objects/${id.slice(0, 2)}/${id.slice(2)}`], repo);
+  const file = isAbsolute(object) ? object : join(repo, object);
+  chmodSync(file, 0o666);
+  unlinkSync(file);
+}
 
 /** The propose step run with a stand-in gh, and the pull requests it opened. */
 export function proposeEdit(repo) {

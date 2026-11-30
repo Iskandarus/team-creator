@@ -23,7 +23,7 @@ Before the owner's explicit go, the repository stays exactly as it was: no file 
 
 ## A team the project already has
 
-Before the first question run `node <this folder>/edit/read.mjs --target .`; it changes nothing and prints what team the project has. When its `record` is not null, the creator built this team before and you edit it ([guide.md](guide.md#editing-a-team-the-creator-built)):
+Before the first question run `node <this folder>/edit/read.mjs --target .`; it changes nothing and prints what team the project has. When it stops with `git show failed`, git cannot read the project's history: tell the owner that line and stop, and never plan a first build instead. When its `record` is not null, the creator built this team before and you edit it ([guide.md](guide.md#editing-a-team-the-creator-built)):
 
 1. When `openBranches` lists a branch, the pull request of an earlier run is not settled: tell the owner to merge or close it and delete the branch, and stop until they have.
 2. Your first message says what you read: the roles with their folders, the testers, the rule sections of `CLAUDE.md`, the folders no role covers, and the team files the project edited or removed, which stay as they are. Then one round of 1 to 8 numbered questions on what changed: the goals, the stack and the rules. Never ask which roles exist or what language the code uses.

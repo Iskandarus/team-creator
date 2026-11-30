@@ -30,6 +30,30 @@ export function gitBytes(args, cwd) {
   return !result.error && result.status === 0 ? result.stdout : null;
 }
 
+const IN_C_LOCALE = { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !['LANGUAGE', 'LC_ALL'].includes(key.toUpperCase()))), LC_ALL: 'C' };
+const NO_COMMIT = /^fatal: invalid object name 'HEAD'\.?$/i;
+const NOT_IN_HEAD = /^fatal: path '.*' (does not exist|exists on disk, but not) in 'HEAD'\.?$/i;
+
+const rawGit = (args, cwd) => spawnSync('git', args, { cwd, env: IN_C_LOCALE, windowsHide: true, maxBuffer: 1 << 26 });
+
+const lastLine = (result) => (result.error?.message ?? result.stderr.toString('utf8')).split(/\r?\n/).filter((line) => line.trim() !== '').at(-1) ?? `exit ${result.status}`;
+
+const lists = (listed, path) => listed.stdout.toString('utf8').split('\0').some((entry) => entry.slice(entry.indexOf('\t') + 1) === path);
+
+/** The bytes of `path` in the commit HEAD points at, or null when there is no commit or it holds no such path; any other failure of git throws. */
+export function headBytes(root, path) {
+  const shown = rawGit(['show', `HEAD:${path}`], root);
+  if (!shown.error && shown.status === 0) return shown.stdout;
+  const line = lastLine(shown);
+  if (NO_COMMIT.test(line)) return null;
+  if (NOT_IN_HEAD.test(line)) {
+    const listed = rawGit(['ls-tree', '-z', 'HEAD', '--', path], root);
+    if (listed.error || listed.status !== 0) throw new Error(`git show failed: ${line}; git ls-tree failed: ${lastLine(listed)}`);
+    if (!lists(listed, path)) return null;
+  }
+  throw new Error(`git show failed: ${line}`);
+}
+
 export const gh = (args, cwd) => spawn('gh', args, cwd, { shell: onWindows });
 
 export const repositoryRoot = (folder) => {

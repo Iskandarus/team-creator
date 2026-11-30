@@ -2,7 +2,7 @@
 
 import { fileURLToPath } from 'node:url';
 import { TEAM_RECORD } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { gitBytes, tryGit } from '../build/git.mjs';
+import { headBytes, tryGit } from '../build/git.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 
 export { TEAM_RECORD };
@@ -26,9 +26,6 @@ export function creatorCommit() {
   const head = tryGit(['rev-parse', 'HEAD'], CLONE);
   return head.ok ? head.stdout : null;
 }
-
-/** The bytes of `path` in the commit HEAD points at, or null when HEAD holds no such file. */
-export const headBytes = (root, path) => gitBytes(['show', `HEAD:${path}`], root);
 
 const plainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 

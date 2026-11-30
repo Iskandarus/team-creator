@@ -110,5 +110,5 @@ export function projectHardLinked(text) {
 
 const FAULT_HOOK = pathToFileURL(join(import.meta.dirname, 'probes', 'git-fault-hook.mjs')).href;
 
-/** The environment of a build whose git call `fault` names (state, status or claude) fails with exit 128. */
-export const faultEnv = (fault) => ({ ...process.env, NODE_OPTIONS: `--import=${FAULT_HOOK}`, CREATOR_GIT_FAULT: fault });
+/** The environment of a build whose git call `fault` names (state, status, claude, head or call) fails with exit 128, or that traces every call; `extra` holds the variables of the trace and call modes. */
+export const faultEnv = (fault, extra = {}) => ({ ...process.env, NODE_OPTIONS: `--import=${FAULT_HOOK}`, CREATOR_GIT_FAULT: fault, ...extra });

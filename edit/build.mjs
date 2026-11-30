@@ -65,7 +65,8 @@ function notApplied({ root, path, text, reason, hash, earlier, proposed }) {
   return { against, sentences: path.endsWith('.md') ? sectionsNotApplied(baseline, text) : [], diff };
 }
 
-function applyEdit({ root, record, files, states, proposed }) {
+/** What the edit writes, keeps, removes and deletes, with the diffs of the edited files, decided before any file of the project changes. */
+function planEdit({ root, record, files, states, proposed }) {
   const earlier = earlierFiles(record);
   const done = { written: [], kept: [], removed: [], deleted: [], edited: [], hashes: {}, recorded: {} };
   for (const [path, text] of files) {
@@ -78,7 +79,6 @@ function applyEdit({ root, record, files, states, proposed }) {
       if (typeof record.files[path] === 'string') done.recorded[path] = record.files[path];
       done.edited.push({ path, reason, ...notApplied({ root, path, text, reason, hash: record.files[path], earlier, proposed }) });
     } else {
-      writeFile(root, path, text);
       done.written.push(path);
       done.hashes[path] = done.recorded[path] = hashOf(Buffer.from(text, 'utf8'));
     }
@@ -88,7 +88,6 @@ function applyEdit({ root, record, files, states, proposed }) {
     if (path === README) {
       if (state !== 'removed') done.recorded[path] = record.files[path];
     } else if (state === 'unchanged') {
-      rmSync(join(root, path), { force: true });
       done.deleted.push(path);
     } else if (state === 'edited') {
       done.kept.push(path);
@@ -99,7 +98,12 @@ function applyEdit({ root, record, files, states, proposed }) {
   return done;
 }
 
-/** Writes the edit of the team into the project at `root` and answers what it did, with what the propose step needs beside it. */
+function applyEdit(root, files, { written, deleted }) {
+  for (const path of written) writeFile(root, path, files.get(path));
+  for (const path of deleted) rmSync(join(root, path), { force: true });
+}
+
+/** Writes the edit of the team into the project at `root` and answers what it did, with what the propose step needs beside it; every git call comes before the first write. */
 export function buildEdit({ raw, root, record, previous }) {
   const open = openBranches(root);
   if (open.length > 0) throw new SpecError(openMessage(open));
@@ -109,16 +113,18 @@ export function buildEdit({ raw, root, record, previous }) {
   const writes = [...files.keys()].filter((path) => ['new', 'unchanged'].includes(states.get(path).state));
   const blocked = [...new Set([...writes, ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null))];
   if (blocked.length > 0) throw new SpecError(`${blocked.join(', ')}: a file stands where the team needs a folder; move it, and run the build again. Nothing was written.`);
+  const base = git(['rev-parse', 'HEAD'], root);
   const proposed = mkdtempSync(join(tmpdir(), 'creator-edit-'));
   let done;
   try {
-    done = applyEdit({ root, record, files, states, proposed });
+    done = planEdit({ root, record, files, states, proposed });
   } finally {
     rmSync(proposed, { recursive: true, force: true, maxRetries: 3 });
   }
   const unchanged = sameRecord(record, { spec: built, files: done.recorded });
-  const text = unchanged ? headBytes(root, TEAM_RECORD).toString('utf8') : recordText({ creator: creatorCommit(), spec: built, files: done.recorded });
+  const text = unchanged ? record.text : recordText({ creator: creatorCommit(), spec: built, files: done.recorded });
   const linked = hasLinkedAncestor(root, TEAM_RECORD);
+  applyEdit(root, files, done);
   if (!linked) writeFile(root, TEAM_RECORD, text);
   const kept = memberNames(built);
   const droppedRoles = memberNames(record.spec).filter((name) => !kept.includes(name)).map((name) => ({ name, path: `.claude/agents/${name}.md` }));
@@ -126,6 +132,6 @@ export function buildEdit({ raw, root, record, previous }) {
   return {
     spec: built,
     result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body' },
-    stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base: git(['rev-parse', 'HEAD'], root) },
+    stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base },
   };
 }

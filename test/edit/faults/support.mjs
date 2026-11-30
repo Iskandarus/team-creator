@@ -3,8 +3,8 @@
 import { commonDir, git, runPropose, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join } from 'node:path';
 import { faultEnv } from '../../build/gitignore/support.mjs';
 import { callKey } from '../../build/gitignore/probes/git-calls.mjs';
 import { TEAM_RECORD, setupEnvironment, sha256 } from '../support.mjs';
@@ -85,6 +85,19 @@ export function assertFirstBuild(repo, result) {
   const { files } = JSON.parse(readFileSync(join(repo, TEAM_RECORD), 'utf8'));
   for (const path of answer.written) assert.equal(files[path], sha256(readFileSync(join(repo, path))), `the hash of ${path}`);
   return answer;
+}
+
+/** The file git keeps `name` of `repo` in (a ref, packed-refs or HEAD), as `git rev-parse --git-path` names it. */
+export function gitPath(repo, name) {
+  const path = git(['rev-parse', '--git-path', name], repo);
+  return isAbsolute(path) ? path : join(repo, path);
+}
+
+/** Writes `text` into the file git keeps `name` of `repo` in. */
+export function writeGitFile(repo, name, text) {
+  const file = gitPath(repo, name);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
 }
 
 /** Deletes the loose object HEAD holds at `path`, a blob or a tree, so git can no longer read it. */

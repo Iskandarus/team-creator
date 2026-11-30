@@ -4,13 +4,13 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
-import { git } from '../build/git.mjs';
+import { git, headBytes } from '../build/git.mjs';
 import { blockingFile, hasLinkedAncestor, hashOf } from '../build/ownership.mjs';
 import { LANGUAGE_ASIDE, teamFiles } from '../build/render/files.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
-import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, headBytes, openBranches, openMessage, recordText, sameRecord } from './record.mjs';
+import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, openBranches, openMessage, recordText, sameRecord } from './record.mjs';
 import { EDIT_REASONS, teamState } from './state.mjs';
 
 const plainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);

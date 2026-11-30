@@ -3,8 +3,8 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sameContent } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { headBytes } from '../build/git.mjs';
 import { OWNER_REASONS, hasLinkedAncestor, hashOf, ownersOf, recordedHashes } from '../build/ownership.mjs';
-import { headBytes } from './record.mjs';
 
 export const EDIT_REASONS = {
   noRecordHash: "the creator's record holds no hash for it",

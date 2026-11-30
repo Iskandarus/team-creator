@@ -94,7 +94,7 @@ export function specFile(spec) {
 
 const node = (script, args, cwd, env) => spawnSync(process.execPath, [script, ...args], { cwd, env: env ?? process.env, encoding: 'utf8' });
 
-export const runBuild = (spec, repo) => node(BUILD, ['--spec', specFile(spec), '--target', repo], repo);
+export const runBuild = (spec, repo, env) => node(BUILD, ['--spec', specFile(spec), '--target', repo], repo, env);
 
 export const runBuildFrom = (file, repo) => node(BUILD, ['--spec', file, '--target', repo], repo);
 

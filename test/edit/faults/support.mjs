@@ -2,12 +2,12 @@
 
 import { commonDir, git, runPropose, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { faultEnv } from '../../build/gitignore/support.mjs';
 import { callKey } from '../../build/gitignore/probes/git-calls.mjs';
-import { TEAM_RECORD, setupEnvironment } from '../support.mjs';
+import { TEAM_RECORD, setupEnvironment, sha256 } from '../support.mjs';
 
 export const FAILED_CALL = /git [a-z-]+ failed: fatal: the test failed this git call/;
 export const NOT_A_REPOSITORY = 'The target is not a git repository.';
@@ -60,6 +60,31 @@ export function showLine(repo, path) {
   const { LANGUAGE, ...env } = process.env;
   const result = spawnSync('git', ['show', `HEAD:${path}`], { cwd: repo, env: { ...env, LC_ALL: 'C' }, encoding: 'utf8' });
   return result.stderr.split(/\r?\n/).filter((line) => line.trim() !== '').at(-1);
+}
+
+/** A repository on main with no commit yet. */
+export function unbornRepo() {
+  const repo = join(tempFolder('repo-'), 'project');
+  execFileSync('git', ['init', '-q', '-b', 'main', repo]);
+  git(['config', 'user.name', 'Test Owner'], repo);
+  git(['config', 'user.email', 'owner@example.com'], repo);
+  git(['config', 'core.autocrlf', 'false'], repo);
+  return repo;
+}
+
+export function answerOf(result) {
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
+/** Asserts a first build answered with written files and recorded each by the sha256 of its bytes. */
+export function assertFirstBuild(repo, result) {
+  const answer = answerOf(result);
+  assert.equal('mode' in answer, false, result.stdout);
+  assert.ok(answer.written.length > 0, result.stdout);
+  const { files } = JSON.parse(readFileSync(join(repo, TEAM_RECORD), 'utf8'));
+  for (const path of answer.written) assert.equal(files[path], sha256(readFileSync(join(repo, path))), `the hash of ${path}`);
+  return answer;
 }
 
 /** Deletes the loose object HEAD holds at `path`, a blob or a tree, so git can no longer read it. */

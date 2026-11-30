@@ -44,7 +44,7 @@ const MISSING_REF = 2;
 
 const failed = (result) => Boolean(result.error) || result.status !== 0;
 
-/** Throws unless HEAD names a branch git holds no ref of, so a ref git cannot read never passes for a branch with no commit yet. */
+/** Throws unless HEAD names a branch git holds no ref of. */
 function assertUnbornBranch(root, line) {
   const stop = (hint) => new Error(`git show failed: ${line}; ${hint}`);
   const named = rawGit(['symbolic-ref', '-q', 'HEAD'], root);
@@ -53,7 +53,8 @@ function assertUnbornBranch(root, line) {
   const found = rawGit(['show-ref', '--exists', ref], root);
   if (found.error || found.status !== MISSING_REF) throw stop(found.status === 0 ? `git show-ref found ${ref}` : `git show-ref failed: ${lastLine(found)}`);
   const listed = rawGit(['for-each-ref', '--format=%(refname)'], root);
-  if (failed(listed) || listed.stderr.toString('utf8').trim() !== '') throw stop(`git for-each-ref failed: ${lastLine(listed)}`);
+  if (failed(listed)) throw stop(`git for-each-ref failed: ${lastLine(listed)}`);
+  if (listed.stderr.toString('utf8').trim() !== '') throw stop(`git for-each-ref warned: ${lastLine(listed)}`);
   if (listed.stdout.toString('utf8').split(/\r?\n/).includes(ref)) throw stop(`git for-each-ref lists ${ref}`);
 }
 

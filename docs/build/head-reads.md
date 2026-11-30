@@ -31,7 +31,7 @@ A zero hash, a hash of a missing object and a detached HEAD at one never get her
 
 Every check goes through git, never through the files under `.git/refs`: in a linked worktree `.git` is a file, and a reftable repository has no loose or packed ref files, so a check of files would read a broken ref as missing. A stop says `git show failed: <git's line>; <the check and its last line>`.
 
-The stop is the safe side. A git older than 2.43, which has no `show-ref --exists`, stops even a valid first build on a repository with no commit, and so does a warning of `for-each-ref` about any other ref, or trace output a `GIT_TRACE` variable sends to its stderr. A branch with a commit never runs these checks.
+The stop is the safe side. A git older than 2.43, which has no `show-ref --exists`, stops even a valid first build on a repository with no commit, and so does a warning of `for-each-ref` about any other ref, trace output a `GIT_TRACE` variable sends to its stderr, a dangling symbolic ref in HEAD's own chain (main naming a missing branch makes `for-each-ref` warn about main), or any warning git prints on every command, such as one about an unreadable global config file. A branch with a commit never runs these checks.
 
 ## What stays as it was
 

@@ -1,42 +1,16 @@
-import { emptyRepo, git, removeTempFolders, runBuild, specOf, tempFolder } from '../../support.mjs';
+import { emptyRepo, git, removeTempFolders, runBuild, specOf } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { TEAM_RECORD, commitProjectEdits, editSpec, mergedProject, sha256 } from '../support.mjs';
-import { showLine } from './support.mjs';
+import { TEAM_RECORD, commitProjectEdits, editSpec, mergedProject } from '../support.mjs';
+import { answerOf, assertFirstBuild, showLine, unbornRepo } from './support.mjs';
 
 after(removeTempFolders);
 
 const CORE = '.claude/agents/core.md';
 const OWNER_WEB = { path: '.claude/agents/web.md', text: '# The web agent of the owner\n' };
 const RUSSIAN = { ...process.env, LANGUAGE: 'ru', LC_ALL: 'ru_RU.UTF-8' };
-
-function answerOf(result) {
-  assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout);
-}
-
-/** A repository on main with no commit yet. */
-function unbornRepo() {
-  const repo = join(tempFolder('repo-'), 'project');
-  execFileSync('git', ['init', '-q', '-b', 'main', repo]);
-  git(['config', 'user.name', 'Test Owner'], repo);
-  git(['config', 'user.email', 'owner@example.com'], repo);
-  git(['config', 'core.autocrlf', 'false'], repo);
-  return repo;
-}
-
-/** Asserts a first build answered with written files and recorded each by the sha256 of its bytes. */
-function assertFirstBuild(repo, result) {
-  const answer = answerOf(result);
-  assert.equal('mode' in answer, false, result.stdout);
-  assert.ok(answer.written.length > 0, result.stdout);
-  const { files } = JSON.parse(readFileSync(join(repo, TEAM_RECORD), 'utf8'));
-  for (const path of answer.written) assert.equal(files[path], sha256(readFileSync(join(repo, path))), `the hash of ${path}`);
-  return answer;
-}
 
 const OWNER_FILES = [
   {

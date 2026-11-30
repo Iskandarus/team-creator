@@ -40,12 +40,33 @@ const lastLine = (result) => (result.error?.message ?? result.stderr.toString('u
 
 const lists = (listed, path) => listed.stdout.toString('utf8').split('\0').some((entry) => entry.slice(entry.indexOf('\t') + 1) === path);
 
+const MISSING_REF = 2;
+
+const failed = (result) => Boolean(result.error) || result.status !== 0;
+
+/** Throws unless HEAD names a branch git holds no ref of. */
+function assertUnbornBranch(root, line) {
+  const stop = (hint) => new Error(`git show failed: ${line}; ${hint}`);
+  const named = rawGit(['symbolic-ref', '-q', 'HEAD'], root);
+  if (failed(named)) throw stop(`git symbolic-ref failed: ${lastLine(named)}`);
+  const ref = named.stdout.toString('utf8').trim();
+  const found = rawGit(['show-ref', '--exists', ref], root);
+  if (found.error || found.status !== MISSING_REF) throw stop(found.status === 0 ? `git show-ref found ${ref}` : `git show-ref failed: ${lastLine(found)}`);
+  const listed = rawGit(['for-each-ref', '--format=%(refname)'], root);
+  if (failed(listed)) throw stop(`git for-each-ref failed: ${lastLine(listed)}`);
+  if (listed.stderr.toString('utf8').trim() !== '') throw stop(`git for-each-ref warned: ${lastLine(listed)}`);
+  if (listed.stdout.toString('utf8').split(/\r?\n/).includes(ref)) throw stop(`git for-each-ref lists ${ref}`);
+}
+
 /** The bytes of `path` in the commit HEAD points at, or null when there is no commit or it holds no such path; any other failure of git throws. */
 export function headBytes(root, path) {
   const shown = rawGit(['show', `HEAD:${path}`], root);
   if (!shown.error && shown.status === 0) return shown.stdout;
   const line = lastLine(shown);
-  if (NO_COMMIT.test(line)) return null;
+  if (NO_COMMIT.test(line)) {
+    assertUnbornBranch(root, line);
+    return null;
+  }
   if (NOT_IN_HEAD.test(line)) {
     const listed = rawGit(['ls-tree', '-z', 'HEAD', '--', path], root);
     if (listed.error || listed.status !== 0) throw new Error(`git show failed: ${line}; git ls-tree failed: ${lastLine(listed)}`);

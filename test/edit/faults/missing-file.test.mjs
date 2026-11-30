@@ -39,8 +39,21 @@ function assertFirstBuild(repo, result) {
 }
 
 const OWNER_FILES = [
-  { label: 'with no file at the new role', untracked: () => {} },
-  { label: "with the owner's untracked web.md", untracked: (repo) => writeFileSync(join(repo, OWNER_WEB.path), OWNER_WEB.text) },
+  {
+    label: 'with no file at the new role',
+    untracked: () => {},
+    assert: (repo, answer) => {
+      assert.ok(answer.written.includes(OWNER_WEB.path), `${OWNER_WEB.path} is not written`);
+    },
+  },
+  {
+    label: "with the owner's untracked web.md",
+    untracked: (repo) => writeFileSync(join(repo, OWNER_WEB.path), OWNER_WEB.text),
+    assert: (repo, answer) => {
+      assert.ok(answer.kept.includes(OWNER_WEB.path), `${OWNER_WEB.path} is not kept`);
+      assert.equal(readFileSync(join(repo, OWNER_WEB.path), 'utf8'), OWNER_WEB.text);
+    },
+  },
 ];
 
 for (const owner of OWNER_FILES) {
@@ -56,11 +69,7 @@ for (const owner of OWNER_FILES) {
     assert.equal(answer.mode, 'edit');
     assert.deepEqual(answer.removed, [CORE]);
     assert.equal(existsSync(join(repo, CORE)), false, `${CORE} was written again`);
-    if (owner.label.startsWith('with no file')) assert.ok(answer.written.includes(OWNER_WEB.path), `${OWNER_WEB.path} is not written`);
-    else {
-      assert.ok(answer.kept.includes(OWNER_WEB.path), `${OWNER_WEB.path} is not kept`);
-      assert.equal(readFileSync(join(repo, OWNER_WEB.path), 'utf8'), OWNER_WEB.text);
-    }
+    owner.assert(repo, answer);
   });
 }
 

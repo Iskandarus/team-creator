@@ -97,8 +97,14 @@ const ESCAPED_ALONE_CUTS = [
   [String.raw`open \\Users\\jdoe`, 'open ...'],
   [String.raw`open \\\\Users\\\\jdoe`, 'open ...'],
   [String.raw`open "C:\\Users\\John Smith"`, 'open "..."'],
+  ['open file://host/home/jdoe', 'open ...'],
+  ['open file://host/Users/jdoe', 'open ...'],
+  ['open file://host/home/jdoe/x', 'open x'],
 ];
 
-describe('an escaped lone home folder that could read as a UNC path is cut to ... as its single form is', () => {
-  testEscaped('an escaped lone home folder', ESCAPED_ALONE_CUTS);
+describe('TC-home-folder-alone-06 a lone home folder that could read as a UNC path or a hosted file URL is ... on every platform', () => {
+  testEscaped('TC-home-folder-alone-06', ESCAPED_ALONE_CUTS);
+  test(String.raw`TC-home-folder-alone-06 the UNC path \\srv\Users\jdoe is not home-like and keeps its file name`, () => {
+    assert.equal(withoutMachinePaths(String.raw`open \\srv\Users\jdoe`, PLAIN_ROOT, NOBODY), 'open jdoe');
+  });
 });

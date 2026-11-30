@@ -68,12 +68,14 @@ function homePatternOf(home, roots) {
   return new RegExp(`(?:${shapes.map((shape) => spelledOf(shape, String.raw`[\\/]+`)).join('|')})${unlessRoot}(?![\\w-]|\\.\\w)`, FLAGS);
 }
 
+/** The path a `candidate` file URL names, read without its host so it is the same path on every platform; any other candidate as it is. */
 function nativeOf(candidate) {
   if (!candidate.startsWith('file:')) return candidate;
+  const hostless = candidate.replace(/^file:\/\/[\w.-]+(?=\/)/, 'file://');
   try {
-    return fileURLToPath(candidate);
+    return fileURLToPath(hostless);
   } catch {
-    return candidate.replace(/^file:\/\/(?:[\w.-]+(?=\/))?/, '');
+    return hostless.replace(/^file:\/\//, '');
   }
 }
 

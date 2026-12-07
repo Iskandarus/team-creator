@@ -87,6 +87,12 @@
       ]
     },
     {
+      "name": "the check of a kit a team runs on",
+      "paths": [
+        "setup/kit-check/"
+      ]
+    },
+    {
       "name": "the permissions of a built team",
       "paths": [
         "build/render/settings.mjs",

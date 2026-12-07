@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// Tells whether the autopilot kit at a source and a tag holds what a team the creator builds relies on, reading its files and never running them.
+//   node setup/kit-check/check.mjs --from <source> --ref <tag>
+// Prints one line of JSON: the tag's commit on a pass (exit 0), or the items the kit lacks or why it cannot be read (exit 1).
+
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { Refusal } from '../../.kit/kit/scripts/autopilot/kit/git.mjs';
+import { MANIFEST_FILE } from '../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
+import { readTag } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
+import { CONTRACT } from './contract.mjs';
+import { exportedNames, objectKeys, stringValues } from './scan.mjs';
+
+export const USAGE = 'usage: node setup/kit-check/check.mjs --from <source> --ref <tag>';
+
+const GIT_FAILED = /^git \S+ failed: /;
+const OPTIONS = { '--from': 'source', '--ref': 'ref' };
+
+const textOf = (entry) => String(entry.bytes).replace(/\r\n/g, '\n');
+
+const HOLDS = {
+  step: (text, { name }) => objectKeys(text, 'steps').has(name),
+  export: (text, { name }) => exportedNames(text).has(name),
+  command: (text, { name }) => stringValues(text).has(name),
+  line: (text, { pattern }) => pattern.test(text),
+};
+
+function present({ kit, seeds }, { kind, path }) {
+  if (kind === 'seed') return seeds.has(path);
+  if (kind === 'folder') return [...kit.keys()].some((key) => key.startsWith(path));
+  return kit.has(path);
+}
+
+/** The items of the contract the kit read by `readTag` lacks, in the contract's order; nothing inside a missing file is named. */
+export function missingItems(fetched) {
+  const missing = [];
+  const absent = new Set();
+  for (const entry of CONTRACT.filter(({ kind }) => kind !== 'manifest')) {
+    if (entry.kind in HOLDS) {
+      if (absent.has(entry.path)) continue;
+      const file = (entry.kind === 'line' ? fetched.seeds : fetched.kit).get(entry.path);
+      if (!HOLDS[entry.kind](textOf(file), entry)) missing.push(entry.item);
+    } else if (!present(fetched, entry)) {
+      absent.add(entry.path);
+      missing.push(entry.item);
+    }
+  }
+  return missing;
+}
+
+function readKit(source, ref) {
+  const folder = mkdtempSync(join(tmpdir(), 'kit-check-'));
+  try {
+    return { fetched: readTag(source, ref, folder) };
+  } catch (error) {
+    const fetchStarted = readdirSync(folder).length > 0;
+    if (error instanceof Refusal && !fetchStarted) return { reason: error.causes.join('; ') };
+    if (error instanceof Refusal) return { missing: error.causes.map((cause) => (cause === `the tag ${ref} of ${source} holds no ${MANIFEST_FILE}` ? MANIFEST_FILE : cause)) };
+    if (GIT_FAILED.test(error.message)) return { reason: error.message };
+    throw error;
+  } finally {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
+/** The answer of the check on the kit at `source` and the tag `ref`: a pass with its commit, the missing items, or the reason it cannot be read. */
+export function checkKit(source, ref) {
+  const read = readKit(source, ref);
+  if (read.reason) return { ok: false, source, ref, reason: read.reason };
+  const missing = read.missing ?? missingItems(read.fetched);
+  return missing.length > 0 ? { ok: false, source, ref, missing } : { ok: true, source, ref, commit: read.fetched.commit };
+}
+
+function parse(argv) {
+  const options = {};
+  for (let index = 0; index < argv.length; index += 2) {
+    const name = OPTIONS[argv[index]];
+    if (!name || name in options || argv[index + 1] === undefined) return null;
+    options[name] = argv[index + 1];
+  }
+  return options.source !== undefined && options.ref !== undefined ? options : null;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const options = parse(process.argv.slice(2));
+  if (!options) {
+    process.stderr.write(`${USAGE}\n`);
+    process.exitCode = 2;
+  } else {
+    const answer = checkKit(options.source, options.ref);
+    process.stdout.write(`${JSON.stringify(answer)}\n`);
+    process.exitCode = answer.ok ? 0 : 1;
+  }
+}

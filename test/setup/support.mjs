@@ -31,7 +31,8 @@ function kitFilesRepo(root) {
 
 const kitWorkRepo = () => (kitWork ??= kitFilesRepo(KIT_ROOT));
 
-function bareSource(work, tag) {
+/** A bare clone of the work folder `work` whose only tag is `tag` on its HEAD, and its file URL. */
+export function bareSource(work, tag) {
   const bare = join(tempFolder('kit-source-'), 'kit.git');
   execFileSync('git', ['clone', '-q', '--bare', '--no-local', '--no-tags', pathToFileURL(work).href, bare]);
   git(['tag', tag, 'HEAD'], bare);

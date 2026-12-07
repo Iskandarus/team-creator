@@ -41,6 +41,7 @@ import { baseline, baselineState } from './baseline.mjs';
 import { cleanTree } from './gates.mjs';
 import { askStep } from './owner/ask.mjs';
 import { readyStep } from './owner/ready.mjs';
+import { lowerPriority } from './process-tree/priority.mjs';
 import { pushStep } from './push/step.mjs';
 import { markRows } from './parallel/rows/conflicts.mjs';
 import { commentOnce, setDependency } from './parallel/issues.mjs';
@@ -93,6 +94,7 @@ const DEFAULT_WAIT_MINUTES = 8;
 const STOP_CHECK_MS = 5000;
 const ARCHIVED_REASON = 'The card of this issue is archived, so nothing was changed. Bring it back with gh project item-archive --undo, or tell the owner.';
 const FAILS_WITH_EXIT = new Set(['rate-limit']);
+export const STEPS_WITH_CHECKS = new Set(['baseline', 'ready']);
 const STEP_STATUS = ['backlog', 'todo', 'progress', 'review', 'readytest', 'test', 'blocked', 'cancelled'];
 
 export function withStop({ stateDir }, value) {
@@ -202,6 +204,7 @@ async function begin(context, [number, branch, ...flags]) {
   if (flags.some((flag) => flag !== '--here')) return { ok: false, reason: 'begin takes only --here after the branch.' };
   if (flags.includes('--here')) return beginHere(context, number, branch);
   const worktree = openWorktree(context.root, branch);
+  if (worktree.reason) return { ok: false, reason: worktree.reason };
   const journal = currentJournal(context.root);
   if (journal) {
     logEvent(context.root, 'begin', { issue: Number(number), branch, worktree: worktree.path }, journal);
@@ -302,6 +305,12 @@ export const steps = {
   continue: async (context, args) => continueStep(context, args),
 };
 
+/** Runs one step, lowering the priority of this process first when the step runs checks. */
+export async function runStep(step, context, args, table = steps) {
+  if (STEPS_WITH_CHECKS.has(step)) lowerPriority(config().checks.priority);
+  return table[step](context, args);
+}
+
 async function main() {
   const [step, ...args] = process.argv.slice(2);
   let context = { stateDir: '' };
@@ -315,7 +324,7 @@ async function main() {
       process.exitCode = 2;
       return;
     }
-    const value = await steps[step](context, args);
+    const value = await runStep(step, context, args);
     print(value);
     if (value.ok === false && FAILS_WITH_EXIT.has(step)) process.exitCode = 1;
   } catch (error) {

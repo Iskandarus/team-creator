@@ -1,0 +1,62 @@
+// The setup of a project whose team names a kit: the spec of the fork, the setup's environment with git kept off the owner's kit, and the checks that the setup wrote nothing.
+
+import { ghCalls, git, setupEnvironment, setupRecord, specOf } from '../support.mjs';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { commonDir } from '../../support.mjs';
+import { LOADER, SKILL, TEST_TAKE_LINE, namedKitEnvironment, statusOf } from '../kit-check/named-kit.mjs';
+import { kitWork, markModules, swap } from '../kit-check/support.mjs';
+
+export const NO_SERVICE = { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' };
+export const BRANCH = 'creator/setup-kit';
+export const LOCK = 'autopilot-kit.lock.json';
+export const MOVE_TAG_HOOK = pathToFileURL(join(import.meta.dirname, 'move-tag-hook.mjs')).href;
+
+/** The go-cli spec naming `kit`, the spec of the fork when `kit` is the fork at v3. */
+export const specNaming = (kit) => ({ ...specOf('go-cli'), kit });
+
+export const forkSpec = (fork) => specNaming({ source: fork.url, ref: 'v3' });
+
+/** Names `kit` in the spec copy the build kept for `repo`, as an owner's later edit of the spec would. */
+export function nameKitInSpecCopy(repo, kit) {
+  const file = join(commonDir(repo), 'autopilot', 'creator', 'team-spec.json');
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), kit }));
+}
+
+/** The stand-in gh of the setup with git kept off the owner's kit (see namedKitEnvironment) and `extra` beside it; `left()` lists the child's temp folder. */
+export function namedSetup(options = {}, extra = {}) {
+  const fake = setupEnvironment({}, { ...NO_SERVICE, ...extra });
+  const { env, temp } = namedKitEnvironment(fake.env, options);
+  return { ...fake, env, left: () => readdirSync(temp) };
+}
+
+/** Asserts that the setup of `project` with the stand-in `fake` wrote nothing: one branch, main and origin as they were, no gh call, no record, a clean tree and an empty temp folder. */
+export function assertNothingWritten({ repo, origin, main }, fake) {
+  assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], repo).split('\n'), ['main']);
+  assert.equal(git(['rev-parse', 'main'], repo), main);
+  assert.equal(git(['--git-dir', origin, 'rev-parse', 'main'], repo), main);
+  assert.deepEqual(ghCalls(fake.log), []);
+  assert.equal(setupRecord(repo), null);
+  assert.equal(statusOf(repo), '');
+  assert.deepEqual(fake.left(), []);
+}
+
+/** The text of `path` on the setup branch of `repo`. */
+export const onBranch = (repo, path) => git(['show', `${BRANCH}:${path}`], repo);
+
+/** Fetches into the bare of `kit` a commit B with the test-take step deleted and the marker prefix in load.mjs, its tags left where they are; answers B. */
+export function addMovedCommit(kit, marker) {
+  const work = kitWork({
+    change: (tree) => {
+      tree.edit(SKILL, (text) => swap(text, TEST_TAKE_LINE, ''));
+      markModules(tree, LOADER, marker);
+    },
+  });
+  git(['fetch', '-q', work, '+main:refs/heads/moved'], kit.bare);
+  return git(['rev-parse', 'refs/heads/moved'], kit.bare);
+}
+
+/** The environment beside the stand-in gh that moves the tag v3 of `kit` to `to` right after fetch number `at` of that tag. */
+export const moveTagAfterFetch = (kit, to, at = 1) => ({ NODE_OPTIONS: `--import=${MOVE_TAG_HOOK}`, MOVE_TAG_BARE: kit.bare, MOVE_TAG_NAME: 'v3', MOVE_TAG_TO: to, MOVE_TAG_AT: String(at) });

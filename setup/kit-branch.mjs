@@ -11,6 +11,8 @@ import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
 import { changesBesideHeld } from './board.mjs';
+import { isOwnersKit } from './kit-check/named.mjs';
+import { movedKit } from './kit-tag.mjs';
 import { SetupError, mustGh } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
@@ -28,7 +30,7 @@ const originOf = (board) => (board.existing ? 'existing' : 'created');
 const boardCommit = (board) => `Point the autopilot at the board, project ${board.number}\n\n${BOARD_ORIGIN[originOf(board)]} The creator's\nrecord holds the new hash of the configuration, so an edit of the\nteam does not take it for the project's.`;
 const kitCommit = (tag) => `Install the autopilot kit at ${tag} with its lock\n\nThe kit's scripts, form check, hooks and skills; the lock holds the\nsource, the commit and the hash of every kit file, so an update\nrefuses a kit file edited in the project.`;
 
-function body({ tag, source, board, summary, guide, registration }) {
+function body({ tag, source, commit, board, summary, guide, registration }) {
   return [
     '## What changed',
     '',
@@ -40,6 +42,7 @@ function body({ tag, source, board, summary, guide, registration }) {
     '',
     '## How verified',
     '',
+    ...(isOwnersKit(source) || commit === undefined ? [] : [`- The creator's static check passed on the kit at \`${commit}\` before any of its code ran, and the lock holds that commit.`]),
     `- The kit's own loader at \`${tag}\` loaded \`${CONFIG_FILE}\` before the setup wrote anything.`,
     `- \`node scripts/autopilot/kit/kit.mjs update --ref ${tag}\` answers \`already at ${tag}\` once every kit file matches its hash in the lock.`,
     '',
@@ -66,7 +69,13 @@ function recordConfig(root, text) {
   return true;
 }
 
-function install(root, raw, { source, tag, board }) {
+/** Refuses an installed lock whose commit is not the one the setup checked. */
+function mustBeChecked(root, { source, tag, commit }) {
+  const installed = JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).commit;
+  if (commit !== undefined && installed !== commit) throw new SetupError(`${movedKit(source, tag, commit, installed)}; the branch ${SETUP_BRANCH} was removed, and a second run checks the kit again`);
+}
+
+function install(root, raw, { source, tag, commit, board }) {
   const config = `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`;
   const recorded = recordConfig(root, config);
   writeFileSync(join(root, CONFIG_FILE), config);
@@ -76,6 +85,7 @@ function install(root, raw, { source, tag, board }) {
   if (code !== 0) throw new SetupError(err.join(' '));
   git(['add', '--', ...changesBesideHeld(root)], root);
   git(['commit', '-q', '-m', kitCommit(tag)], root);
+  mustBeChecked(root, { source, tag, commit });
   return out[0];
 }
 
@@ -101,7 +111,7 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
     throw error;
   }
   git(['switch', '-q', base], root);
-  state.kit = { tag: target.tag, source: target.source, summary, pushed: false, pr: null };
+  state.kit = { tag: target.tag, source: target.source, commit: target.commit, summary, pushed: false, pr: null };
   save();
   say(summary);
 }

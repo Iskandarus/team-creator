@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sets a project up for the autopilot after the owner merged its team: the board, the kit on a pull request of its own, and the first roadmap. A second run does only what is missing.
+// Sets a project up for the autopilot after the owner merged its team: the board, the kit the team spec or --from names on a pull request of its own, and the first roadmap. A second run does only what is missing.
 //   node setup/setup.mjs [--target <project folder>] [--from <kit source>] [--ref <tag>] [--base main]
 
 import { readFileSync, realpathSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { SpecError } from '../build/spec/fields.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
 import { waitOutRateLimits } from './github/rate-limits.mjs';
-import { KIT_SOURCE, checkTag, newestTag } from './kit-tag.mjs';
+import { KIT_SOURCE, checkTag, checkedCommit, newestTag } from './kit-tag.mjs';
 import { proposeKit } from './kit-branch.mjs';
 import { registrationBlock } from './register/block.mjs';
 import { fileRoadmap } from './roadmap.mjs';
@@ -49,21 +49,31 @@ function teamOf(root, base, common) {
   }
 }
 
+/** The kit to install: the spec's `kit`, which a differing `from` or `ref` contradicts, else `from` (by default the owner's kit) at `ref`. */
+function namedKit(kit, { from, ref }) {
+  if (kit === null) return { source: from ?? KIT_SOURCE, ref };
+  if (from !== undefined && from !== kit.source) throw new SetupError(`the team spec names the kit ${kit.source}; --from names ${from}`);
+  if (ref !== undefined && ref !== kit.ref) throw new SetupError(`the team spec names the tag ${kit.ref}; --ref names ${ref}`);
+  return kit;
+}
+
 /** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`. */
-export async function setUp(root, { base = 'main', source = KIT_SOURCE, ref, say = console.log, sleep } = {}) {
+export async function setUp(root, { base = 'main', source: from, ref: givenRef, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
   const { spec, raw } = teamOf(root, base, common);
+  const { source, ref } = namedKit(spec.kit, { from, ref: givenRef });
   const record = setupState(common);
   const { state } = record;
   process.env.GH_REPO = raw.repository;
   const kitDone = Boolean(state.kit) || trackedFiles(root).includes(LOCK_FILE);
   const tag = state.kit?.tag ?? (kitDone ? null : ref ?? newestTag(source));
-  if (!kitDone) checkTag(source, tag, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME));
+  const checked = kitDone ? undefined : checkedCommit(source, tag);
+  const commit = kitDone ? state.kit?.commit : checkTag(source, tag, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME), checked);
   const restore = waitOutRateLimits({ say, sleep });
   try {
     const { board, guide } = setUpBoard({ root, raw, spec, record, say, sleep });
     const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board.number) : [];
-    proposeKit({ root, base, raw, target: { source: state.kit?.source ?? source, tag, board }, record, guide, registration, say });
+    proposeKit({ root, base, raw, target: { source: state.kit?.source ?? source, tag, commit, board }, record, guide, registration, say });
     await fileRoadmap({ root, spec, record, say });
   } finally {
     restore();
@@ -85,7 +95,7 @@ async function main(args) {
     return 1;
   }
   try {
-    await setUp(root, { base: option(args, '--base', 'main'), source: option(args, '--from', KIT_SOURCE), ref: option(args, '--ref') });
+    await setUp(root, { base: option(args, '--base', 'main'), source: option(args, '--from'), ref: option(args, '--ref') });
     return 0;
   } catch (error) {
     await new Promise(setImmediate);

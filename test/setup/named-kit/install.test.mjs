@@ -1,0 +1,105 @@
+import { TEMP, git, lines, mergedProject, runNode, runSetup } from '../support.mjs';
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { readTag } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
+import { removeTempFolders, tempFolder } from '../../support.mjs';
+import { forkKit } from '../kit-check/named-kit.mjs';
+import { fakeKit } from '../kit-check/support.mjs';
+import { BRANCH, LOCK, addMovedCommit, assertNothingWritten, forkSpec, moveTagAfterFetch, namedSetup, onBranch } from './support.mjs';
+
+after(removeTempFolders);
+
+let fork;
+const forkOnce = () => (fork ??= forkKit());
+
+let other;
+const otherOnce = () => {
+  if (other) return other;
+  other = fakeKit('v3');
+  git(['tag', 'v2', 'v3'], other.bare);
+  return other;
+};
+
+function kitFilesAt(source, tag) {
+  const folder = mkdtempSync(join(TEMP, 'kit-tag-'));
+  try {
+    return readTag(source, tag, folder).kit;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+function assertSetUpOnFork({ repo }, fake, result, kit) {
+  assert.equal(result.status, 0, result.stderr);
+  const files = kitFilesAt(kit.url, 'v3');
+  assert.ok(lines(result.stdout).includes(`installed v3: ${files.size} kit files written, 0 seeds written, 6 kept as the project's`), result.stdout);
+  const lock = JSON.parse(onBranch(repo, LOCK));
+  const hashes = Object.fromEntries([...files].map(([path, entry]) => [path, entry.hash]).sort(([a], [b]) => (a < b ? -1 : 1)));
+  assert.deepEqual(lock, { source: kit.url, tag: 'v3', commit: git(['rev-parse', 'v3^{commit}'], kit.bare), files: hashes });
+  assert.ok('scripts/autopilot/fork-note.mjs' in lock.files);
+  assert.ok(fake.model().pulls[0].body.includes(`The autopilot kit at \`v3\` from \`${kit.url}\``), fake.model().pulls[0].body);
+  git(['switch', '-q', BRANCH], repo);
+  const update = runNode([join(repo, 'scripts/autopilot/kit/kit.mjs'), 'update', '--ref', 'v3'], repo);
+  assert.equal(update.status, 0, update.stderr);
+  assert.equal(update.stdout.trim(), 'already at v3');
+}
+
+test('TC-named-kit-setup-01 a spec naming a fit fork gets that kit at its tag and checked commit on the setup branch', async () => {
+  const kit = forkOnce();
+  const project = mergedProject(forkSpec(kit));
+  const fake = namedSetup();
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assertSetUpOnFork(project, fake, result, kit);
+});
+
+const DIFFERING = [
+  ['--from', () => ['--from', otherOnce().url], (kit) => `the team spec names the kit ${kit.url}; --from names ${otherOnce().url}`],
+  ['--ref', () => ['--ref', 'v2'], () => 'the team spec names the tag v3; --ref names v2'],
+];
+
+for (const [name, argsOf, lineOf] of DIFFERING) {
+  test(`TC-named-kit-setup-06 a flag that differs from the spec kit stops the setup naming both, with nothing written: ${name}`, async () => {
+    const kit = forkOnce();
+    const project = mergedProject(forkSpec(kit));
+    const fake = namedSetup();
+
+    const result = await runSetup(project.repo, fake.env, argsOf());
+
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, `${lineOf(kit)}\n`);
+    assertNothingWritten(project, fake);
+  });
+}
+
+test('TC-named-kit-setup-06 a --from and a --ref the same as the spec kit set the kit up as the spec alone does', async () => {
+  const kit = forkOnce();
+  const project = mergedProject(forkSpec(kit));
+  const fake = namedSetup();
+
+  const result = await runSetup(project.repo, fake.env, ['--from', kit.url, '--ref', 'v3']);
+
+  assertSetUpOnFork(project, fake, result, kit);
+});
+
+test('a tag that moves after the loader check stops the setup at the installed lock and removes the setup branch', async () => {
+  const marker = join(tempFolder('named-kit-marker-'), 'marker');
+  const kit = forkKit();
+  const moved = addMovedCommit(kit, marker);
+  const project = mergedProject(forkSpec(kit));
+  const fake = namedSetup({}, moveTagAfterFetch(kit, moved, 2));
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.equal(lines(result.stderr).at(-1), `the kit at v3 of ${kit.url} moved after its check (checked ${kit.commit}, now ${moved}); the branch ${BRANCH} was removed, and a second run checks the kit again`);
+  assert.equal(existsSync(marker), false);
+  assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
+  assert.equal(git(['log', '--all', '--format=%H', '--', LOCK], project.repo), '');
+  assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
+  assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+});

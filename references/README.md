@@ -12,6 +12,7 @@ This folder sits at the root of the creator's own repository: the kit is what a 
 | [decision-table.md](decision-table.md) | After the answers, to choose the team | A kind of project and stack leads to the roles with their folders and tools, the checks per area, how a feature is proven end to end, the design source and the form rules |
 | [lessons/](lessons/) | When writing the agents, `CLAUDE.md`, the workflow docs and the configuration | One line per lesson, with its reason and the kind of source it came from |
 | [worked-example.md](worked-example.md) | As a model of a finished team | The first project's team, each role and rule annotated with why it is there |
+| [kit-contract.md](kit-contract.md) | Before a team is built or set up on a kit other than the owner's, or when a template, the render or the setup starts relying on something new of the kit | What any kit must hold for a built team and for the setup, the creator's file that relies on each item, and how `setup/kit-check/check.mjs` checks a kit against it without running it |
 | [keeping-current.md](keeping-current.md) | After a project's run, or when the owner corrects the work | How lessons from the projects the creator builds come back here as pull requests |
 
 ## The lessons

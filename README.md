@@ -8,7 +8,7 @@ The `/autopilot-creator` skill for Claude Code. It asks a project's owner about 
 | --- | --- |
 | `build/` | The team spec, its checks and the render of the templates into a project; `propose.mjs` commits the team and opens its pull request |
 | `edit/` | Reads the team a project already has and edits it, keeping what the project changed |
-| `setup/` | Sets the project up after the merge: the board, the kit at its newest tag, the first tasks; `register/` hands the owner the add-project block |
+| `setup/` | Sets the project up after the merge: the board, the kit at its newest tag, the first tasks; `register/` hands the owner the add-project block; `kit-check/` checks that a kit at a tag holds what a built team relies on ([kit-contract.md](references/kit-contract.md)) |
 | `compare/` | The scorer and the gate that compare a built team with a reference |
 | `live/` | Dry runs and scored attempts with a real Claude Code CLI; they run only on request |
 | `runs/`, `references/`, `specs/`, `templates/` | The recorded runs and their facts, what the creator knows about fitting a team, model specs, the files of a team |

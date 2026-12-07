@@ -66,3 +66,4 @@ Only the creator's own tooling imports these, from its pinned `.kit/`, so a proj
 - The lock the pinned installer writes must be what the project's `kit.mjs update` reads.
 - The configuration must load in the project's loader, which `checkTag` checks at setup, after the static check.
 - The kit's skills should link only to docs the build renders.
+- The scan reads its items only in these forms: an export declared, listed or re-exported by name in `load.mjs` itself; the steps as the first `const steps = { ... }` object literal; a command as a whole string literal. A pattern written right after a `)`, as in the head of an `if`, is read as division.

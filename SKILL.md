@@ -40,6 +40,10 @@ When `record` is null and `edited` lists files, the team was made by hand: its f
 5. **Secrets by name only.** Ask which accounts and keys the project needs, never their values. Never open a file named `.env` or `.env.<anything>`, a template included: the names come from the owner and the docs. If the owner pastes a token or a password, do not repeat it, do not write it anywhere, and tell them to replace it, since it has been seen.
 6. Go on until the checklist of the guide is complete. Then show the summary.
 
+## Another kit
+
+The team runs on the default kit, Iskandarus/autopilot-kit, unless the owner asks for another one; never ask every owner about the kit. When they do, the spec's `kit` holds its `source`, a git address with no password in it, and `ref`, a tag ([references/questions.md](references/questions.md#another-kit)). The build checks a kit from any other source statically against [references/kit-contract.md](references/kit-contract.md), never running its code, and takes the pull request and issue templates and the test cases doc from that tag only when it passes, on the first build and on every edit. A kit that fails stops the build before anything is written, exit 1, with `the kit at <ref> of <source> is not fit to build a team, and nothing was written; it lacks:` and one `- <item>` line per missing item: tell the owner what it lacks, in their language, and build again only once they name a fit tag or drop the `kit`.
+
 ## The summary and the go
 
 Show the summary in the shape the guide gives: every role with the reason it is there, the testers, the choices not taken with their reasons, the language, where the questions will reach the owner, who merges, the secrets by name and the first tasks. Then ask in one line whether to build it. Change it and show it again until the owner says go.

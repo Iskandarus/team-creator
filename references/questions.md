@@ -149,6 +149,16 @@ The Developer level asks everything above, more briefly, and adds these. A Devel
 | The bot for this project: who creates it, and how the token and chat id reach the service (as secrets the owner enters, never printed)? | The project's registration in the service |
 | The GitHub Project board: one the developer names by its number, beside the board the question about an existing board found | `project.board.number`; left out otherwise, and the setup creates the board and its columns |
 
+## Another kit
+
+Never asked of every owner, at either level: the team runs on the default kit, Iskandarus/autopilot-kit, unless the owner asks in their own words for another one (a fork of it, or a kit of their own). Then ask only what they did not say:
+
+| Ask | It decides |
+| --- | --- |
+| Where does that kit live, and which of its release tags should the team be built on? | `kit.source` and `kit.ref` of the spec: an address with no password in it, and a tag, never a branch or a commit |
+
+The build checks a kit from any source other than the default one against [kit-contract.md](kit-contract.md) at that tag, reading its files and never running them, before it writes anything, and every edit checks it again. When the kit lacks something, the build stops with `the kit at <ref> of <source> is not fit to build a team, and nothing was written; it lacks:` and one line per missing item: tell the owner, in their language and in plain words at the Client level, what the kit lacks, and build only once they name a tag that has it or choose the default kit.
+
 ## A project that already has a team
 
 When the creator runs on a project with a team, it reads the agents, `CLAUDE.md`, the workflow docs and the configuration first, then asks what changed: the goals, the stack, a rule the owner wants added or dropped. Before proposing anything it lists every edit the project made to its own agents and rules since they were created, and it proposes changes as a pull request that shows each one; nothing the project changed is overwritten silently.

@@ -113,6 +113,7 @@ const guardLine = (kit, moved, branchNote) => `the kit at v3 of ${kit.url} moved
 
 const GUARD_UNDO = [
   ['the branch removed', false, `the branch ${BRANCH} was removed, and a second run checks the kit again`, ['main']],
+  ['the branch kept', true, `the branch ${BRANCH} is kept, and a second run stops at it until the owner deletes it; the setup could not delete the branch ${BRANCH}`, ['creator/setup-kit', 'main']],
 ];
 
 for (const [name, keepBranch, branchNote, branches] of GUARD_UNDO) {

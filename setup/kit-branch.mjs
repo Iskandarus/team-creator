@@ -69,7 +69,7 @@ function recordConfig(root, text) {
   return true;
 }
 
-/** A stop at an installed lock whose commit is not the checked one, after which a second run checks the kit again. */
+/** A stop at an installed lock whose commit is not the checked one. */
 class MovedKit extends SetupError {}
 
 /** Refuses an installed lock whose commit is not the one the setup checked, before anything of the kit is staged or committed. */
@@ -180,7 +180,7 @@ function openPullRequest(root, base, text) {
 /** The stop of `error` with what the undo left: whether the branch went, the steps that failed and the paths it kept in doubt. */
 function stopAfterUndo(error, branchRemoved, failed, doubtful) {
   const notes = [];
-  if (error instanceof MovedKit) notes.push(branchRemoved ? `the branch ${SETUP_BRANCH} was removed, and a second run checks the kit again` : 'a second run checks the kit again');
+  if (error instanceof MovedKit) notes.push(branchRemoved ? `the branch ${SETUP_BRANCH} was removed, and a second run checks the kit again` : `the branch ${SETUP_BRANCH} is kept, and a second run stops at it until the owner deletes it`);
   if (failed.length > 0) notes.push(`the setup could not ${failed.join(', ')}`);
   if (doubtful.length > 0) notes.push(`the setup kept ${doubtful.join(', ')}, which may have been on disk before it ran, and the owner removes those of them the kit wrote before a second run`);
   return [error.message, ...notes].join('; ');

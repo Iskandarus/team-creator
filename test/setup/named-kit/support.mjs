@@ -12,6 +12,7 @@ import { kitWork, markModules, swap } from '../kit-check/support.mjs';
 export const NO_SERVICE = { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' };
 export const BRANCH = 'creator/setup-kit';
 export const LOCK = 'autopilot-kit.lock.json';
+export const STATIC_CHECK_LINE = "The creator's static check passed on the kit";
 export const MOVE_TAG_HOOK = pathToFileURL(join(import.meta.dirname, 'move-tag-hook.mjs')).href;
 
 /** The go-cli spec naming `kit`, the spec of the fork when `kit` is the fork at v3. */

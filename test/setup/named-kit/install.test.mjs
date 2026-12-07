@@ -7,7 +7,7 @@ import { readTag } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { removeTempFolders, tempFolder } from '../../support.mjs';
 import { forkKit } from '../kit-check/named-kit.mjs';
 import { fakeKit } from '../kit-check/support.mjs';
-import { BRANCH, LOCK, addMovedCommit, assertNothingWritten, forkSpec, moveTagAfterFetch, namedSetup, onBranch } from './support.mjs';
+import { BRANCH, LOCK, STATIC_CHECK_LINE, addMovedCommit, assertNothingWritten, forkSpec, moveTagAfterFetch, namedSetup, onBranch } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -40,6 +40,7 @@ function assertSetUpOnFork({ repo }, fake, result, kit) {
   assert.deepEqual(lock, { source: kit.url, tag: 'v3', commit: git(['rev-parse', 'v3^{commit}'], kit.bare), files: hashes });
   assert.ok('scripts/autopilot/fork-note.mjs' in lock.files);
   assert.ok(fake.model().pulls[0].body.includes(`The autopilot kit at \`v3\` from \`${kit.url}\``), fake.model().pulls[0].body);
+  assert.ok(fake.model().pulls[0].body.includes(`- ${STATIC_CHECK_LINE} at \`${kit.commit}\` before any of its code ran, and the lock holds that commit.`), fake.model().pulls[0].body);
   git(['switch', '-q', BRANCH], repo);
   const update = runNode([join(repo, 'scripts/autopilot/kit/kit.mjs'), 'update', '--ref', 'v3'], repo);
   assert.equal(update.status, 0, update.stderr);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { removeTempFolders } from '../../support.mjs';
 import { fakeKit } from '../kit-check/support.mjs';
-import { LOCK, assertNothingWritten, namedSetup, onBranch } from './support.mjs';
+import { LOCK, STATIC_CHECK_LINE, assertNothingWritten, namedSetup, onBranch } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -35,6 +35,7 @@ for (const [name, args, source] of OWNERS) {
     const lock = JSON.parse(onBranch(project.repo, LOCK));
     assert.equal(lock.source, source);
     assert.equal(lock.tag, 'v10');
+    assert.ok(!fake.model().pulls[0].body.includes(STATIC_CHECK_LINE), fake.model().pulls[0].body);
   });
 }
 

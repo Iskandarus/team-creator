@@ -22,9 +22,11 @@ const DOCS = {
 };
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
-const kitSeed = (path) => readFileSync(new URL(path, KIT), 'utf8').replace(/\r\n/g, '\n');
 
-function testCases(context) {
+/** The text of the seed at `path` of the creator's pinned kit, with LF line ends. */
+export const pinnedSeed = (path) => readFileSync(new URL(path, KIT), 'utf8').replace(/\r\n/g, '\n');
+
+function testCases(context, kitSeed) {
   const seed = kitSeed('docs/workflow/test-cases.md');
   if (!SEED_LEVELS.test(seed) || !SEED_OWNER.test(seed)) throw new TemplateError('kit docs/workflow/test-cases.md: the line of the device levels or of the seed has moved');
   const levels = context.testers.map((tester) => `  - \`${tester.level}\`: checked by \`${tester.name}\`, ${tester.duties}. It needs no test; \`ready\` does not ask for one, and the tester's report is its evidence.`);
@@ -57,8 +59,8 @@ function languageAside(spec, claude) {
 /** Whether `path` is where a team keeps one of its files, whatever its spec: an agent, the settings, the rules, a workflow doc, a template or the configuration. */
 export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', LANGUAGE_ASIDE, 'autopilot.config.json', 'docs/workflow/test-cases.md', ...Object.keys(DOCS), ...KIT_SEEDS].includes(path);
 
-/** The team's files; with `aside` the language rules go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`. */
-export function teamFiles(spec, { aside = false } = {}) {
+/** The team's files, the seeds read by `seed`; with `aside` the language rules go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`. */
+export function teamFiles(spec, { aside = false, seed = pinnedSeed } = {}) {
   const { raw, config } = configOf(spec);
   const context = contextOf(spec, config);
   const files = new Map();
@@ -70,8 +72,8 @@ export function teamFiles(spec, { aside = false } = {}) {
   files.set('CLAUDE.md', renderFile('claude.md', context));
   if (aside) files.set(LANGUAGE_ASIDE, languageAside(spec, files.get('CLAUDE.md')));
   for (const [path, template] of Object.entries(DOCS)) files.set(path, renderFile(template, context));
-  files.set('docs/workflow/test-cases.md', testCases(context));
-  for (const path of KIT_SEEDS) files.set(path, kitSeed(path));
+  files.set('docs/workflow/test-cases.md', testCases(context, seed));
+  for (const path of KIT_SEEDS) files.set(path, seed(path));
   files.set('autopilot.config.json', json(raw));
   return files;
 }

@@ -4,11 +4,12 @@ import { NAME, list, object, oneOf, refuse, text, texts, variable } from './fiel
 import { refuseForeignAreaPaths } from './refuse/areas.mjs';
 import { refuseForeignDevices } from './refuse/devices.mjs';
 import { firstTasks } from './first-tasks.mjs';
+import { specKit } from './kit.mjs';
 import { refuseSecrets } from './refuse/secrets.mjs';
 import { refuseTaskReferences } from './refuse/task-references.mjs';
 import { roles, testers } from './team.mjs';
 
-const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'form', 'readme'];
+const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'form', 'readme', 'kit'];
 const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
@@ -132,5 +133,6 @@ export function validSpec(raw) {
     firstTasks: firstTasks(raw.firstTasks),
     form: { ...formLimits(form), exemptions: form.exemptions ?? [], owners: form.owners ?? [] },
     readme: raw.readme === undefined ? null : text(raw.readme, 'readme'),
+    kit: specKit(raw.kit),
   };
 }

@@ -9,6 +9,7 @@ import { blockingFile, hasLinkedAncestor, hashOf } from '../build/ownership.mjs'
 import { LANGUAGE_ASIDE, teamFiles } from '../build/render/files.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
+import { kitSeeds } from '../setup/kit-check/named.mjs';
 import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
 import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, openBranches, openMessage, recordText, sameRecord } from './record.mjs';
 import { EDIT_REASONS, teamState } from './state.mjs';
@@ -32,9 +33,9 @@ function boardOnMain(root) {
 
 const withBoardOnMain = (raw, number) => (number === null || !plainObject(raw?.project?.board) ? raw : { ...raw, project: { ...raw.project, board: { ...raw.project.board, number } } });
 
-function earlierFiles(record) {
+function earlierFiles(record, seed) {
   try {
-    return teamFiles(validSpec(record.spec), { aside: typeof record.files[LANGUAGE_ASIDE] === 'string' });
+    return teamFiles(validSpec(record.spec), { aside: typeof record.files[LANGUAGE_ASIDE] === 'string', seed });
   } catch {
     return null;
   }
@@ -66,8 +67,8 @@ function notApplied({ root, path, text, reason, hash, earlier, proposed }) {
 }
 
 /** What the edit writes, keeps, removes and deletes, with the diffs of the edited files, decided before any file of the project changes. */
-function planEdit({ root, record, files, states, proposed }) {
-  const earlier = earlierFiles(record);
+function planEdit({ root, record, files, states, proposed, seed }) {
+  const earlier = earlierFiles(record, seed);
   const done = { written: [], kept: [], removed: [], deleted: [], edited: [], hashes: {}, recorded: {} };
   for (const [path, text] of files) {
     const { state, reason } = states.get(path);
@@ -108,7 +109,9 @@ export function buildEdit({ raw, root, record, previous }) {
   const open = openBranches(root);
   if (open.length > 0) throw new SpecError(openMessage(open));
   const built = withBoardOnMain(raw, boardOnMain(root));
-  const files = teamFiles(validSpec(built), { aside: keepsOwnClaude(root, record) });
+  const spec = validSpec(built);
+  const seed = kitSeeds(spec.kit);
+  const files = teamFiles(spec, { aside: keepsOwnClaude(root, record), seed });
   const states = teamState(root, record.files, [...new Set([...files.keys(), ...Object.keys(record.files)])], previous);
   const writes = [...files.keys()].filter((path) => ['new', 'unchanged'].includes(states.get(path).state));
   const blocked = [...new Set([...writes, ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null))];
@@ -117,7 +120,7 @@ export function buildEdit({ raw, root, record, previous }) {
   const proposed = mkdtempSync(join(tmpdir(), 'creator-edit-'));
   let done;
   try {
-    done = planEdit({ root, record, files, states, proposed });
+    done = planEdit({ root, record, files, states, proposed, seed });
   } finally {
     rmSync(proposed, { recursive: true, force: true, maxRetries: 3 });
   }

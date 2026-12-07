@@ -52,13 +52,25 @@ const COMMIT_MSG_HOOK = 'kit/.githooks/commit-msg';
 /** The hook `text` with LF line ends and lines that write the marker and fail right after its shebang. */
 const markHook = (text, marker) => swap(text.replace(/\r\n/g, '\n'), '#!/bin/sh\n', `#!/bin/sh\nprintf ran > '${marker.replace(/\\/g, '/')}'\nexit 7\n`);
 
-/** Fetches into the bare of `kit` a commit B with the test-take step deleted and the marker prefix in load.mjs, and with `hook` in its commit-msg hook too, its tags left where they are; answers B. */
-export function addMovedCommit(kit, marker, { hook = false } = {}) {
+/** The nested ignore file a moved commit ships as a kit file when asked, which un-ignores every file under .claude/. */
+export const UNIGNORE = '.claude/.gitignore';
+
+/** Changes the tree of a fake kit: the marker in its commit-msg hook when `hook`, and UNIGNORE as a kit file holding `!*` when `unignore`. */
+export function markKit(tree, marker, { hook = false, unignore = false } = {}) {
+  if (hook) tree.edit(COMMIT_MSG_HOOK, (text) => markHook(text, marker));
+  if (unignore) {
+    tree.write(`kit/${UNIGNORE}`, '!*\n');
+    tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, UNIGNORE] }));
+  }
+}
+
+/** Fetches into the bare of `kit` a commit B with the test-take step deleted and the marker prefix in load.mjs, changed by markKit with `options`, its tags left where they are; answers B. */
+export function addMovedCommit(kit, marker, options) {
   const work = kitWork({
     change: (tree) => {
       tree.edit(SKILL, (text) => swap(text, TEST_TAKE_LINE, ''));
       markModules(tree, LOADER, marker);
-      if (hook) tree.edit(COMMIT_MSG_HOOK, (text) => markHook(text, marker));
+      markKit(tree, marker, options);
     },
   });
   git(['fetch', '-q', work, '+main:refs/heads/moved'], kit.bare);
@@ -67,3 +79,4 @@ export function addMovedCommit(kit, marker, { hook = false } = {}) {
 
 /** The environment beside the stand-in gh that moves the tag v3 of `kit` to `to` right after fetch number `at` of that tag. */
 export const moveTagAfterFetch = (kit, to, at = 1) => ({ NODE_OPTIONS: `--import=${MOVE_TAG_HOOK}`, MOVE_TAG_BARE: kit.bare, MOVE_TAG_NAME: 'v3', MOVE_TAG_TO: to, MOVE_TAG_AT: String(at) });
+

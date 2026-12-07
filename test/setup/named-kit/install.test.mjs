@@ -1,13 +1,13 @@
 import { TEMP, git, lines, mergedProject, runNode, runSetup } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { after, test } from 'node:test';
 import { readTag } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { removeTempFolders, tempFolder } from '../../support.mjs';
 import { forkKit } from '../kit-check/named-kit.mjs';
 import { fakeKit } from '../kit-check/support.mjs';
-import { BRANCH, LOCK, STATIC_CHECK_LINE, addMovedCommit, assertNothingWritten, forkSpec, moveTagAfterFetch, namedSetup, onBranch } from './support.mjs';
+import { BRANCH, LOCK, STATIC_CHECK_LINE, UNIGNORE, addMovedCommit, assertNothingWritten, forkSpec, markKit, moveTagAfterFetch, namedSetup, onBranch } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -90,6 +90,9 @@ test('TC-named-kit-setup-06 a --from and a --ref the same as the spec kit set th
 /** The files and folders on disk in `repo`, its .git left out. */
 const onDisk = (repo) => readdirSync(repo, { recursive: true }).filter((path) => path !== '.git' && !path.startsWith(`.git${sep}`)).sort();
 
+/** The last stderr line of a setup stopped at the installed lock of `kit`, whose tag moved to `moved`. */
+const movedLine = (kit, moved) => `the kit at v3 of ${kit.url} moved after its check (checked ${kit.commit}, now ${moved}); the branch ${BRANCH} was removed, and a second run checks the kit again`;
+
 const MOVED_AFTER_LOADER = [
   ['(a) the project with no core.hooksPath', () => {}],
   ['(b) the project with core.hooksPath set to .githooks before the run', (repo) => git(['config', 'core.hooksPath', '.githooks'], repo)],
@@ -108,7 +111,7 @@ for (const [name, prepare] of MOVED_AFTER_LOADER) {
     const result = await runSetup(project.repo, fake.env);
 
     assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.equal(lines(result.stderr).at(-1), `the kit at v3 of ${kit.url} moved after its check (checked ${kit.commit}, now ${moved}); the branch ${BRANCH} was removed, and a second run checks the kit again`);
+    assert.equal(lines(result.stderr).at(-1), movedLine(kit, moved));
     assert.equal(existsSync(marker), false);
     assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
     assert.equal(git(['log', '--all', '--format=%H', '--', LOCK], project.repo), '');
@@ -117,3 +120,55 @@ for (const [name, prepare] of MOVED_AFTER_LOADER) {
     assert.deepEqual(onDisk(project.repo), before);
   });
 }
+
+const OWNERS_FILE = '.claude/settings.local.json';
+const OWNERS_BYTES = Buffer.from('{"permissions":{"allow":["Bash(ls)"]}}\n');
+
+/** Writes the owner's file under .claude/ and ignores it in the project's own exclude file. */
+function addOwnersIgnoredFile(repo) {
+  mkdirSync(join(repo, '.git', 'info'), { recursive: true });
+  appendFileSync(join(repo, '.git', 'info', 'exclude'), `\n${OWNERS_FILE}\n`);
+  writeFileSync(join(repo, OWNERS_FILE), OWNERS_BYTES);
+}
+
+test("TC-named-kit-setup-08 a moved commit whose nested ignore file un-ignores the owner's files stops the setup with those files kept and only its own writes undone", async () => {
+  const marker = join(tempFolder('named-kit-marker-'), 'marker');
+  const kit = forkKit();
+  const moved = addMovedCommit(kit, marker, { hook: true, unignore: true });
+  const project = mergedProject(forkSpec(kit));
+  addOwnersIgnoredFile(project.repo);
+  assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+  const before = onDisk(project.repo);
+  const fake = namedSetup({}, moveTagAfterFetch(kit, moved, 2));
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.equal(lines(result.stderr).at(-1), movedLine(kit, moved));
+  assert.deepEqual(readFileSync(join(project.repo, OWNERS_FILE)), OWNERS_BYTES);
+  assert.equal(existsSync(join(project.repo, UNIGNORE)), false);
+  assert.deepEqual(onDisk(project.repo), before);
+  assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
+  assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
+  assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+});
+
+test("the undo of a kit commit that fails keeps the owner's ignored files a nested ignore file of the checked kit un-ignored", async () => {
+  const marker = join(tempFolder('named-kit-marker-'), 'marker');
+  const kit = fakeKit('v3', { change: (tree) => markKit(tree, marker, { hook: true, unignore: true }) });
+  const project = mergedProject(forkSpec(kit));
+  git(['config', 'core.hooksPath', '.githooks'], project.repo);
+  addOwnersIgnoredFile(project.repo);
+  const before = onDisk(project.repo);
+
+  const result = await runSetup(project.repo, namedSetup().env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(lines(result.stderr).at(-1), /^The setup stopped: git commit failed/);
+  assert.equal(existsSync(marker), true);
+  assert.deepEqual(readFileSync(join(project.repo, OWNERS_FILE)), OWNERS_BYTES);
+  assert.deepEqual(onDisk(project.repo), before);
+  assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
+  assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
+  assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+});

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { changedPaths, git, trackedFiles, tryGit } from '../build/git.mjs';
+import { git, trackedFiles, tryGit } from '../build/git.mjs';
 import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
@@ -76,7 +76,21 @@ function mustBeChecked(root, { source, tag, commit }) {
   if (installed !== commit) throw new SetupError(`${movedKit(source, tag, commit, installed)}; the branch ${SETUP_BRANCH} was removed, and a second run checks the kit again`);
 }
 
-const untrackedPaths = (root) => changedPaths(root).filter(({ untracked }) => untracked).map(({ path }) => path);
+/** The paths on disk in the project, tracked or not, a folder git tracks nothing in listed whole as `folder/`. */
+const pathsOnDisk = (root) => new Set(git(['ls-files', '-z', '--cached', '--others', '--directory'], root).split('\0').filter(Boolean));
+
+const listedAs = (out, label) => out.filter((line) => line.startsWith(`${label} `)).map((line) => line.slice(label.length + 1));
+
+const underListedFolder = (before, path) => path.split('/').slice(0, -1).some((_, index, parts) => before.has(`${parts.slice(0, index + 1).join('/')}/`));
+
+/** The paths the pinned installer wrote that were not on disk `before` it ran, out of the lock, the seeds it lists and the kit files of the lock. */
+function installedPaths(root, out, before) {
+  if (out[0]?.startsWith('already at ')) return [];
+  const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
+  const everyKitFileWritten = Number(out[0]?.match(/^installed \S+: (\d+) kit files written/)?.[1]) === files.length;
+  const fresh = (path) => !before.has(path) && (everyKitFileWritten || !underListedFolder(before, path));
+  return [LOCK_FILE, ...listedAs(out, 'seeded'), ...files].filter(fresh);
+}
 
 /** Removes `path` and then each parent folder it leaves empty, up to `root`. */
 function removeWithEmptyParents(root, path) {
@@ -87,13 +101,14 @@ function removeWithEmptyParents(root, path) {
   }
 }
 
-/** Puts the project back as the setup branch found it: every tracked path back to HEAD, and each untracked path not in `kept` removed. */
-function undoWrites(root, kept) {
-  git(['restore', '-q', '--source=HEAD', '--staged', '--worktree', '--', '.'], root);
-  for (const path of untrackedPaths(root).filter((path) => !kept.includes(path))) removeWithEmptyParents(root, path);
+/** Puts the project back as the setup branch found it: the index and the tracked files back to HEAD, and each path in `written` removed. */
+function undoWrites(root, written) {
+  git(['restore', '-q', '--staged', '--', '.'], root);
+  git(['restore', '-q', '--worktree', '--', '.'], root);
+  for (const path of written) removeWithEmptyParents(root, path);
 }
 
-function install(root, raw, { source, tag, commit, board }) {
+function install(root, raw, { source, tag, commit, board }, before, written) {
   const config = `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`;
   const recorded = recordConfig(root, config);
   writeFileSync(join(root, CONFIG_FILE), config);
@@ -101,6 +116,7 @@ function install(root, raw, { source, tag, commit, board }) {
   if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board)], root);
   const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
   if (code !== 0) throw new SetupError(err.join(' '));
+  written.push(...installedPaths(root, out, before));
   mustBeChecked(root, { source, tag, commit });
   git(['add', '--', ...changesBesideHeld(root)], root);
   git(['commit', '-q', '-m', kitCommit(tag)], root);
@@ -119,13 +135,14 @@ function openPullRequest(root, base, text) {
 }
 
 function makeBranch(root, base, raw, target, { state, save }, say) {
-  const kept = untrackedPaths(root);
+  const before = pathsOnDisk(root);
+  const written = [];
   git(['switch', '-q', '-c', SETUP_BRANCH], root);
   let summary;
   try {
-    summary = install(root, raw, target);
+    summary = install(root, raw, target, before, written);
   } catch (error) {
-    undoWrites(root, kept);
+    undoWrites(root, written);
     git(['switch', '-q', base], root);
     git(['branch', '-q', '-D', SETUP_BRANCH], root);
     throw error;

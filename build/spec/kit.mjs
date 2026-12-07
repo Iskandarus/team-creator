@@ -2,7 +2,7 @@
 
 import { SECRET_PROBLEM, object, refuse } from './fields.mjs';
 
-const ADDRESS = /^(?:(?:https|ssh|git|file):\/\/(?!-)[^\s/]*\/\S*|[\w.][\w.-]*@[\w.][\w.-]*:[^\s:]\S*)$/;
+const ADDRESS = /^(?:(?:https|ssh|git|file):\/\/(?:(?!-)[^\s/@]*@)?(?!-)[^\s/@]*\/\S*|[\w.][\w.-]*@[\w.][\w.-]*:[^\s:]\S*)$/;
 const USER_INFO = /^(\w+):\/\/(.*)@/;
 const TAG = /^[A-Za-z0-9_][A-Za-z0-9_.+/-]*$/;
 

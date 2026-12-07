@@ -65,13 +65,17 @@ function readKit(source, ref) {
   }
 }
 
-/** The answer of the check on the kit at `source` and the tag `ref`: a pass with its commit, the missing items, or the reason it cannot be read. */
-export function checkKit(source, ref) {
+/** The check on the kit at `source` and the tag `ref` as `{answer, seeds}`, with the seeds of the checked commit only on a pass. */
+export function inspectKit(source, ref) {
   const read = readKit(source, ref);
-  if (read.reason) return { ok: false, source, ref, reason: read.reason };
+  if (read.reason) return { answer: { ok: false, source, ref, reason: read.reason } };
   const missing = read.missing ?? missingItems(read.fetched);
-  return missing.length > 0 ? { ok: false, source, ref, missing } : { ok: true, source, ref, commit: read.fetched.commit };
+  if (missing.length > 0) return { answer: { ok: false, source, ref, missing } };
+  return { answer: { ok: true, source, ref, commit: read.fetched.commit }, seeds: read.fetched.seeds };
 }
+
+/** The answer of the check on the kit at `source` and the tag `ref`: a pass with its commit, the missing items, or the reason it cannot be read. */
+export const checkKit = (source, ref) => inspectKit(source, ref).answer;
 
 function parse(argv) {
   const options = {};

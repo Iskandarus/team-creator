@@ -7,6 +7,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildEdit } from '../edit/build.mjs';
 import { TEAM_RECORD, committedRecord, creatorCommit, recordText } from '../edit/record.mjs';
+import { kitSeeds } from '../setup/kit-check/named.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
 import { gitignoreHash, teamGitignore } from './gitignore.mjs';
 import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, ownersOf, recordedHashes } from './ownership.mjs';
@@ -76,10 +77,11 @@ function gitignoreOf(root, paths, previous) {
 
 function firstBuild(raw, root, previous) {
   const spec = validSpec(raw);
+  const seed = kitSeeds(spec.kit);
   const tracked = trackedFiles(root);
-  const owned = new Set(ownersOf(root, previous, [...teamFiles(spec, { aside: true }).keys(), 'README.md']).owner.map(({ path }) => path));
+  const owned = new Set(ownersOf(root, previous, [...teamFiles(spec, { aside: true, seed }).keys(), 'README.md']).owner.map(({ path }) => path));
   const projectHas = (path) => owned.has(path);
-  const files = teamFiles(spec, { aside: projectHas('CLAUDE.md') && !(previous?.written ?? []).includes('CLAUDE.md') });
+  const files = teamFiles(spec, { aside: projectHas('CLAUDE.md') && !(previous?.written ?? []).includes('CLAUDE.md'), seed });
   const readme = tracked.length === 0 && !projectHas('README.md') ? 'written' : 'body';
   if (readme === 'written') files.set('README.md', readmeOf(spec));
   const blocked = [...[...files.keys()].filter((path) => !projectHas(path)), ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null);

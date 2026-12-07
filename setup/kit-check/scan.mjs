@@ -34,15 +34,17 @@ function regexEnd(source, at) {
   let inClass = false;
   while (index < source.length && source[index] !== '\n') {
     const char = source[index];
-    if (char === '\\') index += 1;
+    if (char === '\\' && source[index + 1] !== '\n') index += 1;
     else if (char === '[') inClass = true;
     else if (char === ']') inClass = false;
-    else if (char === '/' && !inClass) break;
+    else if (char === '/' && !inClass) {
+      index += 1;
+      while (index < source.length && NAME_PART.test(source[index])) index += 1;
+      return index;
+    }
     index += 1;
   }
-  index += 1;
-  while (index < source.length && NAME_PART.test(source[index])) index += 1;
-  return index;
+  return -1;
 }
 
 function regexMayStart(tokens) {
@@ -67,6 +69,7 @@ export function tokensOf(source) {
   while (at < source.length) {
     const char = source[at];
     const next = source[at + 1];
+    const regex = char === '/' && next !== '/' && next !== '*' && regexMayStart(tokens) ? regexEnd(source, at) : -1;
     if (/\s/.test(char)) at += 1;
     else if (char === '/' && next === '/') at = source.indexOf('\n', at) === -1 ? source.length : source.indexOf('\n', at);
     else if (char === '/' && next === '*') at = source.indexOf('*/', at + 2) === -1 ? source.length : source.indexOf('*/', at + 2) + 2;
@@ -82,10 +85,9 @@ export function tokensOf(source) {
     } else if (char === '}' && templateDepths.at(-1) === 0) {
       templateDepths.pop();
       at = resumeTemplate(at + 1, false);
-    } else if (char === '/' && regexMayStart(tokens)) {
-      const end = regexEnd(source, at);
-      tokens.push({ type: 'regex', value: source.slice(at, end) });
-      at = end;
+    } else if (regex !== -1) {
+      tokens.push({ type: 'regex', value: source.slice(at, regex) });
+      at = regex;
     } else if (NAME_START.test(char) || /\d/.test(char)) {
       let end = at + 1;
       while (end < source.length && NAME_PART.test(source[end])) end += 1;

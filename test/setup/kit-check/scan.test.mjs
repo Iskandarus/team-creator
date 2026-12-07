@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { exportedNames, objectKeys, stringValues } from '../../../setup/kit-check/scan.mjs';
+import { exportedNames, objectKeys, stringValues, tokensOf } from '../../../setup/kit-check/scan.mjs';
 
 const MODULE = [
   '#!/usr/bin/env node',
@@ -46,4 +46,17 @@ test('the string scan finds whole literals and plain templates, and none in comm
   assert.ok(values.has('install'));
   assert.ok(!values.has('remove'));
   assert.ok(values.has('a update b'));
+});
+
+test('a slash with no closing slash on its line is punctuation, and the next line stays code', () => {
+  assert.ok(exportedNames('let a = 1;\nconst b = a++ / 2\nexport const real = 1;\n').has('real'));
+  const tokens = tokensOf('a++ / 2');
+  assert.deepEqual(tokens.filter((token) => token.value === '/'), [{ type: 'punct', value: '/' }]);
+  assert.deepEqual(tokens.filter((token) => token.type === 'regex'), []);
+});
+
+test('the flags of a pattern end at its line', () => {
+  const tokens = tokensOf('const pattern = /a b/gi\nexport const kept = 1;\nx = + /\nexport const also = 2;\ny = + /a\\\nexport const third = 6 / 2;');
+  assert.deepEqual(tokens.filter((token) => token.type === 'regex').map((token) => token.value), ['/a b/gi']);
+  assert.deepEqual(tokens.filter((token) => token.value === 'export').length, 3);
 });

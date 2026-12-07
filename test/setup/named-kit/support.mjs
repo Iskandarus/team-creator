@@ -46,12 +46,18 @@ export function assertNothingWritten({ repo, origin, main }, fake) {
 /** The text of `path` on the setup branch of `repo`. */
 export const onBranch = (repo, path) => git(['show', `${BRANCH}:${path}`], repo);
 
-/** Fetches into the bare of `kit` a commit B with the test-take step deleted and the marker prefix in load.mjs, its tags left where they are; answers B. */
-export function addMovedCommit(kit, marker) {
+const COMMIT_MSG_HOOK = 'kit/.githooks/commit-msg';
+
+/** The hook `text` with LF line ends and lines that write the marker and fail right after its shebang. */
+const markHook = (text, marker) => swap(text.replace(/\r\n/g, '\n'), '#!/bin/sh\n', `#!/bin/sh\nprintf ran > '${marker.replace(/\\/g, '/')}'\nexit 7\n`);
+
+/** Fetches into the bare of `kit` a commit B with the test-take step deleted and the marker prefix in load.mjs, and with `hook` in its commit-msg hook too, its tags left where they are; answers B. */
+export function addMovedCommit(kit, marker, { hook = false } = {}) {
   const work = kitWork({
     change: (tree) => {
       tree.edit(SKILL, (text) => swap(text, TEST_TAKE_LINE, ''));
       markModules(tree, LOADER, marker);
+      if (hook) tree.edit(COMMIT_MSG_HOOK, (text) => markHook(text, marker));
     },
   });
   git(['fetch', '-q', work, '+main:refs/heads/moved'], kit.bare);

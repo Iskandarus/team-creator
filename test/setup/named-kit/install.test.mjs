@@ -1,7 +1,7 @@
 import { TEMP, git, lines, mergedProject, runNode, runSetup } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { join, sep } from 'node:path';
 import { after, test } from 'node:test';
 import { readTag } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { removeTempFolders, tempFolder } from '../../support.mjs';
@@ -86,20 +86,33 @@ test('TC-named-kit-setup-06 a --from and a --ref the same as the spec kit set th
   assertSetUpOnFork(project, fake, result, kit);
 });
 
-test('a tag that moves after the loader check stops the setup at the installed lock and removes the setup branch', async () => {
-  const marker = join(tempFolder('named-kit-marker-'), 'marker');
-  const kit = forkKit();
-  const moved = addMovedCommit(kit, marker);
-  const project = mergedProject(forkSpec(kit));
-  const fake = namedSetup({}, moveTagAfterFetch(kit, moved, 2));
+/** The files and folders on disk in `repo`, its .git left out. */
+const onDisk = (repo) => readdirSync(repo, { recursive: true }).filter((path) => path !== '.git' && !path.startsWith(`.git${sep}`)).sort();
 
-  const result = await runSetup(project.repo, fake.env);
+const MOVED_AFTER_LOADER = [
+  ['(a) the project with no core.hooksPath', () => {}],
+  ['(b) the project with core.hooksPath set to .githooks before the run', (repo) => git(['config', 'core.hooksPath', '.githooks'], repo)],
+];
 
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-  assert.equal(lines(result.stderr).at(-1), `the kit at v3 of ${kit.url} moved after its check (checked ${kit.commit}, now ${moved}); the branch ${BRANCH} was removed, and a second run checks the kit again`);
-  assert.equal(existsSync(marker), false);
-  assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
-  assert.equal(git(['log', '--all', '--format=%H', '--', LOCK], project.repo), '');
-  assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
-  assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
-});
+for (const [name, prepare] of MOVED_AFTER_LOADER) {
+  test(`TC-named-kit-setup-07 a tag that moves after the loader check stops the setup at the installed lock, with none of the new code run: ${name}`, async () => {
+    const marker = join(tempFolder('named-kit-marker-'), 'marker');
+    const kit = forkKit();
+    const moved = addMovedCommit(kit, marker, { hook: true });
+    const project = mergedProject(forkSpec(kit));
+    prepare(project.repo);
+    const before = onDisk(project.repo);
+    const fake = namedSetup({}, moveTagAfterFetch(kit, moved, 2));
+
+    const result = await runSetup(project.repo, fake.env);
+
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.equal(lines(result.stderr).at(-1), `the kit at v3 of ${kit.url} moved after its check (checked ${kit.commit}, now ${moved}); the branch ${BRANCH} was removed, and a second run checks the kit again`);
+    assert.equal(existsSync(marker), false);
+    assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
+    assert.equal(git(['log', '--all', '--format=%H', '--', LOCK], project.repo), '');
+    assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
+    assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+    assert.deepEqual(onDisk(project.repo), before);
+  });
+}

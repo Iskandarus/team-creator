@@ -1,12 +1,12 @@
 // The kit's pull request: the board number and the kit at its tag, committed on creator/setup-kit, pushed, and proposed into main.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { git, trackedFiles, tryGit } from '../build/git.mjs';
+import { changedPaths, git, trackedFiles, tryGit } from '../build/git.mjs';
 import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
@@ -69,10 +69,28 @@ function recordConfig(root, text) {
   return true;
 }
 
-/** Refuses an installed lock whose commit is not the one the setup checked. */
+/** Refuses an installed lock whose commit is not the one the setup checked, before anything of the kit is staged or committed. */
 function mustBeChecked(root, { source, tag, commit }) {
+  if (commit === undefined) return;
   const installed = JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).commit;
-  if (commit !== undefined && installed !== commit) throw new SetupError(`${movedKit(source, tag, commit, installed)}; the branch ${SETUP_BRANCH} was removed, and a second run checks the kit again`);
+  if (installed !== commit) throw new SetupError(`${movedKit(source, tag, commit, installed)}; the branch ${SETUP_BRANCH} was removed, and a second run checks the kit again`);
+}
+
+const untrackedPaths = (root) => changedPaths(root).filter(({ untracked }) => untracked).map(({ path }) => path);
+
+/** Removes `path` and then each parent folder it leaves empty, up to `root`. */
+function removeWithEmptyParents(root, path) {
+  rmSync(join(root, path), { force: true });
+  for (let folder = dirname(path); folder !== '.'; folder = dirname(folder)) {
+    if (readdirSync(join(root, folder)).length > 0) return;
+    rmdirSync(join(root, folder));
+  }
+}
+
+/** Puts the project back as the setup branch found it: every tracked path back to HEAD, and each untracked path not in `kept` removed. */
+function undoWrites(root, kept) {
+  git(['restore', '-q', '--source=HEAD', '--staged', '--worktree', '--', '.'], root);
+  for (const path of untrackedPaths(root).filter((path) => !kept.includes(path))) removeWithEmptyParents(root, path);
 }
 
 function install(root, raw, { source, tag, commit, board }) {
@@ -83,9 +101,9 @@ function install(root, raw, { source, tag, commit, board }) {
   if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board)], root);
   const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
   if (code !== 0) throw new SetupError(err.join(' '));
+  mustBeChecked(root, { source, tag, commit });
   git(['add', '--', ...changesBesideHeld(root)], root);
   git(['commit', '-q', '-m', kitCommit(tag)], root);
-  mustBeChecked(root, { source, tag, commit });
   return out[0];
 }
 
@@ -101,11 +119,13 @@ function openPullRequest(root, base, text) {
 }
 
 function makeBranch(root, base, raw, target, { state, save }, say) {
+  const kept = untrackedPaths(root);
   git(['switch', '-q', '-c', SETUP_BRANCH], root);
   let summary;
   try {
     summary = install(root, raw, target);
   } catch (error) {
+    undoWrites(root, kept);
     git(['switch', '-q', base], root);
     git(['branch', '-q', '-D', SETUP_BRANCH], root);
     throw error;

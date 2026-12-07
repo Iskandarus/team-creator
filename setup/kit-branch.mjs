@@ -69,34 +69,47 @@ function recordConfig(root, text) {
   return true;
 }
 
+/** A stop at an installed lock whose commit is not the checked one, after which a second run checks the kit again. */
+class MovedKit extends SetupError {}
+
 /** Refuses an installed lock whose commit is not the one the setup checked, before anything of the kit is staged or committed. */
 function mustBeChecked(root, { source, tag, commit }) {
   if (commit === undefined) return;
   const installed = JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).commit;
-  if (installed !== commit) throw new SetupError(`${movedKit(source, tag, commit, installed)}; the branch ${SETUP_BRANCH} was removed, and a second run checks the kit again`);
+  if (installed !== commit) throw new MovedKit(movedKit(source, tag, commit, installed));
 }
 
-/** The paths on disk in the project, tracked or not, a folder git tracks nothing in listed whole as `folder/`. */
-const pathsOnDisk = (root) => new Set(git(['ls-files', '-z', '--cached', '--others', '--directory'], root).split('\0').filter(Boolean));
+const fold = (path) => path.toLowerCase();
+
+const parentsOf = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
+
+/** The paths on disk in the project as git lists them, tracked or not (a folder it tracks nothing in as `folder/`, a gitlink as `folder`): `exact` as listed, `folded` case-folded without the trailing slash, and `present`, those and every folder they lie in, case-folded. */
+function pathsOnDisk(root) {
+  const exact = new Set(git(['ls-files', '-z', '--cached', '--others', '--directory'], root).split('\0').filter(Boolean));
+  const folded = new Set([...exact].map((path) => fold(path.replace(/\/$/, ''))));
+  return { exact, folded, present: new Set([...folded, ...[...folded].flatMap(parentsOf)]) };
+}
 
 const listedAs = (out, label) => out.filter((line) => line.startsWith(`${label} `)).map((line) => line.slice(label.length + 1));
 
-const underListedFolder = (before, path) => path.split('/').slice(0, -1).some((_, index, parts) => before.has(`${parts.slice(0, index + 1).join('/')}/`));
+/** Whether `path` lies under a path git listed `before` as a whole: a folder it tracks nothing in, or a gitlink. */
+const underListedPath = (before, path) => parentsOf(fold(path)).some((parent) => before.folded.has(parent));
 
-/** The paths the pinned installer wrote that were not on disk `before` it ran, out of the lock, the seeds it lists and the kit files of the lock. */
+/** The paths the pinned installer may have written, out of the lock, the seeds it lists and the kit files of the lock: `fresh`, surely not on disk `before` it ran, and `doubtful`, kept since git listed them, or a path they lie under, differently. */
 function installedPaths(root, out, before) {
-  if (out[0]?.startsWith('already at ')) return [];
+  if (out[0]?.startsWith('already at ')) return { fresh: [], doubtful: [] };
   const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
   const everyKitFileWritten = Number(out[0]?.match(/^installed \S+: (\d+) kit files written/)?.[1]) === files.length;
-  const fresh = (path) => !before.has(path) && (everyKitFileWritten || !underListedFolder(before, path));
-  return [LOCK_FILE, ...listedAs(out, 'seeded'), ...files].filter(fresh);
+  const candidates = [...new Set([LOCK_FILE, ...listedAs(out, 'seeded'), ...files])].filter((path) => !before.exact.has(path));
+  const doubt = (path) => before.folded.has(fold(path)) || (!everyKitFileWritten && underListedPath(before, path));
+  return { fresh: candidates.filter((path) => !doubt(path)), doubtful: candidates.filter(doubt) };
 }
 
-/** Removes `path` and then each parent folder it leaves empty, up to `root`; a parent that cannot be read or removed stays. */
-function removeWithEmptyParents(root, path) {
+/** Removes `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a parent that cannot be read or removed stays. */
+function removeWithEmptyParents(root, path, before) {
   rmSync(join(root, path), { force: true });
   try {
-    for (let folder = dirname(path); folder !== '.'; folder = dirname(folder)) {
+    for (let folder = dirname(path); folder !== '.' && !before.present.has(fold(folder)); folder = dirname(folder)) {
       if (readdirSync(join(root, folder)).length > 0) return;
       rmdirSync(join(root, folder));
     }
@@ -104,7 +117,7 @@ function removeWithEmptyParents(root, path) {
 }
 
 /** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed. */
-function undoBranch(root, base, written) {
+function undoBranch(root, base, written, before) {
   const failed = [];
   const step = (args, what) => {
     if (!tryGit(args, root).ok) failed.push(what);
@@ -113,7 +126,7 @@ function undoBranch(root, base, written) {
   step(['restore', '-q', '--worktree', '--', '.'], 'put back the tracked files');
   for (const path of written) {
     try {
-      removeWithEmptyParents(root, path);
+      removeWithEmptyParents(root, path, before);
     } catch {
       failed.push(`remove ${path}`);
     }
@@ -123,7 +136,7 @@ function undoBranch(root, base, written) {
   return failed;
 }
 
-function install(root, raw, { source, tag, commit, board }, before, written) {
+function install(root, raw, { source, tag, commit, board }, before, undo) {
   const config = `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`;
   const recorded = recordConfig(root, config);
   writeFileSync(join(root, CONFIG_FILE), config);
@@ -131,7 +144,7 @@ function install(root, raw, { source, tag, commit, board }, before, written) {
   if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board)], root);
   const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
   if (code !== 0) throw new SetupError(err.join(' '));
-  written.push(...installedPaths(root, out, before));
+  Object.assign(undo, installedPaths(root, out, before));
   mustBeChecked(root, { source, tag, commit });
   git(['add', '--', ...changesBesideHeld(root)], root);
   git(['commit', '-q', '-m', kitCommit(tag)], root);
@@ -149,16 +162,26 @@ function openPullRequest(root, base, text) {
   }
 }
 
+/** The stop of `error` with what the undo left: whether the branch went, the steps that failed and the paths it kept in doubt. */
+function stopAfterUndo(error, branchRemoved, failed, doubtful) {
+  const notes = [];
+  if (error instanceof MovedKit) notes.push(branchRemoved ? `the branch ${SETUP_BRANCH} was removed, and a second run checks the kit again` : 'a second run checks the kit again');
+  if (failed.length > 0) notes.push(`the setup could not ${failed.join(', ')}`);
+  if (doubtful.length > 0) notes.push(`the setup kept ${doubtful.join(', ')}, which may have been on disk before it ran, and the owner removes those of them the kit wrote before a second run`);
+  return [error.message, ...notes].join('; ');
+}
+
 function makeBranch(root, base, raw, target, { state, save }, say) {
   const before = pathsOnDisk(root);
-  const written = [];
+  const undo = { fresh: [], doubtful: [] };
   git(['switch', '-q', '-c', SETUP_BRANCH], root);
   let summary;
   try {
-    summary = install(root, raw, target, before, written);
+    summary = install(root, raw, target, before, undo);
   } catch (error) {
-    const failed = undoBranch(root, base, written);
-    if (failed.length > 0) error.message = `${error.message}; the setup could not ${failed.join(', ')}`;
+    const failed = undoBranch(root, base, undo.fresh, before);
+    const branchRemoved = !tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`], root).ok;
+    error.message = stopAfterUndo(error, branchRemoved, failed, undo.doubtful);
     throw error;
   }
   git(['switch', '-q', base], root);

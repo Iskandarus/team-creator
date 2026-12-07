@@ -153,6 +153,63 @@ test("TC-named-kit-setup-08 a moved commit whose nested ignore file un-ignores t
   assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
 });
 
+const NOTE = 'A note the kit and the project both keep.\n';
+
+/** Whether the file system of the temp folder takes `Probe` and `probe` for one name. */
+function ignoresCase() {
+  const folder = tempFolder('named-kit-case-');
+  writeFileSync(join(folder, 'Probe'), NOTE);
+  return existsSync(join(folder, 'probe'));
+}
+
+/** Makes `vendor/sub` of `repo` a repository holding the note as `kit-note.md` and stages it as a gitlink. */
+function addSubmodule(repo) {
+  const sub = join(repo, 'vendor', 'sub');
+  mkdirSync(sub, { recursive: true });
+  git(['init', '-q', '-b', 'main', sub], repo);
+  writeFileSync(join(sub, 'kit-note.md'), NOTE);
+  git(['add', 'kit-note.md'], sub);
+  git(['-c', 'user.name=Test Owner', '-c', 'user.email=owner@example.com', 'commit', '-q', '-m', 'Keep the note'], sub);
+  git(['-c', 'advice.addEmbeddedRepo=false', 'add', '--', 'vendor/sub'], repo);
+}
+
+/** Writes the note into the folder `docs/` of `repo`, which a file system that ignores case also takes for `Docs/`, and stages it as `Docs/kit-note.md`. */
+function addCapitalNote(repo) {
+  mkdirSync(join(repo, 'Docs'), { recursive: true });
+  writeFileSync(join(repo, 'Docs', 'kit-note.md'), NOTE);
+  const blob = git(['hash-object', '-w', '--', 'Docs/kit-note.md'], repo);
+  git(['update-index', '--add', '--cacheinfo', `100644,${blob},Docs/kit-note.md`], repo);
+}
+
+const LISTED_DIFFERENTLY = [
+  ['(a) Docs/kit-note.md in the project and docs/kit-note.md in the kit, on a file system that ignores case', 'docs/kit-note.md', 'Docs/kit-note.md', addCapitalNote, ignoresCase() ? false : 'the file system here tells Docs from docs'],
+  ['(b) a submodule at vendor/sub holding kit-note.md and vendor/sub/kit-note.md in the kit', 'vendor/sub/kit-note.md', 'vendor/sub/kit-note.md', addSubmodule, false],
+];
+
+for (const [name, kitPath, ownersPath, prepare, skip] of LISTED_DIFFERENTLY) {
+  test(`TC-named-kit-setup-09 a moved commit naming a project path git lists differently stops the setup with the owner's file kept: ${name}`, { skip }, async () => {
+    const kit = forkKit();
+    const moved = addMovedCommit(kit, join(tempFolder('named-kit-marker-'), 'marker'), { hook: true, files: { [kitPath]: NOTE } });
+    const project = mergedProject(forkSpec(kit));
+    prepare(project.repo);
+    git(['commit', '-q', '-m', 'Keep the note'], project.repo);
+    git(['push', '-q', 'origin', 'main'], project.repo);
+    const main = git(['rev-parse', 'main'], project.repo);
+    assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+    const fake = namedSetup({}, moveTagAfterFetch(kit, moved, 2));
+
+    const result = await runSetup(project.repo, fake.env);
+
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(lines(result.stderr).at(-1).startsWith(movedLine(kit, moved)), result.stderr);
+    assert.equal(readFileSync(join(project.repo, ownersPath), 'utf8'), NOTE);
+    assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
+    assert.equal(git(['rev-parse', 'main'], project.repo), main);
+    assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+    assert.ok(lines(result.stderr).at(-1).includes(kitPath), result.stderr);
+  });
+}
+
 test('the undo of a stopped setup goes on past a path it cannot remove, switches back, deletes its branch and names the path in the stop', async () => {
   const stuck = '.githooks/commit-msg';
   const kit = forkKit();

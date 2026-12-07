@@ -56,13 +56,12 @@ const markHook = (text, marker) => swap(text.replace(/\r\n/g, '\n'), '#!/bin/sh\
 /** The nested ignore file a moved commit ships as a kit file when asked, which un-ignores every file under .claude/. */
 export const UNIGNORE = '.claude/.gitignore';
 
-/** Changes the tree of a fake kit: the marker in its commit-msg hook when `hook`, and UNIGNORE as a kit file holding `!*` when `unignore`. */
-export function markKit(tree, marker, { hook = false, unignore = false } = {}) {
+/** Changes the tree of a fake kit: the marker in its commit-msg hook when `hook`, UNIGNORE as a kit file holding `!*` when `unignore`, and each path of `files` as a kit file with its text. */
+export function markKit(tree, marker, { hook = false, unignore = false, files = {} } = {}) {
   if (hook) tree.edit(COMMIT_MSG_HOOK, (text) => markHook(text, marker));
-  if (unignore) {
-    tree.write(`kit/${UNIGNORE}`, '!*\n');
-    tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, UNIGNORE] }));
-  }
+  const added = { ...(unignore ? { [UNIGNORE]: '!*\n' } : {}), ...files };
+  for (const [path, text] of Object.entries(added)) tree.write(`kit/${path}`, text);
+  if (Object.keys(added).length > 0) tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, ...Object.keys(added)] }));
 }
 
 /** Fetches into the bare of `kit` a commit B with the test-take step deleted and the marker prefix in load.mjs, changed by markKit with `options`, its tags left where they are; answers B. */

@@ -92,20 +92,35 @@ function installedPaths(root, out, before) {
   return [LOCK_FILE, ...listedAs(out, 'seeded'), ...files].filter(fresh);
 }
 
-/** Removes `path` and then each parent folder it leaves empty, up to `root`. */
+/** Removes `path` and then each parent folder it leaves empty, up to `root`; a parent that cannot be read or removed stays. */
 function removeWithEmptyParents(root, path) {
   rmSync(join(root, path), { force: true });
-  for (let folder = dirname(path); folder !== '.'; folder = dirname(folder)) {
-    if (readdirSync(join(root, folder)).length > 0) return;
-    rmdirSync(join(root, folder));
-  }
+  try {
+    for (let folder = dirname(path); folder !== '.'; folder = dirname(folder)) {
+      if (readdirSync(join(root, folder)).length > 0) return;
+      rmdirSync(join(root, folder));
+    }
+  } catch {}
 }
 
-/** Puts the project back as the setup branch found it: the index and the tracked files back to HEAD, and each path in `written` removed. */
-function undoWrites(root, written) {
-  git(['restore', '-q', '--staged', '--', '.'], root);
-  git(['restore', '-q', '--worktree', '--', '.'], root);
-  for (const path of written) removeWithEmptyParents(root, path);
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed. */
+function undoBranch(root, base, written) {
+  const failed = [];
+  const step = (args, what) => {
+    if (!tryGit(args, root).ok) failed.push(what);
+  };
+  step(['restore', '-q', '--staged', '--', '.'], 'unstage the kit');
+  step(['restore', '-q', '--worktree', '--', '.'], 'put back the tracked files');
+  for (const path of written) {
+    try {
+      removeWithEmptyParents(root, path);
+    } catch {
+      failed.push(`remove ${path}`);
+    }
+  }
+  step(['switch', '-q', base], `switch back to ${base}`);
+  step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
+  return failed;
 }
 
 function install(root, raw, { source, tag, commit, board }, before, written) {
@@ -142,9 +157,8 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
   try {
     summary = install(root, raw, target, before, written);
   } catch (error) {
-    undoWrites(root, written);
-    git(['switch', '-q', base], root);
-    git(['branch', '-q', '-D', SETUP_BRANCH], root);
+    const failed = undoBranch(root, base, written);
+    if (failed.length > 0) error.message = `${error.message}; the setup could not ${failed.join(', ')}`;
     throw error;
   }
   git(['switch', '-q', base], root);

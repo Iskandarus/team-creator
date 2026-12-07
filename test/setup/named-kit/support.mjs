@@ -14,6 +14,7 @@ export const BRANCH = 'creator/setup-kit';
 export const LOCK = 'autopilot-kit.lock.json';
 export const STATIC_CHECK_LINE = "The creator's static check passed on the kit";
 export const MOVE_TAG_HOOK = pathToFileURL(join(import.meta.dirname, 'move-tag-hook.mjs')).href;
+export const BLOCK_UNDO_HOOK = pathToFileURL(join(import.meta.dirname, 'block-undo-hook.mjs')).href;
 
 /** The go-cli spec naming `kit`, the spec of the fork when `kit` is the fork at v3. */
 export const specNaming = (kit) => ({ ...specOf('go-cli'), kit });
@@ -80,3 +81,5 @@ export function addMovedCommit(kit, marker, options) {
 /** The environment beside the stand-in gh that moves the tag v3 of `kit` to `to` right after fetch number `at` of that tag. */
 export const moveTagAfterFetch = (kit, to, at = 1) => ({ NODE_OPTIONS: `--import=${MOVE_TAG_HOOK}`, MOVE_TAG_BARE: kit.bare, MOVE_TAG_NAME: 'v3', MOVE_TAG_TO: to, MOVE_TAG_AT: String(at) });
 
+/** `env` with the hook beside its NODE_OPTIONS that turns the project path `path` into a repository of its own right before the undo's first git restore. */
+export const blockingUndo = (env, path) => ({ ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${BLOCK_UNDO_HOOK}`.trim(), BLOCK_UNDO_PATH: path });

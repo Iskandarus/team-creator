@@ -7,7 +7,7 @@ import { readTag } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { removeTempFolders, tempFolder } from '../../support.mjs';
 import { forkKit } from '../kit-check/named-kit.mjs';
 import { fakeKit } from '../kit-check/support.mjs';
-import { BRANCH, LOCK, STATIC_CHECK_LINE, UNIGNORE, addMovedCommit, assertNothingWritten, forkSpec, markKit, moveTagAfterFetch, namedSetup, onBranch } from './support.mjs';
+import { BRANCH, LOCK, STATIC_CHECK_LINE, UNIGNORE, addMovedCommit, assertNothingWritten, blockingUndo, forkSpec, markKit, moveTagAfterFetch, namedSetup, onBranch } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -151,6 +151,23 @@ test("TC-named-kit-setup-08 a moved commit whose nested ignore file un-ignores t
   assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
   assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
   assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+});
+
+test('the undo of a stopped setup goes on past a path it cannot remove, switches back, deletes its branch and names the path in the stop', async () => {
+  const stuck = '.githooks/commit-msg';
+  const kit = forkKit();
+  const moved = addMovedCommit(kit, join(tempFolder('named-kit-marker-'), 'marker'), { hook: true });
+  const project = mergedProject(forkSpec(kit));
+  const fake = namedSetup({}, blockingUndo(moveTagAfterFetch(kit, moved, 2), stuck));
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.equal(lines(result.stderr).at(-1), `${movedLine(kit, moved)}; the setup could not remove ${stuck}`);
+  assert.equal(git(['branch', '--show-current'], project.repo), 'main');
+  assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
+  assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
+  assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), `?? ${stuck}/`);
 });
 
 test("the undo of a kit commit that fails keeps the owner's ignored files a nested ignore file of the checked kit un-ignored", async () => {

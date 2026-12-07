@@ -51,6 +51,8 @@ test('TC-kit-fitness-check-02 the contract document lists every item the check a
 
   assert.equal(noFiles.status, 1, noFiles.stdout + noFiles.stderr);
   assert.equal(noContent.status, 1, noContent.stdout + noContent.stderr);
+  assert.deepEqual(noFiles.left, []);
+  assert.deepEqual(noContent.left, []);
   const missingFiles = answerOf(noFiles).missing;
   const missingContent = answerOf(noContent).missing;
   assert.deepEqual(missingFiles, fileRows.filter((item) => item !== MANIFEST));

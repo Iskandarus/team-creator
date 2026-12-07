@@ -116,6 +116,7 @@ for (const [name, change, status, expected] of MARKED) {
     assert.equal(existsSync(marker), false);
     assert.notEqual(run.status, 7);
     assert.equal(run.status, status, run.stdout + run.stderr);
+    assert.deepEqual(run.left, []);
     const answer = answerOf(run);
     for (const [key, value] of Object.entries(expected)) assert.deepEqual(answer[key], value);
   });

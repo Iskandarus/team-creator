@@ -127,7 +127,11 @@ test('the spec kit takes only a git address of its own transport and a tag name'
   for (const source of taken) assert.equal(refusal({ source, ref: 'v3' }), null, source);
   const notAddress = ['ext::sh -c touch% /tmp/x', '-uhelp', 'fd::0', 'http://example.org/kit.git', '/srv/kit.git', 'https://example.org/my kit.git', ''];
   for (const source of notAddress) assert.equal(refusal({ source, ref: 'v3' }), 'team spec: kit.source is not a git address: https, ssh, git or file, or user@host:path.', source);
-  for (const source of ['https://ghp_token@example.org/kit.git', 'ssh://git:pass@example.org/kit.git', 'https://user@example.org/kit.git']) assert.equal(refusal({ source, ref: 'v3' }), 'team spec: kit.source holds a secret: name its environment variable instead.', source);
+  for (const source of ['https://ghp_token@example.org/kit.git', 'ssh://git:pass@example.org/kit.git', 'https://user@example.org/kit.git', 'https://user:pa/ss@example.org/kit.git', 'https://user@pa@example.org/kit.git', 'ssh://git:pa/ss@example.org/kit.git']) {
+    const line = refusal({ source, ref: 'v3' });
+    assert.equal(line, 'team spec: kit.source holds a secret: name its environment variable instead.', source);
+    assert.equal(line.includes(source), false, source);
+  }
   for (const ref of ['v1/../v2', 'v3/', '-v3', 'v 3', '', 3]) assert.equal(refusal({ source: 'https://example.org/kit.git', ref }), 'team spec: kit.ref is not a tag name.', String(ref));
   assert.equal(refusal({ source: 'https://example.org/kit.git', ref: 'v3', commit: 'abc' }), 'team spec: kit.commit is not a field.');
   assert.equal(refusal('https://example.org/kit.git'), 'team spec: kit must be an object.');

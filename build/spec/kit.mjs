@@ -1,9 +1,9 @@
-// Reads the kit a team spec names: its source and a tag, refusing a source that holds a password or is no plain git address, and a ref that is not a tag name.
+// Reads the kit a team spec names: its source and a tag, refusing a source that holds a password or an https user name, or is no plain git address, and a ref that is not a tag name.
 
 import { SECRET_PROBLEM, object, refuse } from './fields.mjs';
 
 const ADDRESS = /^(?:(?:https|ssh|git|file):\/\/(?!-)[^\s/]*\/\S*|[\w.][\w.-]*@[\w.][\w.-]*:[^\s:]\S*)$/;
-const USER_INFO = /^(\w+):\/\/([^/@]*)@/;
+const USER_INFO = /^(\w+):\/\/(.*)@/;
 const TAG = /^[A-Za-z0-9_][A-Za-z0-9_.+/-]*$/;
 
 function holdsPassword(source) {

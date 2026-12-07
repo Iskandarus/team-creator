@@ -210,7 +210,7 @@ for (const [name, kitPath, ownersPath, prepare, skip] of LISTED_DIFFERENTLY) {
   });
 }
 
-test('the undo of a stopped setup goes on past a path it cannot remove, switches back, deletes its branch and names the path in the stop', async () => {
+test('TC-named-kit-setup-10 the undo of a stopped setup goes on past a path it cannot remove, switches back, deletes its branch and names the path in the stop', async () => {
   const stuck = '.githooks/commit-msg';
   const kit = forkKit();
   const moved = addMovedCommit(kit, join(tempFolder('named-kit-marker-'), 'marker'), { hook: true });
@@ -227,9 +227,9 @@ test('the undo of a stopped setup goes on past a path it cannot remove, switches
   assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), `?? ${stuck}/`);
 });
 
-test("the undo of a kit commit that fails keeps the owner's ignored files a nested ignore file of the checked kit un-ignored", async () => {
+test("TC-named-kit-setup-11 the undo of a kit commit that fails keeps the owner's ignored files a nested ignore file of the checked kit un-ignored", async () => {
   const marker = join(tempFolder('named-kit-marker-'), 'marker');
-  const kit = fakeKit('v3', { change: (tree) => markKit(tree, marker, { hook: true, unignore: true }) });
+  const kit = forkKit((tree) => markKit(tree, marker, { hook: true, unignore: true }));
   const project = mergedProject(forkSpec(kit));
   git(['config', 'core.hooksPath', '.githooks'], project.repo);
   addOwnersIgnoredFile(project.repo);

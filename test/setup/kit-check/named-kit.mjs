@@ -28,8 +28,14 @@ function forkChange(tree) {
   tree.write('kit/scripts/autopilot/fork-note.mjs', 'export const fork = true;\n');
 }
 
-/** The fork tagged v3: its bare source, its file URL and its tagged commit. */
-export const forkKit = () => fakeKit('v3', { change: forkChange });
+/** The fork tagged v3, its tree then changed by `change`: its bare source, its file URL and its tagged commit. */
+export const forkKit = (change = () => {}) =>
+  fakeKit('v3', {
+    change: (tree) => {
+      forkChange(tree);
+      change(tree);
+    },
+  });
 
 /** A kit tagged v1 with relay.mjs and the test-take step deleted and the marker prefix on every module under kit/scripts/. */
 export const unfitKit = (marker) => fakeKit('v1', {

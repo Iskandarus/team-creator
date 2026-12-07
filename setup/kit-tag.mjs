@@ -65,12 +65,22 @@ export function checkedCommit(source, tag) {
 /** The line of a kit whose tag left the commit the setup checked. */
 export const movedKit = (source, tag, checked, now) => `the kit at ${tag} of ${source} moved after its check (checked ${checked}, now ${now})`;
 
-/** Loads `config` with the loader of the kit at `tag`, refusing a commit other than `checked` when given, and refuses, naming the field, when it does not load; answers the tag's commit. */
+/** The bare repository `readTag` fetched into `folder`, kept as the snapshot of the kit when it holds `commit` at `tag`. */
+function snapshotOf(folder, tag, commit) {
+  const bare = join(folder, 'source.git');
+  const held = git(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`], { cwd: bare });
+  if (!held.ok || String(held.stdout).trim() !== commit) throw new SetupError(`the setup could not keep a snapshot of the kit at ${tag}, and nothing was written`);
+  return bare;
+}
+
+/** Loads `config` with the loader of the kit at `tag`, refusing a commit other than `checked` when given, and refuses, naming the field, when it does not load; answers the tag's commit, with `checked` the local `snapshot` that holds exactly that commit at the tag, and `remove`, which takes what it fetched away. */
 export function checkTag(source, tag, config, checked) {
   const folder = mkdtempSync(join(tmpdir(), 'creator-kit-'));
+  const remove = () => rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   try {
     const fetched = fetchKit(source, tag, folder);
     if (checked !== undefined && fetched.commit !== checked) throw new SetupError(`${movedKit(source, tag, checked, fetched.commit)}, and nothing was written`);
+    const snapshot = checked === undefined ? undefined : snapshotOf(folder, tag, fetched.commit);
     const kit = join(folder, 'kit');
     for (const [path, entry] of fetched.kit) {
       mkdirSync(dirname(join(kit, path)), { recursive: true });
@@ -79,10 +89,30 @@ export function checkTag(source, tag, config, checked) {
     const loader = join(kit, LOADER);
     if (!existsSync(loader)) throw new SetupError(`the kit at ${tag} has no ${LOADER}`);
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', CHECK, pathToFileURL(loader).href], { input: JSON.stringify(config), encoding: 'utf8', windowsHide: true });
-    if (result.status === 0) return fetched.commit;
+    if (result.status === 0) return { commit: fetched.commit, snapshot, remove };
     const reason = result.status === REFUSED ? result.stdout.trim().replace(/^autopilot\.config\.json: /, '').replace(/\.$/, '') : `its loader failed: ${(result.stderr ?? '').trim().split('\n').at(-1)}`;
     throw new SetupError(`the kit at ${tag} does not load this project's autopilot.config.json: ${reason}`);
+  } catch (error) {
+    remove();
+    throw error;
+  }
+}
+
+/** Runs `run` with every git call it makes sending `source` to the local `snapshot`, through git's environment alone, after git confirmed it would; the environment is put back afterwards. */
+export function fromSnapshot(snapshot, source, run) {
+  const url = pathToFileURL(snapshot).href;
+  const count = Number(process.env.GIT_CONFIG_COUNT) || 0;
+  const sent = { GIT_CONFIG_COUNT: String(count + 1), [`GIT_CONFIG_KEY_${count}`]: `url.${url}.insteadOf`, [`GIT_CONFIG_VALUE_${count}`]: source };
+  const saved = Object.entries(sent).map(([name]) => [name, process.env[name]]);
+  Object.assign(process.env, sent);
+  try {
+    const rewritten = git(['ls-remote', '--get-url', source]);
+    if (!rewritten.ok || String(rewritten.stdout).trim() !== url) throw new SetupError(`git does not send ${source} to the setup's snapshot of the checked kit, since a url.<base>.insteadOf of the git configuration rewrites it; the kit was not installed`);
+    return run();
   } finally {
-    rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+    for (const [name, value] of saved) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   }
 }

@@ -68,15 +68,16 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
   const kitDone = Boolean(state.kit) || trackedFiles(root).includes(LOCK_FILE);
   const tag = state.kit?.tag ?? (kitDone ? null : ref ?? newestTag(source));
   const checked = kitDone ? undefined : checkedCommit(source, tag);
-  const commit = kitDone ? state.kit?.commit : checkTag(source, tag, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME), checked);
+  const kit = kitDone ? { commit: state.kit?.commit, remove: () => {} } : checkTag(source, tag, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME), checked);
   const restore = waitOutRateLimits({ say, sleep });
   try {
     const { board, guide } = setUpBoard({ root, raw, spec, record, say, sleep });
     const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board.number) : [];
-    proposeKit({ root, base, raw, target: { source: state.kit?.source ?? source, tag, commit, board }, record, guide, registration, say });
+    proposeKit({ root, base, raw, target: { source: state.kit?.source ?? source, tag, commit: kit.commit, snapshot: kit.snapshot, board }, record, guide, registration, say });
     await fileRoadmap({ root, spec, record, say });
   } finally {
     restore();
+    kit.remove();
   }
 }
 

@@ -12,7 +12,7 @@ import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
 import { changesBesideHeld } from './board.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
-import { movedKit } from './kit-tag.mjs';
+import { fromSnapshot, movedKit } from './kit-tag.mjs';
 import { SetupError, mustGh } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
@@ -136,13 +136,19 @@ function undoBranch(root, base, written, before) {
   return failed;
 }
 
-function install(root, raw, { source, tag, commit, board }, before, undo) {
+/** Runs the pinned installer on the kit at `tag`, reading it from `snapshot` when the setup holds one, while the lock names `source`. */
+function runInstaller(root, source, tag, snapshot) {
+  const run = () => runKit(['install', '--from', source, '--ref', tag], root);
+  return snapshot === undefined ? run() : fromSnapshot(snapshot, source, run);
+}
+
+function install(root, raw, { source, tag, commit, snapshot, board }, before, undo) {
   const config = `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`;
   const recorded = recordConfig(root, config);
   writeFileSync(join(root, CONFIG_FILE), config);
   git(['add', '--', CONFIG_FILE, ...(recorded ? [TEAM_RECORD] : [])], root);
   if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board)], root);
-  const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
+  const { code, out, err } = runInstaller(root, source, tag, snapshot);
   if (code !== 0) throw new SetupError(err.join(' '));
   Object.assign(undo, installedPaths(root, out, before));
   mustBeChecked(root, { source, tag, commit });

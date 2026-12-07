@@ -77,8 +77,11 @@ export function addMovedCommit(kit, marker, options) {
   return git(['rev-parse', 'refs/heads/moved'], kit.bare);
 }
 
-/** The environment beside the stand-in gh that moves the tag v3 of `kit` to `to` right after fetch number `at` of that tag. */
-export const moveTagAfterFetch = (kit, to, at = 1) => ({ NODE_OPTIONS: `--import=${MOVE_TAG_HOOK}`, MOVE_TAG_BARE: kit.bare, MOVE_TAG_NAME: 'v3', MOVE_TAG_TO: to, MOVE_TAG_AT: String(at) });
+/** The environment beside the stand-in gh that moves the tag v3 of `kit` to `to` right after fetch number `at` of that tag, in the repository that fetched when `inFetcher`. */
+export const moveTagAfterFetch = (kit, to, at = 1, inFetcher = false) => ({ NODE_OPTIONS: `--import=${MOVE_TAG_HOOK}`, MOVE_TAG_BARE: kit.bare, MOVE_TAG_NAME: 'v3', MOVE_TAG_TO: to, MOVE_TAG_AT: String(at), ...(inFetcher ? { MOVE_TAG_IN: 'fetcher' } : {}) });
 
 /** `env` with the hook beside its NODE_OPTIONS that turns the project path `path` into a repository of its own right before the undo's first git restore. */
 export const blockingUndo = (env, path) => ({ ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${BLOCK_UNDO_HOOK}`.trim(), BLOCK_UNDO_PATH: path });
+
+/** Sets core.hooksPath of `repo` to .githooks, where the kit puts its hooks. */
+export const useKitHooks = (repo) => git(['config', 'core.hooksPath', '.githooks'], repo);

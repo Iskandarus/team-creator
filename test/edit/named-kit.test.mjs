@@ -1,4 +1,4 @@
-import { FORK_TEMPLATE_LINE, TEMPLATE_SEEDS, TEST_CASES, creatorFolder, forkKit, mergedNamedProject, moveForkTag, pinnedSeed, runNamedBuild, seedAt, statusOf } from '../setup/kit-check/named-kit.mjs';
+import { FORK_NOTES_LINE, FORK_TEMPLATE_LINE, TEMPLATE_SEEDS, TEST_CASES, creatorFolder, forkKit, mergedNamedProject, moveForkTag, pinnedSeed, runNamedBuild, seedAt, statusOf } from '../setup/kit-check/named-kit.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -33,6 +33,8 @@ test('TC-named-kit-build-05 the edit of a team on a named kit writes that kit se
   const template = readFileSync(join(repo, '.github/pull_request_template.md'), 'utf8');
   assert.ok(template.endsWith(`${FORK_TEMPLATE_LINE}\n`));
   assert.notEqual(template, pinnedSeed('.github/pull_request_template.md'));
+  const testCases = readFileSync(join(repo, TEST_CASES), 'utf8');
+  assert.ok(testCases.endsWith(`${FORK_NOTES_LINE}\n`), testCases.slice(-200));
   assert.deepEqual(first.left, []);
 
   const marker = join(tempFolder('named-kit-marker-'), 'marker');

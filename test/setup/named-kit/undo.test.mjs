@@ -139,6 +139,22 @@ for (const [name, keepBranch, branchNote, branches] of GUARD_UNDO) {
   });
 }
 
+test('the undo of a failed install keeps a kit file whose name is not plain ASCII and names it in the stop', async () => {
+  const name = 'docs/\u00b5-note.md';
+  const project = mergedProject(forkSpec(failingCommitKit((tree) => {
+    tree.write(`kit/${name}`, NOTE);
+    tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, name] }));
+  })));
+  useKitHooks(project.repo);
+
+  const result = await runSetup(project.repo, namedSetup().env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.ok(lines(result.stderr).at(-1).includes(`the setup kept ${name}`), result.stderr);
+  assert.equal(readFileSync(join(project.repo, name), 'utf8'), NOTE);
+  assert.deepEqual(branchesOf(project.repo), ['main']);
+});
+
 test("the setup installs nothing when git's own configuration would not send the source to its snapshot", async () => {
   const kit = forkKit();
   const project = mergedProject(forkSpec(kit));

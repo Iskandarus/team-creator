@@ -79,7 +79,10 @@ function mustBeChecked(root, { source, tag, commit }) {
   if (installed !== commit) throw new MovedKit(movedKit(source, tag, commit, installed));
 }
 
-const fold = (path) => path.toLowerCase();
+/** `path` folded past what any file system folds, so that a file system that ignores case or normalizes Unicode never tells apart two names whose folds differ. */
+const fold = (path) => path.normalize('NFC').toUpperCase().toLowerCase().normalize('NFC');
+
+const PLAIN = /^[ -~]*$/;
 
 const parentsOf = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
 
@@ -95,13 +98,13 @@ const listedAs = (out, label) => out.filter((line) => line.startsWith(`${label} 
 /** Whether `path` lies under a path git listed `before` as a whole: a folder it tracks nothing in, or a gitlink. */
 const underListedPath = (before, path) => parentsOf(fold(path)).some((parent) => before.folded.has(parent));
 
-/** The paths the pinned installer may have written, out of the lock, the seeds it lists and the kit files of the lock: `fresh`, surely not on disk `before` it ran, and `doubtful`, kept since git listed them, or a path they lie under, differently. */
+/** The paths the pinned installer may have written, out of the lock, the seeds it lists and the kit files of the lock: `fresh`, surely not on disk `before` it ran, and `doubtful`, kept since git listed them, or a path they lie under, differently, or since their name is not plain ASCII, which file systems fold in ways of their own. */
 function installedPaths(root, out, before) {
   if (out[0]?.startsWith('already at ')) return { fresh: [], doubtful: [] };
   const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
   const everyKitFileWritten = Number(out[0]?.match(/^installed \S+: (\d+) kit files written/)?.[1]) === files.length;
   const candidates = [...new Set([LOCK_FILE, ...listedAs(out, 'seeded'), ...files])].filter((path) => !before.exact.has(path));
-  const doubt = (path) => before.folded.has(fold(path)) || (!everyKitFileWritten && underListedPath(before, path));
+  const doubt = (path) => !PLAIN.test(path) || before.folded.has(fold(path)) || (!everyKitFileWritten && underListedPath(before, path));
   return { fresh: candidates.filter((path) => !doubt(path)), doubtful: candidates.filter(doubt) };
 }
 
@@ -109,7 +112,7 @@ function installedPaths(root, out, before) {
 function removeWithEmptyParents(root, path, before) {
   rmSync(join(root, path), { force: true });
   try {
-    for (let folder = dirname(path); folder !== '.' && !before.present.has(fold(folder)); folder = dirname(folder)) {
+    for (let folder = dirname(path); folder !== '.' && PLAIN.test(folder) && !before.present.has(fold(folder)); folder = dirname(folder)) {
       if (readdirSync(join(root, folder)).length > 0) return;
       rmdirSync(join(root, folder));
     }

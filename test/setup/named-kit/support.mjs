@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { commonDir } from '../../support.mjs';
-import { LOADER, SKILL, TEST_TAKE_LINE, namedKitEnvironment, statusOf } from '../kit-check/named-kit.mjs';
+import { LOADER, SKILL, TEST_TAKE_LINE, forkKit, namedKitEnvironment, statusOf } from '../kit-check/named-kit.mjs';
 import { kitWork, markModules, swap } from '../kit-check/support.mjs';
 
 export const NO_SERVICE = { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: '' };
@@ -80,8 +80,18 @@ export function addMovedCommit(kit, marker, options) {
 /** The environment beside the stand-in gh that moves the tag v3 of `kit` to `to` right after fetch number `at` of that tag, in the repository that fetched when `inFetcher`. */
 export const moveTagAfterFetch = (kit, to, at = 1, inFetcher = false) => ({ NODE_OPTIONS: `--import=${MOVE_TAG_HOOK}`, MOVE_TAG_BARE: kit.bare, MOVE_TAG_NAME: 'v3', MOVE_TAG_TO: to, MOVE_TAG_AT: String(at), ...(inFetcher ? { MOVE_TAG_IN: 'fetcher' } : {}) });
 
-/** `env` with the hook beside its NODE_OPTIONS that turns the project path `path` into a repository of its own right before the undo's first git restore. */
-export const blockingUndo = (env, path) => ({ ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${BLOCK_UNDO_HOOK}`.trim(), BLOCK_UNDO_PATH: path });
+/** `env` with the hook beside its NODE_OPTIONS that makes every removal of the project path `path` fail, and every git branch -D too when `branch`. */
+export const blockingUndo = (env, path, branch = false) => ({ ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${BLOCK_UNDO_HOOK}`.trim(), BLOCK_UNDO_PATH: path, ...(branch ? { BLOCK_UNDO_BRANCH: '1' } : {}) });
+
+/** The fork whose commit-msg hook exits 1, so that its install fails at its commit under core.hooksPath=.githooks, its tree then changed by `change`. */
+export const failingCommitKit = (change = () => {}) =>
+  forkKit((tree) => {
+    tree.write(COMMIT_MSG_HOOK, '#!/bin/sh\nexit 1\n');
+    change(tree);
+  });
+
+/** A hook script that writes the marker. */
+export const markerHook = (marker) => `#!/bin/sh\nprintf ran > '${marker.replace(/\\/g, '/')}'\n`;
 
 /** Sets core.hooksPath of `repo` to .githooks, where the kit puts its hooks. */
 export const useKitHooks = (repo) => git(['config', 'core.hooksPath', '.githooks'], repo);

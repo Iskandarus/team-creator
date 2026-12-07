@@ -1,17 +1,112 @@
 import { git, lines, mergedProject, runSetup } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { removeTempFolders, tempFolder } from '../../support.mjs';
 import { forkKit } from '../kit-check/named-kit.mjs';
-import { BRANCH, LOCK, addMovedCommit, forkSpec, moveTagAfterFetch, namedSetup, useKitHooks } from './support.mjs';
+import { BRANCH, LOCK, addMovedCommit, blockingUndo, failingCommitKit, forkSpec, markerHook, moveTagAfterFetch, namedSetup, useKitHooks } from './support.mjs';
 
 after(removeTempFolders);
+
+const NOTE = 'A note the kit and the project both keep.\n';
 
 const branchesOf = (repo) => git(['branch', '--list', '--format=%(refname:short)'], repo).split('\n');
 
 const statusOf = (repo) => git(['status', '--porcelain', '--untracked-files=all'], repo);
+
+/** Whether the file system of the temp folder takes `Probe` and `probe` for one name. */
+function ignoresCase() {
+  const folder = tempFolder('named-kit-case-');
+  writeFileSync(join(folder, 'Probe'), NOTE);
+  return existsSync(join(folder, 'probe'));
+}
+
+/** Makes `vendor/sub` of `repo` a repository holding the note as `kit-note.md` and stages it as a gitlink. */
+function addSubmodule(repo) {
+  const sub = join(repo, 'vendor', 'sub');
+  mkdirSync(sub, { recursive: true });
+  git(['init', '-q', '-b', 'main', sub], repo);
+  writeFileSync(join(sub, 'kit-note.md'), NOTE);
+  git(['add', 'kit-note.md'], sub);
+  git(['-c', 'user.name=Test Owner', '-c', 'user.email=owner@example.com', 'commit', '-q', '-m', 'Keep the note'], sub);
+  git(['-c', 'advice.addEmbeddedRepo=false', 'add', '--', 'vendor/sub'], repo);
+}
+
+/** Writes the note into the folder `docs/` of `repo`, which a file system that ignores case also takes for `Docs/`, and stages it as `Docs/kit-note.md`. */
+function addCapitalNote(repo) {
+  mkdirSync(join(repo, 'Docs'), { recursive: true });
+  writeFileSync(join(repo, 'Docs', 'kit-note.md'), NOTE);
+  const blob = git(['hash-object', '-w', '--', 'Docs/kit-note.md'], repo);
+  git(['update-index', '--add', '--cacheinfo', `100644,${blob},Docs/kit-note.md`], repo);
+}
+
+/** Commits and pushes what `prepare` staged in `repo`; answers the new main. */
+function commitOwners(repo, prepare) {
+  prepare(repo);
+  git(['commit', '-q', '-m', 'Keep the note'], repo);
+  git(['push', '-q', 'origin', 'main'], repo);
+  return git(['rev-parse', 'main'], repo);
+}
+
+const LISTED_DIFFERENTLY = [
+  ['(a) Docs/kit-note.md in the project and docs/kit-note.md in the kit, on a file system that ignores case', 'docs/kit-note.md', 'Docs/kit-note.md', addCapitalNote, ignoresCase() ? false : 'the file system here tells Docs from docs'],
+  ['(b) a submodule at vendor/sub holding kit-note.md and vendor/sub/kit-note.md in the kit', 'vendor/sub/kit-note.md', 'vendor/sub/kit-note.md', addSubmodule, false],
+];
+
+for (const [name, kitPath, ownersPath, prepare, skip] of LISTED_DIFFERENTLY) {
+  test(`TC-named-kit-setup-09 a failed install of the checked kit naming a project path git lists differently keeps the owner's file: ${name}`, { skip }, async () => {
+    const kit = failingCommitKit((tree) => {
+      tree.write(`kit/${kitPath}`, NOTE);
+      tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, kitPath] }));
+    });
+    const project = mergedProject(forkSpec(kit));
+    const main = commitOwners(project.repo, prepare);
+    useKitHooks(project.repo);
+    assert.equal(statusOf(project.repo), '');
+
+    const result = await runSetup(project.repo, namedSetup().env);
+
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.equal(readFileSync(join(project.repo, ownersPath), 'utf8'), NOTE);
+    assert.deepEqual(branchesOf(project.repo), ['main']);
+    assert.equal(git(['rev-parse', 'main'], project.repo), main);
+    assert.equal(statusOf(project.repo), '');
+    assert.ok(lines(result.stderr).at(-1).includes(kitPath), result.stderr);
+  });
+}
+
+test('TC-named-kit-setup-10 the undo of a failed install goes on past a path it cannot remove, deletes its branch and names the path in the stop', async () => {
+  const stuck = '.githooks/commit-msg';
+  const project = mergedProject(forkSpec(failingCommitKit()));
+  useKitHooks(project.repo);
+  const fake = namedSetup({}, blockingUndo({}, stuck));
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  const last = lines(result.stderr).at(-1);
+  assert.ok(last.includes(`the setup could not remove ${stuck}`), result.stderr);
+  assert.equal(last.includes('was removed'), false, result.stderr);
+  assert.equal(git(['branch', '--show-current'], project.repo), 'main');
+  assert.deepEqual(branchesOf(project.repo), ['main']);
+  assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
+  assert.equal(statusOf(project.repo), `?? ${stuck}`);
+});
+
+test('TC-named-kit-setup-12 the undo of a failed install runs no hook, even one the install wrote and the undo cannot remove', async () => {
+  const stuck = '.githooks/post-checkout';
+  const marker = join(tempFolder('named-kit-marker-'), 'marker');
+  const project = mergedProject(forkSpec(failingCommitKit((tree) => tree.write(`kit/${stuck}`, markerHook(marker)))));
+  useKitHooks(project.repo);
+  const fake = namedSetup({}, blockingUndo({}, stuck));
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.equal(existsSync(marker), false);
+  assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
+});
 
 /** The last stderr line of a setup stopped by its guard at an installed lock whose commit is `moved`, after the note on the branch `branchNote`. */
 const guardLine = (kit, moved, branchNote) => `the kit at v3 of ${kit.url} moved after its check (checked ${kit.commit}, now ${moved}); ${branchNote}`;
@@ -20,14 +115,15 @@ const GUARD_UNDO = [
   ['the branch removed', false, `the branch ${BRANCH} was removed, and a second run checks the kit again`, ['main']],
 ];
 
-for (const [name, , branchNote, branches] of GUARD_UNDO) {
+for (const [name, keepBranch, branchNote, branches] of GUARD_UNDO) {
   test(`the setup stops and undoes its branch when the installed lock names a commit other than the checked one: ${name}`, async () => {
     const marker = join(tempFolder('named-kit-marker-'), 'marker');
     const kit = forkKit();
     const moved = addMovedCommit(kit, marker, { hook: true });
     const project = mergedProject(forkSpec(kit));
     useKitHooks(project.repo);
-    const fake = namedSetup({}, moveTagAfterFetch(kit, moved, 3, true));
+    const tamper = moveTagAfterFetch(kit, moved, 3, true);
+    const fake = namedSetup({}, keepBranch ? blockingUndo(tamper, 'no-such-path', true) : tamper);
 
     const result = await runSetup(project.repo, fake.env);
 

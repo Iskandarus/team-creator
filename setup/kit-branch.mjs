@@ -116,11 +116,20 @@ function removeWithEmptyParents(root, path, before) {
   } catch {}
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed. */
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
 function undoBranch(root, base, written, before) {
+  const noHooks = mkdtempSync(join(tmpdir(), 'creator-no-hooks-'));
+  try {
+    return undoSteps(root, base, written, before, (args) => tryGit(['-c', `core.hooksPath=${noHooks}`, ...args], root).ok);
+  } finally {
+    rmSync(noHooks, { recursive: true, force: true });
+  }
+}
+
+function undoSteps(root, base, written, before, gitOk) {
   const failed = [];
   const step = (args, what) => {
-    if (!tryGit(args, root).ok) failed.push(what);
+    if (!gitOk(args)) failed.push(what);
   };
   step(['restore', '-q', '--staged', '--', '.'], 'unstage the kit');
   step(['restore', '-q', '--worktree', '--', '.'], 'put back the tracked files');
@@ -133,7 +142,7 @@ function undoBranch(root, base, written, before) {
   }
   step(['switch', '-q', base], `switch back to ${base}`);
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
-  return failed;
+  return { failed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
 }
 
 /** Runs the pinned installer on the kit at `tag`, reading it from `snapshot` when the setup holds one, while the lock names `source`. */
@@ -185,8 +194,7 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
   try {
     summary = install(root, raw, target, before, undo);
   } catch (error) {
-    const failed = undoBranch(root, base, undo.fresh, before);
-    const branchRemoved = !tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`], root).ok;
+    const { failed, branchRemoved } = undoBranch(root, base, undo.fresh, before);
     error.message = stopAfterUndo(error, branchRemoved, failed, undo.doubtful);
     throw error;
   }

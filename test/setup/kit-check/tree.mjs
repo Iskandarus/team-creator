@@ -1,4 +1,4 @@
-// The tree of a fake kit changed in a repository's index and committed with git's plumbing, with no checkout, since adding the kit's hundreds of files takes seconds a run.
+// The tree of a fake kit changed in a repository's index and committed with git's plumbing, with no checkout.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';

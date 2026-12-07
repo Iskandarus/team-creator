@@ -56,7 +56,7 @@ export function fakeKit(tag, options) {
   return { ...source, commit: git(['rev-parse', `${tag}^{commit}`], source.bare) };
 }
 
-/** `text` with every `from` (a string, or a pattern for its first match) replaced by `to`; throws when `from` is not in it, so a moved line fails the test rather than leaving the kit as it was. */
+/** `text` with every `from` (a string, or a pattern for its first match) replaced by `to`; throws when `from` is not in it. */
 export function swap(text, from, to) {
   const changed = typeof from === 'string' ? text.replaceAll(from, to) : text.replace(from, to);
   if (changed === text) throw new Error(`${from} is not in the text`);

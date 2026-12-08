@@ -98,8 +98,12 @@ function assertCheckedKitOnBranch(repo, kit, files) {
   assert.deepEqual(execFileSync('git', ['show', `${BRANCH}:${LOADER_PATH}`], { cwd: repo }), seedAt(kit.bare, kit.commit, LOADER_PATH));
 }
 
-/** What `git config --get-regexp "^url\."` prints in `repo`. */
-const urlConfig = (repo) => spawnSync('git', ['config', '--get-regexp', '^url\\.'], { cwd: repo, encoding: 'utf8' }).stdout;
+/** What `git config --get-regexp "^url\."` prints in `repo` with an empty global and no system git configuration. */
+function urlConfig(repo) {
+  const global = join(tempFolder('named-kit-git-'), 'empty.gitconfig');
+  writeFileSync(global, '');
+  return spawnSync('git', ['config', '--get-regexp', '^url\\.'], { cwd: repo, env: { ...process.env, GIT_CONFIG_GLOBAL: global, GIT_CONFIG_NOSYSTEM: '1' }, encoding: 'utf8' }).stdout;
+}
 
 const LOADER_PATH = 'scripts/autopilot/config/load.mjs';
 

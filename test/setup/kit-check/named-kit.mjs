@@ -14,9 +14,9 @@ export const FORK_TEMPLATE_LINE = 'Fork: this template comes from the fork kit.'
 export const FORK_NOTES_LINE = 'The fork keeps its own notes below.';
 export const NO_DEVICE_LINE = '  - This project has no device level: every case is `unit` or `integration`.';
 export const RELAY = 'kit/scripts/autopilot/relay.mjs';
-const SKILL = 'kit/scripts/autopilot/skill.mjs';
-const LOADER = 'kit/scripts/autopilot/config/load.mjs';
-const TEST_TAKE_LINE = /^ {2}'test-take': .*\r?\n/m;
+export const SKILL = 'kit/scripts/autopilot/skill.mjs';
+export const LOADER = 'kit/scripts/autopilot/config/load.mjs';
+export const TEST_TAKE_LINE = /^ {2}'test-take': .*\r?\n/m;
 
 const lf = (text) => text.replace(/\r\n/g, '\n');
 
@@ -28,8 +28,14 @@ function forkChange(tree) {
   tree.write('kit/scripts/autopilot/fork-note.mjs', 'export const fork = true;\n');
 }
 
-/** The fork tagged v3: its bare source, its file URL and its tagged commit. */
-export const forkKit = () => fakeKit('v3', { change: forkChange });
+/** The fork tagged v3, its tree then changed by `change`: its bare source, its file URL and its tagged commit. */
+export const forkKit = (change = () => {}) =>
+  fakeKit('v3', {
+    change: (tree) => {
+      forkChange(tree);
+      change(tree);
+    },
+  });
 
 /** A kit tagged v1 with relay.mjs and the test-take step deleted and the marker prefix on every module under kit/scripts/. */
 export const unfitKit = (marker) => fakeKit('v1', {
@@ -59,12 +65,12 @@ export const seedAt = (bare, ref, path) => execFileSync('git', ['show', `${ref}:
 /** The text of the pinned `.kit/kit/<path>` with CRLF line ends read as LF, as the build reads it. */
 export const pinnedSeed = (path) => lf(readFileSync(join(CLONE, '.kit', 'kit', path), 'utf8'));
 
-/** The environment of a build child: every spelling of the owner's kit sent to a bare that does not exist, only file transport, and TEMP, TMP and TMPDIR a fresh empty folder. */
-export function namedKitEnvironment(base = process.env) {
+/** The environment of a child: every spelling of the owner's kit and `also` sent to `standIn` (by default a bare that does not exist), only file transport, and TEMP, TMP and TMPDIR a fresh empty folder. */
+export function namedKitEnvironment(base = process.env, { standIn, also = [] } = {}) {
   const folder = tempFolder('named-kit-env-');
   const global = join(folder, 'global.gitconfig');
-  const standIn = pathToFileURL(join(folder, 'no-such-kit.git')).href;
-  for (const spelling of OWNERS_SPELLINGS) git(['config', '--file', global, '--add', `url.${standIn}.insteadOf`, spelling], folder);
+  const target = standIn ?? pathToFileURL(join(folder, 'no-such-kit.git')).href;
+  for (const spelling of [...OWNERS_SPELLINGS, ...also]) git(['config', '--file', global, '--add', `url.${target}.insteadOf`, spelling], folder);
   const temp = join(folder, 'temp');
   mkdirSync(temp);
   const env = { ...base, GIT_CONFIG_GLOBAL: global, GIT_CONFIG_NOSYSTEM: '1', GIT_TERMINAL_PROMPT: '0', GIT_ALLOW_PROTOCOL: 'file', TEMP: temp, TMP: temp, TMPDIR: temp };

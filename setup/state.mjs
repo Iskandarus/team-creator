@@ -23,6 +23,9 @@ export function setupState(common) {
   return { state, save };
 }
 
+/** The lines of an error message, the kit's kept stderr among them, trimmed and joined with one space. */
+export const detailLines = (message) => String(message).split('\n').map((line) => line.trim()).filter(Boolean).join(' ');
+
 export const lastLine = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean).at(-1) ?? 'no reason given';
 
 /** Runs gh, waiting out rate limits, and answers its output, or refuses naming the command and the last line gh gave. */

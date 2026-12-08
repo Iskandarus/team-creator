@@ -1,8 +1,8 @@
 // The kit's pull request: the board number and the kit at its tag, committed on creator/setup-kit, pushed, and proposed into main.
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
@@ -11,7 +11,9 @@ import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
 import { changesBesideHeld } from './board.mjs';
-import { SetupError, mustGh } from './state.mjs';
+import { isOwnersKit } from './kit-check/named.mjs';
+import { fromSnapshot, movedKit } from './kit-tag.mjs';
+import { SetupError, detailLines, mustGh } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
 const TITLE = 'Install the autopilot kit and point it at the board';
@@ -28,7 +30,7 @@ const originOf = (board) => (board.existing ? 'existing' : 'created');
 const boardCommit = (board) => `Point the autopilot at the board, project ${board.number}\n\n${BOARD_ORIGIN[originOf(board)]} The creator's\nrecord holds the new hash of the configuration, so an edit of the\nteam does not take it for the project's.`;
 const kitCommit = (tag) => `Install the autopilot kit at ${tag} with its lock\n\nThe kit's scripts, form check, hooks and skills; the lock holds the\nsource, the commit and the hash of every kit file, so an update\nrefuses a kit file edited in the project.`;
 
-function body({ tag, source, board, summary, guide, registration }) {
+function body({ tag, source, commit, board, summary, guide, registration }) {
   return [
     '## What changed',
     '',
@@ -40,6 +42,7 @@ function body({ tag, source, board, summary, guide, registration }) {
     '',
     '## How verified',
     '',
+    ...(isOwnersKit(source) || commit === undefined ? [] : [`- The creator's static check passed on the kit at \`${commit}\` before any of its code ran, and the lock holds that commit.`]),
     `- The kit's own loader at \`${tag}\` loaded \`${CONFIG_FILE}\` before the setup wrote anything.`,
     `- \`node scripts/autopilot/kit/kit.mjs update --ref ${tag}\` answers \`already at ${tag}\` once every kit file matches its hash in the lock.`,
     '',
@@ -66,14 +69,104 @@ function recordConfig(root, text) {
   return true;
 }
 
-function install(root, raw, { source, tag, board }) {
+/** A stop at an installed lock whose commit is not the checked one. */
+class MovedKit extends SetupError {}
+
+/** Refuses an installed lock whose commit is not the one the setup checked, before anything of the kit is staged or committed. */
+function mustBeChecked(root, { source, tag, commit }) {
+  if (commit === undefined) return;
+  const installed = JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).commit;
+  if (installed !== commit) throw new MovedKit(movedKit(source, tag, commit, installed));
+}
+
+/** `path` folded past what any file system folds, so that a file system that ignores case or normalizes Unicode never tells apart two names whose folds differ. */
+const fold = (path) => path.normalize('NFC').toUpperCase().toLowerCase().normalize('NFC');
+
+const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
+
+/** Whether `path` names one file on every file system: plain ASCII, with no segment Windows takes for another name (a trailing dot or space, a short name with `~`, a stream after `:`, a backslash, a device). */
+const plainPath = (path) => /^[ -~]*$/.test(path) && path.split('/').every((segment) => !/[. ]$|[~:\\]/.test(segment) && !DEVICE.test(segment));
+
+const parentsOf = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
+
+/** The paths on disk in the project as git lists them, tracked or not (a folder it tracks nothing in as `folder/`, a gitlink as `folder`): `exact` as listed, `folded` case-folded without the trailing slash, and `present`, those and every folder they lie in, case-folded. */
+function pathsOnDisk(root) {
+  const exact = new Set(git(['ls-files', '-z', '--cached', '--others', '--directory'], root).split('\0').filter(Boolean));
+  const folded = new Set([...exact].map((path) => fold(path.replace(/\/$/, ''))));
+  return { exact, folded, present: new Set([...folded, ...[...folded].flatMap(parentsOf)]) };
+}
+
+const listedAs = (out, label) => out.filter((line) => line.startsWith(`${label} `)).map((line) => line.slice(label.length + 1));
+
+/** Whether `path` lies under a path git listed `before` as a whole: a folder it tracks nothing in, or a gitlink. */
+const underListedPath = (before, path) => parentsOf(fold(path)).some((parent) => before.folded.has(parent));
+
+/** The paths the pinned installer may have written, out of the lock, the seeds it lists and the kit files of the lock: `fresh`, surely not on disk `before` it ran, and `doubtful`, kept since git listed them, or a path they lie under, differently, or since their name is not plain (see plainPath), which file systems take in ways of their own. */
+function installedPaths(root, out, before) {
+  if (out[0]?.startsWith('already at ')) return { fresh: [], doubtful: [] };
+  const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
+  const everyKitFileWritten = Number(out[0]?.match(/^installed \S+: (\d+) kit files written/)?.[1]) === files.length;
+  const candidates = [...new Set([LOCK_FILE, ...listedAs(out, 'seeded'), ...files])].filter((path) => !before.exact.has(path));
+  const doubt = (path) => !plainPath(path) || before.folded.has(fold(path)) || (!everyKitFileWritten && underListedPath(before, path));
+  return { fresh: candidates.filter((path) => !doubt(path)), doubtful: candidates.filter(doubt) };
+}
+
+/** Removes `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a parent that cannot be read or removed stays. */
+function removeWithEmptyParents(root, path, before) {
+  rmSync(join(root, path), { force: true });
+  try {
+    for (let folder = dirname(path); folder !== '.' && plainPath(folder) && !before.present.has(fold(folder)); folder = dirname(folder)) {
+      if (readdirSync(join(root, folder)).length > 0) return;
+      rmdirSync(join(root, folder));
+    }
+  } catch {}
+}
+
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
+function undoBranch(root, base, written, before) {
+  const noHooks = mkdtempSync(join(tmpdir(), 'creator-no-hooks-'));
+  try {
+    return undoSteps(root, base, written, before, (args) => tryGit(['-c', `core.hooksPath=${noHooks}`, ...args], root).ok);
+  } finally {
+    rmSync(noHooks, { recursive: true, force: true });
+  }
+}
+
+function undoSteps(root, base, written, before, gitOk) {
+  const failed = [];
+  const step = (args, what) => {
+    if (!gitOk(args)) failed.push(what);
+  };
+  step(['restore', '-q', '--staged', '--', '.'], 'unstage the kit');
+  step(['restore', '-q', '--worktree', '--', '.'], 'put back the tracked files');
+  for (const path of written) {
+    try {
+      removeWithEmptyParents(root, path, before);
+    } catch {
+      failed.push(`remove ${path}`);
+    }
+  }
+  step(['switch', '-q', base], `switch back to ${base}`);
+  step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
+  return { failed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
+}
+
+/** Runs the pinned installer on the kit at `tag`, reading it from `snapshot` when the setup holds one, while the lock names `source`. */
+function runInstaller(root, source, tag, snapshot) {
+  const run = () => runKit(['install', '--from', source, '--ref', tag], root);
+  return snapshot === undefined ? run() : fromSnapshot(snapshot, source, run);
+}
+
+function install(root, raw, { source, tag, commit, snapshot, board }, before, undo) {
   const config = `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`;
   const recorded = recordConfig(root, config);
   writeFileSync(join(root, CONFIG_FILE), config);
   git(['add', '--', CONFIG_FILE, ...(recorded ? [TEAM_RECORD] : [])], root);
   if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board)], root);
-  const { code, out, err } = runKit(['install', '--from', source, '--ref', tag], root);
+  const { code, out, err } = runInstaller(root, source, tag, snapshot);
   if (code !== 0) throw new SetupError(err.join(' '));
+  Object.assign(undo, installedPaths(root, out, before));
+  mustBeChecked(root, { source, tag, commit });
   git(['add', '--', ...changesBesideHeld(root)], root);
   git(['commit', '-q', '-m', kitCommit(tag)], root);
   return out[0];
@@ -90,21 +183,36 @@ function openPullRequest(root, base, text) {
   }
 }
 
+/** What a second run does after the undo of an install stopped by `error`, the setup branch removed. */
+const secondRun = (error) => (error instanceof MovedKit ? 'checks the kit again' : 'installs the kit again');
+
+/** The stop of `error` with what the undo left: whether the branch went, the steps that failed and the paths it kept in doubt. */
+function stopAfterUndo(error, branchRemoved, failed, doubtful) {
+  const notes = [branchRemoved ? `the branch ${SETUP_BRANCH} was removed, and a second run ${secondRun(error)}` : `the branch ${SETUP_BRANCH} is kept, and a second run stops at it until the owner deletes it`];
+  if (failed.length > 0) notes.push(`the setup could not ${failed.join(', ')}`);
+  if (doubtful.length > 0) notes.push(`the setup kept ${doubtful.join(', ')}, which may have been on disk before it ran, and the owner removes those of them the kit wrote before a second run`);
+  return [error instanceof SetupError ? error.message : `The setup stopped: ${detailLines(error.message)}`, ...notes].join('; ');
+}
+
 function makeBranch(root, base, raw, target, { state, save }, say) {
+  const before = pathsOnDisk(root);
+  const undo = { fresh: [], doubtful: [] };
   git(['switch', '-q', '-c', SETUP_BRANCH], root);
   let summary;
   try {
-    summary = install(root, raw, target);
+    summary = install(root, raw, target, before, undo);
   } catch (error) {
-    git(['switch', '-q', base], root);
-    git(['branch', '-q', '-D', SETUP_BRANCH], root);
-    throw error;
+    const { failed, branchRemoved } = undoBranch(root, base, undo.fresh, before);
+    throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful));
   }
   git(['switch', '-q', base], root);
-  state.kit = { tag: target.tag, source: target.source, summary, pushed: false, pr: null };
+  state.kit = { tag: target.tag, source: target.source, commit: target.commit, summary, pushed: false, pr: null };
   save();
   say(summary);
 }
+
+/** Whether the project at `root` has the setup branch. */
+export const setupBranchExists = (root) => tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`], root).ok;
 
 /** Commits the board number and the kit on creator/setup-kit, pushes it and opens its pull request, unless the record or main already holds them. */
 export function proposeKit({ root, base, raw, target, record, guide, registration = [], say }) {
@@ -117,7 +225,7 @@ export function proposeKit({ root, base, raw, target, record, guide, registratio
     say(`The kit's pull request is open: ${state.kit.pr}`);
     return;
   }
-  const exists = tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`], root).ok;
+  const exists = setupBranchExists(root);
   if (exists && !state.kit) throw new SetupError(`The branch ${SETUP_BRANCH} already exists and this setup did not make it; delete it or merge its pull request first.`);
   if (!exists) makeBranch(root, base, raw, target, record, say);
   if (!tryGit(['remote', 'get-url', 'origin'], root).ok) {

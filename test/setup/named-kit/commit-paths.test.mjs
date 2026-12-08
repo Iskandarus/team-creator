@@ -148,3 +148,15 @@ async function assertIgnoredStop({ kit, path, rule, tracked = {} }) {
 test("TC-kit-commit-paths-03 a kit file the project's ignore rules ignore stops the setup before the kit commit, naming the path, with the branch undone", async () => {
   await assertIgnoredStop({ kit: forkKit(), path: PRE_PUSH, rule: PRE_PUSH });
 });
+
+const GLOB_NAMED = 'docs/[x]notes.md';
+const GLOB_NAMED_RULE = 'docs/\\[x\\]notes.md';
+const globNamedKit = () => forkKit((tree) => markKit(tree, '', { files: { [GLOB_NAMED]: '# Notes\n' } }));
+
+test('TC-kit-commit-paths-05 an ignored kit file whose name holds glob characters stops the setup with the line naming it, with the branch undone', async () => {
+  await assertIgnoredStop({ kit: globNamedKit(), path: GLOB_NAMED, rule: GLOB_NAMED_RULE });
+});
+
+test('TC-kit-commit-paths-06 an ignored kit file whose name read as a pattern matches a file the project tracks stops the setup with the line naming it, with the branch undone', async () => {
+  await assertIgnoredStop({ kit: globNamedKit(), path: GLOB_NAMED, rule: GLOB_NAMED_RULE, tracked: { 'docs/xnotes.md': '# Owner notes\n' } });
+});

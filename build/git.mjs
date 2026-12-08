@@ -108,3 +108,13 @@ export function ignoredPaths(root, paths) {
   if (result.status !== 0) throw new Error(`git check-ignore failed: ${result.stderr}`);
   return result.raw.split('\0').filter(Boolean);
 }
+
+/** The files of the list that git ignores and does not track, each read as a name and never as a pattern. */
+export function ignoredNames(root, paths) {
+  if (paths.length === 0) return [];
+  const result = tryGit(['check-ignore', '--no-index', '-z', '--stdin'], root, paths.join('\0'));
+  if (result.status === 1) return [];
+  if (result.status !== 0) throw new Error(`git check-ignore failed: ${result.stderr}`);
+  const tracked = new Set(trackedFiles(root));
+  return result.raw.split('\0').filter((path) => path !== '' && !tracked.has(path));
+}

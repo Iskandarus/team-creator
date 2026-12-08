@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { git, ignoredPaths, trackedFiles, tryGit } from '../build/git.mjs';
+import { git, ignoredNames, trackedFiles, tryGit } from '../build/git.mjs';
 import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
@@ -166,7 +166,7 @@ function kitPaths(root, out) {
 
 /** Refuses kit paths the project's ignore rules ignore, before git add, which refuses them. */
 function mustNotBeIgnored(root, paths) {
-  const ignored = ignoredPaths(root, paths);
+  const ignored = ignoredNames(root, paths);
   if (ignored.length > 0) throw new SetupError(`The kit ships files this project's ignore rules ignore: ${ignored.join(', ')}; nothing of the kit was committed, and the owner stops ignoring them on main and runs the setup again`);
 }
 

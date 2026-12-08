@@ -82,8 +82,9 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
   const { state } = record;
   process.env.GH_REPO = raw.repository;
   const kit = kitToInstall(root, state, { source, ref }, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME));
-  const restore = waitOutRateLimits({ say, sleep });
+  let restore = () => {};
   try {
+    restore = waitOutRateLimits({ say, sleep });
     const { board, guide } = setUpBoard({ root, raw, spec, record, say, sleep });
     const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board.number) : [];
     proposeKit({ root, base, raw, target: { source: kit.source, tag: kit.tag, commit: kit.commit, snapshot: kit.snapshot, board }, record, guide, registration, say });

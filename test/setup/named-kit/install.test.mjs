@@ -1,4 +1,4 @@
-import { TEMP, git, lines, mergedProject, runNode, runSetup } from '../support.mjs';
+import { TEMP, git, lines, mergedProject, runNode, runSetup, setupRecord } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -174,4 +174,49 @@ test("TC-named-kit-setup-11 the undo of a kit commit that fails keeps the owner'
   assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
   assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
   assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+});
+
+const NO_ORIGIN_LINE = `The project has no remote origin: the branch ${BRANCH} holds the kit, and the owner pushes it and opens the pull request.`;
+
+/** The project of the spec of `kit` with its origin removed, after a first setup run with `fake` that made the setup branch at the checked commit and recorded the kit, the branch then deleted. */
+async function projectAfterFirstRun(kit, fake) {
+  const project = mergedProject(forkSpec(kit));
+  git(['remote', 'remove', 'origin'], project.repo);
+  const first = await runSetup(project.repo, fake.env);
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  assert.ok(lines(first.stdout).includes(NO_ORIGIN_LINE), first.stdout);
+  assert.equal(JSON.parse(onBranch(project.repo, LOCK)).commit, kit.commit);
+  assert.equal(setupRecord(project.repo).kit.commit, kit.commit);
+  git(['branch', '-q', '-D', BRANCH], project.repo);
+  return project;
+}
+
+test('TC-named-kit-setup-13 a second run after the setup branch was deleted refuses a tag moved since the first check, with nothing written', async () => {
+  const marker = join(tempFolder('named-kit-marker-'), 'marker');
+  const kit = forkKit();
+  const moved = addMovedCommit(kit, marker, { hook: true });
+  const fake = namedSetup();
+  const project = await projectAfterFirstRun(kit, fake);
+  git(['tag', '-f', 'v3', moved], kit.bare);
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.equal(lines(result.stderr).at(-1), `the kit at v3 of ${kit.url} moved after its check (checked ${kit.commit}, now ${moved}), and nothing was written`);
+  assert.equal(existsSync(marker), false);
+  assert.equal(existsSync(join(project.repo, LOADER_PATH)), false);
+  assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], project.repo).split('\n'), ['main']);
+  assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
+  assert.equal(git(['status', '--porcelain', '--untracked-files=all'], project.repo), '');
+});
+
+test('TC-named-kit-setup-13 a second run after the setup branch was deleted makes it again at the checked commit when the tag stayed', async () => {
+  const kit = forkKit();
+  const fake = namedSetup();
+  const project = await projectAfterFirstRun(kit, fake);
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(JSON.parse(onBranch(project.repo, LOCK)).commit, kit.commit);
 });

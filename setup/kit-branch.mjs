@@ -207,6 +207,9 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
   say(summary);
 }
 
+/** Whether the project at `root` has the setup branch. */
+export const setupBranchExists = (root) => tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`], root).ok;
+
 /** Commits the board number and the kit on creator/setup-kit, pushes it and opens its pull request, unless the record or main already holds them. */
 export function proposeKit({ root, base, raw, target, record, guide, registration = [], say }) {
   if (trackedFiles(root).includes(LOCK_FILE)) {
@@ -218,7 +221,7 @@ export function proposeKit({ root, base, raw, target, record, guide, registratio
     say(`The kit's pull request is open: ${state.kit.pr}`);
     return;
   }
-  const exists = tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`], root).ok;
+  const exists = setupBranchExists(root);
   if (exists && !state.kit) throw new SetupError(`The branch ${SETUP_BRANCH} already exists and this setup did not make it; delete it or merge its pull request first.`);
   if (!exists) makeBranch(root, base, raw, target, record, say);
   if (!tryGit(['remote', 'get-url', 'origin'], root).ok) {

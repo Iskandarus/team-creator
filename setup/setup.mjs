@@ -15,7 +15,8 @@ import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
 import { waitOutRateLimits } from './github/rate-limits.mjs';
 import { KIT_SOURCE, checkTag, checkedCommit, newestTag } from './kit-tag.mjs';
-import { proposeKit } from './kit-branch.mjs';
+import { proposeKit, setupBranchExists } from './kit-branch.mjs';
+import { isOwnersKit } from './kit-check/named.mjs';
 import { registrationBlock } from './register/block.mjs';
 import { fileRoadmap } from './roadmap.mjs';
 import { SetupError, setupState } from './state.mjs';
@@ -57,6 +58,21 @@ function namedKit(kit, { from, ref }) {
   return kit;
 }
 
+const NOTHING_FETCHED = { commit: undefined, remove: () => {} };
+
+/** The kit the setup installs, checked with `config` unless the record or main holds it; a recorded foreign kit installed again is checked afresh against its recorded commit. */
+function kitToInstall(root, state, { source, ref }, config) {
+  if (state.kit) {
+    const { source: recorded, tag, commit } = state.kit;
+    const installsAgain = !state.kit.pr && !trackedFiles(root).includes(LOCK_FILE) && !setupBranchExists(root);
+    if (!installsAgain || isOwnersKit(recorded)) return { source: recorded, tag, ...NOTHING_FETCHED, commit };
+    return { source: recorded, tag, ...checkTag(recorded, tag, config, commit ?? checkedCommit(recorded, tag)) };
+  }
+  if (trackedFiles(root).includes(LOCK_FILE)) return { source, tag: null, ...NOTHING_FETCHED };
+  const tag = ref ?? newestTag(source);
+  return { source, tag, ...checkTag(source, tag, config, checkedCommit(source, tag)) };
+}
+
 /** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`. */
 export async function setUp(root, { base = 'main', source: from, ref: givenRef, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
@@ -65,15 +81,12 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
   const record = setupState(common);
   const { state } = record;
   process.env.GH_REPO = raw.repository;
-  const kitDone = Boolean(state.kit) || trackedFiles(root).includes(LOCK_FILE);
-  const tag = state.kit?.tag ?? (kitDone ? null : ref ?? newestTag(source));
-  const checked = kitDone ? undefined : checkedCommit(source, tag);
-  const kit = kitDone ? { commit: state.kit?.commit, remove: () => {} } : checkTag(source, tag, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME), checked);
+  const kit = kitToInstall(root, state, { source, ref }, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME));
   const restore = waitOutRateLimits({ say, sleep });
   try {
     const { board, guide } = setUpBoard({ root, raw, spec, record, say, sleep });
     const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board.number) : [];
-    proposeKit({ root, base, raw, target: { source: state.kit?.source ?? source, tag, commit: kit.commit, snapshot: kit.snapshot, board }, record, guide, registration, say });
+    proposeKit({ root, base, raw, target: { source: kit.source, tag: kit.tag, commit: kit.commit, snapshot: kit.snapshot, board }, record, guide, registration, say });
     await fileRoadmap({ root, spec, record, say });
   } finally {
     restore();

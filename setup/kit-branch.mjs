@@ -151,10 +151,12 @@ function undoSteps(root, base, written, before, gitOk) {
   return { failed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
 }
 
-/** Runs the pinned installer on the kit at `tag`, reading it from `snapshot` when the setup holds one, while the lock names `source`. */
+/** Runs the pinned installer on the kit at `tag` while the lock names `source`, reading it from `snapshot`; only the owner's kit, which is not checked, installs with none. */
 function runInstaller(root, source, tag, snapshot) {
   const run = () => runKit(['install', '--from', source, '--ref', tag], root);
-  return snapshot === undefined ? run() : fromSnapshot(snapshot, source, run);
+  if (snapshot !== undefined) return fromSnapshot(snapshot, source, run);
+  if (!isOwnersKit(source)) throw new SetupError(`the setup holds no snapshot of the checked kit at ${tag} of ${source}, and the kit was not installed`);
+  return run();
 }
 
 function install(root, raw, { source, tag, commit, snapshot, board }, before, undo) {

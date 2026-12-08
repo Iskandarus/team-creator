@@ -170,3 +170,33 @@ test("the setup installs nothing when git's own configuration would not send the
   assert.equal(statusOf(project.repo), '');
   assert.deepEqual(fake.left(), []);
 });
+
+const ALIASED = ['docs/trail-note.md.', 'docs/KITNOT~1.MD', 'notes./kit-note.md'];
+
+/** Puts the note into the index of the fake kit `tree` as each kit file of ALIASED, past git's own refusal of names Windows takes for others. */
+function writeAliased(tree) {
+  const object = tree.git(['hash-object', '-w', '--no-filters', '--stdin'], NOTE).trim();
+  tree.git(['-c', 'core.protectNTFS=false', 'update-index', '--index-info'], ALIASED.map((name) => `100644 ${object}\tkit/${name}`).join('\n') + '\n');
+}
+
+test("the undo of a failed install keeps the kit files whose names Windows takes for other names, the owner's file they alias among them, and names them in the stop", async () => {
+  const project = mergedProject(forkSpec(failingCommitKit((tree) => {
+    writeAliased(tree);
+    tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, ...ALIASED] }));
+  })));
+  const main = commitOwners(project.repo, (repo) => {
+    mkdirSync(join(repo, 'docs'), { recursive: true });
+    writeFileSync(join(repo, 'docs', 'trail-note.md'), NOTE);
+    git(['add', '--', 'docs/trail-note.md'], repo);
+  });
+  useKitHooks(project.repo);
+
+  const result = await runSetup(project.repo, namedSetup().env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.equal(readFileSync(join(project.repo, 'docs', 'trail-note.md'), 'utf8'), NOTE);
+  const kept = lines(result.stderr).at(-1).split('; ').find((note) => note.startsWith('the setup kept ')) ?? '';
+  for (const name of ALIASED) assert.ok(kept.includes(name), result.stderr);
+  assert.deepEqual(branchesOf(project.repo), ['main']);
+  assert.equal(git(['rev-parse', 'main'], project.repo), main);
+});

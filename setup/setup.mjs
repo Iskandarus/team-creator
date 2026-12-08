@@ -19,7 +19,7 @@ import { proposeKit, setupBranchExists } from './kit-branch.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { registrationBlock } from './register/block.mjs';
 import { fileRoadmap } from './roadmap.mjs';
-import { SetupError, setupState } from './state.mjs';
+import { SetupError, detailLines, setupState } from './state.mjs';
 
 function readJson(path) {
   try {
@@ -93,9 +93,6 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
     kit.remove();
   }
 }
-
-/** The lines of an error message, the kit's kept stderr among them, trimmed and joined with one space. */
-const detailLines = (message) => String(message).split('\n').map((line) => line.trim()).filter(Boolean).join(' ');
 
 function option(args, name, fallback) {
   const at = args.indexOf(name);

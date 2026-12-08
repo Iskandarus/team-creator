@@ -13,7 +13,7 @@ import { TEAM_RECORD, recordText } from '../edit/record.mjs';
 import { changesBesideHeld } from './board.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { fromSnapshot, movedKit } from './kit-tag.mjs';
-import { SetupError, mustGh } from './state.mjs';
+import { SetupError, detailLines, mustGh } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
 const TITLE = 'Install the autopilot kit and point it at the board';
@@ -183,13 +183,15 @@ function openPullRequest(root, base, text) {
   }
 }
 
+/** What a second run does after the undo of an install stopped by `error`, the setup branch removed. */
+const secondRun = (error) => (error instanceof MovedKit ? 'checks the kit again' : 'installs the kit again');
+
 /** The stop of `error` with what the undo left: whether the branch went, the steps that failed and the paths it kept in doubt. */
 function stopAfterUndo(error, branchRemoved, failed, doubtful) {
-  const notes = [];
-  if (error instanceof MovedKit) notes.push(branchRemoved ? `the branch ${SETUP_BRANCH} was removed, and a second run checks the kit again` : `the branch ${SETUP_BRANCH} is kept, and a second run stops at it until the owner deletes it`);
+  const notes = [branchRemoved ? `the branch ${SETUP_BRANCH} was removed, and a second run ${secondRun(error)}` : `the branch ${SETUP_BRANCH} is kept, and a second run stops at it until the owner deletes it`];
   if (failed.length > 0) notes.push(`the setup could not ${failed.join(', ')}`);
   if (doubtful.length > 0) notes.push(`the setup kept ${doubtful.join(', ')}, which may have been on disk before it ran, and the owner removes those of them the kit wrote before a second run`);
-  return [error.message, ...notes].join('; ');
+  return [error instanceof SetupError ? error.message : `The setup stopped: ${detailLines(error.message)}`, ...notes].join('; ');
 }
 
 function makeBranch(root, base, raw, target, { state, save }, say) {
@@ -201,8 +203,7 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
     summary = install(root, raw, target, before, undo);
   } catch (error) {
     const { failed, branchRemoved } = undoBranch(root, base, undo.fresh, before);
-    error.message = stopAfterUndo(error, branchRemoved, failed, undo.doubtful);
-    throw error;
+    throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful));
   }
   git(['switch', '-q', base], root);
   state.kit = { tag: target.tag, source: target.source, commit: target.commit, summary, pushed: false, pr: null };

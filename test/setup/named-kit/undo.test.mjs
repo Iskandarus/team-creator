@@ -87,7 +87,8 @@ test('TC-named-kit-setup-10 the undo of a failed install goes on past a path it 
   assert.equal(result.status, 1, result.stdout + result.stderr);
   const last = lines(result.stderr).at(-1);
   assert.ok(last.includes(`the setup could not remove ${stuck}`), result.stderr);
-  assert.equal(last.includes('was removed'), false, result.stderr);
+  assert.ok(last.includes(`the branch ${BRANCH} was removed, and a second run installs the kit again`), result.stderr);
+  assert.equal(last.includes('a second run goes on from there'), false, result.stderr);
   assert.equal(git(['branch', '--show-current'], project.repo), 'main');
   assert.deepEqual(branchesOf(project.repo), ['main']);
   assert.equal(git(['rev-parse', 'main'], project.repo), project.main);

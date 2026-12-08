@@ -53,12 +53,18 @@ const COMMIT_MSG_HOOK = 'kit/.githooks/commit-msg';
 /** The hook `text` with LF line ends and lines that write the marker and fail right after its shebang. */
 const markHook = (text, marker) => swap(text.replace(/\r\n/g, '\n'), '#!/bin/sh\n', `#!/bin/sh\nprintf ran > '${marker.replace(/\\/g, '/')}'\nexit 7\n`);
 
+/** Puts `text` into the tree of a fake kit at `path` as an executable file, as git keeps a hook it runs. */
+export function writeHook(tree, path, text) {
+  tree.write(path, text);
+  tree.indexInfo(tree.entries(path).map(({ object }) => `100755 ${object}\t${path}`));
+}
+
 /** The nested ignore file a moved commit ships as a kit file when asked, which un-ignores every file under .claude/. */
 export const UNIGNORE = '.claude/.gitignore';
 
 /** Changes the tree of a fake kit: the marker in its commit-msg hook when `hook`, UNIGNORE as a kit file holding `!*` when `unignore`, and each path of `files` as a kit file with its text. */
 export function markKit(tree, marker, { hook = false, unignore = false, files = {} } = {}) {
-  if (hook) tree.edit(COMMIT_MSG_HOOK, (text) => markHook(text, marker));
+  if (hook) writeHook(tree, COMMIT_MSG_HOOK, markHook(tree.read(COMMIT_MSG_HOOK), marker));
   const added = { ...(unignore ? { [UNIGNORE]: '!*\n' } : {}), ...files };
   for (const [path, text] of Object.entries(added)) tree.write(`kit/${path}`, text);
   if (Object.keys(added).length > 0) tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, ...Object.keys(added)] }));
@@ -86,7 +92,7 @@ export const blockingUndo = (env, path, branch = false) => ({ ...env, NODE_OPTIO
 /** The fork whose commit-msg hook exits 1, so that its install fails at its commit under core.hooksPath=.githooks, its tree then changed by `change`. */
 export const failingCommitKit = (change = () => {}) =>
   forkKit((tree) => {
-    tree.write(COMMIT_MSG_HOOK, '#!/bin/sh\nexit 1\n');
+    writeHook(tree, COMMIT_MSG_HOOK, '#!/bin/sh\nexit 1\n');
     change(tree);
   });
 

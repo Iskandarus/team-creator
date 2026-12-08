@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { removeTempFolders, tempFolder } from '../../support.mjs';
 import { forkKit } from '../kit-check/named-kit.mjs';
-import { BRANCH, LOCK, addMovedCommit, blockingUndo, failingCommitKit, forkSpec, markerHook, moveTagAfterFetch, namedSetup, useKitHooks } from './support.mjs';
+import { BRANCH, LOCK, addMovedCommit, blockingUndo, failingCommitKit, forkSpec, markerHook, moveTagAfterFetch, namedSetup, useKitHooks, writeHook } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -98,7 +98,7 @@ test('TC-named-kit-setup-10 the undo of a failed install goes on past a path it 
 test('TC-named-kit-setup-12 the undo of a failed install runs no hook, even one the install wrote and the undo cannot remove', async () => {
   const stuck = '.githooks/post-checkout';
   const marker = join(tempFolder('named-kit-marker-'), 'marker');
-  const project = mergedProject(forkSpec(failingCommitKit((tree) => tree.write(`kit/${stuck}`, markerHook(marker)))));
+  const project = mergedProject(forkSpec(failingCommitKit((tree) => writeHook(tree, `kit/${stuck}`, markerHook(marker)))));
   useKitHooks(project.repo);
   const fake = namedSetup({}, blockingUndo({}, stuck));
 

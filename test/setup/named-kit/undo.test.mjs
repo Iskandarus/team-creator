@@ -174,15 +174,15 @@ test("the setup installs nothing when git's own configuration would not send the
 
 const ALIASED = ['docs/trail-note.md.', 'docs/KITNOT~1.MD', 'notes./kit-note.md'];
 
-/** Puts the note into the index of the fake kit `tree` as each kit file of ALIASED, past git's own refusal of names Windows takes for others. */
-function writeAliased(tree) {
+/** Puts the note into the index of the fake kit `tree` as each kit file of `names`, past git's own refusal of names Windows takes for others. */
+function writeAliased(tree, names) {
   const object = tree.git(['hash-object', '-w', '--no-filters', '--stdin'], NOTE).trim();
-  tree.git(['-c', 'core.protectNTFS=false', 'update-index', '--index-info'], ALIASED.map((name) => `100644 ${object}\tkit/${name}`).join('\n') + '\n');
+  tree.git(['-c', 'core.protectNTFS=false', 'update-index', '--index-info'], names.map((name) => `100644 ${object}\tkit/${name}`).join('\n') + '\n');
 }
 
-test("the undo of a failed install keeps the kit files whose names Windows takes for other names, the owner's file they alias among them, and names them in the stop", async () => {
+test('TC-kit-branch-guards-05 the undo of a failed install keeps and names in the stop the kit files whose names Windows takes for other names', async () => {
   const project = mergedProject(forkSpec(failingCommitKit((tree) => {
-    writeAliased(tree);
+    writeAliased(tree, ALIASED);
     tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, ...ALIASED] }));
   })));
   const main = commitOwners(project.repo, (repo) => {
@@ -198,6 +198,38 @@ test("the undo of a failed install keeps the kit files whose names Windows takes
   assert.equal(readFileSync(join(project.repo, 'docs', 'trail-note.md'), 'utf8'), NOTE);
   const kept = lines(result.stderr).at(-1).split('; ').find((note) => note.startsWith('the setup kept ')) ?? '';
   for (const name of ALIASED) assert.ok(kept.includes(name), result.stderr);
+  assert.deepEqual(branchesOf(project.repo), ['main']);
+  assert.equal(git(['rev-parse', 'main'], project.repo), main);
+});
+
+/** Whether the volume of the temp folder gives 8.3 short names: a probe kit-notebook.md there is also found as KIT-NO~1.MD. */
+function givesShortNames() {
+  const folder = tempFolder('named-kit-short-');
+  writeFileSync(join(folder, 'kit-notebook.md'), NOTE);
+  return existsSync(join(folder, 'KIT-NO~1.MD'));
+}
+
+const SHORT_NAMES_SKIP = process.platform !== 'win32' ? 'only Windows gives 8.3 short names, and this is not Windows' : givesShortNames() ? false : 'the volume of the temp folder gives no 8.3 short names';
+
+test("TC-kit-branch-guards-06 the undo of a failed install keeps the owner's file a kit file names by its 8.3 short name, and names that kit file in the stop", { skip: SHORT_NAMES_SKIP }, async () => {
+  const short = 'docs/KIT-NO~1.MD';
+  const project = mergedProject(forkSpec(failingCommitKit((tree) => {
+    writeAliased(tree, [short]);
+    tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, short] }));
+  })));
+  const main = commitOwners(project.repo, (repo) => {
+    mkdirSync(join(repo, 'docs'), { recursive: true });
+    writeFileSync(join(repo, 'docs', 'kit-notebook.md'), NOTE);
+    git(['add', '--', 'docs/kit-notebook.md'], repo);
+  });
+  useKitHooks(project.repo);
+
+  const result = await runSetup(project.repo, namedSetup().env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.deepEqual(readFileSync(join(project.repo, 'docs', 'kit-notebook.md')), Buffer.from(NOTE));
+  const kept = lines(result.stderr).at(-1).split('; ').find((note) => note.startsWith('the setup kept ')) ?? '';
+  assert.ok(kept.includes(short), result.stderr);
   assert.deepEqual(branchesOf(project.repo), ['main']);
   assert.equal(git(['rev-parse', 'main'], project.repo), main);
 });

@@ -151,10 +151,12 @@ function undoSteps(root, base, written, before, gitOk) {
   return { failed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
 }
 
-/** Runs the pinned installer on the kit at `tag`, reading it from `snapshot` when the setup holds one, while the lock names `source`. */
+/** Runs the pinned installer on the kit at `tag` while the lock names `source`, reading it from `snapshot`; only the owner's kit, which is not checked, installs with none. */
 function runInstaller(root, source, tag, snapshot) {
   const run = () => runKit(['install', '--from', source, '--ref', tag], root);
-  return snapshot === undefined ? run() : fromSnapshot(snapshot, source, run);
+  if (snapshot !== undefined) return fromSnapshot(snapshot, source, run);
+  if (!isOwnersKit(source)) throw new SetupError(`the setup holds no snapshot of the checked kit at ${tag} of ${source}, and the kit was not installed`);
+  return run();
 }
 
 function install(root, raw, { source, tag, commit, snapshot, board }, before, undo) {
@@ -214,6 +216,25 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
 /** Whether the project at `root` has the setup branch. */
 export const setupBranchExists = (root) => tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`], root).ok;
 
+/** The lock on the setup branch, or null when the branch holds none that parses. */
+function lockOnBranch(root) {
+  const shown = tryGit(['show', `refs/heads/${SETUP_BRANCH}:${LOCK_FILE}`], root);
+  if (!shown.ok) return null;
+  try {
+    return JSON.parse(shown.stdout);
+  } catch {
+    return null;
+  }
+}
+
+/** Refuses a kept setup branch whose lock does not name the recorded source, tag and, when the record holds one, commit. */
+function mustHoldRecordedKit(root, { source, tag, commit }) {
+  const lock = lockOnBranch(root);
+  if (lock?.source === source && lock?.tag === tag && (commit == null || lock?.commit === commit)) return;
+  const recorded = `${source} at ${tag}${commit == null ? '' : `, commit ${commit}`}`;
+  throw new SetupError(`The branch ${SETUP_BRANCH} does not hold the kit this setup recorded (${recorded}): nothing was pushed; the owner deletes the branch with git branch -D ${SETUP_BRANCH}, and runs the setup again`);
+}
+
 /** Commits the board number and the kit on creator/setup-kit, pushes it and opens its pull request, unless the record or main already holds them. */
 export function proposeKit({ root, base, raw, target, record, guide, registration = [], say }) {
   if (trackedFiles(root).includes(LOCK_FILE)) {
@@ -227,7 +248,8 @@ export function proposeKit({ root, base, raw, target, record, guide, registratio
   }
   const exists = setupBranchExists(root);
   if (exists && !state.kit) throw new SetupError(`The branch ${SETUP_BRANCH} already exists and this setup did not make it; delete it or merge its pull request first.`);
-  if (!exists) makeBranch(root, base, raw, target, record, say);
+  if (exists) mustHoldRecordedKit(root, state.kit);
+  else makeBranch(root, base, raw, target, record, say);
   if (!tryGit(['remote', 'get-url', 'origin'], root).ok) {
     say(`The project has no remote origin: the branch ${SETUP_BRANCH} holds the kit, and the owner pushes it and opens the pull request.`);
     return;

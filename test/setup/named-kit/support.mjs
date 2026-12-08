@@ -13,8 +13,8 @@ export const NO_SERVICE = { CSVTIDY_AUTOPILOT_URL: '', CSVTIDY_AUTOPILOT_TOKEN: 
 export const BRANCH = 'creator/setup-kit';
 export const LOCK = 'autopilot-kit.lock.json';
 export const STATIC_CHECK_LINE = "The creator's static check passed on the kit";
-export const MOVE_TAG_HOOK = pathToFileURL(join(import.meta.dirname, 'move-tag-hook.mjs')).href;
-export const BLOCK_UNDO_HOOK = pathToFileURL(join(import.meta.dirname, 'block-undo-hook.mjs')).href;
+export const MOVE_TAG_HOOK = pathToFileURL(join(import.meta.dirname, 'hooks', 'move-tag-hook.mjs')).href;
+export const BLOCK_UNDO_HOOK = pathToFileURL(join(import.meta.dirname, 'hooks', 'block-undo-hook.mjs')).href;
 
 /** The go-cli spec naming `kit`, the spec of the fork when `kit` is the fork at v3. */
 export const specNaming = (kit) => ({ ...specOf('go-cli'), kit });

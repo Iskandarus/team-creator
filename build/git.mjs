@@ -109,7 +109,7 @@ export function ignoredPaths(root, paths) {
   return result.raw.split('\0').filter(Boolean);
 }
 
-/** The files of the list that git ignores and does not track, each read as a name and never as a pattern. */
+/** The files of the list that git ignores and does not track, with glob characters in a name read literally. */
 export function ignoredNames(root, paths) {
   if (paths.length === 0) return [];
   const result = tryGit(['check-ignore', '--no-index', '-z', '--stdin'], root, paths.join('\0'));

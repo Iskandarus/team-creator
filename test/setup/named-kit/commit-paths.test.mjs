@@ -142,6 +142,7 @@ async function assertIgnoredStop({ kit, path, rule, tracked = {} }) {
   assert.deepEqual(prCreates(fake), []);
   assert.equal(existsSync(join(repo, path)), false);
   assert.equal(statusOf(repo), '');
+  for (const [file, text] of Object.entries(tracked)) assert.equal(readFileSync(join(repo, file), 'utf8'), text);
   assert.equal('kit' in setupRecord(repo), false);
 }
 

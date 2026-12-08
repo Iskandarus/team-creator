@@ -6,11 +6,10 @@ import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { git, trackedFiles, tryGit } from '../build/git.mjs';
+import { git, ignoredNames, trackedFiles, tryGit } from '../build/git.mjs';
 import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
-import { changesBesideHeld } from './board.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { fromSnapshot, movedKit } from './kit-tag.mjs';
 import { SetupError, detailLines, mustGh } from './state.mjs';
@@ -159,6 +158,24 @@ function runInstaller(root, source, tag, snapshot) {
   return run();
 }
 
+/** The paths the kit commit holds: the lock, every kit file the lock names, and the paths the installer says it replaced or seeded. */
+function kitPaths(root, out) {
+  const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
+  return [...new Set([LOCK_FILE, ...files, ...listedAs(out, 'replaced'), ...listedAs(out, 'seeded')])];
+}
+
+/** Refuses kit paths the project's ignore rules ignore, before git add, which refuses them. */
+function mustNotBeIgnored(root, paths) {
+  const ignored = ignoredNames(root, paths);
+  if (ignored.length > 0) throw new SetupError(`The kit ships files this project's ignore rules ignore: ${ignored.join(', ')}; nothing of the kit was committed, and the owner stops ignoring them on main and runs the setup again`);
+}
+
+/** Stages exactly `paths`, each taken as a name and never as a pattern. */
+function stage(root, paths) {
+  const added = tryGit(['--literal-pathspecs', 'add', '--pathspec-from-file=-', '--pathspec-file-nul'], root, paths.join('\0'));
+  if (!added.ok) throw new Error(`git add failed: ${added.stderr.split('\n').slice(-3).join(' ')}`);
+}
+
 function install(root, raw, { source, tag, commit, snapshot, board }, before, undo) {
   const config = `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`;
   const recorded = recordConfig(root, config);
@@ -169,9 +186,11 @@ function install(root, raw, { source, tag, commit, snapshot, board }, before, un
   if (code !== 0) throw new SetupError(err.join(' '));
   Object.assign(undo, installedPaths(root, out, before));
   mustBeChecked(root, { source, tag, commit });
-  git(['add', '--', ...changesBesideHeld(root)], root);
+  const paths = kitPaths(root, out);
+  mustNotBeIgnored(root, paths);
+  stage(root, paths);
   git(['commit', '-q', '-m', kitCommit(tag)], root);
-  return out[0];
+  return out;
 }
 
 function openPullRequest(root, base, text) {
@@ -200,17 +219,17 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
   const before = pathsOnDisk(root);
   const undo = { fresh: [], doubtful: [] };
   git(['switch', '-q', '-c', SETUP_BRANCH], root);
-  let summary;
+  let out;
   try {
-    summary = install(root, raw, target, before, undo);
+    out = install(root, raw, target, before, undo);
   } catch (error) {
     const { failed, branchRemoved } = undoBranch(root, base, undo.fresh, before);
     throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful));
   }
   git(['switch', '-q', base], root);
-  state.kit = { tag: target.tag, source: target.source, commit: target.commit, summary, pushed: false, pr: null };
+  state.kit = { tag: target.tag, source: target.source, commit: target.commit, summary: out[0], pushed: false, pr: null };
   save();
-  say(summary);
+  for (const line of out) say(line);
 }
 
 /** Whether the project at `root` has the setup branch. */

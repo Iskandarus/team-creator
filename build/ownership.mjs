@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { changedPaths, ignoredPaths, trackedFiles } from './git.mjs';
+import { changedPaths, ignoredNames, ignoredPaths, trackedFiles } from './git.mjs';
 
 export const OWNER_REASONS = {
   tracked: 'git tracks it',
@@ -42,7 +42,10 @@ export function ownersOf(root, record, paths) {
   const tracked = new Set(trackedFiles(root));
   const linked = new Set(paths.filter((path) => hasLinkedAncestor(root, path)));
   const present = paths.map((path) => ({ path, entry: linked.has(path) ? null : entryAt(join(root, path)) })).filter(({ path, entry }) => entry !== null || linked.has(path));
-  const ignored = new Set(ignoredPaths(root, present.map(({ path }) => path).filter((path) => !tracked.has(path) && !linked.has(path))));
+  const untracked = present.filter(({ path }) => !tracked.has(path) && !linked.has(path));
+  const files = untracked.filter(({ entry }) => entry.isFile()).map(({ path }) => path);
+  const others = untracked.filter(({ entry }) => !entry.isFile()).map(({ path }) => path);
+  const ignored = new Set([...ignoredNames(root, files), ...ignoredPaths(root, others)]);
   const reasonOf = ({ path, entry }) => {
     if (linked.has(path)) return OWNER_REASONS.linkedFolder;
     if (tracked.has(path)) return OWNER_REASONS.tracked;

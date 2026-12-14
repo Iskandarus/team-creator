@@ -94,7 +94,8 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
       const added = [...team].flatMap(([path, text]) => addedLines(text, usual.get(path)).map((line) => `${path} ${line}`));
       assert.equal(added.length, 2, `${key}: ${added.join(' | ')}`);
       assert.equal(added[0], `${TEAM} ## What else the kit has`, key);
-      assert.match(added[1], /^docs\/workflow\/team\.md - For [a-z ]+, in addition to what these documents name: `\.\/more\.sh`\.$/, key);
+      if (key === 'ownerQuestions' && variant === 'chat') assert.equal(added[1], `${TEAM} - For the questions to the owner, in addition to what these documents name: \`./more.sh\`, not used, since the questions go to the owner in the chat.`);
+      else assert.match(added[1], /^docs\/workflow\/team\.md - For [a-z ]+, in addition to what these documents name: `\.\/more\.sh`\.$/, key);
     }
   });
 

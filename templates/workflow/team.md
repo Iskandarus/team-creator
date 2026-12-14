@@ -83,7 +83,7 @@ The Lead writes an owner's lasting decision into `common.md` of the decisions fo
 ## What else the kit has
 
 {{#each kit.more}}
-- For {{subject}}, in addition to what these documents name: {{names}}.
+- For {{subject}}, in addition to what these documents name: {{names}}{{#if asks}}{{#if owner.bot}}{{else}}, not used, since the questions go to the owner in the chat{{/if}}{{/if}}.
 {{/each}}
 {{#each kit.beyond}}
 - {{name}}: {{sentence}} Command: `{{run}}`.

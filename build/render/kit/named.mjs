@@ -34,9 +34,9 @@ const phraseOf = (entries) => spoken(codes([...new Set(entries.map(({ text }) =>
 /** The commands and the files of `capability` as one phrase, for the sentences that stand in place of the default kit's; empty when the kit lacks it. */
 export const othersOf = (capability) => (capability === LACKS ? '' : phraseOf(entriesOf(capability)));
 
-/** What a kit has beside the default kit's items under each capability of `keys`, whose sentences stay the default kit's: the subject and the names. */
+/** What a kit has beside the default kit's items under each capability of `keys`, whose sentences stay the default kit's: the subject, the names and whether it `asks` the owner. */
 export const moreOf = (capabilities, keys) => keys
-  .map((key) => ({ subject: SUBJECTS[key], names: phraseOf(entriesOf(capabilities[key]).filter(({ item }) => !DEFAULT_ITEMS.has(item))) }))
+  .map((key) => ({ subject: SUBJECTS[key], asks: key === 'ownerQuestions', names: phraseOf(entriesOf(capabilities[key]).filter(({ item }) => !DEFAULT_ITEMS.has(item))) }))
   .filter(({ names }) => names !== '');
 
 /** The files another kit names under `capability`, whatever commands stand beside them; none when `others` is empty. */

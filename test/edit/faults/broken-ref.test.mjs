@@ -1,10 +1,10 @@
 import { emptyRepo, git, removeTempFolders, runBuild, specOf, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { TEAM_RECORD, editSpec, mergedProject, runRead } from '../support.mjs';
-import { assertFirstBuild, callFaultEnv, distinctCalls, gitPath, showLine, stateOf, traced, unbornRepo, writeGitFile } from './support.mjs';
+import { assertFirstBuild, callFaultEnv, distinctCalls, gitPath, isInside, showLine, stateOf, traced, unbornRepo, writeGitFile } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -86,7 +86,7 @@ test("TC-broken-branch-ref-04 a linked worktree whose branch ref in the common d
   const { repo } = mergedProject(specOf('go-cli'));
   const worktree = join(tempFolder('worktree-'), 'team');
   git(['worktree', 'add', '-q', '-b', 'team', worktree, 'main'], repo);
-  assert.ok(resolve(gitPath(worktree, 'refs/heads/team')).startsWith(resolve(gitPath(repo, 'refs/heads'))), 'the worktree keeps its branch ref outside the common dir');
+  assert.ok(isInside(gitPath(worktree, 'refs/heads/team'), gitPath(repo, 'refs/heads')), 'the worktree keeps its branch ref outside the common dir');
 
   assertBrokenRefStops(worktree, () => writeGitFile(worktree, 'refs/heads/team', 'not a hash\n'), { names: ['refs/heads/team'] });
 });

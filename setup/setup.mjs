@@ -11,6 +11,7 @@ import { SPEC_COPY } from '../build/build.mjs';
 import { git, gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
+import { givesProfile } from '../build/spec/kit/kit.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
 import { waitOutRateLimits } from './github/rate-limits.mjs';
@@ -39,6 +40,7 @@ function teamOf(root, base, common) {
   if (changed.length > 0) throw new SetupError(`Uncommitted changes: ${changed.join(', ')}. Commit or remove them first; nothing was changed.`);
   const raw = readJson(join(common, SPEC_COPY));
   if (raw === null) throw new SetupError("No team was built here: run the build and the propose steps, and merge the team's pull request first.");
+  if (givesProfile(raw.kit)) throw new SetupError("The team runs on a kit described by a profile, which the setup does not install yet: the owner installs it by the kit's own instructions. Nothing was changed.");
   if (!tracked.includes(CONFIG_FILE)) throw new SetupError(`${CONFIG_FILE} is not on ${base}: merge the team's pull request first.`);
   const config = readJson(join(root, CONFIG_FILE));
   if (config === null) throw new SetupError(`${CONFIG_FILE} on ${base} is not valid JSON.`);

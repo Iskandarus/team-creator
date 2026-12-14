@@ -116,7 +116,7 @@ Only the creator's own tooling imports these, from its pinned `.kit/`, so a proj
 ## What a static check cannot see
 
 - A profile's pin by commit is read by its hash, and a host may also serve a commit that was pushed only to a fork of the source: a hash proves what was read, not that the commit is the source's own.
-- The words of a profile and the sentences of its `beyond` are not checked against the kit.
+- The words of a profile and the sentences of its `beyond` are not checked against the kit. Neither is a `run`: the check proves that its `held` is in the kit and, when `held` has a form, that `run` holds its name, never that the command is safe or does what the profile says; the same goes for `install.run`.
 - The Status, Agent and `Test on` fields the pinned kit sets on the board must be the ones the project's kit reads.
 - The `.autopilot/` state folder `build/propose.mjs` ignores must be the one the project's kit keeps, and its `start` and `baseline` must need only that folder clean.
 - The lock the pinned installer writes must be what the project's `kit.mjs update` reads.

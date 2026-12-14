@@ -26,7 +26,7 @@ The team creator is the `/autopilot-creator` skill: it builds a team of agents f
 - **Test cases are written into the issue before the work**; a test is named with its case ID, and an agreed case changes only by the owner's decision.
 - **The unit suite stays offline**: no network, no real GitHub, no signed-in CLI. Anything that needs one is a live run, started by name with its variable, and its header says what it needs and what it proves.
 - **Check a new regression test against the code as it was**: undo the fix, watch the test fail, put the fix back.
-- **The regression of this project is the offline suite on every pull request**: a live run is made only when a task names it, and there is no release regression and no catalogue.
+- **The regression of this project is the offline suite on every pull request**: a live run is made only when a task names it, and there is no release regression and no catalogue of regression checks.
 - **A test leaves the temp folder as it found it**: a test that makes folders imports the kit's `temp.mjs` (through `test/support.mjs`) before anything else.
 - **The recorded runs in `runs/` are kept exactly as the build and the scorer wrote them**, since the gate rebuilds and scores from them.
 

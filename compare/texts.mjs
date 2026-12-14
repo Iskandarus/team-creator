@@ -1,4 +1,4 @@
-// The hash of the creator's texts whose change also reruns the live runs: SKILL.md, guide.md and references/.
+// The hash of SKILL.md, guide.md and references/, recorded with each run.
 
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';

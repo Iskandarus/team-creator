@@ -29,15 +29,19 @@ export const VARIANTS = {
   chat: fullSpec({ channel: 'chat', form: { maxCodePoint: 1114111, maxFileLines: 1400, maxFilesPerFolder: 60 } }),
 };
 
-/** The shipped profile with `capabilities` over its own and `beyond` in place of its own. */
-export function profileWith({ capabilities = {}, beyond = [] }) {
+/** The shipped profile with `capabilities` over its own, `beyond` in place of its own and the items of `atStart` named by `start` too. */
+export function profileWith({ capabilities = {}, beyond = [], atStart = [] }) {
   const raw = rawProfile({ beyond });
-  return validProfile({ ...raw, capabilities: { ...raw.capabilities, ...capabilities } });
+  const { start } = raw.capabilities;
+  return validProfile({ ...raw, capabilities: { ...raw.capabilities, start: { ...start, files: [...start.files, ...atStart] }, ...capabilities } });
 }
 
 export const profileWithout = (keys) => profileWith({ capabilities: Object.fromEntries(keys.map((key) => [key, 'lacks'])) });
 
 export const teamOn = (spec, profile) => teamFiles(spec, { aside: true, profile });
+
+/** The paths whose file is not the same in `team` and in `other`. */
+export const differing = (team, other) => [...new Set([...team.keys(), ...other.keys()])].filter((path) => team.get(path) !== other.get(path));
 
 const NOT_A_TEMPLATE = /^(?:\.github\/|\.claude\/settings\.json$|\.mcp\.json$|autopilot\.config\.json$|docs\/workflow\/test-cases\.md$)/;
 

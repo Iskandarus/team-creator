@@ -1,4 +1,4 @@
-import { VARIANTS, profileWith, scan, teamOn } from './support.mjs';
+import { VARIANTS, differing, profileWith, scan, teamOn } from './support.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,7 +29,7 @@ test('TC-team-from-profile-02 what a kit has beyond the known capabilities stand
       '- notices: It tells a chat what it did. Command: `./loop.sh --tell`.',
     ]);
     assert.deepEqual([...team.keys()], [...usual.keys()]);
-    assert.deepEqual([...team].filter(([path, text]) => text !== usual.get(path)).map(([path]) => path), [TEAM]);
+    assert.deepEqual(differing(team, usual), [TEAM]);
     assert.ok(team.get(TEAM).startsWith(usual.get(TEAM)));
   }
 });
@@ -55,12 +55,16 @@ test("a kit with testers of its own keeps the team's testers and names no step o
   assert.deepEqual(scan(team, 'testers', spec, profile).filter((line) => /test-(?:take|done)/.test(line)), []);
 });
 
-test('a journal with no step for the decisions and no analysis names neither, and keeps its own step', () => {
+test('a journal with no step for the decisions and no analysis names neither, also when start has them, and keeps its own step', () => {
   const log = { run: `node ${SKILL} log <event>`, held: `${SKILL}: step log` };
-  const journal = teamOn(VARIANTS.bot, profileWith({ capabilities: { journal: { commands: [log] } } })).get(JOURNAL);
+  const capabilities = { journal: { commands: [log] } };
 
-  assert.ok(journal.includes(`node ${SKILL} log handoff`));
-  assert.deepEqual([`${SKILL} decide`, '/analyze-autopilot'].filter((name) => journal.includes(name)), []);
+  for (const atStart of [[], [`${SKILL}: step decide`, '.claude/skills/analyze-autopilot/SKILL.md']]) {
+    const journal = teamOn(VARIANTS.bot, profileWith({ capabilities, atStart })).get(JOURNAL);
+
+    assert.ok(journal.includes(`node ${SKILL} log handoff`));
+    assert.deepEqual([`${SKILL} decide`, '/analyze-autopilot'].filter((name) => journal.includes(name)), []);
+  }
 });
 
 test('every condition on the kit a template has is one the kit value gives', () => {

@@ -70,7 +70,7 @@ The core is what no kit can lack: a pinned source, `start` and `tasks`. The ship
 `teamFiles` of `build/render/files.mjs` takes a profile `validProfile` read, and the shipped one when none is given. The build and the edit give none yet, so every team's documents speak of the default kit, whatever kit its spec names. `build/render/kit/value.mjs` turns the profile into the `kit` value of the templates, which tells three states of a capability apart:
 
 - **Lacked** (`kit.lacks.<key>`): the documents name nothing of it, the document of its own is not written, and the table below says what stands instead.
-- **Held by the default kit's own item** (`kit.own.<name>`): a sentence that names a command or a file of the default kit stays literal in the template, under the condition that the profile names exactly that item.
+- **Held by the default kit's own item** (`kit.own.<name>`): a sentence that names a command or a file of the default kit stays literal in the template, under the condition that the profile names exactly that item under the capability the sentence is about. `OWN` of `value.mjs` lists the items by capability; an item another capability names does not count, so an item two capabilities share gets an entry in each.
 - **Held by another kit's item** (`kit.has.<key>` without the `own`): the sentences of the default kit are left out.
 
 | Capability | Not written when it is lacked | Said instead |

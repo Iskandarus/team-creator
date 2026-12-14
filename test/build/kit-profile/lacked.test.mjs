@@ -1,12 +1,19 @@
-import { VARIANTS, deadLinks, documentsOf, profileWithout, scan, teamOn } from './support.mjs';
+import { VARIANTS, deadLinks, differing, documentsOf, profileWith, profileWithout, scan, teamOn } from './support.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CAPABILITIES as ALL, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { NAMES } from './names.mjs';
 
 const CAPABILITIES = ['longRuns', 'testers', 'journal', 'ownerQuestions'];
 const SETS = [...CAPABILITIES.map((key) => [key]), CAPABILITIES];
 const RELAY = 'docs/workflow/autopilot/relay.md';
+const NAMED_AT_START = {
+  longRuns: 'scripts/autopilot/relay.mjs',
+  journal: 'scripts/autopilot/skill.mjs: step log',
+  ownerQuestions: 'scripts/autopilot/skill.mjs: step ask',
+  testers: 'scripts/autopilot/skill.mjs: step test-take',
+};
 
 for (const [variant, spec] of Object.entries(VARIANTS)) {
   for (const lacked of SETS) {
@@ -27,6 +34,17 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
 }
 
 for (const [variant, spec] of Object.entries(VARIANTS)) {
+  for (const [key, item] of Object.entries(NAMED_AT_START)) {
+    test(`TC-team-from-profile-05 a capability the kit lacks stays out of the documents when start names its item: ${key}, channel ${variant}`, () => {
+      const without = profileWithout([key]);
+      assert.ok(!ALL.some((other) => itemsOf(without.capabilities[other]).some((held) => held.item === item)));
+
+      const team = teamOn(spec, profileWith({ capabilities: { [key]: 'lacks' }, atStart: [item] }));
+
+      assert.deepEqual(differing(team, teamOn(spec, without)), []);
+    });
+  }
+
   test(`TC-team-from-profile-04 the scan finds each capability in the default team, channel ${variant}`, () => {
     const profile = shippedProfile();
     const team = teamOn(spec, profile);

@@ -13,7 +13,10 @@ export const PATH_PROBLEM = 'must be a path inside the kit';
 export const TEXT_PROBLEM = `must be one line of at most ${LONGEST} characters with no backtick`;
 export const FORM_PROBLEM = 'must name a step, an export, a command or a text after the path of a file';
 
-const unsafePart = (part) => part === '' || part === '.' || part === '..' || DISGUISED_PART.test(part) || GIT_FOLDER.test(part);
+/** Whether a folder of the name `part` is git's own on some file system. */
+export const isGitFolder = (part) => GIT_FOLDER.test(part);
+
+const unsafePart = (part) => part === '' || part === '.' || part === '..' || DISGUISED_PART.test(part) || isGitFolder(part);
 
 const isPath = (path) => PATH.test(path) && !BARRED.test(path) && !path.replace(/\/$/, '').split('/').some(unsafePart);
 

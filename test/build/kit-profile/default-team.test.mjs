@@ -1,6 +1,7 @@
 import { SPECS, recordedHashes, teamHashes } from './default-team.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 
 /** The files that are not the same in both, each as `<spec> <path>`. */
 function differences(record, rendered) {
@@ -21,4 +22,8 @@ test('TC-team-from-profile-01 the record holds the 222 files of the 4 model spec
 
 test('TC-team-from-profile-01 a team rendered with no profile is byte for byte the recorded one', () => {
   assert.deepEqual(differences(recordedHashes(), teamHashes()), []);
+});
+
+test('TC-team-from-profile-01 a team rendered with the shipped profile is byte for byte the recorded one', () => {
+  assert.deepEqual(differences(recordedHashes(), teamHashes({ profile: shippedProfile() })), []);
 });

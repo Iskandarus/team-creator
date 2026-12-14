@@ -43,7 +43,7 @@ function member(member, files, leaveOut, config, others = []) {
   };
 }
 
-export function contextOf(spec, config) {
+export function contextOf(spec, config, kit) {
   const files = spec.decisionFiles;
   const roles = spec.roles.map((role) => member(role, files, ['lead', 'qa'], config, spec.roles.filter((other) => other !== role)));
   const testers = spec.testers.map((tester) => ({ ...member(tester, files, ['lead'], config), drives: tester.group === 'mobile', url: tester.group === 'browser' ? spec.deviceCheck.url : null }));
@@ -54,6 +54,7 @@ export function contextOf(spec, config) {
     commands: spoken(codes(area.checks.map((check) => commandLine(check.run)))),
   }));
   return {
+    kit,
     project: spec.project,
     owner: { ...spec.owner, bot: spec.owner.channel === 'bot', english: /^english$/i.test(spec.owner.language) },
     service: spec.service,

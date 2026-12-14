@@ -13,6 +13,7 @@ const ALSO_STATE = "It also ignores .autopilot/, where the relay keeps its lock,
 
 const OTHER_DOCS = 'The team, its stages and the test case rules, as CLAUDE.md and the\nagents link to them.';
 const PULL_REQUESTS = 'Every pull request of the team follows it.';
+const ISSUE_TEMPLATES = '.github/ISSUE_TEMPLATE/';
 
 const ignoreFolders = (folders) => (folders.length === 1
   ? `Ignore the kit's state folder ${folders[0]}\n\nThe kit keeps the state of its runs there, and git must not hold it.`
@@ -60,14 +61,20 @@ export function teamCommits(added, profile = shippedProfile()) {
   ];
 }
 
-/** The commits of an edit of a team on the kit of `profile`; each group stands for every kit, since an edit may remove a file the kit before had. */
-export function editCommits(profile = shippedProfile()) {
+function editedTemplates({ inIssues }, deleted) {
+  if (inIssues) return 'Update the issue and pull request templates\n\nEvery task and every pull request of the team follows them.';
+  if (deleted.some((path) => path.startsWith(ISSUE_TEMPLATES))) return 'Update the pull request template and remove the issue templates\n\nEvery pull request of the team follows the template, and the tasks of\nits kit are not GitHub issues.';
+  return `Update the pull request template\n\n${PULL_REQUESTS}`;
+}
+
+/** The commits of an edit of a team on the kit of `profile` that removed the files `deleted`; each group stands for every kit, since an edit may remove a file the kit before had. */
+export function editCommits(profile = shippedProfile(), deleted = []) {
   const kit = proposedKit(profile);
   return [
     { paths: ['.claude/'], message: "Update the team's agents, its settings and the creator's record\n\nThe agents of the new spec, and the record of what the creator wrote,\nso the next edit tells the creator's files from the project's." },
     { paths: ['CLAUDE.md'], message: 'Update the rules of the work in CLAUDE.md\n\nThe rules of the new spec, written only where the project left the\nfile as the creator wrote it.' },
     { paths: DOC_PATHS, message: `Update the workflow docs of the team\n\n${kit.isDefault ? 'The roles and testers of the new spec in the docs the kit skills\nlink to.' : OTHER_DOCS}` },
-    { paths: ['.github/'], message: kit.inIssues ? 'Update the issue and pull request templates\n\nEvery task and every pull request of the team follows them.' : `Update the pull request template\n\n${PULL_REQUESTS}` },
+    { paths: ['.github/'], message: editedTemplates(kit, deleted) },
     { paths: CONFIG_PATHS, message: editedConfig(kit) },
   ];
 }

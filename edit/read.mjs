@@ -10,7 +10,9 @@ import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { BUILD_RESULT } from '../build/build.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { isTeamPath } from '../build/render/files.mjs';
+import { kitOf } from '../build/render/kit/value.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
+import { readableProfile } from '../build/spec/kit/kit.mjs';
 import { TEAM_RECORD, committedRecord, openBranches } from './record.mjs';
 import { pathsIn, teamState } from './state.mjs';
 
@@ -40,6 +42,21 @@ function ruleSections(root) {
   return headings(readText(join(root, 'CLAUDE.md'))).filter((title) => !every.has(title));
 }
 
+const foldersIn = (role) => (Array.isArray(role?.folders) ? role.folders : []);
+
+const rolesIn = (roles, folders) => Object.fromEntries(Object.entries(roles ?? {}).map(([name, role]) => [name, folders(role)]));
+
+const recordedFolders = (role) => foldersIn(role).filter((folder) => typeof folder === 'string').map((folder) => (folder.endsWith('/') ? folder : `${folder}/`));
+
+/** The roles with their folders and the testers of the team: of the default kit's configuration, or of the recorded `spec` when the kit it describes has none. */
+function membersOf(root, spec) {
+  const profile = readableProfile(spec);
+  const kit = profile === null ? null : kitOf(profile);
+  if (kit !== null && !kit.own.config) return { roles: rolesIn(spec.roles, recordedFolders), testers: kit.has.testers ? Object.keys(spec.testers ?? {}) : [] };
+  const config = readJson(join(root, CONFIG_FILE));
+  return { roles: rolesIn(config?.roles, foldersIn), testers: Object.values(config?.testers ?? {}).map((tester) => tester?.agent).filter((agent) => typeof agent === 'string') };
+}
+
 function uncovered(tracked, roles, others) {
   const folders = Object.values(roles).flat();
   const outside = tracked.filter((path) => path.includes('/') && !others.has(path) && !folders.some((folder) => path.startsWith(folder)));
@@ -53,9 +70,7 @@ export function readTeam(root) {
   const tracked = trackedFiles(root);
   const paths = [...new Set([...Object.keys(files), ...tracked.filter(isTeamPath)])].sort();
   const states = teamState(root, files, paths, readJson(join(gitCommonDir(root), BUILD_RESULT)));
-  const config = readJson(join(root, CONFIG_FILE));
-  const roles = Object.fromEntries(Object.entries(config?.roles ?? {}).map(([name, role]) => [name, Array.isArray(role?.folders) ? role.folders : []]));
-  const testers = Object.values(config?.testers ?? {}).map((tester) => tester?.agent).filter((agent) => typeof agent === 'string');
+  const { roles, testers } = membersOf(root, record?.spec);
   const kit = readJson(join(root, LOCK_FILE))?.files ?? {};
   const others = new Set([...paths, TEAM_RECORD, LOCK_FILE, ...Object.keys(kit)]);
   return {

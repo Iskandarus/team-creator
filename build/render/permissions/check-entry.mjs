@@ -1,6 +1,6 @@
 // The entry that lets a team run a check of its project without asking: after the tool or the script it names, its exact line, or none (docs/build/team-settings.md).
 
-import { hasCommands, isInterpreter, isKnown, isOtherRunner, isPowerShell, isScriptRuntime, nameOf, takesBareFile, wordsBeforeTool } from './programs.mjs';
+import { MODULES_WITH_CODE, hasCommands, isInterpreter, isKnown, isOtherRunner, isPowerShell, isScriptRuntime, nameOf, takesBareFile, wordsBeforeTool } from './programs.mjs';
 
 const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const PLAIN = /^[A-Za-z0-9_./=@,+-]+$/;
@@ -9,7 +9,6 @@ const EVAL_OPTION = /^--eval(?:=.*)?$/s;
 const SHORT_CODE_OPTION = /^-[ce]$/;
 const NODE_CODE = /^(?:-e|-p|-pe|--eval|--print)(?:=.*)?$/s;
 const FROM_INPUT = /^(?:-$|\/(?:dev|proc)\/)/;
-const RUN_ANY_CODE = ['code', 'pdb', 'runpy', 'timeit'];
 const RUNTIME_CODE = { deno: ['eval', 'repl'], bun: ['exec', 'repl'] };
 const ALWAYS_ASKED = ['cmd', 'xargs'];
 const SHELL_WITHOUT_A_COMMAND = ['npx', 'npm', 'sudo', 'wsl'];
@@ -31,7 +30,7 @@ function powerShellEntry(words) {
 
 function toolEntry(words, before) {
   const tool = words[before];
-  if (words[before - 1] === '-m' && RUN_ANY_CODE.includes(tool)) return null;
+  if (words[before - 1] === '-m' && MODULES_WITH_CODE.includes(tool)) return null;
   return tool !== undefined && PLAIN.test(tool) && !isOption(tool) && !FROM_INPUT.test(tool) ? anyAfter(words.slice(0, before + 1)) : exactLine(words);
 }
 

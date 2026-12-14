@@ -66,10 +66,20 @@ const BY_ANOTHER_NAME = [
   ['A=1', 'bash', 'x.sh'],
   ['NODE_ENV=test', 'node', 'x.mjs'],
   ['CI=1', 'npm', 'test'],
+  ['nodejs', '-e', '1'],
+  ['pypy3', '-c', '1'],
+  ['python', '-m', 'cProfile', 'x.py'],
+  ['hatch', 'run', 'python', '-c', '1'],
+  ['mise', 'exec', '--', 'bash', '-c', 'make'],
   ['make', '--eval=all:'],
 ];
 
 const HONEST = [
+  [['hatch', 'run', 'pytest'], 'hatch run pytest *'],
+  [['composer', 'exec', 'phpunit'], 'composer exec phpunit *'],
+  [['pypy3', '-m', 'pytest'], 'pypy3 -m pytest *'],
+  [['yarn', 'workspace', 'app', 'test'], 'yarn workspace app test'],
+  [['devbox', 'run', 'lint'], 'devbox run lint'],
   [['tox', '-e', 'lint'], 'tox -e lint'],
   [['pytest', '-c', 'ci.ini'], 'pytest -c ci.ini'],
 ];
@@ -100,6 +110,10 @@ const ASKED_TOO = [
   ['make', '--eval=all:'],
   ['bun'],
   ['deno', '-A', 'scripts/check.ts'],
+  ...['bash', 'busybox', 'csh', 'julia', 'nodejs', 'pypy3', 'pythonw', 'tcsh'].map((name) => ['uv', 'run', name, '-p', '1']),
+  ...['asyncio', 'code', 'cProfile', 'IPython', 'pdb', 'profile', 'runpy', 'timeit', 'trace'].map((name) => ['python3', '-m', name, 'x.py']),
+  ['pythonw', '-m', 'code'],
+  ['yarn', 'workspace', 'app', 'exec', 'bash'],
 ];
 
 const EXACT_TOO = [
@@ -113,6 +127,18 @@ const EXACT_TOO = [
   ['cargo', 'run'],
   ['uv', 'run', 'python', 'tools/check.py', 'node'],
   ['powershell', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/check.ps1'],
+  ['conda', 'run', '-n', 'app', 'pytest'],
+  ['mise', 'x', '--', 'make', 'lint'],
+  ['direnv', 'exec', '.', 'make'],
+  ['corepack', 'pnpm', 'test'],
+  ['stdbuf', '-oL', 'make'],
+  ['pixi', '--quiet', 'run', 'lint'],
+];
+
+const AFTER_ITS_TOOL = [
+  ['rye', 'run', 'pytest'],
+  ['pixi', 'run', 'lint'],
+  ['pythonw', '-m', 'pytest'],
 ];
 
 const allowOn = (...runs) => permissionsFor({ ...VARIANTS.bot, checks: { ...VARIANTS.bot.checks, always: runs.map((run) => ({ run })) } }).allow;
@@ -149,4 +175,8 @@ test('a check that takes its code or its command from a pipe, a variable or a pr
 
 test('a program that can start others is allowed as its exact line when it names no tool of its own', () => {
   for (const run of EXACT_TOO) assert.deepEqual(allowOn(run), allowWith([run.join(' '), ...TOOLS]), JSON.stringify(run));
+});
+
+test('a runner that names a tool is allowed after that tool', () => {
+  for (const run of AFTER_ITS_TOOL) assert.deepEqual(allowOn([...run, '-q']), allowWith([`${run.join(' ')} *`, ...TOOLS]), JSON.stringify(run));
 });

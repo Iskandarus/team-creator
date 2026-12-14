@@ -19,7 +19,7 @@ Y yes, P partly, N no, nc not confirmed from what was read, which is not the sam
 | gastownhall/gastown | P, global tools, outside the project | Y, per repository | Y, `gt sling` | Y | nc | P, Claude hooks | P, its own list and dashboard | P, convoys | Y, escalations | nc | P, merge-queue gates | Y, events | P, Docker only |
 | github/gh-aw | Y, a `gh` extension | Y, Markdown with front matter | P, triggers in Actions | nc | N | nc | N | P, safe outputs | nc | P | P, logs | P | Y, runs in Actions |
 
-The survey had no column for `longRuns`, one session after another without the owner, nor one for `update` apart from the install.
+The survey had no column for `tasks`, whose form is in the notes below where it was seen, for `longRuns`, one session after another without the owner, or for `update` apart from the install.
 
 ## The kits and their sources
 

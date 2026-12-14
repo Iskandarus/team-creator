@@ -4,12 +4,15 @@ import { isAnywhere, parsePattern } from './patterns.mjs';
 
 export const CONFIG_FILE = 'autopilot.config.json';
 
+/** A refusal of a configuration; one of a field holds its name in `field` and what is wrong with it in `problem`. */
 export class ConfigError extends Error {}
+
+export class ConfigMissing extends ConfigError {}
 
 const SECRET_KEY = /token|secret|password|key$/i;
 
 export const refuse = (field, problem) => {
-  throw new ConfigError(`${CONFIG_FILE}: ${field} ${problem}.`);
+  throw Object.assign(new ConfigError(`${CONFIG_FILE}: ${field} ${problem}.`), { field, problem });
 };
 
 export function object(value, field, keys) {
@@ -48,5 +51,15 @@ export function folderPattern(value, field) {
 export function folder(value, field) {
   text(value, field);
   if (value.startsWith('/') || /^[A-Za-z]:/.test(value) || value.includes('\\') || value.split('/').includes('..')) refuse(field, 'must be a folder inside the project');
+  return value;
+}
+
+const UNCARRIED = /["%^&|<>!\u0000-\u001f\u007f]/;
+const RELAY_NAME_LENGTH = 64;
+
+export function relayName(value, field) {
+  if (typeof value !== 'string' || !/\S/.test(value) || value.length > RELAY_NAME_LENGTH || UNCARRIED.test(value)) {
+    refuse(field, `must be 1 to ${RELAY_NAME_LENGTH} characters and hold none of " % ^ & | < > ! or a control character`);
+  }
   return value;
 }

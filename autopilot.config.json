@@ -96,6 +96,8 @@
       "name": "the permissions of a built team",
       "paths": [
         "build/render/settings.mjs",
+        "build/render/permissions/",
+        "build/render/kit/form-check.mjs",
         "templates/agents/"
       ]
     }

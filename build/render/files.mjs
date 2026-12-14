@@ -5,6 +5,7 @@ import { mcpOf } from '../../.kit/kit/scripts/autopilot/kit/seed/mcp.mjs';
 import { SEED_LEVELS, SEED_OWNER } from '../../setup/kit-check/contract.mjs';
 import { configOf } from './config.mjs';
 import { contextOf } from './context.mjs';
+import { regressionBullet } from '../spec/regression.mjs';
 import { settingsOf } from './settings.mjs';
 import { TemplateError, renderFile } from './template.mjs';
 
@@ -52,8 +53,11 @@ const STRINGS_RULE = /no interface string/i;
 
 function languageAside(spec, claude) {
   const strings = spec.rules.filter((rule) => [rule.title, ...rule.bullets].some((text) => STRINGS_RULE.test(text))).map(({ title, bullets }) => [`## ${title}`, '', ...bullets.map((bullet) => `- ${bullet}`)].join('\n'));
-  const intro = "The project keeps its own `CLAUDE.md`, and it stays as it is; Claude Code reads this file beside it, so the team's language rules hold here.";
-  return `${['# The language rules of the team', intro, sectionIn(claude, 'Language'), ...strings].join('\n\n')}\n`;
+  const bullet = regressionBullet(spec.regression);
+  const regression = bullet === null ? [] : [`## Regression\n\n- ${bullet}`];
+  const [title, rules] = bullet === null ? ['The language rules of the team', 'language rules'] : ['The language and regression rules of the team', 'language rules and its regression rule'];
+  const intro = `The project keeps its own \`CLAUDE.md\`, and it stays as it is; Claude Code reads this file beside it, so the team's ${rules} hold here.`;
+  return `${[`# ${title}`, intro, sectionIn(claude, 'Language'), ...strings, ...regression].join('\n\n')}\n`;
 }
 
 /** Whether `path` is where a team keeps one of its files, whatever its spec: an agent, the settings, the rules, a workflow doc, a template or the configuration. */

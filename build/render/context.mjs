@@ -1,5 +1,6 @@
 // The values the templates read, worked out once from a valid team spec and its configuration.
 
+import { regressionBullet } from '../spec/regression.mjs';
 import { FORM_CHECK } from './config.mjs';
 
 const quoted = (arg) => (/^[\w./:=@,+-]+$/.test(arg) ? arg : `"${arg}"`);
@@ -70,6 +71,7 @@ export function contextOf(spec, config) {
     securityPaths: spec.securityPaths.map(({ name }) => name),
     securityLine: spoken(spec.securityPaths.map(({ name }) => name)),
     rules: spec.rules,
+    regression: regressionBullet(spec.regression),
     notTaken: spec.notTaken,
     worktreesFolder: config.worktrees.folder,
     worktreeCopy: codes(config.worktrees.copy),

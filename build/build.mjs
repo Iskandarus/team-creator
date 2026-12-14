@@ -15,8 +15,8 @@ import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
 import { refuseWideDocsExemptions } from './spec/refuse/exemptions.mjs';
 import { validSpec } from './spec/validate.mjs';
-import { withHooksFolder } from './spec/hooks-folder.mjs';
-import { withWorktreeInputs } from './spec/worktree-inputs.mjs';
+import { withHooksFolder } from './spec/project/hooks-folder.mjs';
+import { withWorktreeInputs } from './spec/project/worktree-inputs.mjs';
 
 export const CREATOR_FOLDER = 'autopilot/creator';
 export const SPEC_COPY = `${CREATOR_FOLDER}/team-spec.json`;

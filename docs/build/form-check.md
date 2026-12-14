@@ -1,6 +1,6 @@
 # The form check of a proposal
 
-The propose step and the edit proposal run the kit's `scripts/check-repo-form.mjs` on the branch they made, after its commits, and write its result into the pull request as "The kit's form check on this branch: ...". The code is `build/form/check.mjs`.
+The propose step and the edit proposal run the kit's `scripts/check-repo-form.mjs` on the branch they made, after its commits, and write its result into the pull request as "The kit's form check on this branch: ...", or as "The creator's own copy of the form check on this branch: ..." for a kit that has the default check and is not the default kit, since nothing of that kit was run. The code is `build/form/check.mjs`.
 
 The check that runs is always the one of the creator's pinned kit, and only for a team whose kit has that check by the name of the default one. For a kit with no form check, or with one of its own, nothing runs: that check is another kit's code, which nobody in the project has read yet.
 

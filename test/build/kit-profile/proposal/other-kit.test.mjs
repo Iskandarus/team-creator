@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formCheck } from '../../../../build/form/check.mjs';
 import { editCommits, teamCommits } from '../../../../build/render/kit/commits.mjs';
+import { validProfile } from '../../../../setup/kit-check/profile/format.mjs';
+import { shippedProfile } from '../../../setup/kit-profile/support.mjs';
 import { otherKit } from '../own-words/support.mjs';
 import { RAW_VARIANTS, profileWith, profileWithout } from '../support.mjs';
 
@@ -16,6 +18,9 @@ const NO_FORM_CHECK = '- The form rules were not checked by a tool: the kit has 
 const OWN_FORM_CHECK = "- The form rules were not checked by a tool on this branch: the kit's own check, `./kit verify`, runs once the kit is installed.";
 const CONFIG = "- The kit's own configuration (`kit.toml`) is not written: whoever installs the kit sets it.";
 const asked = (run) => `- The settings do not allow \`${run}\` by themselves: an agent asks before it runs it.`;
+
+const COPY_OF_THE_CREATOR = "- The creator's own copy of the form check on this branch: clean.";
+const FORK = validProfile(shippedProfile({ source: KIT.url }));
 
 const messagesOf = (groups) => groups.map(({ message }) => message);
 const whyOf = (profile, channel) => under(proposalLines({ spec: RAW_VARIANTS[channel], profile }), '## Why').join('\n');
@@ -69,6 +74,17 @@ test('TC-kit-in-proposal-03 the edit on the same kit has the same form line and 
 
   assert.equal(under(lines, '## How verified').at(-1), OWN_FORM_CHECK);
   assert.ok(!lines.join('\n').includes("the autopilot kit's own loader"));
+});
+
+test("TC-kit-in-proposal-07 the form line on a fork says the creator's own copy was run", () => {
+  for (const linesOf of [proposalLines, editLines]) {
+    for (const spec of Object.values(RAW_VARIANTS)) {
+      const lines = linesOf({ spec, form: 'clean', profile: FORK });
+
+      assert.equal(under(lines, '## How verified').at(-1), COPY_OF_THE_CREATOR);
+      assert.ok(!lines.join('\n').includes("The kit's form check"));
+    }
+  }
 });
 
 test('the default form check of a kit its own installer puts in place is named as one an agent asks for', () => {

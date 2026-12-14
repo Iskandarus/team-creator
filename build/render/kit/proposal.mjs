@@ -61,7 +61,7 @@ export const checkedBefore = ({ own }) => (own.config ? "checked the configurati
 
 /** The line of a proposal that gives the result `form` of the form check on its branch, or why no tool checked the form rules. */
 export function formLine(form, kit) {
-  if (kit.own.form) return `- The kit's form check on this branch: ${form.trim().replace(/\.$/, '')}.`;
+  if (kit.own.form) return `- The ${kit.isDefault ? "kit's form check" : "creator's own copy of the form check"} on this branch: ${form.trim().replace(/\.$/, '')}.`;
   if (kit.lacks.formCheck) return '- The form rules were not checked by a tool: the kit has no form check, so the author and the reviewer check them by reading.';
   return `- The form rules were not checked by a tool on this branch: the kit's own check, ${kit.others.formCheck}, runs once the kit is installed.`;
 }

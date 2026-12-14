@@ -1,5 +1,6 @@
 import { describeProfile, forkProfile, lineOf, loopKit, loopProfile, noSuchSource, runDescribe, shippedProfile } from './support.mjs';
 import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { git, removeTempFolders, tempFolder } from '../../support.mjs';
@@ -50,6 +51,28 @@ test('a hash of a tree is not read as a commit', () => {
 
   assertUnreadable(loopProfile(kit, { pin: { commit: tree } }), `the commit ${tree} cannot be read from ${kit.url}`);
 });
+
+/** A commit the source `bare` does not hold, named by a tag object that it does. */
+function tagOfNoCommit({ bare }) {
+  const file = join(tempFolder('kit-profile-tag-'), 'tag');
+  writeFileSync(file, `object ${NO_COMMIT}\ntype commit\ntag broken\ntagger t <t@t> 0 +0000\n\nhunter2\n`);
+  return git(['hash-object', '-t', 'tag', '-w', file], bare);
+}
+
+const NO_COMMIT_TAGS = [
+  ['a tree', ({ bare }) => git(['rev-parse', 'main^{tree}'], bare)],
+  ['a blob', ({ bare }) => git(['rev-parse', 'main:tasks.md'], bare)],
+  ['a commit that cannot be fetched', tagOfNoCommit],
+];
+
+for (const [name, objectOf] of NO_COMMIT_TAGS) {
+  test(`a listed tag of ${name} is named as one that cannot be read, with a manifest and without`, () => {
+    const kit = loopKit();
+    git(['update-ref', 'refs/tags/v3', objectOf(kit)], kit.bare);
+
+    for (const profile of [loopProfile(kit, { pin: { tag: 'v3' } }), forkProfile(kit)]) assertUnreadable(profile, `the tag v3 cannot be read from ${kit.url}`);
+  });
+}
 
 const changed = (change) => () => {
   const profile = shippedProfile({ source: noSuchSource() });

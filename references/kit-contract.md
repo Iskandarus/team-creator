@@ -29,7 +29,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | Field | What it holds |
 | --- | --- |
 | `source` | A git address by the rules of the spec's `kit.source` |
-| `pin` | Exactly one of `tag` and `commit`, the commit as 40 lowercase hex digits |
+| `pin` | Exactly one of `tag` and `commit`, the commit as 40 lowercase hex digits; a tag must give a commit, and one the source lists that gives none or cannot be fetched answers `the tag T cannot be read from S` |
 | `install` | `way` is `manifest` (the pinned installer reads `autopilot-kit.json`, which takes a tag), `copy` (the paths in `files` are copied) or `command` (the kit's own installer, named in `run`, a field of this way alone); `files` and `seeds` are optional lists of items |
 | `capabilities` | Every key of the table below, each the word `"lacks"` or an object with `commands`, `files` and `words`, at least one command or file among them |
 | `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |

@@ -10,6 +10,7 @@ const GIT_FAILED = /^git \S+ failed: /;
 const REGULAR_FILE = /^100(?:644|755) blob ([0-9a-f]+)$/;
 
 const noSource = (source) => `the source ${source} does not exist or cannot be read`;
+const noTag = (tag, source) => `the tag ${tag} cannot be read from ${source}`;
 const noCommit = (commit, source) => `the commit ${commit} cannot be read from ${source}`;
 
 function checkListed(source, tag) {
@@ -61,7 +62,7 @@ export function readPinned({ source, pin, install }, paths) {
     return install.way === 'manifest' ? readInstalled(source, pin, folder) : readSource(source, pin, paths, folder);
   } catch (error) {
     if (error instanceof Refusal) return { reason: error.causes.join('; ') };
-    if (GIT_FAILED.test(error.message)) return { reason: pin.commit === undefined ? noSource(source) : noCommit(pin.commit, source) };
+    if (GIT_FAILED.test(error.message)) return { reason: pin.commit === undefined ? noTag(pin.tag, source) : noCommit(pin.commit, source) };
     throw error;
   } finally {
     rmSync(folder, { recursive: true, force: true, maxRetries: 3 });

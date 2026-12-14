@@ -43,9 +43,12 @@ function refuseHiddenFiles(state, { capabilities, beyond, install }) {
   if (index !== -1) refuse(`kit.profile.state[${index}]`, 'hides a file the profile names, which git must hold');
 }
 
-function refuseCheckNotCopied({ capabilities, install }, { has }) {
-  const isCopied = ({ path }) => install.files.some((item) => path === item.path || (item.kind === 'folder' && path.startsWith(item.path)));
-  if (has.formCheck && !capabilities.formCheck.commands.every(({ held }) => isCopied(held))) refuse('kit.profile.capabilities.formCheck', 'is held by a file kit.profile.install.files does not copy');
+const liesIn = ({ path }, folder) => folder.kind === 'folder' && path.startsWith(folder.path);
+
+function refuseNotCopied({ capabilities, install }) {
+  const isCopied = (held) => install.files.some((item) => held.path === item.path || liesIn(held, item) || liesIn(item, held));
+  const key = ['formCheck', 'commitHooks'].find((name) => !itemsOf(capabilities[name]).every(isCopied));
+  if (key !== undefined) refuse(`kit.profile.capabilities.${key}`, 'is held by a file kit.profile.install.files does not copy');
 }
 
 function refuseMissing({ own, has }, { service, worktrees }) {
@@ -62,6 +65,6 @@ export function refuseMisfit(profile, raw, spec) {
   refuseParts(profile, kit);
   if (kit.lacks.ownerQuestions) refuseBot(spec.owner);
   if (standsInProject(profile.install)) refuseHiddenFiles(state, profile);
-  if (profile.install.way === 'copy') refuseCheckNotCopied(profile, kit);
+  if (profile.install.way === 'copy') refuseNotCopied(profile);
   refuseMissing(kit, spec);
 }

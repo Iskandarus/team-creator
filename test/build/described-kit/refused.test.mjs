@@ -9,12 +9,13 @@ after(removeTempFolders);
 const OTHER_COMMIT = 'b'.repeat(40);
 const LOADER = 'scripts/autopilot/config/load.mjs';
 const FORM = 'scripts/check-repo-form.mjs';
+const MESSAGES = 'scripts/form/check-commit-messages.mjs';
 const STEP_START = { run: 'node scripts/autopilot/skill.mjs start', held: 'scripts/autopilot/skill.mjs: step start' };
 const TEST_TAKE = { run: 'node scripts/autopilot/skill.mjs test-take <group>', held: 'scripts/autopilot/skill.mjs: step test-take' };
 const TOGETHER = 'team spec: kit.profile.capabilities.config and formCheck go together in the default kit: its loader needs the form check, and the form check reads what the loader loads.';
 const STATE = 'team spec: kit.profile.state[0] covers a folder of roles.core, whose work would stay out of git.';
 const HIDDEN = 'team spec: kit.profile.state[0] hides a file the profile names, which git must hold.';
-const NOT_COPIED = 'team spec: kit.profile.capabilities.formCheck is held by a file kit.profile.install.files does not copy.';
+const notCopied = (key) => `team spec: kit.profile.capabilities.${key} is held by a file kit.profile.install.files does not copy.`;
 
 /** The loop spec on a kit that is not there, its profile changed by `changes`. */
 const withProfile = (changes) => () => specOn(absentKit(), changes);
@@ -57,10 +58,27 @@ const SETTLED = [
   ['a state folder of one name above a folder of a role', coreFolders(['cmd/internal/'], { state: ['internal/'] }), STATE],
   ['a state folder over the file that starts the kit', withProfile({ state: ['bin/'], install: copying(['tasks.md']), capabilities: started('bin/loop.sh') }), HIDDEN],
   ['a state folder over a seed', withProfile({ state: ['seeds/'], install: { ...copying(['loop.sh', 'tasks.md']), seeds: ['kit/seeds/notes.md'] } }), HIDDEN],
-  ['a form check whose file is not copied', withProfile({ install: copying(['loop.sh', 'tasks.md']), capabilities: checkedBy('tools/form.sh') }), NOT_COPIED],
+  ['a form check whose file is not copied', withProfile({ install: copying(['loop.sh', 'tasks.md']), capabilities: checkedBy('tools/form.sh') }), notCopied('formCheck')],
+];
+
+/** The spec on the default kit's own loader, form check and hooks, named as files alone, that copies `files` beside the core. */
+const defaultParts = (files) => () => {
+  const { service, worktrees } = specOf('go-cli');
+  const capabilities = { config: { files: [LOADER] }, formCheck: { files: [FORM] }, commitHooks: { files: ['.githooks/', MESSAGES] } };
+  return { ...specOn(absentKit(), { install: copying(['loop.sh', 'tasks.md', ...files]), capabilities }), service, worktrees };
+};
+const hooksFrom = (commitHooks, files) => withProfile({ install: copying(['loop.sh', 'tasks.md', ...files]), capabilities: { commitHooks } });
+
+const GAPS = [
+  ['the default form check named as a file alone', defaultParts([LOADER, '.githooks/', MESSAGES]), notCopied('formCheck')],
+  ['the commit message check named as a file alone', defaultParts([LOADER, '.githooks/', FORM]), notCopied('commitHooks')],
+  ['the command of a hook', hooksFrom({ commands: [{ run: './tools/message.sh', held: 'tools/message.sh' }] }, ['tools/form.sh']), notCopied('commitHooks')],
+  ['a folder of hooks beside one of a longer name', hooksFrom({ files: ['.githooks/'] }, ['.githooks-old/pre-push']), notCopied('commitHooks')],
 ];
 
 const TAKEN = [
+  ['TC-described-kit-14 a form check and hooks in copied folders are taken', defaultParts(['scripts/', '.githooks/'])],
+  ['TC-described-kit-14 a folder of hooks is taken when a file inside it is copied', hooksFrom({ files: ['.githooks/'] }, ['.githooks/pre-push'])],
   ['TC-described-kit-03 a character past the strict limit is taken when the spec loosens that limit', () => ({ ...withProfile({ capabilities: { tasks: { files: ['tasks.md'], words: { done: '\u2713' } } } })(), form: { maxCodePoint: 1114111 } })],
   ['TC-described-kit-08 a state folder over a named file is taken when the installer of the kit puts its files in place', withProfile({ state: ['bin/'], install: { way: 'command', run: './install.sh' }, capabilities: started('bin/loop.sh') })],
   ['TC-described-kit-08 a form check in a copied folder is taken', withProfile({ install: copying(['tools/']), capabilities: checkedBy('tools/form.sh') })],
@@ -84,6 +102,10 @@ for (const [name, specWith, line] of MISFITS) {
 
 for (const [name, specWith, line] of SETTLED) {
   test(`TC-described-kit-08 a spec that does not fit its kit is refused by the field with nothing fetched or written: ${name}`, () => assertStops(specWith(), line));
+}
+
+for (const [name, specWith, line] of GAPS) {
+  test(`TC-described-kit-14 a form check or a hook the kit does not copy is refused by the field with nothing fetched or written: ${name}`, () => assertStops(specWith(), line));
 }
 
 for (const [name, specWith] of TAKEN) {

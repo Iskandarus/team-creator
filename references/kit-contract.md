@@ -89,7 +89,7 @@ The `kit` of a team spec takes a profile beside its source, with a tag or with a
 | The channel `bot`, `ownerQuestions` lacked | `owner.channel is bot, and the kit of the team cannot ask the owner outside the chat: say chat.` |
 | A merge sentence that names a bot or Telegram, `ownerQuestions` lacked | `owner.merges names a bot, which the kit of the team does not have: ...` |
 | `install.way` `manifest` or `copy`, and a state folder that hides a path the profile names anywhere | `kit.profile.state[<n>] hides a file the profile names, which git must hold.` |
-| `install.way` `copy`, and a command of `formCheck` held by a file that is no item of `install.files` and lies in no folder of it | `kit.profile.capabilities.formCheck is held by a file kit.profile.install.files does not copy.` |
+| `install.way` `copy`, and an item of `formCheck` or `commitHooks`, under `commands` or `files`, that `install.files` does not copy: neither the item, nor a folder that holds it, nor for a folder a file inside it | `kit.profile.capabilities.<formCheck or commitHooks> is held by a file kit.profile.install.files does not copy.` |
 | `service` or `worktrees` left out on a kit with a use for it | `service is missing.`, `worktrees is missing.` |
 
 With `install.way` `command` the kit's own installer may put its files anywhere, so neither of the two rows on `install` applies.
@@ -227,7 +227,7 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 - **A command that does not pass is left out**, which is no refusal of the kit: Claude Code asks the owner when an agent runs it, and the team's pull request names it.
 - **The deny list is the same for every kit**, and no field of a profile adds to it or removes from it.
 
-**What this cannot stop.** An allowed script of the kit can do anything its author wrote, a merge included: the deny list reads the command line, not what a script does. With `copy`, the spec's reader refuses a form check command held by a file `install.files` does not copy, so the line allowed is one of the kit's own files and not of a path the project may fill with something else. The owner sees the entry in the team's pull request, which names the kit, and merges it or not.
+**What this cannot stop.** An allowed script of the kit can do anything its author wrote, a merge included: the deny list reads the command line, not what a script does. With `copy`, the spec's reader refuses an item of `formCheck` or `commitHooks` that `install.files` does not copy, whether a command or `files` names it, so every script the settings allow is one of the kit's own files and not a path the project may fill with something else. A folder, such as `.githooks/`, passes with one file inside it copied, since no line of the settings runs a folder. The owner sees the entry in the team's pull request, which names the kit, and merges it or not.
 
 ## The contract
 

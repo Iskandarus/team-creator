@@ -3,12 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { gitAddress, tagName } from '../../../build/spec/kit.mjs';
 import { CAPABILITIES, CORE, LACKS } from './capabilities.mjs';
-import { TEXT_PROBLEM, isLine, namesItem, readItem } from './items.mjs';
+import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
 
 const WAYS = ['manifest', 'copy', 'command'];
 const COMMIT = /^[0-9a-f]{40}$/;
 const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,29}$/;
-const CONTROL = /\p{Cc}/u;
 
 export class ProfileError extends Error {}
 
@@ -64,7 +63,7 @@ function beyond(value, field) {
 }
 
 function source(value) {
-  if (typeof value === 'string' && CONTROL.test(value)) return gitAddress(null, 'source', refuse);
+  if (typeof value === 'string' && holdsUnsafe(value)) return gitAddress(null, 'source', refuse);
   return gitAddress(value, 'source', refuse);
 }
 

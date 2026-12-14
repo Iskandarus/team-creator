@@ -129,6 +129,33 @@ const OTHERS = [
   ['a text of 201 characters', withBoard({ files: ['a'], words: { done: 'x'.repeat(201) } }), `capabilities.board.words.done ${ONE_LINE}`],
 ];
 
+const NO_ADDRESS = 'source is not a git address: https, ssh, git or file, or user@host:path.';
+const NO_PATH = 'capabilities.board.files[0] must be a path inside the kit.';
+
+const DISGUISED = [
+  ['a run that changes direction', withStart({ run: `node ${SKILL} start \u202ehunter2` }), `capabilities.start.commands[0].run ${ONE_LINE}`],
+  ['a run with a space of no width', withStart({ run: `node ${SKILL} start \u200bhunter2` }), `capabilities.start.commands[0].run ${ONE_LINE}`],
+  ['a run with a lone surrogate', withStart({ run: `node ${SKILL} start \ud800hunter2` }), `capabilities.start.commands[0].run ${ONE_LINE}`],
+  ['a source that changes direction', changed((profile) => Object.assign(profile, { source: `${profile.source}\u202ehunter2` })), NO_ADDRESS],
+  ['a path with a backtick', withBoardFile('hunter2`'), NO_PATH],
+  ['a path that is an option', withBoardFile('-rf'), NO_PATH],
+  ['a path with a part that is an option', withBoardFile('docs/-x'), NO_PATH],
+  ['a path above the kit with a space after it', withBoardFile('.. '), NO_PATH],
+  ['a path after a space', withBoardFile(' a'), NO_PATH],
+];
+
+const withBeyond = (fields) => withFields({ beyond: [{ name: 'a', sentence: 'b', run: 'c', held: 'd', ...fields }] });
+
+const DISGUISED_TOO = [
+  ['a name that changes direction', withBeyond({ name: 'a\u2066hunter2' }), `beyond[0].name ${ONE_LINE}`],
+  ['a sentence with a mark of no width', withBeyond({ sentence: 'b\ufeffhunter2' }), `beyond[0].sentence ${ONE_LINE}`],
+  ['a word with the second half of a pair alone', withBoard({ files: ['a'], words: { done: 'Done\udc00' } }), `capabilities.board.words.done ${ONE_LINE}`],
+  ['an item whose text changes direction', withBoardFile('a: text \u202ehunter2'), `capabilities.board.files[0] ${ONE_LINE}`],
+  ['a source with a lone surrogate', changed((profile) => Object.assign(profile, { source: `${profile.source}\ud800hunter2` })), NO_ADDRESS],
+  ['a source with a backtick', changed((profile) => Object.assign(profile, { source: `${profile.source}\`hunter2` })), NO_ADDRESS],
+  ['a folder with a space after its name', withBoardFile('docs /hunter2'), NO_PATH],
+];
+
 function assertRefused(run, line) {
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.equal(run.stderr, '');
@@ -157,6 +184,24 @@ test('a text of 200 characters and a name between quotes fit', () => {
   const profile = shippedProfile({ source: noSuchSource() });
   profile.capabilities.board.words.done = 'x'.repeat(200);
   profile.capabilities.start.commands[0].run = `node ${SKILL} "start"`;
+
+  assertUnreadable(profile, `the source ${profile.source} does not exist or cannot be read`);
+});
+
+for (const [name, profileOf, line] of DISGUISED) {
+  test(`TC-kit-profile-07 a command, a path or a source that reads differently from what it is is refused: ${name}`, () => {
+    assertRefused(describeProfile(profileOf()), line);
+  });
+}
+
+for (const [name, profileOf, line] of DISGUISED_TOO) {
+  test(`what reads differently from what it is is refused too in ${name}`, () => {
+    assertRefused(describeProfile(profileOf()), line);
+  });
+}
+
+test('a path with a space and a hyphen inside a name, and a text with a whole pair of surrogates, fit', () => {
+  const profile = withBoard({ files: ['my docs/a-b - c.md'], words: { done: 'Done \u{1f600}' } })();
 
   assertUnreadable(profile, `the source ${profile.source} does not exist or cannot be read`);
 });

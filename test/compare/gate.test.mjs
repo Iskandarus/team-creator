@@ -35,7 +35,7 @@ test('TC-creator-rebuilds-team-06 every recorded run built again with the curren
   const runs = recordedRuns();
   for (const run of runs.filter(({ scored }) => scored)) {
     const result = regate(run.folder);
-    t.diagnostic(`${run.name}: score ${result.score}, recorded ${result.recorded}${result.liveDue ? '; the live runs are due' : ''}`);
+    t.diagnostic(`${run.name}: score ${result.score}, recorded ${result.recorded}${result.liveDue ? '; SKILL.md, guide.md or references/ changed since the run was recorded, and a live run is made when a task names it' : ''}`);
     assert.ok(result.ok, `${run.name}: ${result.said}`);
     assert.ok(result.score >= result.recorded);
   }

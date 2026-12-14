@@ -5,12 +5,34 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { kitOf } from '../../../build/render/kit/value.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
-import { CLONE, filesUnder } from '../../support.mjs';
+import { CLONE, filesUnder, sectionOf } from '../../support.mjs';
 import { NAMES } from './names.mjs';
 
+const TEAM = 'docs/workflow/team.md';
 const JOURNAL = 'docs/workflow/autopilot/run-journal.md';
 const SKILL = 'scripts/autopilot/skill.mjs';
 const OTHER = { commands: [{ run: './kit other', held: 'kit.sh' }] };
+
+test('TC-team-from-profile-02 what a kit has beyond the known capabilities stands in team.md alone, as written', () => {
+  const beyond = [
+    { name: 'stop word', sentence: 'The loop ends at the stop word, {{project.name}}.', run: './loop.sh --stop', held: 'loop.sh' },
+    { name: 'notices', sentence: 'It tells a chat what it did.', run: './loop.sh --tell', held: 'loop.sh' },
+  ];
+
+  for (const spec of Object.values(VARIANTS)) {
+    const usual = teamOn(spec, shippedProfile());
+    const team = teamOn(spec, profileWith({ beyond }));
+
+    assert.deepEqual(sectionOf(team.get(TEAM), 'What else the kit has').split('\n').filter(Boolean), [
+      '## What else the kit has',
+      '- stop word: The loop ends at the stop word, {{project.name}}. Command: `./loop.sh --stop`.',
+      '- notices: It tells a chat what it did. Command: `./loop.sh --tell`.',
+    ]);
+    assert.deepEqual([...team.keys()], [...usual.keys()]);
+    assert.deepEqual([...team].filter(([path, text]) => text !== usual.get(path)).map(([path]) => path), [TEAM]);
+    assert.ok(team.get(TEAM).startsWith(usual.get(TEAM)));
+  }
+});
 
 for (const key of ['longRuns', 'journal', 'ownerQuestions']) {
   test(`a kit with ${key} of its own gets none of the default kit's names and not the sentence of a kit that lacks it`, () => {

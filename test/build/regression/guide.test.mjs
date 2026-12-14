@@ -16,7 +16,7 @@ test('TC-regression-question-06 the guide spec table names every kind and the qu
   const client = questions.slice(questions.indexOf('## Client level'));
   const next = client.indexOf('\n## ', 4);
   const rows = (next === -1 ? client : client.slice(0, next)).split('\n').filter((line) => line.startsWith('|'));
-  assert.ok(rows.some((line) => line.trimEnd().replace(/\|$/, '').trimEnd().endsWith('`regression`')), 'no Client row decides regression');
+  assert.ok(rows.some((line) => { const cells = line.split('|').slice(1, -1); return cells.length === 2 && cells[1].includes('`regression`'); }), 'no Client row decides regression');
 });
 
 const BANNED_AT_CLIENT_LEVEL = ['database', 'api', 'ci', 'migration', 'repository', 'framework', 'stack', 'deploy', 'lint', 'docker', 'node'];

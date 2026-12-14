@@ -55,5 +55,6 @@ export function proposeEdit(root, base, build, spec) {
   if (ignored.length > 0) throw new Refusal(`Files at the paths the build wrote are the owner's, not the team's: ${ignored.map((path) => `${path} (${OWNER_REASONS.ignored})`).join(', ')}. Nothing was committed; the owner stops ignoring them in .gitignore, and runs the build again.`);
   if (changed.length === 0) return { ok: true, nothingToPropose: true, message: 'The team on main is already what the creator would write: there is nothing to propose.' };
   const profile = profileIn(spec);
-  return proposeOnBranch(root, { base, branch: EDIT_BRANCH, paths: changed.map(({ path }) => path), groups: editCommits(profile, build.deleted ?? []), title: TITLE, bodyOf: (form) => editBody({ spec, build, form, profile }), profile });
+  const paths = changed.map(({ path }) => path);
+  return proposeOnBranch(root, { base, branch: EDIT_BRANCH, paths, groups: editCommits(profile, build.deleted ?? [], paths), title: TITLE, bodyOf: (form) => editBody({ spec, build, form, profile }), profile });
 }

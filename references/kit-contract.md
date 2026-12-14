@@ -209,7 +209,9 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 | Commit messages | Nothing of the default kit; the message of `.gitignore` names the state folders |
 
 - **A form check that is not the default kit's is never run by the creator**, even when the project has the file: the proposal runs on the owner's machine before anyone there has read that code.
-- **An edit keeps its commit for the configuration files** on a kit that has none, since it may remove those a corrected profile no longer names. One that removes the issue templates, since the tasks are no longer GitHub issues, says so in the heading of its commit: `Update the pull request template and remove the issue templates`.
+- **An edit keeps its commit for the configuration files** on a kit that has none, since it may remove those a corrected profile no longer names. The heading follows what went, and what else changed in the commit: `Remove the autopilot kit configuration`, or `Remove the autopilot kit configuration and update the roadmap server`.
+- **An edit names every file it removes.** The agent of a dropped role or tester stands beside that role, and any other file, such as the run journal's guide on a kit that now lacks the journal, under "Files of the team the new spec no longer has".
+- **An edit that removes the issue templates**, since the tasks are no longer GitHub issues, says so in the heading of its commit: `Update the pull request template and remove the issue templates`.
 - **What a profile brings into a description stands in code marks**, which it cannot close. A commit message takes only the state folders.
 - **The texts of the default kit are recorded by their hashes** in `test/build/kit-profile/proposal/record.json`; a change made to them on purpose records them again with `node test/build/kit-profile/proposal/record.mjs`.
 

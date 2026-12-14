@@ -1,7 +1,6 @@
 // The values the templates read, worked out once from a valid team spec and its configuration.
 
 import { regressionBullet } from '../spec/regression.mjs';
-import { FORM_CHECK } from './config.mjs';
 
 const quoted = (arg) => (/^[\w./:=@,+-]+$/.test(arg) ? arg : `"${arg}"`);
 export const commandLine = (run) => run.map(quoted).join(' ');
@@ -58,7 +57,7 @@ export function contextOf(spec, config, kit) {
     where: atRoot(area.folder) ? 'from the repository root' : `from \`${area.folder}/\``,
     commands: spoken(codes(area.checks.map((check) => commandLine(check.run)))),
   }));
-  const formCheck = commandLine(FORM_CHECK.run);
+  const formCheck = commandLine(config.checks.form.run);
   const always = config.checks.always.map((check) => step({ ...check, folder: '.' }).line);
   return {
     kit,

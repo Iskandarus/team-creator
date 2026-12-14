@@ -49,21 +49,21 @@ function languageAside(spec, claude) {
 /** Whether `path` is where a team keeps one of its files, whatever its spec: an agent, the settings, the rules, a workflow doc, a template or the configuration. */
 export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', LANGUAGE_ASIDE, CONFIG_FILE, TEST_CASES, ...Object.keys(DOCS), ...KIT_SEEDS].includes(path);
 
-/** The team's files, the seeds read by `seed`; with `aside` the language rules go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`; `profile`, as `validProfile` gives it, is the kit the documents, the settings and the seeds speak of. */
+/** The team's files, the seeds read by `seed`; with `aside` the language rules go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`; `profile`, as `validProfile` gives it, is the kit every file is written for. */
 export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = shippedProfile() } = {}) {
   const kit = kitOf(profile);
-  const { raw, config } = configOf(spec);
+  const { raw, config } = configOf(spec, kit);
   const context = contextOf(spec, config, kit);
   const files = new Map();
   for (const role of context.roles) files.set(`.claude/agents/${role.name}.md`, renderFile('agents/author.md', { ...context, member: role }));
   for (const name of ['test-designer', 'reviewer', 'fixer']) files.set(`.claude/agents/${name}.md`, renderFile(`agents/${name}.md`, context));
   for (const tester of context.testers) files.set(`.claude/agents/${tester.name}.md`, renderFile('agents/tester.md', { ...context, member: tester }));
   files.set('.claude/settings.json', json(settingsOf(config, kit)));
-  files.set('.mcp.json', json(mcpOf(config)));
+  if (kit.own.queue && kit.own.ask) files.set('.mcp.json', json(mcpOf(config)));
   files.set('CLAUDE.md', renderFile('claude.md', context));
   if (aside) files.set(LANGUAGE_ASIDE, languageAside(spec, files.get('CLAUDE.md')));
   for (const [path, template] of Object.entries(DOCS).filter(([path]) => !kit.unwritten.includes(path))) files.set(path, renderFile(template, context));
   for (const [path, text] of seededFiles(context, seed)) files.set(path, text);
-  files.set(CONFIG_FILE, json(raw));
+  if (kit.own.config) files.set(CONFIG_FILE, json(raw));
   return files;
 }

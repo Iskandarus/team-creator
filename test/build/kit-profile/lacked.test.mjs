@@ -25,7 +25,7 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
       const team = teamOn(spec, profile);
 
       assert.deepEqual(lacked.flatMap((key) => scan(team, key, spec, profile)), []);
-      const unwritten = lacked.flatMap((key) => NAMES[key].documents(spec));
+      const unwritten = [...lacked.flatMap((key) => NAMES[key].documents(spec)), ...(lacked.includes('ownerQuestions') ? ['.mcp.json'] : [])];
       assert.deepEqual([...team.keys()], [...teamOn(spec, shippedProfile()).keys()].filter((path) => !unwritten.includes(path)));
       for (const { path, text } of lacked.map((key) => NAMES[key].fallback).filter(Boolean)) assert.equal(team.get(path).split(text).length, 2, `${path} says once: ${text}`);
       assert.deepEqual(deadLinks(team), []);

@@ -58,11 +58,14 @@ function withoutFallback(path, text, key) {
   return fallback?.path === path ? text.replaceAll(fallback.text, '') : text;
 }
 
-/** Where the documents of `team` name something of `key`, each as `<path>:<line> <capability> <name>`. */
-export function scan(team, key, spec, profile) {
+/** Where the files of `files` name something of `key`, each as `<path>:<line> <capability> <name>`. */
+export function scanFiles(files, key, spec, profile) {
   const patterns = namesOf(key, spec, profile).map((name) => [name, asWords(name)]);
-  return [...documentsOf(team)].flatMap(([path, text]) => withoutFallback(path, text, key).split('\n').flatMap((line, index) => patterns.filter(([, pattern]) => pattern.test(line)).map(([name]) => `${path}:${index + 1} ${key} ${name}`)));
+  return [...files].flatMap(([path, text]) => withoutFallback(path, text, key).split('\n').flatMap((line, index) => patterns.filter(([, pattern]) => pattern.test(line)).map(([name]) => `${path}:${index + 1} ${key} ${name}`)));
 }
+
+/** The same for the documents of `team` alone. */
+export const scan = (team, key, spec, profile) => scanFiles(documentsOf(team), key, spec, profile);
 
 /** The headings of level 2 or deeper of the documents of `team` with nothing before the next one of their level or above, or before the end, each as `<path> <heading>`. */
 export function emptySections(team) {

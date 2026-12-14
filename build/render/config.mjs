@@ -1,7 +1,9 @@
 // The client kit's autopilot.config.json of a team, checked by the kit's own loader before it is written.
 
-import { ConfigError, validConfig } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
+import { CONFIG_FILE, ConfigError, validConfig } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
+import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { SPEC, SpecError } from '../spec/fields.mjs';
+import { kitOf } from './kit/value.mjs';
 
 /** The number a configuration is checked with while its board does not exist yet; the setup writes the real one. */
 export const BOARD_TO_COME = 1;
@@ -18,15 +20,17 @@ const KIT_EXEMPTIONS = [
   { rules: ['file-length'], path: 'autopilot.config.json', reason: 'the kit configuration of the team, one JSON file the creator writes and the kit reads, longer than the ceiling on a large project' },
 ];
 
-function agents(spec) {
+const CASES_EXEMPTION = { rules: ['folder-size'], path: 'docs/cases/', reason: 'one file of test cases per task, kept together whatever their number' };
+
+function agents(inTeam) {
   const listed = { 'test-designer': 'Writes the test cases of an issue', fixer: 'Fixes what a review found' };
-  for (const tester of spec.testers) listed[tester.name] = tester.description;
-  const names = spec.testers.map(({ name }) => name);
+  for (const tester of inTeam) listed[tester.name] = tester.description;
+  const names = inTeam.map(({ name }) => name);
   if (names.includes('qa-desktop') && names.includes('qa-mobile')) listed['qa-both'] = 'Both testers on one card';
   return listed;
 }
 
-const testerGroups = (spec) => Object.fromEntries(spec.testers.map((tester) => [tester.group, { agent: tester.name, description: tester.description }]));
+const testerGroups = (inTeam) => Object.fromEntries(inTeam.map((tester) => [tester.group, { agent: tester.name, description: tester.description }]));
 
 function owners(spec) {
   const listed = spec.roles.flatMap((role) => role.folders.map((prefix) => ({ prefix, owner: `the ${role.title}` })));
@@ -35,7 +39,24 @@ function owners(spec) {
 
 const securityWithPaths = (spec) => spec.securityPaths.filter(({ paths }) => paths.length > 0);
 
-export function configOf(spec) {
+/** The form check the kit runs: the first line of its own it may run as written, else the default kit's, since the loader takes no configuration without one. */
+const formCheckOf = ({ own, formChecks: [line] }) => (own.form || line === undefined ? FORM_CHECK : { name: 'kit-form-check', run: line.split(' ') });
+
+function testCasesOf({ testCases }, { has }) {
+  if (has.testers) return testCases;
+  const { desktopPaths, ...rest } = testCases ?? {};
+  return rest;
+}
+
+function refusal(message, { own }) {
+  const prefix = `${CONFIG_FILE}: `;
+  if (own.config) return `${SPEC}: the configuration it gives is refused by the kit: ${message}`;
+  return `${SPEC}: ${message.startsWith(prefix) ? message.slice(prefix.length) : message}`;
+}
+
+/** The configuration of the default kit's loader for `spec`, as written and as that loader reads it; it names nothing the `kit` lacks but what the loader requires. */
+export function configOf(spec, kit = kitOf(shippedProfile())) {
+  const inTeam = kit.has.testers ? spec.testers : [];
   const raw = {
     repository: spec.project.repository,
     project: spec.project.board,
@@ -43,23 +64,23 @@ export function configOf(spec) {
     secretVariables: spec.secretVariables,
     ...(spec.secretFiles.length === 0 ? {} : { secretFiles: spec.secretFiles }),
     roles: Object.fromEntries(spec.roles.map((role) => [role.name, { folders: role.folders, description: role.description, model: role.model, review: role.review }])),
-    agents: agents(spec),
-    ...(spec.testers.length === 0 ? {} : { testers: testerGroups(spec) }),
+    agents: agents(inTeam),
+    ...(inTeam.length === 0 ? {} : { testers: testerGroups(inTeam) }),
     decisionFiles: spec.decisionFiles,
     ...(securityWithPaths(spec).length === 0 ? {} : { securityPaths: securityWithPaths(spec) }),
-    hooksPath: '.githooks',
-    checks: { form: FORM_CHECK, always: spec.checks.always ?? [], areas: spec.checks.areas ?? [] },
+    ...(kit.own.hooks ? { hooksPath: '.githooks' } : {}),
+    checks: { form: formCheckOf(kit), always: spec.checks.always ?? [], areas: spec.checks.areas ?? [] },
     dependencies: spec.dependencies,
-    testCases: spec.testCases,
+    testCases: testCasesOf(spec, kit),
     deviceCheck: spec.deviceCheck,
     worktrees: spec.worktrees,
-    ...(spec.qa === undefined ? {} : { qa: spec.qa }),
+    ...(spec.qa === undefined || kit.lacks.testers ? {} : { qa: spec.qa }),
     form: {
       maxCodePoint: spec.form.maxCodePoint,
       maxFileLines: spec.form.maxFileLines,
       maxFilesPerFolder: spec.form.maxFilesPerFolder,
       docs: { folder: 'docs/', forbiddenExtensions: ['.html', '.css', '.js'], neverExempt: ['.js'] },
-      exemptions: [...KIT_EXEMPTIONS, ...spec.form.exemptions],
+      exemptions: [...KIT_EXEMPTIONS, ...(kit.inIssues ? [] : [CASES_EXEMPTION]), ...spec.form.exemptions],
       owners: owners(spec),
       otherOwner: 'the author of the change',
     },
@@ -68,6 +89,6 @@ export function configOf(spec) {
     return { raw, config: validConfig(raw.project.number === undefined ? withBoard(raw, BOARD_TO_COME) : raw) };
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
-    throw new SpecError(`${SPEC}: the configuration it gives is refused by the kit: ${error.message}`);
+    throw new SpecError(refusal(error.message, kit));
   }
 }

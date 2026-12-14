@@ -20,7 +20,10 @@ const OWN = {
   config: { config: 'scripts/autopilot/config/load.mjs' },
   worktrees: { begin: `${SKILL}: step begin` },
   formCheck: { form: 'scripts/check-repo-form.mjs' },
-  commitHooks: { commits: 'scripts/form/check-commit-messages.mjs' },
+  commitHooks: {
+    commits: 'scripts/form/check-commit-messages.mjs',
+    hooks: '.githooks/',
+  },
   board: { status: `${SKILL}: step status` },
   roadmap: { queue: 'scripts/autopilot/parallel/rows/queue.mjs' },
   review: { round: `${SKILL}: step round` },

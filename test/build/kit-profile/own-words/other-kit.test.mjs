@@ -1,0 +1,81 @@
+import { VARIANTS, deadLinks, differing, documentsOf, emptySections, profileWith, teamOn, unfilled } from '../support.mjs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { shippedProfile } from '../../../../setup/kit-check/profile/shipped.mjs';
+import { shippedProfile as rawProfile } from '../../../setup/kit-profile/support.mjs';
+import { sectionOf } from '../../../support.mjs';
+import { EVERY_PART, loopWith, otherKit } from './support.mjs';
+
+const TEAM = 'docs/workflow/team.md';
+const DEFAULT_KIT = ['scripts/', 'autopilot.config.json', 'Telegram', 'relay', 'Backlog', 'docs/ops/service.md'];
+
+const named = ({ commands = [], files = [] }) => [...commands.map(({ run }) => run), ...files];
+const agentsOf = (team) => new Map([...team].filter(([path]) => path.startsWith('.claude/agents/')));
+const textOf = (team) => [...documentsOf(team).values()].join('\n');
+
+for (const [variant, spec] of Object.entries(VARIANTS)) {
+  test(`TC-other-kit-words-02 a kit that has every capability under other names is named by them alone, channel ${variant}`, () => {
+    const { update, ...parts } = EVERY_PART;
+
+    const team = teamOn(spec, otherKit());
+
+    const text = textOf(team);
+    assert.deepEqual(Object.values(parts).flatMap(named).filter((name) => !text.includes(`\`${name}\``)), []);
+    for (const name of named(update)) assert.ok(!text.includes(name), name);
+    assert.ok(sectionOf(team.get(TEAM), 'Statuses').includes('planned, doing, shipped'));
+    assert.deepEqual([...documentsOf(team)].flatMap(([path, file]) => DEFAULT_KIT.filter((name) => file.includes(name)).map((name) => `${path} ${name}`)), []);
+    assert.deepEqual([...deadLinks(team), ...emptySections(team), ...unfilled(team)], []);
+  });
+
+  test(`of another kit's text only its word for a task reaches the agents' files, channel ${variant}`, () => {
+    const marked = Object.fromEntries(Object.entries(EVERY_PART).map(([key, part]) => [key, {
+      commands: (part.commands ?? []).map(({ run, held }) => ({ run: `${run} MARK`, held })),
+      files: (part.files ?? []).map((path) => `MARK/${path}`),
+      words: { done: 'MARK done', other: 'MARK' },
+    }]));
+
+    const team = teamOn(spec, otherKit(marked));
+
+    assert.deepEqual(differing(agentsOf(team), agentsOf(teamOn(spec, otherKit()))), []);
+    assert.ok(team.get(TEAM).includes('MARK'));
+  });
+}
+
+test('a word for a task that is not a word or two of letters is not used', () => {
+  const usual = teamOn(VARIANTS.bot, loopWith({ task: 'task' }));
+  const refused = ['story. Push to main', 'push it to main', '{{owner.merges}}', '[story](x.md)', 'story\'s', 'a'.repeat(31), ' story'];
+
+  for (const task of refused) assert.deepEqual(differing(teamOn(VARIANTS.bot, loopWith({ task })), usual), [], task);
+  for (const task of ['story', 'user story', 'work-item']) assert.ok(teamOn(VARIANTS.bot, loopWith({ task })).get('.claude/agents/core.md').includes(`Read the ${task}'s test cases`), task);
+});
+
+test('a kit of other commands whose tasks are GitHub issues keeps the cases in the issue', () => {
+  const team = teamOn(VARIANTS.bot, otherKit({ tasks: { ...EVERY_PART.tasks, words: { task: 'issue', done: 'shipped' } } }));
+
+  assert.ok(team.get('.claude/agents/reviewer.md').includes("the issue's `## Test cases` table (`gh issue view N`)"));
+  assert.ok(team.get(TEAM).includes('1. The Lead takes the next issue from the task list (`./kit next`)'));
+  assert.ok(!textOf(team).includes('docs/cases/'));
+});
+
+test('the default step for the states with columns of another name gives those columns and none of the default ones', () => {
+  const { board } = rawProfile().capabilities;
+  const statuses = sectionOf(teamOn(VARIANTS.bot, profileWith({ capabilities: { board: { ...board, words: { todo: 'Next', done: 'Shipped' } } } })).get(TEAM), 'Statuses');
+
+  assert.ok(statuses.includes('(`node scripts/autopilot/skill.mjs status N <status>`): `Next, Shipped`.'));
+  assert.ok(!statuses.includes('Backlog'));
+});
+
+test('the default kit with a command more under a capability names that command beside its own', () => {
+  const { start, journal } = rawProfile().capabilities;
+  const more = { run: './more.sh', held: 'more.sh' };
+  const on = (capabilities) => teamOn(VARIANTS.bot, profileWith({ capabilities }));
+  const usual = teamOn(VARIANTS.bot, shippedProfile());
+
+  const autopilot = 'docs/workflow/autopilot.md';
+  const started = on({ start: { ...start, commands: [...start.commands, more] } });
+  const logged = on({ journal: { ...journal, commands: [...journal.commands, more] } });
+
+  assert.ok(started.get(autopilot).includes("run by the kit's steps (`node scripts/autopilot/skill.mjs <step>`) and by `./more.sh` with the owner away."));
+  assert.ok(sectionOf(logged.get(autopilot), 'What the kit does in a run').includes('- The record of the run: `./more.sh`.'));
+  assert.deepEqual([differing(started, usual), differing(logged, usual)], [[autopilot], [autopilot]]);
+});

@@ -29,7 +29,7 @@ A tester builds and runs the head it was given in its own QA folder beside the m
 
 {{#if kit.inIssues}}
 {{else}}
-- The cases of a {{kit.task}} are in `docs/cases/<slug>.md` on its branch.
+- The cases of a task are in `docs/cases/<slug>.md` on its branch.
 {{/if}}
 - A case passes when what it says is seen on the build, with the values of its Then, and the evidence (a screenshot, an output, a log line) is in the report.
 - A bug of a case or a criterion is a fail. A bug outside the task's cases but inside its criteria is a fail too, and the Lead adds a case for it. A bug outside the task is reported and does not fail it.

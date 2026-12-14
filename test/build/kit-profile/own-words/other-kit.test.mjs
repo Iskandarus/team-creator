@@ -70,6 +70,7 @@ test('a kit of other commands whose tasks are GitHub issues keeps the cases in t
   assert.ok(team.get('.claude/agents/reviewer.md').includes("the issue's `## Test cases` table (`gh issue view N`)"));
   assert.ok(team.get(TEAM).includes('1. The Lead takes the next issue from the task list (`./kit next`)'));
   assert.ok(!textOf(team).includes('docs/cases/'));
+  assert.ok(team.get(TEAM).includes('A task with an open branch or pull request is in the work'));
 });
 
 test('the default step for the states with columns of another name gives those columns and none of the default ones', () => {

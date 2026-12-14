@@ -10,32 +10,14 @@ import { BUILD_BRANCH, EDIT_BRANCH, TEAM_RECORD } from '../edit/record.mjs';
 import { Refusal, mustBeOn, proposeOnBranch } from './branch.mjs';
 import { BUILD_RESULT, SPEC_COPY } from './build.mjs';
 import { changedPaths, gitCommonDir, ignoredPaths, repositoryRoot, trackedFiles, tryGit } from './git.mjs';
-import { GITIGNORE, STATE_LINE, gitignoreHash } from './gitignore.mjs';
+import { GITIGNORE, gitignoreHash } from './gitignore.mjs';
 import { OWNER_REASONS, committedOf, hashOf, ownersOf, recordedHashes, unsettledDropped } from './ownership.mjs';
 import { proposalBody } from './render/body.mjs';
+import { teamCommits } from './render/kit/commits.mjs';
 import { SpecError } from './spec/fields.mjs';
 
 export const BRANCH = BUILD_BRANCH;
 const TITLE = 'Add the team of agents, its rules, workflow and configuration';
-
-const SEE_TEAM = "Let git see the team's files under .claude/\n\nThe project's .gitignore ignores .claude/*, so the agents, the settings\nand the creator's record are made visible to git by name; nothing else\nof .claude/ is.";
-const IGNORE_STATE = "Ignore the autopilot's state folder .autopilot/\n\nThe relay keeps its lock in .autopilot/ of the main folder, and the\nkit's start and baseline need that folder clean.";
-const ALSO_STATE = "It also ignores .autopilot/, where the relay keeps its lock, since the\nkit's start and baseline need the main folder clean.";
-
-/** The message of the commit that adds the build's lines to .gitignore. */
-function gitignoreMessage(added) {
-  if (!added.includes(STATE_LINE)) return SEE_TEAM;
-  return added.length === 1 ? IGNORE_STATE : `${SEE_TEAM}\n\n${ALSO_STATE}`;
-}
-
-const TEAM_COMMITS = [
-  { paths: ['.claude/'], message: "Add the team's agents and its Claude Code settings\n\nEach role of the team spec gets its agent, beside the test designer,\nthe reviewer and the fixer every team has, and the creator's record\nholds the hash of every file it wrote." },
-  { paths: ['CLAUDE.md'], message: 'Add the rules of the work in CLAUDE.md\n\nThe rules and traps every chat and agent of the project reads first.' },
-  { paths: ['docs/workflow/', 'docs/ops/'], message: 'Add the workflow docs of the team\n\nThe team, the autopilot stages, the test case rules, the testers, the\nrun journal, the relay and the service, as the kit skills link to them.' },
-  { paths: ['.github/'], message: 'Add the issue and pull request templates\n\nEvery task and every pull request of the team follows them.' },
-  { paths: ['autopilot.config.json', '.mcp.json'], message: 'Add the autopilot kit configuration and the roadmap server\n\nThe roles, checks, test case folders and form rules the kit reads.' },
-  { paths: ['README.md'], message: 'Add a README that says what the project is\n\nThe repository had no file yet.' },
-];
 
 const notTheTeams = (foreign) => new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.`);
 
@@ -100,8 +82,7 @@ export function propose(root, base) {
   if (edit) return proposeEdit(root, base, build, readJson(join(common, SPEC_COPY)));
   if (done) return done;
   const gitignoreAdded = team.includes(GITIGNORE) && Array.isArray(build.gitignoreAdded) ? build.gitignoreAdded : [];
-  const groups = [{ paths: [GITIGNORE], message: gitignoreMessage(gitignoreAdded) }, ...TEAM_COMMITS];
-  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups, title: TITLE, bodyOf: (form) => proposalBody({ spec: readJson(join(common, SPEC_COPY)), build: { ...build, gitignoreAdded }, form }) });
+  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: teamCommits(gitignoreAdded), title: TITLE, bodyOf: (form) => proposalBody({ spec: readJson(join(common, SPEC_COPY)), build: { ...build, gitignoreAdded }, form }) });
 }
 
 function main(args) {

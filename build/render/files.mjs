@@ -59,7 +59,7 @@ export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = sh
   for (const name of ['test-designer', 'reviewer', 'fixer']) files.set(`.claude/agents/${name}.md`, renderFile(`agents/${name}.md`, context));
   for (const tester of context.testers) files.set(`.claude/agents/${tester.name}.md`, renderFile('agents/tester.md', { ...context, member: tester }));
   files.set('.claude/settings.json', json(settingsOf(config, kit)));
-  if (kit.own.queue && kit.own.ask) files.set('.mcp.json', json(mcpOf(config)));
+  if (kit.roadmapServer) files.set('.mcp.json', json(mcpOf(config)));
   files.set('CLAUDE.md', renderFile('claude.md', context));
   if (aside) files.set(LANGUAGE_ASIDE, languageAside(spec, files.get('CLAUDE.md')));
   for (const [path, template] of Object.entries(DOCS).filter(([path]) => !kit.unwritten.includes(path))) files.set(path, renderFile(template, context));

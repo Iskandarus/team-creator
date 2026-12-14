@@ -37,13 +37,13 @@ function openPullRequest(root, { base, branch, title, body }) {
   }
 }
 
-/** Commits `paths` by `groups` on the new `branch`, pushes it and opens its pull request with the body `bodyOf(form)` gives, and comes back to `base`. */
-export function proposeOnBranch(root, { base, branch, paths, groups, title, bodyOf }) {
+/** Commits `paths` by `groups` on the new `branch`, pushes it and opens its pull request with the body `bodyOf(form)` gives, and comes back to `base`; `profile` is the kit of the team, the default one for none. */
+export function proposeOnBranch(root, { base, branch, paths, groups, title, bodyOf, profile }) {
   git(['switch', '-q', '-c', branch], root);
   const result = { ok: false, branch, commits: [], pushed: false, pr: null, form: null };
   try {
     result.commits = commitGroups(root, paths, groups);
-    result.form = formCheck(root);
+    result.form = formCheck(root, profile);
     if (!tryGit(['remote', 'get-url', 'origin'], root).ok) return { ...result, reason: `The project has no remote origin: the branch ${branch} holds the team, and the owner pushes it and opens the pull request.` };
     const pushed = tryGit(['push', '-q', '-u', 'origin', branch], root);
     if (!pushed.ok) return { ...result, reason: `git push failed: ${pushed.stderr.split('\n').slice(-2).join(' ')}` };

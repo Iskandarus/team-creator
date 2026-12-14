@@ -57,16 +57,24 @@ function ownOf(capabilities) {
   return { ...own, status: own.status && hasDefaultStates(capabilities.board) };
 }
 
+const DEFAULT_FORM_LINE = `node ${OWN.formCheck.form}`;
+
+const isDefaultFormLine = (run) => run === DEFAULT_FORM_LINE || run.startsWith(`${DEFAULT_FORM_LINE} `);
+
 const isOthersFormCheck = ({ held }) => held.item !== OWN.formCheck.form;
 
 const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
 
-/** What a team's files read of the kit of `profile`, one `validProfile` read; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `seeds` the paths of the seeds it puts in the project. */
+/** What a team's files read of the kit of `profile`, one `validProfile` read; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `formChecksAsked` those of its form check the settings leave out, `roadmapServer` whether the team has the server of the default kit's roadmap, `seeds` the paths of the seeds it puts in the project. */
 export function kitOf({ capabilities, beyond, install }) {
   const own = ownOf(capabilities);
   const others = Object.fromEntries(CAPABILITIES.map((key) => [key, isOwn(key, own) ? '' : othersOf(capabilities[key])]));
   const more = moreOf(capabilities, CAPABILITIES.filter((key) => isOwn(key, own)));
   const words = taskWords(capabilities.tasks, others.tasks);
+  const inProject = standsInProject(install);
+  const formCheck = capabilities.formCheck === LACKS ? [] : capabilities.formCheck.commands;
+  const formChecks = exactLines(formCheck.filter(isOthersFormCheck), install);
+  const isAllowed = (run) => formChecks.includes(run) || (inProject && own.form && isDefaultFormLine(run));
   const kit = {
     ...words,
     ...leadsPart(words, capabilities, others),
@@ -79,9 +87,11 @@ export function kitOf({ capabilities, beyond, install }) {
     lacks: flags(CAPABILITIES, (key) => capabilities[key] === LACKS),
     own,
     beyond,
-    inProject: standsInProject(install),
-    formChecks: capabilities.formCheck === LACKS ? [] : exactLines(capabilities.formCheck.commands.filter(isOthersFormCheck), install),
-    seeds: standsInProject(install) ? install.seeds.map(({ path }) => path) : [],
+    roadmapServer: own.queue && own.ask,
+    inProject,
+    formChecks,
+    formChecksAsked: [...new Set(formCheck.map(({ run }) => run))].filter((run) => !isAllowed(run)),
+    seeds: inProject ? install.seeds.map(({ path }) => path) : [],
   };
   const unwritten = Object.keys(OPTIONAL).filter((path) => !OPTIONAL[path](kit));
   return { ...kit, unwritten, guides: Object.keys(OPTIONAL).filter((path) => path.startsWith(GUIDES) && !unwritten.includes(path)) };

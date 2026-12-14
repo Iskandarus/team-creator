@@ -1,0 +1,73 @@
+// The commits of a proposal and of one of an edit: the paths of each and its message, by what the kit of the team has.
+
+import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
+import { spoken } from '../context.mjs';
+import { proposedKit } from './proposal.mjs';
+
+const CONFIG_PATHS = ['autopilot.config.json', '.mcp.json'];
+const DOC_PATHS = ['docs/workflow/', 'docs/ops/'];
+
+const SEE_TEAM = "Let git see the team's files under .claude/\n\nThe project's .gitignore ignores .claude/*, so the agents, the settings\nand the creator's record are made visible to git by name; nothing else\nof .claude/ is.";
+const IGNORE_STATE = "Ignore the autopilot's state folder .autopilot/\n\nThe relay keeps its lock in .autopilot/ of the main folder, and the\nkit's start and baseline need that folder clean.";
+const ALSO_STATE = "It also ignores .autopilot/, where the relay keeps its lock, since the\nkit's start and baseline need the main folder clean.";
+
+const OTHER_DOCS = 'The team, its stages and the test case rules, as CLAUDE.md and the\nagents link to them.';
+const PULL_REQUESTS = 'Every pull request of the team follows it.';
+
+const ignoreFolders = (folders) => (folders.length === 1
+  ? `Ignore the kit's state folder ${folders[0]}\n\nThe kit keeps the state of its runs there, and git must not hold it.`
+  : `Ignore the kit's state folders\n\nThe kit keeps the state of its runs in ${spoken(folders)},\nand git must not hold it.`);
+
+const alsoFolders = (folders) => `It also ignores ${spoken(folders)}, where the kit keeps the state\nof its runs.`;
+
+/** The message of the commit that adds the lines `added` to .gitignore. */
+function gitignoreMessage(added, { isDefault, state }) {
+  const folders = added.filter((line) => state.includes(line));
+  if (folders.length === 0) return SEE_TEAM;
+  const alone = folders.length === added.length;
+  if (isDefault) return alone ? IGNORE_STATE : `${SEE_TEAM}\n\n${ALSO_STATE}`;
+  return alone ? ignoreFolders(folders) : `${SEE_TEAM}\n\n${alsoFolders(folders)}`;
+}
+
+/** What the kit reads of the files at `CONFIG_PATHS`, as one phrase; empty for neither. */
+const configNames = ({ own, roadmapServer }) => spoken([...(own.config ? ['the autopilot kit configuration'] : []), ...(roadmapServer ? ['the roadmap server'] : [])]);
+
+const SERVER = 'The server of the autopilot service, for the sessions of the team.';
+
+function newConfig(kit) {
+  const names = configNames(kit);
+  if (names === '') return [];
+  return [{ paths: CONFIG_PATHS, message: `Add ${names}\n\n${kit.own.config ? 'The roles, checks, test case folders and form rules the kit reads.' : SERVER}` }];
+}
+
+function editedConfig(kit) {
+  const names = configNames(kit);
+  if (names === '') return 'Remove the configuration of the kit before\n\nThe kit of the team does not read it.';
+  return `Update ${names}\n\n${kit.own.config ? 'The roles, checks and form rules of the new spec, on the same board.' : SERVER}`;
+}
+
+/** The commits of a new team whose build added the lines `added` to .gitignore, on the kit of `profile`. */
+export function teamCommits(added, profile = shippedProfile()) {
+  const kit = proposedKit(profile);
+  return [
+    { paths: ['.gitignore'], message: gitignoreMessage(added, kit) },
+    { paths: ['.claude/'], message: "Add the team's agents and its Claude Code settings\n\nEach role of the team spec gets its agent, beside the test designer,\nthe reviewer and the fixer every team has, and the creator's record\nholds the hash of every file it wrote." },
+    { paths: ['CLAUDE.md'], message: 'Add the rules of the work in CLAUDE.md\n\nThe rules and traps every chat and agent of the project reads first.' },
+    { paths: DOC_PATHS, message: `Add the workflow docs of the team\n\n${kit.isDefault ? 'The team, the autopilot stages, the test case rules, the testers, the\nrun journal, the relay and the service, as the kit skills link to them.' : OTHER_DOCS}` },
+    { paths: ['.github/'], message: kit.inIssues ? 'Add the issue and pull request templates\n\nEvery task and every pull request of the team follows them.' : `Add the pull request template\n\n${PULL_REQUESTS}` },
+    ...newConfig(kit),
+    { paths: ['README.md'], message: 'Add a README that says what the project is\n\nThe repository had no file yet.' },
+  ];
+}
+
+/** The commits of an edit of a team on the kit of `profile`; each group stands for every kit, since an edit may remove a file the kit before had. */
+export function editCommits(profile = shippedProfile()) {
+  const kit = proposedKit(profile);
+  return [
+    { paths: ['.claude/'], message: "Update the team's agents, its settings and the creator's record\n\nThe agents of the new spec, and the record of what the creator wrote,\nso the next edit tells the creator's files from the project's." },
+    { paths: ['CLAUDE.md'], message: 'Update the rules of the work in CLAUDE.md\n\nThe rules of the new spec, written only where the project left the\nfile as the creator wrote it.' },
+    { paths: DOC_PATHS, message: `Update the workflow docs of the team\n\n${kit.isDefault ? 'The roles and testers of the new spec in the docs the kit skills\nlink to.' : OTHER_DOCS}` },
+    { paths: ['.github/'], message: kit.inIssues ? 'Update the issue and pull request templates\n\nEvery task and every pull request of the team follows them.' : `Update the pull request template\n\n${PULL_REQUESTS}` },
+    { paths: CONFIG_PATHS, message: editedConfig(kit) },
+  ];
+}

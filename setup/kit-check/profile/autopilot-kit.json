@@ -123,5 +123,6 @@
       ]
     }
   },
-  "beyond": []
+  "beyond": [],
+  "state": [".autopilot/"]
 }

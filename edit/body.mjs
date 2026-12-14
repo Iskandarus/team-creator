@@ -1,6 +1,8 @@
 // The description of the pull request that proposes an edit of the team: what the creator changed, and every file of the project's it kept, with what it would have changed there.
 
-import { formLine, roleLines, section } from '../build/render/body.mjs';
+import { kitSection, roleLines, section } from '../build/render/body.mjs';
+import { checkedBefore, formLine, proposedKit } from '../build/render/kit/proposal.mjs';
+import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
 import { TEAM_RECORD } from './record.mjs';
 
 const code = (text) => `\`${text}\``;
@@ -47,14 +49,16 @@ function diffBlocks(edited) {
   return blocks.length === 0 ? [] : ['', 'What the creator would change in the files kept, for the owner to carry over by hand:', '', ...blocks.slice(0, -1)];
 }
 
-export function editBody({ spec, build, form }) {
+export function editBody({ spec, build, form, profile = shippedProfile() }) {
+  const kit = proposedKit(profile);
   const name = spec?.project?.name ?? 'the project';
   const edited = build.edited ?? [];
   const lines = [
     '## What changed',
     '',
     `The autopilot creator's edit of the team of agents of ${name}, from the owner's new answers. The team files the project left as the creator wrote them are rewritten; the files the project edited or removed since then are kept as they are and listed below. The creator's record \`${TEAM_RECORD}\` holds the hash of every file it wrote. Nothing of the product is changed.`,
-    ...(spec ? section('The roles', roleLines(spec)) : []),
+    ...(spec ? section('The roles', roleLines(spec, kit)) : []),
+    ...kitSection(spec, kit),
     ...section('Roles the new spec drops', droppedLines(build)),
     ...section('Files the project edited, kept as they are', [...edited.flatMap(editedLine), ...diffBlocks(edited)]),
     ...section('Files the project removed, not added again', (build.removed ?? []).map((path) => `- ${code(path)}`)),
@@ -65,8 +69,8 @@ export function editBody({ spec, build, form }) {
     '',
     '## How verified',
     '',
-    `- The build compared every team file on \`main\` with its hash in \`${TEAM_RECORD}\`, where a checkout's line ends are not an edit, and checked the configuration with the autopilot kit's own loader before it wrote a file.`,
-    formLine(form),
+    `- The build compared every team file on \`main\` with its hash in \`${TEAM_RECORD}\`, where a checkout's line ends are not an edit, and ${checkedBefore(kit)} before it wrote a file.`,
+    formLine(form, kit),
     '',
     '## Next',
     '',

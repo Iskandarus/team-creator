@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gitAddress, tagName } from '../../../build/spec/kit.mjs';
 import { CAPABILITIES, CORE, LACKS } from './capabilities.mjs';
 import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
+import { stateProblem } from './state.mjs';
 
 const WAYS = ['manifest', 'copy', 'command'];
 const COMMIT = /^[0-9a-f]{40}$/;
@@ -113,17 +114,26 @@ function capabilities(value) {
   return Object.fromEntries(CAPABILITIES.map((key) => [key, capability(value[key], key)]));
 }
 
+function stateFolder(value, field, read) {
+  const problem = stateProblem(value, read);
+  if (problem !== undefined) refuse(field, problem);
+  return value;
+}
+
 /** The profile `raw` holds, its lists never absent and its items read by `readItem`; stops with a ProfileError at the first field that does not fit. */
 export function validProfile(raw) {
-  object(raw, '', ['source', 'pin', 'install', 'capabilities'], ['beyond']);
+  object(raw, '', ['source', 'pin', 'install', 'capabilities'], ['beyond', 'state']);
   const address = source(raw.source);
   const pinned = pin(raw.pin);
+  const installed = install(raw.install, pinned);
+  const read = capabilities(raw.capabilities);
   return {
     source: address,
     pin: pinned,
-    install: install(raw.install, pinned),
-    capabilities: capabilities(raw.capabilities),
+    install: installed,
+    capabilities: read,
     beyond: list(raw.beyond, 'beyond', beyond),
+    state: [...new Set(list(raw.state, 'state', (value, field) => stateFolder(value, field, read)))],
   };
 }
 

@@ -43,6 +43,9 @@ function member(member, files, leaveOut, config, others = []) {
   };
 }
 
+const exempted = ({ path, name, exact }) => (path ? `\`${path}\`${exact ? ' itself, not what is under it' : ''}` : `files named \`${name}\``);
+const exemption = ({ rules, reason, ...item }) => ({ what: exempted(item), rules: rules.join(', '), reason });
+
 export function contextOf(spec, config, kit) {
   const files = spec.decisionFiles;
   const roles = spec.roles.map((role) => member(role, files, ['lead', 'qa'], config, spec.roles.filter((other) => other !== role)));
@@ -55,6 +58,8 @@ export function contextOf(spec, config, kit) {
     where: atRoot(area.folder) ? 'from the repository root' : `from \`${area.folder}/\``,
     commands: spoken(codes(area.checks.map((check) => commandLine(check.run)))),
   }));
+  const formCheck = commandLine(FORM_CHECK.run);
+  const always = config.checks.always.map((check) => step({ ...check, folder: '.' }).line);
   return {
     kit,
     project: spec.project,
@@ -77,14 +82,15 @@ export function contextOf(spec, config, kit) {
     rules: spec.rules,
     regression: regressionBullet(spec.regression),
     notTaken: spec.notTaken,
+    notesFile: kit.has.worktrees ? '.scratch/task-notes.md' : '.scratch/task-notes-<slug>.md',
     worktreesFolder: config.worktrees.folder,
     worktreeCopy: codes(config.worktrees.copy),
     worktreeCopyLine: spoken(codes(config.worktrees.copy)),
-    formCheck: commandLine(FORM_CHECK.run),
+    formCheck,
     form: { ...config.form, strict: config.form.maxCodePoint <= 126 && config.form.maxFileLines <= 350 && config.form.maxFilesPerFolder <= 7 },
-    alwaysChecks: config.checks.always.map((check) => step({ ...check, folder: '.' })),
+    everyPullRequest: [...(kit.own.form ? [`\`${formCheck}\``] : []), ...always].join(', '),
     areaChecks,
-    exemptions: config.form.exemptions.map((item) => ({ what: item.path ? `\`${item.path}\`` : `files named \`${item.name.source}\``, rules: item.rules.join(', '), reason: item.reason })),
+    exemptions: spec.form.exemptions.map(exemption),
     readers: {
       testDesigner: decisionsRead(files, null, ['lead']),
       reviewer: decisionsRead(files, null, ['lead', 'qa']),

@@ -6,6 +6,13 @@ const SKILL = 'scripts/autopilot/skill.mjs';
 
 /** The items of the default kit that a template's sentence names as they are, under the capability each belongs to and by the name its condition has: `kit.own.<name>`. */
 const OWN = {
+  config: { config: 'scripts/autopilot/config/load.mjs' },
+  worktrees: { begin: `${SKILL}: step begin` },
+  formCheck: { form: 'scripts/check-repo-form.mjs' },
+  commitHooks: { commits: 'scripts/form/check-commit-messages.mjs' },
+  board: { status: `${SKILL}: step status` },
+  roadmap: { queue: 'scripts/autopilot/parallel/rows/queue.mjs' },
+  review: { round: `${SKILL}: step round` },
   ownerQuestions: { ask: `${SKILL}: step ask` },
   testers: { testTake: `${SKILL}: step test-take` },
   journal: {

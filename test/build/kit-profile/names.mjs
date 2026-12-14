@@ -6,8 +6,47 @@ import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 
 const TEAM = 'docs/workflow/team.md';
 
-/** By capability, for a spec `validSpec` read: `prose`, the names no item of the shipped profile gives; `fallback`, the file and its words, or null; `documents`, the paths. */
+const none = () => [];
+
+/** By capability, for a spec `validSpec` read: `prose`, the names no item of the shipped profile gives; `plain`, the words of the profile any text may have; `fallback`, the file and its words, or null; `documents`, the paths. */
 export const NAMES = {
+  update: { prose: none, fallback: null, documents: none },
+  config: {
+    prose: () => ['autopilot.config.json'],
+    fallback: { path: 'CLAUDE.md', text: '- **Exempt from the form rules:** `internal/testdata/` (file-length): sample files kept as they were found.' },
+    documents: none,
+  },
+  worktrees: {
+    prose: ({ worktrees }) => ['worktree', '--no-track', worktrees.folder],
+    fallback: { path: TEAM, text: 'Tasks run one at a time in the main checkout, each on its own branch; the next one starts when the one before has left it.' },
+    documents: none,
+  },
+  formCheck: {
+    prose: () => ['form check'],
+    fallback: { path: 'CLAUDE.md', text: '- **No tool checks these rules**: the author and the reviewer check them by reading.' },
+    documents: none,
+  },
+  commitHooks: {
+    prose: () => ['check-commit-messages'],
+    fallback: { path: '.claude/agents/reviewer.md', text: '- The commit messages of `origin/main..HEAD`, by reading: English, ASCII, no trailer, no tool signature.' },
+    documents: none,
+  },
+  board: {
+    prose: () => ['GitHub Project', 'board', 'card'],
+    plain: ['Done'],
+    fallback: { path: TEAM, text: 'The task list is the state of the work: a task is open, or it is marked done there.' },
+    documents: none,
+  },
+  roadmap: {
+    prose: () => ['roadmap'],
+    fallback: { path: 'CLAUDE.md', text: 'The order of the work is the order of the task list.' },
+    documents: none,
+  },
+  review: {
+    prose: () => ['`round`'],
+    fallback: { path: TEAM, text: 'The kit has no review step: the Lead starts `reviewer` itself.' },
+    documents: none,
+  },
   longRuns: {
     prose: () => ['relay'],
     fallback: null,
@@ -34,14 +73,15 @@ const IN_A_SCRIPT = ['step', 'command'];
 
 const nameOf = ({ kind, path, name }) => (IN_A_SCRIPT.includes(kind) ? `${posix.basename(path)} ${name}` : name);
 
-/** The names the shipped profile gives for `key`: its words, its items and their paths, without what another capability `profile` has names too. */
+/** The names the shipped profile gives for `key`: its words but the plain ones, its items and their paths, without what another capability `profile` has names too. */
 export function derivedNames(key, profile) {
   const shipped = shippedProfile().capabilities;
   const kept = CAPABILITIES.filter((other) => other !== key && profile.capabilities[other] !== LACKS).flatMap((other) => itemsOf(shipped[other]));
   const own = itemsOf(shipped[key]);
   const named = own.filter(({ item, name }) => name !== undefined && !kept.some((other) => other.item === item)).map(nameOf);
   const paths = own.map(({ path }) => path).filter((path) => !kept.some((other) => other.path === path));
-  return [...new Set([...Object.values(shipped[key].words), ...named, ...paths])];
+  const words = Object.values(shipped[key].words).filter((word) => !NAMES[key].plain?.includes(word));
+  return [...new Set([...words, ...named, ...paths])];
 }
 
 /** Every name to look for of `key`, in a team of `spec` on the kit of `profile`. */

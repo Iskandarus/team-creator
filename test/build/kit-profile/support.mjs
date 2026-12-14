@@ -36,6 +36,9 @@ export function profileWith({ capabilities = {}, beyond = [], atStart = [] }) {
   return validProfile({ ...raw, capabilities: { ...raw.capabilities, start: { ...start, files: [...start.files, ...atStart] }, ...capabilities } });
 }
 
+/** A capability a kit has in its own way, with no item of the default kit. */
+export const OF_ITS_OWN = { commands: [{ run: './kit other', held: 'kit.sh' }] };
+
 export const profileWithout = (keys) => profileWith({ capabilities: Object.fromEntries(keys.map((key) => [key, 'lacks'])) });
 
 export const teamOn = (spec, profile) => teamFiles(spec, { aside: true, profile });
@@ -60,6 +63,18 @@ export function scan(team, key, spec, profile) {
   const patterns = namesOf(key, spec, profile).map((name) => [name, asWords(name)]);
   return [...documentsOf(team)].flatMap(([path, text]) => withoutFallback(path, text, key).split('\n').flatMap((line, index) => patterns.filter(([, pattern]) => pattern.test(line)).map(([name]) => `${path}:${index + 1} ${key} ${name}`)));
 }
+
+/** The headings of level 2 or deeper of the documents of `team` with nothing before the next one of their level or above, or before the end, each as `<path> <heading>`. */
+export function emptySections(team) {
+  return [...documentsOf(team)].flatMap(([path, text]) => {
+    const lines = text.split('\n').filter((line) => line.trim() !== '');
+    const level = (line) => /^(#+) /.exec(line)?.[1].length ?? Infinity;
+    return lines.filter((line, index) => level(line) >= 2 && level(line) < Infinity && (index === lines.length - 1 || level(lines[index + 1]) <= level(line))).map((line) => `${path} ${line}`);
+  });
+}
+
+/** Where the documents of `team` hold a value that was not given, each as `<path>: <line>`. */
+export const unfilled = (team) => [...documentsOf(team)].flatMap(([path, text]) => text.split('\n').filter((line) => /undefined|{{|: \./.test(line)).map((line) => `${path}: ${line}`));
 
 /** The relative links of the documents of `team` that lead to no file of it and not to `README.md`, each as `<path> -> <target>`. */
 export function deadLinks(team) {

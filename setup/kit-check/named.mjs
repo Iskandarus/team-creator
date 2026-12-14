@@ -1,6 +1,6 @@
 // The kit a team spec names: the owner's kit read from the creator's pinned copy, any other kit checked statically first and its seeds read from the commit the check read.
 
-import { pinnedSeed } from '../../build/render/files.mjs';
+import { pinnedSeed } from '../../build/render/kit/seeds.mjs';
 import { SpecError } from '../../build/spec/fields.mjs';
 import { inspectKit } from './check.mjs';
 

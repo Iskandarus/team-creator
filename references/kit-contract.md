@@ -143,13 +143,13 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 | `.githooks/` | `build/render/config.mjs`, `build/spec/project/hooks-folder.mjs` | `hooksPath` of the configuration, and the role that writes the hooks |
 | `.claude/skills/autopilot/SKILL.md` | `templates/workflow/autopilot.md`, `templates/workflow/team.md` | The `autopilot` skill the docs name |
 | `.claude/skills/analyze-autopilot/SKILL.md` | `templates/workflow/autopilot/run-journal.md` | `/analyze-autopilot` after a run |
-| `.github/pull_request_template.md` | `build/render/files.mjs` | A seed the build writes (`KIT_SEEDS`) |
-| `.github/ISSUE_TEMPLATE/task.md` | `build/render/files.mjs` | A seed the build writes (`KIT_SEEDS`) |
-| `.github/ISSUE_TEMPLATE/bug.md` | `build/render/files.mjs` | A seed the build writes (`KIT_SEEDS`) |
-| `.github/ISSUE_TEMPLATE/config.yml` | `build/render/files.mjs` | A seed the build writes (`KIT_SEEDS`) |
-| `docs/workflow/test-cases.md` | `build/render/files.mjs` | The seed the build renders for the team |
-| `docs/workflow/test-cases.md: the line of the seed` | `build/render/files.mjs` | `SEED_OWNER`, the line the build replaces with the project's ownership |
-| `docs/workflow/test-cases.md: the line of the device levels` | `build/render/files.mjs` | `SEED_LEVELS`, the line the build replaces with the team's device levels |
+| `.github/pull_request_template.md` | `build/render/kit/seeds.mjs` | A seed the build writes (`KIT_SEEDS`) |
+| `.github/ISSUE_TEMPLATE/task.md` | `build/render/kit/seeds.mjs` | A seed the build writes (`KIT_SEEDS`) |
+| `.github/ISSUE_TEMPLATE/bug.md` | `build/render/kit/seeds.mjs` | A seed the build writes (`KIT_SEEDS`) |
+| `.github/ISSUE_TEMPLATE/config.yml` | `build/render/kit/seeds.mjs` | A seed the build writes (`KIT_SEEDS`) |
+| `docs/workflow/test-cases.md` | `build/render/kit/seeds.mjs` | The seed the build renders for the team |
+| `docs/workflow/test-cases.md: the line of the seed` | `build/render/kit/seeds.mjs` | `SEED_OWNER`, the line the build replaces with the project's ownership |
+| `docs/workflow/test-cases.md: the line of the device levels` | `build/render/kit/seeds.mjs` | `SEED_LEVELS`, the line the build replaces with the team's device levels |
 
 The project's own `kit.mjs install` is not in the contract: the creator installs with its pinned `runKit`, and no file of the creator relies on the project's `install`.
 

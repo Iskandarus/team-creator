@@ -58,7 +58,7 @@ const isOthersFormCheck = ({ held }) => held.item !== OWN.formCheck.form;
 
 const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
 
-/** What a team's files read of the kit of `profile`, one `validProfile` read; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run. */
+/** What a team's files read of the kit of `profile`, one `validProfile` read; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `seeds` the paths of the seeds it puts in the project. */
 export function kitOf({ capabilities, beyond, install }) {
   const own = ownOf(capabilities);
   const others = Object.fromEntries(CAPABILITIES.map((key) => [key, isOwn(key, own) ? '' : othersOf(capabilities[key])]));
@@ -78,6 +78,7 @@ export function kitOf({ capabilities, beyond, install }) {
     beyond,
     inProject: standsInProject(install),
     formChecks: capabilities.formCheck === LACKS ? [] : exactLines(capabilities.formCheck.commands.filter(isOthersFormCheck), install),
+    seeds: standsInProject(install) ? install.seeds.map(({ path }) => path) : [],
   };
   const unwritten = Object.keys(OPTIONAL).filter((path) => !OPTIONAL[path](kit));
   return { ...kit, unwritten, guides: Object.keys(OPTIONAL).filter((path) => path.startsWith(GUIDES) && !unwritten.includes(path)) };

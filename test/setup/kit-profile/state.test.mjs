@@ -2,6 +2,7 @@ import { describeProfile, lineOf, loopProfile, noSuchSource, shippedProfile } fr
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { ProfileError, validProfile } from '../../../setup/kit-check/profile/format.mjs';
+import { covers } from '../../../setup/kit-check/profile/state.mjs';
 import { removeTempFolders } from '../../support.mjs';
 
 after(removeTempFolders);
@@ -67,6 +68,14 @@ test('a state folder is refused when it holds a file of the tasks or of the road
     ['work/', tasks('work/'), 'tasks'],
     ['tickets/', roadmap('tickets/ORDER.md'), 'roadmap'],
   ]) assert.equal(stateOf([folder], changes), ofTheLists(key), folder);
+});
+
+test('a state folder covers the folder of a role it hides or lies in, however the folder is written', () => {
+  const covered = [['cmd/', 'cmd/'], ['internal/', 'cmd/internal/'], ['CMD/', './cmd/'], ['docs/kit/', 'docs/'], ['docs/kit/', 'Docs//'], ['app/src/', 'app/src/web/']];
+  const beside = [['.loop/', 'cmd/'], ['.loop/', './'], ['app/src/', 'web/app/src/'], ['cmdx/', 'cmd/'], ['docs/kit/', 'kit/']];
+
+  for (const [folder, owned] of covered) assert.equal(covers(folder, owned), true, `${folder} ${owned}`);
+  for (const [folder, owned] of beside) assert.equal(covers(folder, owned), false, `${folder} ${owned}`);
 });
 
 test('a state folder beside the files of the team and of the tasks fits, and one given twice counts once', () => {

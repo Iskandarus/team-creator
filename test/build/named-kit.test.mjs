@@ -133,7 +133,7 @@ test('the spec kit takes only a git address of its own transport and a tag name'
     assert.equal(line.includes(source), false, source);
   }
   for (const ref of ['v1/../v2', 'v3/', '-v3', 'v 3', '', 3]) assert.equal(refusal({ source: 'https://example.org/kit.git', ref }), 'team spec: kit.ref is not a tag name.', String(ref));
-  assert.equal(refusal({ source: 'https://example.org/kit.git', ref: 'v3', commit: 'abc' }), 'team spec: kit.commit is not a field.');
+  assert.equal(refusal({ source: 'https://example.org/kit.git', ref: 'v3', commit: 'abc' }), 'team spec: kit must name a ref or a commit, and only one of them.');
   assert.equal(refusal('https://example.org/kit.git'), 'team spec: kit must be an object.');
   assert.equal(validSpec(specOf('go-cli')).kit, null);
 });

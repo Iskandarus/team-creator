@@ -16,9 +16,16 @@ const ofTheLists = (key) => `holds a file the profile names under ${key}, which 
 const foldersOf = (path) => path.toLowerCase().split('/').slice(0, -1);
 
 /** Whether git ignores `path` in a project whose .gitignore holds the line `folder`: one part matches at any depth, two match from the root alone. */
-function hides(folder, path) {
+export function hides(folder, path) {
   const [parts, folders] = [folder, path].map(foldersOf);
   return parts.length === 1 ? folders.includes(parts[0]) : parts.every((part, index) => folders[index] === part);
+}
+
+/** Whether the state folder `folder` hides the folder `owned` of a role or lies in it. */
+export function covers(folder, owned) {
+  const plain = [...owned.split('/').filter((part) => part !== '' && part !== '.'), ''].join('/');
+  const outer = foldersOf(plain);
+  return hides(folder, plain) || (outer.length > 0 && outer.every((part, index) => foldersOf(folder)[index] === part));
 }
 
 const isFolder = (value) => typeof value === 'string' && FOLDER.test(value) && !value.split('/').some(isGitFolder);

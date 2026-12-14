@@ -3,7 +3,8 @@
 import { taskReferences } from '../../../.kit/kit/scripts/form/task-references.mjs';
 import { refuse } from '../fields.mjs';
 
-function* textsOf(value, field) {
+/** Every text of `value` with the field that holds it. */
+export function* textsOf(value, field) {
   if (typeof value === 'string') yield { text: value, field };
   else if (Array.isArray(value)) for (const [index, item] of value.entries()) yield* textsOf(item, `${field}[${index}]`);
   else if (value !== null && typeof value === 'object') for (const [key, item] of Object.entries(value)) yield* textsOf(item, field ? `${field}.${key}` : key);

@@ -4,9 +4,9 @@ The team works when the owner asks for it{{#if autopilotRuns}}, and when the aut
 
 ## The Lead
 
-The main chat is the Manager and the Lead. It talks with the owner, takes the next rows of the roadmap, splits them, opens a worktree for each task, hands the work to the subagents in `.claude/agents/`, reviews it, pushes the branch and opens the pull request. It writes no change itself and never starts an agent that is not a role of `.claude/agents/`.
+The main chat is the Manager and the Lead. It talks with the owner, takes the next {{#if kit.has.roadmap}}rows of the roadmap{{else}}tasks of the task list{{/if}}, splits them, opens a {{#if kit.has.worktrees}}worktree{{else}}branch{{/if}} for each task, hands the work to the subagents in `.claude/agents/`, reviews it, pushes the branch and opens the pull request. It writes no change itself and never starts an agent that is not a role of `.claude/agents/`.
 
-Only the main chat creates worktrees and branches. A subagent does not push, open a pull request or merge. {{owner.merges}}.
+Only the main chat creates {{#if kit.has.worktrees}}worktrees and {{/if}}branches. A subagent does not push, open a pull request or merge. {{owner.merges}}.
 
 ## The roles
 
@@ -28,23 +28,29 @@ Only the main chat creates worktrees and branches. A subagent does not push, ope
 {{/each}}
 {{/if}}
 
+{{#if kit.has.worktrees}}
 ## Worktrees and parallel work
 
 Each task has its own worktree under `{{worktreesFolder}}/<role>-<slug>`, and the main folder stays on `main`. Every author of the task works in that worktree and `reviewer` checks it{{#if testers}}; a tester checks its head in the tester's own QA folder{{/if}}.
 
 Several tasks run at once: at most three authors{{#if testers}}, and one tester per group{{/if}}. A task starts beside the others only when it needs nothing that is still in flight and touches none of its files.
+{{else}}
+## One task at a time
+
+Tasks run one at a time in the main checkout, each on its own branch; the next one starts when the one before has left it. Every author of the task works there and `reviewer` checks it there{{#if testers}}; a tester checks its head in the tester's own QA folder{{/if}}.
+{{/if}}
 
 ## Statuses
 
-Statuses live on the GitHub Project board: Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled. A task sent back is Todo with the `reopened` label. When no Todo task can start, the Lead takes the next unblocked Backlog task in the roadmap's order; an issue with `on-hold` or an open blocker is never taken. One issue goes the whole way; no issues are opened for review or testing.
+{{#if kit.own.status}}Statuses live on the GitHub Project board: Backlog, Todo, In progress, In review, Ready for test, In test, Waiting for owner, Blocked, Done, Cancelled. A task sent back is Todo with the `reopened` label. When no Todo task can start, the Lead takes the next unblocked Backlog task in {{else}}{{#if kit.lacks.board}}The task list is the state of the work: a task is open, or it is marked done there. {{/if}}A task sent back stays open with the `reopened` label. The Lead takes the next unblocked open task in {{/if}}{{#if kit.has.roadmap}}the roadmap's order{{else}}the order of the task list{{/if}}; an issue with `on-hold` or an open blocker is never taken. One issue goes the whole way; no issues are opened for review or testing.
 
 ## The order of a change
 
 1. Test design: `test-designer` proposes the cases and the Lead writes them into the issue ([test-cases.md](test-cases.md)). In a small task the author writes them first into its notes, and the Lead checks them and writes them in before the author codes.
 2. The author commits in the branch and the pull request opens.
-3. The Lead review: `reviewer` posts its findings as a comment on the pull request; a round of mechanical findings only goes to `fixer`.
+3. The Lead review: `reviewer` posts its findings as a comment on the pull request; a round of mechanical findings only goes to `fixer`.{{#if kit.lacks.review}} The kit has no review step: the Lead starts `reviewer` itself.{{/if}}
 {{#if testers}}
-4. After the Lead review the card goes to Ready for test; a free tester of each group the task needs takes it ({{testersLine}}). Their bugs go as one comment on the issue, which is marked `reopened`.
+4. After the Lead review the {{#if kit.own.status}}card goes to Ready for test{{else}}task goes to the testers{{/if}}; a free tester of each group the task needs takes it ({{testersLine}}). Their bugs go as one comment on the issue, which is marked `reopened`.
 5. The owner, then merge.
 {{else}}
 4. The owner, then merge. This project has no testers: the cases are proven by the tests the checks run.

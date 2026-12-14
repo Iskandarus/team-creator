@@ -4,7 +4,7 @@
 
 - [README.md](README.md) - what the project is and the rules of the product that must not be broken. Read it before the first change.
 - `docs/` - the decisions behind the project and the workflow. Read the part you are about to change before changing it.
-- The roadmap - the order of the work, one row per open issue{{#if owner.bot}}{{#if kit.own.ask}}, kept in the autopilot service ([docs/ops/service.md](docs/ops/service.md)) and read with the `roadmap` MCP server of `.mcp.json`{{/if}}{{/if}}. The status of every issue is on the GitHub Project board of `{{project.board.owner}}` whose number `project.number` of `autopilot.config.json` holds; the setup after the team's merge takes the board that number names, or creates one and writes its number.
+{{#if kit.has.roadmap}}- The roadmap - the order of the work, one row per open issue{{#if kit.own.queue}}{{#if owner.bot}}{{#if kit.own.ask}}, kept in the autopilot service ([docs/ops/service.md](docs/ops/service.md)) and read with the `roadmap` MCP server of `.mcp.json`{{/if}}{{/if}}{{/if}}.{{else}}- The order of the work is the order of the task list.{{/if}}{{#if kit.own.status}} The status of every issue is on the GitHub Project board of `{{project.board.owner}}`{{#if kit.own.config}} whose number `project.number` of `autopilot.config.json` holds; the setup after the team's merge takes the board that number names, or creates one and writes its number{{/if}}.{{/if}}
 
 This file holds the rules of the work and the traps that are easy to fall into. A new rule is one bullet here; its argument goes to `docs/`.
 
@@ -41,12 +41,23 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 - **File length: 200 lines is the target, 300 is fine, 350 is the ceiling.** Past that, split, and name the new file for what it holds.
 - **At most 6-7 files per folder.** A folder that grows past that is split into subfolders by meaning. Splitting a folder never means merging files.
 {{else}}
-- **The form limits are this project's own**, as the form section of `autopilot.config.json` sets them: at most {{form.maxFileLines}} lines a file, {{form.maxFilesPerFolder}} files a folder and characters up to code point {{form.maxCodePoint}}. A new file stays well under them, and a file past them is split by meaning.
+- **The form limits are this project's own**{{#if kit.own.config}}, as the form section of `autopilot.config.json` sets them{{/if}}: at most {{form.maxFileLines}} lines a file, {{form.maxFilesPerFolder}} files a folder and characters up to code point {{form.maxCodePoint}}. A new file stays well under them, and a file past them is split by meaning.
 {{/if}}
+{{#if kit.own.config}}
 - **Every exemption from the form rules is listed with its reason** in the form section of `autopilot.config.json`.
+{{else}}
+{{#each exemptions}}
+- **Exempt from the form rules:** {{what}} ({{rules}}): {{reason}}.
+{{/each}}
+{{/if}}
 - **The code describes itself.** No explanatory comments between statements. A doc comment is one line, and only where the name does not already say it. Reasoning, history and measurements go to `docs/`, never into the code.
 - **No task numbers** (`#<n>` or otherwise) in code, comments, tests, `docs/` or any other file in git.
+{{#if kit.own.form}}
 - **`{{formCheck}}` checks the typed characters, the file length, the files per folder and the task numbers** over the files git knows, so run it after the commit too.
+{{/if}}
+{{#if kit.lacks.formCheck}}
+- **No tool checks these rules**: the author and the reviewer check them by reading.
+{{/if}}
 {{#if secrets}}
 - **Secrets stay out of the conversation.** The owner keeps {{secretsLine}} in the environment of the machine. An agent uses a secret only as `$NAME` in a command and never prints one.
 {{else}}
@@ -66,7 +77,14 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 {{/each}}
 ## Checks
 
-- Every pull request: `{{formCheck}}`{{#each alwaysChecks}}, {{line}}{{/each}}.
+{{#if everyPullRequest}}
+- Every pull request: {{everyPullRequest}}.
+{{else}}
+{{#if areaChecks}}
+{{else}}
+- The project has no checks of its own yet: the author and the reviewer read a change against the rules of this file.
+{{/if}}
+{{/if}}
 {{#each areaChecks}}
 - A change to {{paths}}, {{where}}: {{commands}}, all green before a commit.
 {{/each}}
@@ -85,7 +103,7 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 
 ## Branches and pull requests
 
-- **One task, one branch `<role>/<slug>`**: English, lowercase, hyphens, no task number. In the team each task has its own worktree under `{{worktreesFolder}}`, made by `begin` from `origin/main` with `--no-track`, so an editor's sync never pushes it to `main`.
+- **One task, one branch `<role>/<slug>`**: English, lowercase, hyphens, no task number. {{#if kit.has.worktrees}}In the team each task has its own worktree under `{{worktreesFolder}}`{{#if kit.own.begin}}, made by `begin` from `origin/main` with `--no-track`, so an editor's sync never pushes it to `main`{{/if}}.{{else}}In the team the main chat makes it in the main checkout from an up-to-date `main`.{{/if}}
 - **One pull request per task** to `main`, by `.github/pull_request_template.md`, saying which issue it closes.
 - **Conflicts:** rebase the task branch on `origin/main` and push it with `--force-with-lease`, only to that branch.
 - **The live system changes only by the owner's hand**: a hand-back says what needs deploying.

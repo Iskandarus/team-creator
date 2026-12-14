@@ -38,7 +38,7 @@ When you cannot finish a step, report it as one block named `Failure`, with the 
 - `log`: the `.scratch` log path.
 - `tried`: the attempts made.
 - `partial`: what is done, the head commit and the cases that pass.
-- `state`: the worktree, clean or not, and the last commit.
+- `state`: the {{#if kit.has.worktrees}}worktree{{else}}checkout{{/if}}, clean or not, and the last commit.
 - `alternatives`: the next ways on, the recommended one first.
 
 The categories: `transient` is a network or GitHub timeout, a spent or refused GraphQL call, a test that flakes under load, a device not ready; `validation` is a brief, a case or an input that is wrong or contradicts the code; `permission` is a command the harness or the owner's rules refused, or a sign-in or a secret the owner has to give; `business` is a product rule or an owner's decision that forbids the step.

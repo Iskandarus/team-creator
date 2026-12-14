@@ -79,9 +79,12 @@ Questions go to the owner in the chat, in {{owner.language}}, each with the opti
 The Lead writes an owner's lasting decision into `common.md` of the decisions folder itself.
 {{/if}}
 
-{{#if kit.beyond}}
+{{#if kit.hasExtras}}
 ## What else the kit has
 
+{{#each kit.more}}
+- For {{subject}}, in addition to what these documents name: {{names}}.
+{{/each}}
 {{#each kit.beyond}}
 - {{name}}: {{sentence}} Command: `{{run}}`.
 {{/each}}

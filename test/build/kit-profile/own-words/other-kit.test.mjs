@@ -1,6 +1,7 @@
 import { VARIANTS, deadLinks, differing, documentsOf, emptySections, profileWith, teamOn, unfilled } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CAPABILITIES } from '../../../../setup/kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../../../../setup/kit-check/profile/shipped.mjs';
 import { shippedProfile as rawProfile } from '../../../setup/kit-profile/support.mjs';
 import { sectionOf } from '../../../support.mjs';
@@ -12,6 +13,20 @@ const DEFAULT_KIT = ['scripts/', 'autopilot.config.json', 'Telegram', 'relay', '
 const named = ({ commands = [], files = [] }) => [...commands.map(({ run }) => run), ...files];
 const agentsOf = (team) => new Map([...team].filter(([path]) => path.startsWith('.claude/agents/')));
 const textOf = (team) => [...documentsOf(team).values()].join('\n');
+const MORE = { run: './more.sh', held: 'more.sh' };
+const SHIPPED = rawProfile().capabilities;
+const DEFAULT_PARTS = CAPABILITIES.filter((key) => key !== 'update' && SHIPPED[key] !== 'lacks');
+
+/** The lines of `text` that are not of `usual`, or null when a line of `usual` is gone or has moved. */
+function addedLines(text, usual) {
+  const kept = usual.split('\n');
+  const added = [];
+  for (const line of text.split('\n')) {
+    if (line === kept[0]) kept.shift();
+    else added.push(line);
+  }
+  return kept.length > 0 ? null : added.filter(Boolean);
+}
 
 for (const [variant, spec] of Object.entries(VARIANTS)) {
   test(`TC-other-kit-words-02 a kit that has every capability under other names is named by them alone, channel ${variant}`, () => {
@@ -65,20 +80,33 @@ test('the default step for the states with columns of another name gives those c
   assert.ok(!statuses.includes('Backlog'));
 });
 
-test('the default kit with a command more under a capability names that command beside its own', () => {
-  const { start, journal } = rawProfile().capabilities;
-  const more = { run: './more.sh', held: 'more.sh' };
-  const on = (capabilities) => teamOn(VARIANTS.bot, profileWith({ capabilities }));
-  const usual = teamOn(VARIANTS.bot, shippedProfile());
+for (const [variant, spec] of Object.entries(VARIANTS)) {
+  test(`TC-other-kit-words-05 the default kit with a command more under a capability keeps its sentences and names that command once as an addition, channel ${variant}`, () => {
+    const usual = documentsOf(teamOn(spec, shippedProfile()));
+    assert.equal(DEFAULT_PARTS.length, 13);
 
-  const autopilot = 'docs/workflow/autopilot.md';
-  const started = on({ start: { ...start, commands: [...start.commands, more] } });
-  const logged = on({ journal: { ...journal, commands: [...journal.commands, more] } });
+    for (const key of DEFAULT_PARTS) {
+      const { commands = [] } = SHIPPED[key];
+      const team = documentsOf(teamOn(spec, profileWith({ capabilities: { [key]: { ...SHIPPED[key], commands: [...commands, MORE] } } })));
 
-  assert.ok(started.get(autopilot).includes("run by the kit's steps (`node scripts/autopilot/skill.mjs <step>`) and by `./more.sh` with the owner away."));
-  assert.ok(sectionOf(logged.get(autopilot), 'What the kit does in a run').includes('- The record of the run: `./more.sh`.'));
-  assert.deepEqual([differing(started, usual), differing(logged, usual)], [[autopilot], [autopilot]]);
-});
+      assert.deepEqual([...team.keys()], [...usual.keys()], key);
+      assert.deepEqual([...team].filter(([path, text]) => addedLines(text, usual.get(path)) === null).map(([path]) => path), [], key);
+      const added = [...team].flatMap(([path, text]) => addedLines(text, usual.get(path)).map((line) => `${path} ${line}`));
+      assert.equal(added.length, 2, `${key}: ${added.join(' | ')}`);
+      assert.equal(added[0], `${TEAM} ## What else the kit has`, key);
+      assert.match(added[1], /^docs\/workflow\/team\.md - For [a-z ]+, in addition to what these documents name: `\.\/more\.sh`\.$/, key);
+    }
+  });
+
+  test(`a command that stands under a capability without the default kit's item is named in place and not as an addition, channel ${variant}`, () => {
+    for (const key of DEFAULT_PARTS) {
+      const team = teamOn(spec, profileWith({ capabilities: { [key]: { commands: [MORE] } } }));
+
+      assert.ok(textOf(team).includes('`./more.sh`'), key);
+      assert.ok(!team.get(TEAM).includes('What else the kit has'), key);
+    }
+  });
+}
 
 test('the default command that opens a task takes the word of the kit for it', () => {
   const tasks = { files: ['tasks.md'], words: { task: 'story', done: '[x]' } };

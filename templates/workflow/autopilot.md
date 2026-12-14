@@ -1,6 +1,6 @@
 # The autopilot
 
-The autopilot is the team of [team.md](team.md) run by the kit{{#if kit.own.steps}}'s steps (`node scripts/autopilot/skill.mjs <step>`){{#if kit.own.skill}}{{#if kit.others.start}} and by {{kit.others.start}}{{/if}}{{/if}}{{else}}{{#if kit.others.start}} ({{kit.others.start}}){{/if}}{{/if}} with the owner away. {{#if kit.own.skill}}The `autopilot` skill{{else}}The kit{{/if}} describes the loop the Lead follows; this file holds what is this project's own: the stages a change goes through, the models, and why.
+The autopilot is the team of [team.md](team.md) run by the kit{{#if kit.own.skill}}{{#if kit.own.steps}}'s steps (`node scripts/autopilot/skill.mjs <step>`){{/if}}{{else}} ({{kit.others.start}}){{/if}} with the owner away. {{#if kit.own.skill}}The `autopilot` skill{{else}}The kit{{/if}} describes the loop the Lead follows; this file holds what is this project's own: the stages a change goes through, the models, and why.
 
 {{#if owner.bot}}
 {{#if kit.own.ask}}

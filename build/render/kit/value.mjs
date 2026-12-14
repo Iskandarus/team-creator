@@ -1,7 +1,7 @@
 // The `kit` value the templates read, worked out from the profile of the team's kit.
 
 import { CAPABILITIES, LACKS, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
-import { hasDefaultStates, othersOf, statesOf, taskWords } from './named.mjs';
+import { hasDefaultStates, moreOf, othersOf, statesOf, taskWords } from './named.mjs';
 
 const SKILL = 'scripts/autopilot/skill.mjs';
 
@@ -58,12 +58,15 @@ const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
 /** What the templates read of the kit of `profile`, one `validProfile` read; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for. */
 export function kitOf({ capabilities, beyond }) {
   const own = ownOf(capabilities);
-  const others = Object.fromEntries(CAPABILITIES.map((key) => [key, othersOf(capabilities[key], isOwn(key, own))]));
+  const others = Object.fromEntries(CAPABILITIES.map((key) => [key, isOwn(key, own) ? '' : othersOf(capabilities[key])]));
+  const more = moreOf(capabilities, CAPABILITIES.filter((key) => isOwn(key, own)));
   const kit = {
     ...taskWords(capabilities.tasks, others.tasks),
     states: statesOf(capabilities.board),
     parts: [others.longRuns, others.journal, others.cloudChecks].some(Boolean),
     others,
+    more,
+    hasExtras: more.length + beyond.length > 0,
     has: flags(CAPABILITIES, (key) => capabilities[key] !== LACKS),
     lacks: flags(CAPABILITIES, (key) => capabilities[key] === LACKS),
     own,

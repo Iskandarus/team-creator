@@ -13,12 +13,31 @@ const entriesOf = ({ commands, files }) => [...commands.map(({ run, held }) => (
 const held = Object.values(shippedProfile().capabilities).filter((capability) => capability !== LACKS);
 const DEFAULT_ITEMS = new Set(held.flatMap(entriesOf).map(({ item }) => item));
 
-/** The commands and the files of `capability` as one phrase, without those of the default kit when the documents say its sentences (`own`); empty when there are none. */
-export function othersOf(capability, own) {
-  if (capability === LACKS) return '';
-  const entries = entriesOf(capability).filter(({ item }) => !own || !DEFAULT_ITEMS.has(item));
-  return spoken(codes([...new Set(entries.map(({ text }) => text))]));
-}
+const SUBJECTS = {
+  start: 'starting a run',
+  tasks: 'the tasks',
+  config: 'the settings',
+  worktrees: 'the worktrees',
+  formCheck: 'the form check',
+  commitHooks: 'the commit hooks',
+  board: 'the states of the work',
+  roadmap: 'the roadmap',
+  ownerQuestions: 'the questions to the owner',
+  testers: 'the testers',
+  review: 'the review',
+  journal: 'the record of a run',
+  longRuns: 'the long runs',
+};
+
+const phraseOf = (entries) => spoken(codes([...new Set(entries.map(({ text }) => text))]));
+
+/** The commands and the files of `capability` as one phrase, for the sentences that stand in place of the default kit's; empty when the kit lacks it. */
+export const othersOf = (capability) => (capability === LACKS ? '' : phraseOf(entriesOf(capability)));
+
+/** What a kit has beside the default kit's items under each capability of `keys`, whose sentences stay the default kit's: the subject and the names. */
+export const moreOf = (capabilities, keys) => keys
+  .map((key) => ({ subject: SUBJECTS[key], names: phraseOf(entriesOf(capabilities[key]).filter(({ item }) => !DEFAULT_ITEMS.has(item))) }))
+  .filter(({ names }) => names !== '');
 
 /** What the kit calls a task, a word or two of Latin letters alone since the agents' files say it, and whether that is an issue of GitHub; how a finished one is marked, and whether the mark is a line of a file. */
 export function taskWords({ words, commands }, others) {

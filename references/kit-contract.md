@@ -15,7 +15,7 @@ A team the creator builds runs on the autopilot kit its project installs, and th
 
 ## The profile
 
-A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The files of a team are rendered from a profile ([its documents](#the-documents-of-a-team) and [the rest](#the-files-outside-the-templates)); a kit a spec names is still checked against [the contract](#the-contract) with `check.mjs`, and the setup reads no profile.
+A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The files of a team are rendered from a profile ([its documents](#the-documents-of-a-team) and [the rest](#the-files-outside-the-templates)), and so are the texts of [its proposal](#the-proposal-of-a-team); a kit a spec names is still checked against [the contract](#the-contract) with `check.mjs`, and the setup reads no profile.
 
 | Outcome | Exit | The line |
 | --- | --- | --- |
@@ -36,12 +36,23 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | `capabilities.<key>.files` | A list of items |
 | `capabilities.<key>.words` | The kit's own words by a plain name, for example `{"done": "Done"}`; not checked against the kit. The documents of a team read `task` and `done` of `tasks` and every word of `board` ([below](#the-words-of-a-kit)) |
 | `beyond` | Optional: what the kit has beyond the capabilities, a list of `name`, `sentence`, `run` and `held` |
+| `state` | Optional: [the folders](#the-state-folders-of-a-kit) of the project in which the kit keeps the state of its runs; none when it is absent |
 
 - **An item** is `<path>`, `<folder>/`, or `<path>: <form> <name>`. The form is `step` (a key of `const steps`), `export`, `command` (a whole string literal) or `text` (words found in the file, comments included); the first three are found with comments dropped. Only a regular file counts as held, so a symlink or a submodule does not.
 - **Paths** are the project's for the way `manifest` and the source's own for the other two. With `manifest`, an item of `install.seeds` must be one of the manifest's seeds, and any other item may be a kit file or a seed. A path has printable ASCII only, with no backslash, colon, backtick or `*`, and no part of it starts with `-` or starts or ends with a space; it is not absolute, has no empty, `.` or `..` part, and lies in no `.git` folder.
 - **Texts** (`run`, `name`, `sentence`, the values of `words`, the name in an item) are one line of at most 200 characters with no control character, no invisible or direction-changing character (Unicode's format characters), no lone surrogate and no backtick.
 - **A command proves itself.** When `held` has a form, `run` holds its name as a word of its own, between spaces, quotes, equals signs or the ends of the line.
 - **What was not confirmed is written as `lacks`**, and a field the format does not know is refused.
+
+### The state folders of a kit
+
+Git must not hold the state of a kit's runs, so the build adds each folder of `state` the project does not ignore yet to its `.gitignore`, as the line it is in the profile. A line of `.gitignore` can do more than ignore one folder, so only these are taken (`setup/kit-check/profile/state.mjs`):
+
+- **One or two folder names, each with a slash after it** (`.loop/`, `var/kit/`). A name has letters of A to Z, digits, dots, dashes and underscores, starts with none of the marks git reads as something else, such as `!`, `#` or `*`, and is not git's own folder.
+- **No folder the team keeps its files in**, nor one inside it, in any case of letters: `.claude/agents/`, `.github/`, `docs/workflow/`, `docs/ops/`, `docs/cases/` and what holds them. Git matches a line of one name at any depth, so `workflow/` hides `docs/workflow/` and is refused too; a line of two names counts from the root alone.
+- **No folder that holds a file the profile names** under `tasks.files` or `roadmap.files`, since git must hold the task list and the roadmap.
+
+The folder is not looked for in the kit: a run creates it.
 
 ### The capabilities
 
@@ -137,6 +148,25 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 
 **Whose seeds.** A seed is the kit's own, from the checked commit, when `install.seeds` names it, the kit is not installed by its own installer, and it has the default `ready` and keeps its tasks in GitHub issues. Otherwise the creator writes its own version (`build/render/kit/seeds.mjs`), because the documents of a team rely on the Done list of the pull request and on the table of the cases. Its version of `docs/workflow/test-cases.md` is the template `templates/workflow/test-cases.md`; for the default kit it gives the same bytes as the pinned seed, which the unit suite holds, so a seed that changes with a new pin shows there. A kit's own `test-cases.md` without the two lines the build fills in stops the build in one line before any write.
 
+### The proposal of a team
+
+The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages (`build/render/kit/commits.mjs`), the form check (`build/form/check.mjs`) and the lines of `.gitignore` (`build/gitignore.mjs`) take a profile, and the shipped one when none is given; `build/propose.mjs` and `edit/propose.mjs` give none yet. The sentences on the kit are in `build/render/kit/proposal.mjs`. A kit is the default one here only when its whole profile is the shipped one.
+
+| Place | For a kit that is not the default one |
+| --- | --- |
+| What changed | The files that are written, and no other |
+| The kit, a section of its own | The source and the pin; each form check command the settings leave out; the testers of the spec a kit without testers leaves out; the configuration files of the kit, which nobody writes |
+| The roles | No tester the kit cannot serve |
+| Registering in the service, the Telegram bot | Only with the default `ask` |
+| The form line | With no form check, or one of the kit's own, that no tool checked the form rules on the branch |
+| Next | The kit is installed, and the team takes its first task from its task list |
+| Commit messages | Nothing of the default kit; the message of `.gitignore` names the state folders |
+
+- **A form check that is not the default kit's is never run by the creator**, even when the project has the file: the proposal runs on the owner's machine before anyone there has read that code.
+- **An edit keeps its commit for the configuration files** on a kit that has none, since it may remove those of the kit before.
+- **What a profile brings into a description stands in code marks**, which it cannot close. A commit message takes only the state folders.
+- **The texts of the default kit are recorded by their hashes** in `test/build/kit-profile/proposal/record.json`; a change made to them on purpose records them again with `node test/build/kit-profile/proposal/record.mjs`.
+
 ### What the settings may allow
 
 `.claude/settings.json` of a team decides what its agents run without asking the owner, and a profile is a claim by whoever wrote it. So a profile gives the settings as little as it can (`build/render/settings.mjs`, `build/render/kit/form-check.mjs`).
@@ -148,7 +178,7 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 - **The program is the kit's own proven file**: `./` and the path of `held`, or `node`, `python`, `python3`, `bash` or `sh` with exactly that path as the next word, so no option such as `-e` or `--import` stands before it. The path without `./` counts only when it holds a `/` and no `=`: a shell looks a bare name up among the installed programs, so a kit with a file named `gh` would get the real one, and it reads `A=b/c` as a variable before another command. After `bash` or `sh` the path must hold a `/` too: a shell given a bare name that is not in the current folder looks it up in `PATH`, so `bash npx -y <package>` in a kit that names a file `npx` would start the installed one. `node` and `python` look nothing up in `PATH`. `node inspect` and `node debug` start a debugger on the next word, whatever file has that name.
 - **No word is `merge`, `push` or `force`**, in any case, also after dashes, a dot or a slash, and also as the start of a longer word at a sign, such as `--force-with-lease` or `--push=all`.
 - **The kit is installed by `manifest` or `copy`**, where the path of `held` is the project's. Its own installer may put the file anywhere.
-- **A command that does not pass is left out**, which is no refusal of the kit: Claude Code asks the owner when an agent runs it.
+- **A command that does not pass is left out**, which is no refusal of the kit: Claude Code asks the owner when an agent runs it, and the team's pull request names it.
 - **The deny list is the same for every kit**, and no field of a profile adds to it or removes from it.
 
 **What this cannot stop.** An allowed script of the kit can do anything its author wrote, a merge included: the deny list reads the command line, not what a script does. With `copy`, nothing holds the path of `held` against `install.files`, so a profile that does not copy the file allows a path the project may fill with something else. The owner sees the entry in the team's pull request, which names the kit, and merges it or not.
@@ -206,7 +236,7 @@ Only the creator's own tooling imports these, from its pinned `.kit/`, so a proj
 - A profile's pin by commit is read by its hash, and a host may also serve a commit that was pushed only to a fork of the source: a hash proves what was read, not that the commit is the source's own.
 - The words of a profile and the sentences of its `beyond`, which the documents of a team repeat, are not checked against the kit. Neither is a `run`: the check proves that its `held` is in the kit and, when `held` has a form, that `run` holds its name, never that the command is safe or does what the profile says; the same goes for `install.run`.
 - The Status, Agent and `Test on` fields the pinned kit sets on the board must be the ones the project's kit reads.
-- The `.autopilot/` state folder `build/propose.mjs` ignores must be the one the project's kit keeps, and its `start` and `baseline` must need only that folder clean.
+- The `state` of a profile is not checked against the kit, since a run creates the folder: a kit that keeps its state elsewhere leaves it to git, and `.autopilot/` must be the one folder the `start` and `baseline` of the default kit need clean.
 - The lock the pinned installer writes must be what the project's `kit.mjs update` reads.
 - The configuration must load in the project's loader, which `checkTag` checks at setup, after the static check.
 - The kit's skills should link only to docs the build renders.

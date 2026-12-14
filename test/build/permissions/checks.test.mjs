@@ -62,6 +62,12 @@ const ONE_ENTRY = [
   [['make'], 'make *'],
 ];
 
+const BY_ANOTHER_NAME = [
+  ['A=1', 'bash', 'x.sh'],
+  ['NODE_ENV=test', 'node', 'x.mjs'],
+  ['CI=1', 'npm', 'test'],
+];
+
 const ASKED_TOO = [
   ['uv', 'run', '-'],
   ['deno', 'run', '-'],
@@ -115,6 +121,13 @@ for (const run of WITH_CODE) {
 for (const [run, pattern] of ONE_ENTRY) {
   test(`TC-settings-gaps-05 a check is allowed after the script or the tool it names, or as its exact line: ${JSON.stringify(run)}`, () => {
     assert.deepEqual(allowOn(run), allowWith([pattern, ...TOOLS]));
+  });
+}
+
+for (const run of BY_ANOTHER_NAME) {
+  test(`TC-settings-gaps-07 a check that starts with an assignment or reaches an interpreter by another name is not allowed: ${JSON.stringify(run)}`, () => {
+    assert.deepEqual(allowOn(run), allowWith(TOOLS));
+    assert.deepEqual(allowOn(run), permissionsFor(VARIANTS.bot).allow);
   });
 }
 

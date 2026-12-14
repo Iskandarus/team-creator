@@ -2,6 +2,7 @@
 
 import { hasCommands, isInterpreter, isKnown, isOtherRunner, isPowerShell, isScriptRuntime, nameOf, takesBareFile, wordsBeforeTool } from './programs.mjs';
 
+const ASSIGNMENT = /^[A-Za-z_]\w*=/;
 const PLAIN = /^[A-Za-z0-9_./=@,+-]+$/;
 const UNSAFE_IN_PREFIX = /[\s*]/;
 const CODE_OPTION = /^(?:-c|-e|--eval(?:=.*)?)$/s;
@@ -45,7 +46,7 @@ const opensShell = (words, before) => SHELL_WITHOUT_A_COMMAND.includes(nameOf(wo
 function ownEntry(words) {
   const [program, second] = words;
   const name = nameOf(program);
-  if (words.slice(0, 2).some((word) => UNSAFE_IN_PREFIX.test(word)) || ALWAYS_ASKED.includes(name)) return null;
+  if (ASSIGNMENT.test(program) || words.slice(0, 2).some((word) => UNSAFE_IN_PREFIX.test(word)) || ALWAYS_ASKED.includes(name)) return null;
   if (second !== undefined && (CODE_OPTION.test(second) || FROM_INPUT.test(second))) return null;
   if (isPowerShell(program)) return powerShellEntry(words);
   if (name === 'node' && second === '--test' && !words.some((word) => NODE_CODE.test(word))) return anyAfter([program, second]);

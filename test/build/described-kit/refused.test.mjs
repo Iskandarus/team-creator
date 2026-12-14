@@ -2,7 +2,7 @@ import { NO_COMMIT, absentKit, buildOn, loopOf, loopSpec, specOn } from './suppo
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { hasCreatorFolder, statusOf } from '../../setup/kit-check/named-kit.mjs';
-import { projectWithOrigin, removeTempFolders } from '../../support.mjs';
+import { projectWithOrigin, removeTempFolders, specOf } from '../../support.mjs';
 
 after(removeTempFolders);
 
@@ -66,6 +66,8 @@ const TAKEN = [
   ['TC-described-kit-08 a form check in a copied folder is taken', withProfile({ install: copying(['tools/']), capabilities: checkedBy('tools/form.sh') })],
 ];
 
+const unreadable = ({ kit }) => `the kit at ${NO_COMMIT} of ${kit.source} cannot be read, and nothing was written: the source ${kit.source} does not exist or cannot be read`;
+
 function assertStops(spec, line) {
   const { repo } = projectWithOrigin();
 
@@ -88,7 +90,7 @@ for (const [name, specWith] of TAKEN) {
   test(name, () => {
     const spec = specWith();
 
-    assertStops(spec, `the kit at ${NO_COMMIT} of ${spec.kit.source} cannot be read, and nothing was written: the source ${spec.kit.source} does not exist or cannot be read`);
+    assertStops(spec, unreadable(spec));
   });
 }
 
@@ -98,4 +100,25 @@ test('an answer the kit has a use for is asked for after what the kit itself hol
 
   assertStops(specOn(kit, { capabilities: { worktrees } }), 'team spec: worktrees is missing.');
   assertStops({ ...loopSpec({ source: kit.url, commit: kit.commit, profile: loopOf(kit, { install: copying(['loop.sh', FORM]), capabilities: { config: { files: [LOADER] }, formCheck: { commands: [{ run: `node ${FORM}`, held: FORM }] } } }) }) }, 'team spec: service is missing.');
+});
+
+const WORKTREES = { worktrees: { commands: [{ run: './loop.sh --tree', held: 'loop.sh' }] } };
+
+const NULLS = [
+  ['worktrees of a team on the default kit', () => ({ ...specOf('go-cli'), worktrees: null }), 'team spec: the configuration it gives is refused by the kit: autopilot.config.json: worktrees must be an object.'],
+  ['worktrees on a described kit that has them', () => ({ ...specOn(absentKit(), { capabilities: WORKTREES }), worktrees: null }), 'team spec: worktrees must be an object.'],
+  ['worktrees on a described kit without them', () => ({ ...specOn(absentKit()), worktrees: null }), 'team spec: worktrees must be an object.'],
+  ['service on a described kit that asks nothing of it', () => ({ ...specOn(absentKit()), service: null }), 'team spec: service must be an object.'],
+];
+
+for (const [name, specWith, line] of NULLS) {
+  test(`TC-described-kit-11 a null is no answer left out and is refused by its field: ${name}`, () => assertStops(specWith(), line));
+}
+
+test('TC-described-kit-11 an answer left out is missing for the default kit and no fault on a described kit without a use for it', () => {
+  const { worktrees, ...without } = specOf('go-cli');
+  const spec = specOn(absentKit());
+
+  assertStops(without, 'team spec: worktrees is missing.');
+  assertStops(spec, unreadable(spec));
 });

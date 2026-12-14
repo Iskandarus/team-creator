@@ -13,7 +13,7 @@ export const withBoard = (raw, number) => ({ ...raw, project: { ...raw.project, 
 
 export const FORM_CHECK = { name: 'check-repo-form', run: ['node', 'scripts/check-repo-form.mjs'] };
 
-/** What the loader is given for the answers a kit has no use for; no file of the team holds it. */
+/** What the loader is given for the answers a spec leaves out since its kit has no use for them; no file of the team holds it. */
 const STAND_INS = { service: { urlVariable: 'SERVICE_URL', tokenVariable: 'SERVICE_TOKEN' }, worktrees: { folder: '../worktrees' } };
 
 const KIT_EXEMPTIONS = [
@@ -76,7 +76,7 @@ export function configOf(spec, kit = kitOf(shippedProfile())) {
     dependencies: spec.dependencies,
     testCases: testCasesOf(spec, kit),
     deviceCheck: spec.deviceCheck,
-    worktrees: spec.worktrees ?? STAND_INS.worktrees,
+    worktrees: spec.worktrees === undefined ? STAND_INS.worktrees : spec.worktrees,
     ...(spec.qa === undefined || kit.lacks.testers ? {} : { qa: spec.qa }),
     form: {
       maxCodePoint: spec.form.maxCodePoint,

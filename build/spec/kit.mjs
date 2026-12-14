@@ -11,14 +11,16 @@ function holdsPassword(source) {
   return user !== undefined && (user.includes(':') || scheme === 'https');
 }
 
-function source(value) {
-  if (typeof value === 'string' && holdsPassword(value)) refuse('kit.source', SECRET_PROBLEM);
-  if (typeof value !== 'string' || !ADDRESS.test(value)) refuse('kit.source', 'is not a git address: https, ssh, git or file, or user@host:path');
+/** `value` when it is a git address with no password and no https user; else `stop` is called with `field` and the problem. */
+export function gitAddress(value, field, stop = refuse) {
+  if (typeof value === 'string' && holdsPassword(value)) stop(field, SECRET_PROBLEM);
+  if (typeof value !== 'string' || !ADDRESS.test(value)) stop(field, 'is not a git address: https, ssh, git or file, or user@host:path');
   return value;
 }
 
-function ref(value) {
-  if (typeof value !== 'string' || !TAG.test(value) || value.includes('..') || value.endsWith('/')) refuse('kit.ref', 'is not a tag name');
+/** `value` when it is a tag name; else `stop` is called with `field` and the problem. */
+export function tagName(value, field, stop = refuse) {
+  if (typeof value !== 'string' || !TAG.test(value) || value.includes('..') || value.endsWith('/')) stop(field, 'is not a tag name');
   return value;
 }
 
@@ -26,5 +28,5 @@ function ref(value) {
 export function specKit(value) {
   if (value === undefined) return null;
   object(value, 'kit', ['source', 'ref'], ['source', 'ref']);
-  return { source: source(value.source), ref: ref(value.ref) };
+  return { source: gitAddress(value.source, 'kit.source'), ref: tagName(value.ref, 'kit.ref') };
 }

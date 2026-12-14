@@ -13,6 +13,58 @@ A team the creator builds runs on the autopilot kit its project installs, and th
 - **In the setup.** A kit that the team spec or `--from` names by a source other than the default kit's three spellings is checked the same way before `checkTag` and before any write, and a failure stops the setup with the missing items, one per line. `checkTag` refuses a fetched commit other than the checked one before the kit's loader runs, and keeps what it fetched as a local snapshot of that commit at the tag; the pinned installer reads the kit from that snapshot, pointed at it through git's environment alone while the lock names the source as given, so a tag moved after `checkTag` installs the checked commit and none of the new commit's code runs; a second run that installs a recorded kit again, its branch gone with no pull request, calls `checkTag` afresh with the recorded commit and installs from that new snapshot. Once the installer has written the kit, the setup still compares the commit in the installed lock with the checked one before anything is staged or committed. `git ls-remote --get-url` confirms the redirect in the project, while the installer fetches in a temporary repository of its own, so an `includeIf "gitdir:..."` section of the owner's own git configuration whose `insteadOf` matches only that temporary folder could still send the installer's fetch elsewhere; that comparison of the lock stops another commit fetched that way before anything of it is staged or committed. An install that fails is undone with hooks off: only what the pinned installer wrote is removed, never a file that was on disk before it ran (a path whose name is not plain ASCII or that Windows takes for another name, one git listed before in another case, or one under a folder or a submodule it listed whole, is kept when in doubt and named in the stop), and the setup removes its own branch, naming any path it could not remove and saying after every undo whether the branch was removed.
 - **The answer.** `missing` follows the order of the rows. A missing file is named alone, without its steps, exports, commands or lines. With no manifest, or one the installer refuses, only the manifest is listed, in the installer's words (a symlink, a path both a kit file and a seed, an unsafe path).
 
+## The profile
+
+A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The build, the edit and the setup do not read a profile: they check a kit against [the contract](#the-contract) with `check.mjs`.
+
+| Outcome | Exit | The line |
+| --- | --- | --- |
+| The kit holds all the profile names | 0 | `{"ok":true,"source":S,"pin":P,"commit":C,"has":[...],"lacks":[...],"beyond":[...]}`, the capability keys in the order of the table below and the names of `beyond` |
+| The kit does not hold something the profile names | 1 | `{"ok":false,"source":S,"pin":P,"commit":C,"missing":["<place>: <item>", ...]}`, the place being `install`, a capability key or `beyond[<n>]`; an item is named once per place, and only the file when the file is missing |
+| The source or the pin cannot be read | 1 | `{"ok":false,"source":S,"pin":P,"reason":"..."}`; for `install.way` `manifest` also a kit the pinned installer refuses, in its own words |
+| The profile does not fit the format | 1 | `{"ok":false,"reason":"kit profile: <field> <problem>."}`, the first problem only, never with a value, and nothing is fetched |
+
+### Its fields
+
+| Field | What it holds |
+| --- | --- |
+| `source` | A git address by the rules of the spec's `kit.source`, with none of the characters a text may not hold |
+| `pin` | Exactly one of `tag` and `commit`, the commit as 40 lowercase hex digits; a tag must give a commit, and one the source lists that gives none or cannot be fetched answers `the tag T cannot be read from S` |
+| `install` | `way` is `manifest` (the pinned installer reads `autopilot-kit.json`, which takes a tag), `copy` (the paths in `files` are copied) or `command` (the kit's own installer, named in `run`, a field of this way alone); `files` and `seeds` are optional lists of items |
+| `capabilities` | Every key of the table below, each the word `"lacks"` or an object with `commands`, `files` and `words`, at least one command or file among them |
+| `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |
+| `capabilities.<key>.files` | A list of items |
+| `capabilities.<key>.words` | The kit's own words by a plain name, for example `{"done": "Done"}`; not checked against the kit |
+| `beyond` | Optional: what the kit has beyond the capabilities, a list of `name`, `sentence`, `run` and `held` |
+
+- **An item** is `<path>`, `<folder>/`, or `<path>: <form> <name>`. The form is `step` (a key of `const steps`), `export`, `command` (a whole string literal) or `text` (words found in the file, comments included); the first three are found with comments dropped. Only a regular file counts as held, so a symlink or a submodule does not.
+- **Paths** are the project's for the way `manifest` and the source's own for the other two. With `manifest`, an item of `install.seeds` must be one of the manifest's seeds, and any other item may be a kit file or a seed. A path has printable ASCII only, with no backslash, colon, backtick or `*`, and no part of it starts with `-` or starts or ends with a space; it is not absolute, has no empty, `.` or `..` part, and lies in no `.git` folder.
+- **Texts** (`run`, `name`, `sentence`, the values of `words`, the name in an item) are one line of at most 200 characters with no control character, no invisible or direction-changing character (Unicode's format characters), no lone surrogate and no backtick.
+- **A command proves itself.** When `held` has a form, `run` holds its name as a word of its own, between spaces, quotes, equals signs or the ends of the line.
+- **What was not confirmed is written as `lacks`**, and a field the format does not know is refused.
+
+### The capabilities
+
+| Key | Core | What it is |
+| --- | --- | --- |
+| `start` | yes | The entry that starts the work, with at least one command |
+| `tasks` | yes | Reading the next task and marking it |
+| `update` | no | Updating the installed kit |
+| `config` | no | The kit's configuration file |
+| `worktrees` | no | A worktree per task |
+| `formCheck` | no | A check of the form rules |
+| `commitHooks` | no | Git hooks |
+| `board` | no | A board with states |
+| `roadmap` | no | An ordered list of the work |
+| `ownerQuestions` | no | Questions to the owner outside the chat |
+| `testers` | no | Testers of a task |
+| `review` | no | A review of a change |
+| `journal` | no | The run's journal and statistics |
+| `cloudChecks` | no | Checks run in the cloud |
+| `longRuns` | no | One session after another without the owner |
+
+The core is what no kit can lack: a pinned source, `start` and `tasks`. The shipped profile names every row of the contract below, `autopilot-kit.json` as its `install.way`, and its pin is the tag of `scripts/kit/kit.json`; the unit suite holds the page, the profile and the pin together. What other kits have and lack is in [kits.md](kits.md).
+
 ## The contract
 
 | Item | Relied on by | How |
@@ -63,6 +115,8 @@ Only the creator's own tooling imports these, from its pinned `.kit/`, so a proj
 
 ## What a static check cannot see
 
+- A profile's pin by commit is read by its hash, and a host may also serve a commit that was pushed only to a fork of the source: a hash proves what was read, not that the commit is the source's own.
+- The words of a profile and the sentences of its `beyond` are not checked against the kit. Neither is a `run`: the check proves that its `held` is in the kit and, when `held` has a form, that `run` holds its name, never that the command is safe or does what the profile says; the same goes for `install.run`.
 - The Status, Agent and `Test on` fields the pinned kit sets on the board must be the ones the project's kit reads.
 - The `.autopilot/` state folder `build/propose.mjs` ignores must be the one the project's kit keeps, and its `start` and `baseline` must need only that folder clean.
 - The lock the pinned installer writes must be what the project's `kit.mjs update` reads.

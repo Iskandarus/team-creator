@@ -1,0 +1,147 @@
+// Reads a kit profile, the description of a kit by what it has and lacks (references/kit-contract.md), and refuses one that does not fit with a line that names the field and never a value.
+
+import { readFileSync } from 'node:fs';
+import { gitAddress, tagName } from '../../../build/spec/kit.mjs';
+import { CAPABILITIES, CORE, LACKS } from './capabilities.mjs';
+import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
+
+const WAYS = ['manifest', 'copy', 'command'];
+const COMMIT = /^[0-9a-f]{40}$/;
+const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,29}$/;
+
+export class ProfileError extends Error {}
+
+const refuse = (field, problem) => {
+  throw new ProfileError(`kit profile: ${field} ${problem}.`);
+};
+
+const at = (field, key) => (field ? `${field}.${key}` : key);
+
+function plainNames(value, field) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) refuse(field || 'the profile', 'must be an object');
+  if (!Object.keys(value).every((key) => PLAIN_NAME.test(key))) refuse(field || 'the profile', 'holds a field whose name is not a plain word');
+  return Object.keys(value);
+}
+
+function object(value, field, required, optional = []) {
+  const unknown = plainNames(value, field).find((key) => !required.includes(key) && !optional.includes(key));
+  if (unknown !== undefined) refuse(at(field, unknown), 'is not a field');
+  const absent = required.find((key) => !Object.hasOwn(value, key));
+  if (absent !== undefined) refuse(at(field, absent), 'is missing');
+  return value;
+}
+
+function list(value, field, each) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) refuse(field, 'must be a list');
+  return value.map((entry, index) => each(entry, `${field}[${index}]`));
+}
+
+function line(value, field) {
+  if (!isLine(value)) refuse(field, TEXT_PROBLEM);
+  return value;
+}
+
+function item(value, field) {
+  const read = readItem(value);
+  if (read.problem) refuse(field, read.problem);
+  return read;
+}
+
+function command(value, field) {
+  const run = line(value.run, `${field}.run`);
+  const held = item(value.held, `${field}.held`);
+  if (!namesItem(run, held)) refuse(`${field}.run`, 'does not hold the name in its held');
+  return { run, held };
+}
+
+const teamCommand = (value, field) => command(object(value, field, ['run', 'held']), field);
+
+function beyond(value, field) {
+  object(value, field, ['name', 'sentence', 'run', 'held']);
+  return { name: line(value.name, `${field}.name`), sentence: line(value.sentence, `${field}.sentence`), ...command(value, field) };
+}
+
+function source(value) {
+  if (typeof value === 'string' && holdsUnsafe(value)) return gitAddress(null, 'source', refuse);
+  return gitAddress(value, 'source', refuse);
+}
+
+function pin(value) {
+  object(value, 'pin', [], ['tag', 'commit']);
+  if (Object.keys(value).length !== 1) refuse('pin', 'must name a tag or a commit, and only one of them');
+  if (Object.hasOwn(value, 'tag')) return { tag: tagName(value.tag, 'pin.tag', refuse) };
+  if (typeof value.commit !== 'string' || !COMMIT.test(value.commit)) refuse('pin.commit', 'is not a commit: 40 hex digits');
+  return { commit: value.commit };
+}
+
+function install(value, { tag }) {
+  object(value, 'install', ['way'], ['run', 'files', 'seeds']);
+  if (!WAYS.includes(value.way)) refuse('install.way', `must be one of ${WAYS.join(', ')}`);
+  if (value.way === 'manifest' && tag === undefined) refuse('pin', 'must name a tag, since install.way is manifest');
+  const hasRun = Object.hasOwn(value, 'run');
+  if (value.way === 'command' && !hasRun) refuse('install.run', 'is missing');
+  if (value.way !== 'command' && hasRun) refuse('install.run', 'is only for install.way command');
+  return {
+    way: value.way,
+    ...(hasRun ? { run: line(value.run, 'install.run') } : {}),
+    files: list(value.files, 'install.files', item),
+    seeds: list(value.seeds, 'install.seeds', item),
+  };
+}
+
+function words(value, field) {
+  if (value === undefined) return {};
+  return Object.fromEntries(plainNames(value, field).map((name) => [name, line(value[name], `${field}.${name}`)]));
+}
+
+function capability(value, key) {
+  const field = `capabilities.${key}`;
+  if (value === LACKS && CORE.includes(key)) refuse(field, 'is part of the core and cannot be lacked');
+  if (value === LACKS) return LACKS;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) refuse(field, `must be the word ${LACKS} or an object`);
+  object(value, field, [], ['commands', 'files', 'words']);
+  const commands = list(value.commands, `${field}.commands`, teamCommand);
+  const files = list(value.files, `${field}.files`, item);
+  if (commands.length + files.length === 0) refuse(field, 'must name a command or a file');
+  if (key === 'start' && commands.length === 0) refuse(`${field}.commands`, 'is missing');
+  return { commands, files, words: words(value.words, `${field}.words`) };
+}
+
+function capabilities(value) {
+  object(value, 'capabilities', CAPABILITIES);
+  return Object.fromEntries(CAPABILITIES.map((key) => [key, capability(value[key], key)]));
+}
+
+/** The profile `raw` holds, its lists never absent and its items read by `readItem`; stops with a ProfileError at the first field that does not fit. */
+export function validProfile(raw) {
+  object(raw, '', ['source', 'pin', 'install', 'capabilities'], ['beyond']);
+  const address = source(raw.source);
+  const pinned = pin(raw.pin);
+  return {
+    source: address,
+    pin: pinned,
+    install: install(raw.install, pinned),
+    capabilities: capabilities(raw.capabilities),
+    beyond: list(raw.beyond, 'beyond', beyond),
+  };
+}
+
+function textOf(file) {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return refuse('the file', 'cannot be read');
+  }
+}
+
+function parsed(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return refuse('the file', 'is not valid JSON');
+  }
+}
+
+/** The profile in `file`, read by `validProfile`. */
+export const readProfile = (file) => validProfile(parsed(textOf(file)));

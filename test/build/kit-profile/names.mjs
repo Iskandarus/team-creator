@@ -24,7 +24,7 @@ export const NAMES = {
     documents: () => ['docs/workflow/autopilot/run-journal.md'],
   },
   ownerQuestions: {
-    prose: ({ service }) => ['Telegram', 'bot', 'autopilot service', 'ops/service.md', service.urlVariable, service.tokenVariable, '/stop'],
+    prose: ({ service }) => ['Telegram', 'bot', 'autopilot service', 'ops/service.md', service.urlVariable, service.tokenVariable, '/stop', '/stopnow'],
     fallback: { path: 'CLAUDE.md', text: '- **Questions reach the owner in the chat**, with the options and a recommendation; the work that needs the answer waits for it.' },
     documents: () => ['docs/ops/service.md'],
   },

@@ -49,6 +49,16 @@ test('TC-team-from-profile-04 the scan names the file, the line, the capability 
   assert.deepEqual(after.filter((line) => !before.includes(line)), [`docs/workflow/team.md:${added} longRuns relay`]);
 });
 
+test('the scan finds the plural of a name and both stop commands of the bot', () => {
+  const [path, spec, profile] = ['docs/workflow/team.md', VARIANTS.bot, shippedProfile()];
+  const named = (key, line) => scan(new Map([[path, line]]), key, spec, profile);
+
+  assert.deepEqual(named('longRuns', 'Two relays.'), [`${path}:1 longRuns relay`]);
+  assert.deepEqual(named('ownerQuestions', 'Two bots.'), [`${path}:1 ownerQuestions bot`]);
+  assert.deepEqual(named('ownerQuestions', '`/stop`'), [`${path}:1 ownerQuestions /stop`]);
+  assert.deepEqual(named('ownerQuestions', '`/stopnow`'), [`${path}:1 ownerQuestions /stopnow`]);
+});
+
 test('every prose name of the list is in the default team of the bot channel', () => {
   const [spec, profile] = [VARIANTS.bot, shippedProfile()];
   const team = teamOn(spec, profile);

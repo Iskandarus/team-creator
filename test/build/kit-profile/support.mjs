@@ -44,7 +44,7 @@ const NOT_A_TEMPLATE = /^(?:\.github\/|\.claude\/settings\.json$|\.mcp\.json$|au
 /** The files of `team` that come from `templates/`. */
 export const documentsOf = (team) => new Map([...team].filter(([path]) => !NOT_A_TEMPLATE.test(path)));
 
-const asWords = (name) => new RegExp(`(?<![A-Za-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`, 'i');
+const asWords = (name) => new RegExp(`(?<![A-Za-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?(?![A-Za-z0-9])`, 'i');
 
 function withoutFallback(path, text, key) {
   const { fallback } = NAMES[key];

@@ -2,7 +2,7 @@
 
 import { MODULES_WITH_CODE, hasCommands, isInterpreter, isKnown, isOtherRunner, isPowerShell, isScriptRuntime, nameOf, takesBareFile, wordsBeforeTool } from './programs.mjs';
 
-const ASSIGNMENT = /^[A-Za-z_]\w*=/;
+const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 const PLAIN = /^[A-Za-z0-9_./=@,+-]+$/;
 const UNSAFE_IN_PREFIX = /[\s*]/;
 const EVAL_OPTION = /^--eval(?:=.*)?$/s;

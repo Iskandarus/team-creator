@@ -108,6 +108,7 @@ const ASKED_TOO = [
   ['yarn', 'node', '-e', '1'],
   ['npx', 'deno', 'eval', '1'],
   ['make', '--eval=all:'],
+  ['PATH+=:tools', 'npm', 'test'],
   ['bun'],
   ['deno', '-A', 'scripts/check.ts'],
   ...['bash', 'busybox', 'csh', 'julia', 'nodejs', 'pypy3', 'pythonw', 'tcsh'].map((name) => ['uv', 'run', name, '-p', '1']),

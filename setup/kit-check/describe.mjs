@@ -32,18 +32,21 @@ function missingIn({ place, items, seedsOnly }, { kit, seeds }) {
   return [...missing];
 }
 
-/** The answer of the check on a profile `readProfile` gave: what its kit has, lacks and has beyond, the items it does not hold, or the reason it cannot be read. */
-export function describeKit(profile) {
-  const { source, pin, capabilities, beyond } = profile;
+/** The check on a profile `readProfile` gave as `{answer, files}`, with the files of its kit by their path only on a pass, those of `install.seeds` with their bytes. */
+export function inspectProfile(profile) {
+  const { source, pin, install, capabilities, beyond } = profile;
   const places = placesOf(profile);
-  const read = readPinned(profile, places.flatMap(({ items }) => items).filter(({ name }) => name !== undefined).map(({ path }) => path));
-  if (read.reason !== undefined) return { ok: false, source, pin, reason: read.reason };
+  const read = readPinned(profile, [...places.flatMap(({ items }) => items).filter(({ name }) => name !== undefined), ...install.seeds].map(({ path }) => path));
+  if (read.reason !== undefined) return { answer: { ok: false, source, pin, reason: read.reason } };
   const { commit } = read;
   const missing = [...new Set(places.flatMap((place) => missingIn(place, read)))];
-  if (missing.length > 0) return { ok: false, source, pin, commit, missing };
+  if (missing.length > 0) return { answer: { ok: false, source, pin, commit, missing } };
   const lacks = CAPABILITIES.filter((key) => capabilities[key] === LACKS);
-  return { ok: true, source, pin, commit, has: CAPABILITIES.filter((key) => !lacks.includes(key)), lacks, beyond: beyond.map(({ name }) => name) };
+  return { answer: { ok: true, source, pin, commit, has: CAPABILITIES.filter((key) => !lacks.includes(key)), lacks, beyond: beyond.map(({ name }) => name) }, files: read.kit };
 }
+
+/** The answer of that check: what the kit has, lacks and has beyond, the items it does not hold, or the reason it cannot be read. */
+export const describeKit = (profile) => inspectProfile(profile).answer;
 
 function describeFile(file) {
   try {

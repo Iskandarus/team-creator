@@ -29,11 +29,11 @@ function testersLeftOut(kit, names) {
   return [`- The kit has no testers, so ${namesOf(names)} ${names.length === 1 ? 'is' : 'are'} not in the team: the cases are proven by the tests the checks run.`];
 }
 
-/** The lines on a kit that is not the default one, for a team whose spec names `testers`. */
-export function kitLines(kit, testers) {
+/** The lines on a kit that is not the default one, for a team whose spec names `testers`; `commit` is the one the check of a kit named by a tag read. */
+export function kitLines(kit, testers, commit) {
   if (kit.isDefault) return [];
   return [
-    `- The team runs on the kit \`${kit.source}\` at \`${kit.pin}\`. A static check found in it everything its profile names, and none of its code was run.`,
+    `- The team runs on the kit \`${kit.source}\` at \`${kit.pin}\`${commit === undefined ? '' : `, the commit \`${commit}\``}. A static check found in it everything its profile names, and none of its code was run.`,
     ...kit.formChecksAsked.map((run) => `- The settings do not allow \`${run}\` by themselves: an agent asks before it runs it.`),
     ...testersLeftOut(kit, testers),
     ...(kit.configFiles.length === 0 ? [] : [`- The kit's own configuration (${namesOf(kit.configFiles)}) is not written: whoever installs the kit sets it.`]),

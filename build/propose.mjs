@@ -15,6 +15,7 @@ import { OWNER_REASONS, committedOf, hashOf, ownersOf, recordedHashes, unsettled
 import { proposalBody } from './render/body.mjs';
 import { teamCommits } from './render/kit/commits.mjs';
 import { SpecError } from './spec/fields.mjs';
+import { profileIn } from './spec/kit/kit.mjs';
 
 export const BRANCH = BUILD_BRANCH;
 const TITLE = 'Add the team of agents, its rules, workflow and configuration';
@@ -81,8 +82,10 @@ export function propose(root, base) {
   const { edit, done, common, build, team } = proposalOf(root, base);
   if (edit) return proposeEdit(root, base, build, readJson(join(common, SPEC_COPY)));
   if (done) return done;
+  const spec = readJson(join(common, SPEC_COPY));
+  const profile = profileIn(spec);
   const gitignoreAdded = team.includes(GITIGNORE) && Array.isArray(build.gitignoreAdded) ? build.gitignoreAdded : [];
-  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: teamCommits(gitignoreAdded), title: TITLE, bodyOf: (form) => proposalBody({ spec: readJson(join(common, SPEC_COPY)), build: { ...build, gitignoreAdded }, form }) });
+  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: teamCommits(gitignoreAdded, profile), title: TITLE, bodyOf: (form) => proposalBody({ spec, build: { ...build, gitignoreAdded }, form, profile }), profile });
 }
 
 function main(args) {

@@ -4,6 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { TEAM_RECORD } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { headBytes, tryGit } from '../build/git.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
+import { gitAddress } from '../build/spec/kit/address.mjs';
+import { givesProfile } from '../build/spec/kit/kit.mjs';
+import { isOwnersKit } from '../setup/kit-check/named.mjs';
+import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
 
 export { TEAM_RECORD };
 
@@ -41,6 +45,26 @@ export function committedRecord(root) {
   }
   if (!plainObject(record) || !plainObject(record.files) || Object.values(record.files).some((hash) => typeof hash !== 'string')) throw new SpecError(`${TEAM_RECORD} is not a record of the creator: it needs the files it wrote with their hashes.`);
   return { creator: record.creator ?? null, spec: plainObject(record.spec) ? record.spec : null, files: record.files, text: bytes.toString('utf8') };
+}
+
+const sourceOf = (kit) => (kit === null || kit === undefined || isOwnersKit(kit.source) ? shippedProfile().source : gitAddress(kit.source, 'kit.source'));
+
+function recordedSource(spec) {
+  try {
+    return sourceOf(spec?.kit);
+  } catch (error) {
+    if (error instanceof SpecError) return null;
+    throw error;
+  }
+}
+
+/** Refuses an edit to the `kit` of the new spec, as read, when it or the kit of the `record` is described by a profile and their sources differ. */
+export function refuseAnotherKit(record, kit) {
+  if (kit?.profile === undefined && !givesProfile(record.spec?.kit)) return;
+  const recorded = recordedSource(record.spec);
+  if (recorded === sourceOf(kit)) return;
+  const named = recorded === null ? 'a kit whose source its record does not give' : `the kit ${recorded}`;
+  throw new SpecError(`the team on main runs on ${named}, and an edit does not move it to another one; nothing was written`);
 }
 
 /** The creator's branches that still exist in the project, whose pull requests are not settled yet. */

@@ -24,8 +24,8 @@ export const forkProfile = (kit) => shippedProfile({ source: kit.url, pin: { tag
 /** The file URL of a bare that does not exist. */
 export const noSuchSource = () => pathToFileURL(join(tempFolder('kit-profile-none-'), 'missing.git')).href;
 
-/** A source with no tag and no manifest: its commit A holds loop.sh, a symlink when `symlink`, and tasks.md; its commit B, the tip of main, has no loop.sh. */
-export function loopKit({ symlink = false } = {}) {
+/** A source with no tag and no manifest: its commit A holds loop.sh with the text `script`, or a symlink when `symlink`, and tasks.md; its commit B, the tip of main, has no loop.sh. */
+export function loopKit({ symlink = false, script = '#!/bin/sh\n# runs until the stop word\n' } = {}) {
   const folder = tempFolder('kit-profile-loop-');
   const work = join(folder, 'work');
   const bare = join(folder, 'kit.git');
@@ -33,7 +33,7 @@ export function loopKit({ symlink = false } = {}) {
   const tree = new KitTree(work, folder);
   tree.write('tasks.md', '- [ ] one\n');
   if (symlink) tree.symlink('loop.sh', 'tasks.md');
-  else tree.write('loop.sh', '#!/bin/sh\n# runs until the stop word\n');
+  else tree.write('loop.sh', script);
   const commit = tree.commit();
   tree.remove('loop.sh');
   const tip = tree.git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit-tree', tree.git(['write-tree']).trim(), '-p', commit, '-m', 'drop the loop']).trim();

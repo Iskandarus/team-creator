@@ -5,13 +5,17 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { git, headBytes } from '../build/git.mjs';
+import { notIgnored } from '../build/gitignore.mjs';
 import { blockingFile, hasLinkedAncestor, hashOf } from '../build/ownership.mjs';
 import { LANGUAGE_ASIDE, teamFiles } from '../build/render/files.mjs';
+import { pinnedSeed } from '../build/render/kit/seeds.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
+import { profileIn } from '../build/spec/kit/kit.mjs';
+import { refuseBeforeFetch } from '../build/spec/project/described-kit.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { kitSeeds } from '../setup/kit-check/named.mjs';
 import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
-import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, openBranches, openMessage, recordText, sameRecord } from './record.mjs';
+import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, openBranches, openMessage, recordText, refuseAnotherKit, sameRecord } from './record.mjs';
 import { EDIT_REASONS, teamState } from './state.mjs';
 
 const plainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -33,9 +37,19 @@ function boardOnMain(root) {
 
 const withBoardOnMain = (raw, number) => (number === null || !plainObject(raw?.project?.board) ? raw : { ...raw, project: { ...raw.project, board: { ...raw.project.board, number } } });
 
+/** `seed` with the pinned kit's text for a seed the checked kit does not name, so one the earlier profile named costs that file alone its earlier version. */
+const orPinned = (seed) => (path) => {
+  try {
+    return seed(path);
+  } catch {
+    return pinnedSeed(path);
+  }
+};
+
+/** The files as the creator wrote them from the recorded spec, on the kit that spec names, or null when it no longer fits. */
 function earlierFiles(record, seed) {
   try {
-    return teamFiles(validSpec(record.spec), { aside: typeof record.files[LANGUAGE_ASIDE] === 'string', seed });
+    return teamFiles(validSpec(record.spec), { aside: typeof record.files[LANGUAGE_ASIDE] === 'string', seed: orPinned(seed), profile: profileIn(record.spec) });
   } catch {
     return null;
   }
@@ -110,12 +124,15 @@ export function buildEdit({ raw, root, record, previous }) {
   if (open.length > 0) throw new SpecError(openMessage(open));
   const built = withBoardOnMain(raw, boardOnMain(root));
   const spec = validSpec(built);
-  const seed = kitSeeds(spec.kit);
-  const files = teamFiles(spec, { aside: keepsOwnClaude(root, record), seed });
+  refuseAnotherKit(record, spec.kit);
+  refuseBeforeFetch(spec, root);
+  const { seed, profile, commit } = kitSeeds(spec.kit);
+  const files = teamFiles(spec, { aside: keepsOwnClaude(root, record), seed, profile });
   const states = teamState(root, record.files, [...new Set([...files.keys(), ...Object.keys(record.files)])], previous);
   const writes = [...files.keys()].filter((path) => ['new', 'unchanged'].includes(states.get(path).state));
   const blocked = [...new Set([...writes, ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null))];
   if (blocked.length > 0) throw new SpecError(`${blocked.join(', ')}: a file stands where the team needs a folder; move it, and run the build again. Nothing was written.`);
+  const described = spec.kit?.profile === undefined ? {} : { stateNotIgnored: notIgnored(root, profile.state), ...(commit === undefined ? {} : { kitCommit: commit }) };
   const base = git(['rev-parse', 'HEAD'], root);
   const proposed = mkdtempSync(join(tmpdir(), 'creator-edit-'));
   let done;
@@ -134,7 +151,7 @@ export function buildEdit({ raw, root, record, previous }) {
   const { written, removed, deleted, edited, hashes } = done;
   return {
     spec: built,
-    result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body' },
+    result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body', ...described },
     stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base },
   };
 }

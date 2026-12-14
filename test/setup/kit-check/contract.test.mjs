@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { CLONE, git, removeTempFolders } from '../../support.mjs';
+import { CLONE, repoFiles, removeTempFolders } from '../../support.mjs';
 
 after(removeTempFolders);
 
@@ -59,7 +59,7 @@ test('TC-kit-fitness-check-02 the contract document lists every item the check a
   assert.deepEqual(missingContent, items.filter((item) => !isFileRow(item)));
   assert.deepEqual(items.filter((item) => item === MANIFEST || missingFiles.includes(item) || missingContent.includes(item)), items);
 
-  const known = new Set(git(['ls-files'], CLONE).split('\n'));
+  const known = new Set(repoFiles(CLONE));
   for (const { item, relying } of rows) {
     assert.ok(relying.length > 0, `${item} names no file that relies on it`);
     for (const file of relying) {
@@ -69,7 +69,7 @@ test('TC-kit-fitness-check-02 the contract document lists every item the check a
     }
   }
 
-  const templates = git(['ls-files', 'templates/'], CLONE).split('\n').filter(Boolean);
+  const templates = repoFiles(CLONE).filter((file) => file.startsWith('templates/'));
   for (const file of templates) {
     for (const [, step] of readFileSync(join(CLONE, file), 'utf8').matchAll(/skill\.mjs ([a-z][a-z-]*)/g)) {
       assert.ok(items.includes(`scripts/autopilot/skill.mjs: step ${step}`), `${file} names the step ${step}, which has no row`);

@@ -1,4 +1,4 @@
-import { CLONE, TEMP, git, removeTempFolders, runBuild, specOf } from '../../support.mjs';
+import { TEMP, creatorHead, git, removeTempFolders, runBuild, specOf } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,8 +37,8 @@ test('TC-edit-git-calls-first-01 an edit build with no fault records the base, t
   assert.equal(stored.base, git(['rev-parse', 'main'], repo));
   const record = readFileSync(join(repo, TEAM_RECORD));
   const creator = JSON.parse(record.toString('utf8')).creator;
-  assert.equal(creator, git(['rev-parse', 'HEAD'], CLONE));
-  assert.match(creator, /^[0-9a-f]{40}$/);
+  assert.equal(creator, creatorHead());
+  if (creator !== null) assert.match(creator, /^[0-9a-f]{40}$/);
   assert.notEqual(creator, stored.base);
   assert.equal(stored.recordHash, sha256(record));
   assert.ok(stored.written.includes(WEB), `${WEB} is not written`);

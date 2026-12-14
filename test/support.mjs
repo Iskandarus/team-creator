@@ -114,6 +114,20 @@ export function filesUnder(root, skip = []) {
   return found.sort();
 }
 
+const UNLISTED = ['.git', '.kit', '.scratch', 'node_modules'];
+
+/** The files of the creator's folder: those git lists where it has a .git, every file outside the folders git never holds where it has none. */
+export function repoFiles(root) {
+  if (existsSync(join(root, '.git'))) return git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], root).split('\0').filter(Boolean).sort();
+  return filesUnder(root, UNLISTED);
+}
+
+/** What the creator's folder holds now, to compare before and after a run: the git status where there is a .git, else the listing with each file's size. */
+export const folderState = (root) => (existsSync(join(root, '.git')) ? git(['status', '--porcelain', '--untracked-files=all'], root) : repoFiles(root).map((path) => `${path} ${statSync(join(root, path)).size}`).join('\n'));
+
+/** The commit the creator's own folder is at, or null where it has no .git. */
+export const creatorHead = () => (existsSync(join(CLONE, '.git')) ? git(['rev-parse', 'HEAD'], CLONE) : null);
+
 export const bannedIn = (text) => BANNED.filter((word) => text.toLowerCase().includes(word));
 
 /** The paths under docs/ that the kit's skills link to, as paths of the project. */

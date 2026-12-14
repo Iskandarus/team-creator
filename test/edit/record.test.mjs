@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { IGNORES_STATE, projectWithOrigin, removeTempFolders } from '../support.mjs';
+import { IGNORES_STATE, creatorHead, projectWithOrigin, removeTempFolders } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -24,7 +24,8 @@ test('TC-creator-edit-mode-01 the team pull request commits the creator record o
 
   assert.equal(proposed.status, 0, proposed.stderr);
   const record = recordAt(repo, BRANCH);
-  assert.match(record.creator, /^[0-9a-f]{40}$/);
+  if (creatorHead() === null) assert.equal(record.creator, null);
+  else assert.match(record.creator, /^[0-9a-f]{40}$/);
   assert.deepEqual(record.spec, spec);
   assert.deepEqual(Object.keys(record.files), Object.keys(record.files).sort());
   const changed = git(['diff', '--name-only', `main...${BRANCH}`], repo).split('\n');

@@ -5,7 +5,7 @@ The relay runs the autopilot for a long time without the owner: it starts one Le
 {{#if autopilotRuns}}
 ## Starting{{#if kit.own.ask}} and stopping{{/if}}
 
-- Start it from the main folder, on `main`: `node scripts/autopilot/relay.mjs`. It refuses while the main folder is on another branch{{#if kit.lacks.worktrees}}, so the work of a task left there is committed on its branch and the folder brought back to `main` first{{/if}}.
+- Start it from the main folder, on `main`: `node scripts/autopilot/relay.mjs`. It refuses while the main folder is on another branch{{#if kit.lacks.worktrees}}, so the Lead first commits what a task left there on that task's branch, unfinished work too, and brings the folder back to `main`{{/if}}.
 {{#if kit.own.ask}}
 - The owner stops it from the bot: `/stop` lets the tasks of the session finish, `/stopnow` stops everything at once. {{#if kit.own.status}}The cards keep their statuses{{else}}The tasks stay open{{/if}}, and the next start continues them.
 {{/if}}

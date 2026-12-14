@@ -1,4 +1,4 @@
-import { VARIANTS, deadLinks, differing, emptySections, profileWith, profileWithout, scan, teamOn, unfilled } from '../support.mjs';
+import { OF_ITS_OWN, VARIANTS, deadLinks, differing, emptySections, profileWith, profileWithout, scan, teamOn, unfilled } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shippedProfile } from '../../../../setup/kit-check/profile/shipped.mjs';
@@ -16,7 +16,6 @@ const NAMED_AT_START = {
   roadmap: 'scripts/autopilot/parallel/rows/queue.mjs',
   review: `${SKILL}: step round`,
 };
-const OTHER = { commands: [{ run: './kit other', held: 'kit.sh' }] };
 const NAMES_OF_ITS_OWN = ['config', 'commitHooks', 'board', 'review'];
 
 for (const [variant, spec] of Object.entries(VARIANTS)) {
@@ -47,7 +46,7 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
 
   test(`a kit with an optional part of its own gets whole documents without the sentence of a kit that lacks it, channel ${variant}`, () => {
     for (const key of Object.keys(NAMED_AT_START)) {
-      const profile = profileWith({ capabilities: { [key]: OTHER } });
+      const profile = profileWith({ capabilities: { [key]: OF_ITS_OWN } });
       const { fallback } = NAMES[key];
 
       const team = teamOn(spec, profile);

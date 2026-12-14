@@ -81,6 +81,7 @@ export function contextOf(spec, config, kit) {
     rules: spec.rules,
     regression: regressionBullet(spec.regression),
     notTaken: spec.notTaken,
+    notesFile: kit.has.worktrees ? '.scratch/task-notes.md' : '.scratch/task-notes-<slug>.md',
     worktreesFolder: config.worktrees.folder,
     worktreeCopy: codes(config.worktrees.copy),
     worktreeCopyLine: spoken(codes(config.worktrees.copy)),

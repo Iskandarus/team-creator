@@ -36,6 +36,9 @@ export function profileWith({ capabilities = {}, beyond = [], atStart = [] }) {
   return validProfile({ ...raw, capabilities: { ...raw.capabilities, start: { ...start, files: [...start.files, ...atStart] }, ...capabilities } });
 }
 
+/** A capability a kit has in its own way, with no item of the default kit. */
+export const OF_ITS_OWN = { commands: [{ run: './kit other', held: 'kit.sh' }] };
+
 export const profileWithout = (keys) => profileWith({ capabilities: Object.fromEntries(keys.map((key) => [key, 'lacks'])) });
 
 export const teamOn = (spec, profile) => teamFiles(spec, { aside: true, profile });

@@ -18,7 +18,7 @@ Your first step, before the work: read {{readers.fixer}} in the decisions folder
 2. Skip a fix that is not mechanical (it needs a choice, or you are not sure what it means) and say why. Skip a fix that would change, skip or loosen a test case or any test; the case is the owner's, not yours.
 3. Run what the fixes touch, not the whole suite, with the checks the folder's author runs before a commit (its agent file names them).{{#if kit.own.form}} Always `{{formCheck}}` from the repository root.{{/if}}{{#if kit.lacks.formCheck}} Always read what you changed against the form rules of `CLAUDE.md`: no tool checks them.{{/if}} Write long output to `.scratch/*.log` and read only the summary and the failures.
 4. Commit as the other authors do: small commits, one concern each, English, imperative mood, printable ASCII, with no task number and no AI attribution or trailer. `git add` only the files you changed. Commit from inside the {{#if kit.has.worktrees}}worktree: `cd <worktree> && git commit ...`{{else}}main checkout with `git commit ...`{{/if}}. You do not push, open a pull request or merge.
-5. If `.scratch/task-notes.md` {{#if kit.has.worktrees}}exists in the worktree{{else}}names the task's branch in its first line{{/if}}, append one line to its Log: the round, what was fixed, what was skipped. Do not read the rest of it and do not rewrite it.
+5. If `{{notesFile}}` exists{{#if kit.has.worktrees}} in the worktree{{else}}, `<slug>` being the one of the task's branch{{/if}}, append one line to its Log: the round, what was fixed, what was skipped. Do not read the rest of it and do not rewrite it.
 
 A failing check that your fix caused is fixed or the fix is undone and reported as skipped. A failing check that was there before is reported, not fixed.
 

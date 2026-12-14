@@ -39,6 +39,11 @@ Several tasks run at once: at most three authors{{#if testers}}, and one tester 
 
 Tasks run one at a time in the main checkout, each on its own branch; the next one starts when the one before has left it. Every author of the task works there and `reviewer` checks it there{{#if testers}}; a tester checks its head in the tester's own QA folder{{/if}}.
 {{/if}}
+{{#if kit.own.begin}}
+{{else}}
+
+Before the first task the main chat adds the line `.scratch/` to the file that `git rev-parse --git-path info/exclude` prints, unless it is there: the notes and the logs of every task live in that folder and are never committed.
+{{/if}}
 
 ## Statuses
 

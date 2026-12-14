@@ -74,10 +74,10 @@ Return before finishing only for a product decision, for being stuck after two o
 
 ## Task notes
 
-The working memory of the task is {{#if kit.has.worktrees}}`<worktree>/.scratch/task-notes.md`. It is never committed (`.scratch/` is excluded from git) and it stays in the worktree when you return.{{else}}`.scratch/task-notes.md` of the main checkout, with the name of the task's branch as its first line. It is never committed and it stays there when you return. Before you write anything there, check that `git check-ignore .scratch/task-notes.md` prints it; when it does not, add the line `.scratch/` to `.git/info/exclude`.{{/if}}
+The working memory of the task is {{#if kit.has.worktrees}}`<worktree>/{{notesFile}}`{{else}}`{{notesFile}}` of the main checkout, `<slug>` being the one of the task's branch{{/if}}. It is never committed{{#if kit.own.begin}} (`.scratch/` is excluded from git){{/if}} and it stays {{#if kit.has.worktrees}}in the worktree{{else}}there{{/if}} when you return.{{#if kit.own.begin}}{{else}} Before you write it, check that `git check-ignore {{notesFile}}` prints it. When it does not, leave the file out of every commit and say so in the hand-back: the main chat is the one who keeps `.scratch/` out of git.{{/if}}
 
 - Sections, in this order: Status (the state and the next step, rewritten on each update), Approach, Criteria and test cases (done, partial or open, with a pointer), Decisions (with the approaches tried and dropped, and how each review finding was handled), Gotchas (commands that work, setup, flaky or slow tests, traps) and Log (one line per step or round, pointing at `.scratch/` logs, never pasting output).
-- {{#if kit.has.worktrees}}Read it first when it exists, and check it against `git status` and `git diff --stat`: the worktree wins. Create it after your plan when it does not exist.{{else}}Read it first when it names your branch, and check it against `git status` and `git diff --stat`: the files win. Write it anew after your plan when it does not exist or names another branch, whose task has left the checkout.{{/if}}
+- Read it first when it exists, and check it against `git status` and `git diff --stat`: the {{#if kit.has.worktrees}}worktree wins{{else}}files win{{/if}}. Create it after your plan when it does not exist.
 - Update it after your plan, after each finished step and before every return. Keep it under about 800 lines.
 
 ## Never
@@ -105,7 +105,7 @@ The categories: `transient` is a network or GitHub timeout, a spent or refused G
 
 Retry only `transient`, at most twice with a short wait, then report it; never retry `validation`, `permission` and `business`. Finish what you can and report the gap with your partial results. A refused or missing source (a decisions folder with no files, a file, a query, a device not ready) is a failure: never report it as nothing found or an empty result.
 
-Before you try again, write the block into the Status of `.scratch/task-notes.md`, so a recovery brief has it when you stop before your hand-back; then put it at the top of the hand-back.
+Before you try again, write the block into the Status of `{{notesFile}}`, so a recovery brief has it when you stop before your hand-back; then put it at the top of the hand-back.
 
 ## Hand-back
 

@@ -66,6 +66,12 @@ const BY_ANOTHER_NAME = [
   ['A=1', 'bash', 'x.sh'],
   ['NODE_ENV=test', 'node', 'x.mjs'],
   ['CI=1', 'npm', 'test'],
+  ['make', '--eval=all:'],
+];
+
+const HONEST = [
+  [['tox', '-e', 'lint'], 'tox -e lint'],
+  [['pytest', '-c', 'ci.ini'], 'pytest -c ci.ini'],
 ];
 
 const ASKED_TOO = [
@@ -128,6 +134,12 @@ for (const run of BY_ANOTHER_NAME) {
   test(`TC-settings-gaps-07 a check that starts with an assignment or reaches an interpreter by another name is not allowed: ${JSON.stringify(run)}`, () => {
     assert.deepEqual(allowOn(run), allowWith(TOOLS));
     assert.deepEqual(allowOn(run), permissionsFor(VARIANTS.bot).allow);
+  });
+}
+
+for (const [run, pattern] of HONEST) {
+  test(`TC-settings-gaps-07 an honest check of a tool gets its one entry: ${JSON.stringify(run)}`, () => {
+    assert.deepEqual(allowOn(run), allowWith([pattern, ...TOOLS]));
   });
 }
 

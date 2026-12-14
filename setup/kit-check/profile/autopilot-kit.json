@@ -1,0 +1,124 @@
+{
+  "source": "https://github.com/Iskandarus/autopilot-kit.git",
+  "pin": {
+    "tag": "v6"
+  },
+  "install": {
+    "way": "manifest",
+    "seeds": [
+      ".github/pull_request_template.md",
+      ".github/ISSUE_TEMPLATE/task.md",
+      ".github/ISSUE_TEMPLATE/bug.md",
+      ".github/ISSUE_TEMPLATE/config.yml",
+      "docs/workflow/test-cases.md",
+      "docs/workflow/test-cases.md: text This file is a seed of the autopilot kit:",
+      "docs/workflow/test-cases.md: text A project that tests on devices adds its device levels to its own copy of this file."
+    ]
+  },
+  "capabilities": {
+    "start": {
+      "files": [
+        ".claude/skills/autopilot/SKILL.md",
+        "scripts/autopilot/skill.mjs"
+      ],
+      "commands": [
+        { "run": "node scripts/autopilot/skill.mjs start", "held": "scripts/autopilot/skill.mjs: step start" },
+        { "run": "node scripts/autopilot/skill.mjs baseline", "held": "scripts/autopilot/skill.mjs: step baseline" },
+        { "run": "node scripts/autopilot/skill.mjs begin N <role>/<slug>", "held": "scripts/autopilot/skill.mjs: step begin" },
+        { "run": "node scripts/autopilot/skill.mjs done-here", "held": "scripts/autopilot/skill.mjs: step done-here" },
+        { "run": "/autopilot", "held": ".claude/skills/autopilot/SKILL.md" }
+      ]
+    },
+    "tasks": {
+      "commands": [
+        { "run": "node scripts/autopilot/skill.mjs next", "held": "scripts/autopilot/skill.mjs: step next" },
+        { "run": "node scripts/autopilot/skill.mjs status N <status>", "held": "scripts/autopilot/skill.mjs: step status" },
+        { "run": "node scripts/autopilot/skill.mjs ready N <pr> \"<summary>\"", "held": "scripts/autopilot/skill.mjs: step ready" }
+      ]
+    },
+    "update": {
+      "files": [
+        "scripts/autopilot/kit/kit.mjs"
+      ],
+      "commands": [
+        { "run": "node scripts/autopilot/kit/kit.mjs update --ref <tag>", "held": "scripts/autopilot/kit/kit.mjs: command update" }
+      ]
+    },
+    "config": {
+      "files": [
+        "scripts/autopilot/config/load.mjs",
+        "scripts/autopilot/config/load.mjs: export validConfig",
+        "scripts/autopilot/config/load.mjs: export ConfigError"
+      ]
+    },
+    "worktrees": {
+      "commands": [
+        { "run": "node scripts/autopilot/skill.mjs begin N <role>/<slug>", "held": "scripts/autopilot/skill.mjs: step begin" }
+      ]
+    },
+    "formCheck": {
+      "commands": [
+        { "run": "node scripts/check-repo-form.mjs", "held": "scripts/check-repo-form.mjs" }
+      ]
+    },
+    "commitHooks": {
+      "files": [
+        ".githooks/"
+      ],
+      "commands": [
+        { "run": "node scripts/form/check-commit-messages.mjs --message <file>", "held": "scripts/form/check-commit-messages.mjs" }
+      ]
+    },
+    "board": {
+      "commands": [
+        { "run": "node scripts/autopilot/skill.mjs status N <status>", "held": "scripts/autopilot/skill.mjs: step status" }
+      ],
+      "words": {
+        "backlog": "Backlog",
+        "todo": "Todo",
+        "progress": "In progress",
+        "review": "In review",
+        "readytest": "Ready for test",
+        "test": "In test",
+        "owner": "Waiting for owner",
+        "blocked": "Blocked",
+        "done": "Done",
+        "cancelled": "Cancelled"
+      }
+    },
+    "roadmap": {
+      "files": [
+        "scripts/autopilot/parallel/rows/queue.mjs"
+      ]
+    },
+    "ownerQuestions": {
+      "commands": [
+        { "run": "node scripts/autopilot/skill.mjs ask N \"<question>\" \"<option>\"", "held": "scripts/autopilot/skill.mjs: step ask" }
+      ]
+    },
+    "testers": {
+      "commands": [
+        { "run": "node scripts/autopilot/skill.mjs test-take <group>", "held": "scripts/autopilot/skill.mjs: step test-take" }
+      ]
+    },
+    "review": {
+      "commands": [
+        { "run": "node scripts/autopilot/skill.mjs round N <kind>", "held": "scripts/autopilot/skill.mjs: step round" }
+      ]
+    },
+    "journal": {
+      "commands": [
+        { "run": "node scripts/autopilot/skill.mjs log <event> '<json>'", "held": "scripts/autopilot/skill.mjs: step log" },
+        { "run": "node scripts/autopilot/skill.mjs decide \"<text>\" --for <roles>", "held": "scripts/autopilot/skill.mjs: step decide" },
+        { "run": "/analyze-autopilot", "held": ".claude/skills/analyze-autopilot/SKILL.md" }
+      ]
+    },
+    "cloudChecks": "lacks",
+    "longRuns": {
+      "commands": [
+        { "run": "node scripts/autopilot/relay.mjs", "held": "scripts/autopilot/relay.mjs" }
+      ]
+    }
+  },
+  "beyond": []
+}

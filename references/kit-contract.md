@@ -155,7 +155,7 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 | Place | For a kit that is not the default one |
 | --- | --- |
 | What changed | The files that are written, and no other |
-| The kit, a section of its own | The source and the pin; each form check command the settings leave out; the testers of the spec a kit without testers leaves out; the configuration files of the kit, which nobody writes |
+| The kit, a section of its own | The source and the pin; each form check command the settings do not allow, also one that starts the default check by another line than `node scripts/check-repo-form.mjs` and its arguments; the testers of the spec a kit without testers leaves out; the configuration files of the kit, which nobody writes |
 | The roles | No tester the kit cannot serve |
 | Registering in the service, the Telegram bot | Only with the default `ask` |
 | The form line | With the default form check, as in a fork, `The creator's own copy of the form check on this branch: ...`, since nothing of that kit was run. With no form check, or one of the kit's own, that no tool checked the form rules on the branch |

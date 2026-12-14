@@ -57,6 +57,10 @@ function ownOf(capabilities) {
   return { ...own, status: own.status && hasDefaultStates(capabilities.board) };
 }
 
+const DEFAULT_FORM_LINE = `node ${OWN.formCheck.form}`;
+
+const isDefaultFormLine = (run) => run === DEFAULT_FORM_LINE || run.startsWith(`${DEFAULT_FORM_LINE} `);
+
 const isOthersFormCheck = ({ held }) => held.item !== OWN.formCheck.form;
 
 const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
@@ -70,6 +74,7 @@ export function kitOf({ capabilities, beyond, install }) {
   const inProject = standsInProject(install);
   const formCheck = capabilities.formCheck === LACKS ? [] : capabilities.formCheck.commands;
   const formChecks = exactLines(formCheck.filter(isOthersFormCheck), install);
+  const isAllowed = (run) => formChecks.includes(run) || (inProject && own.form && isDefaultFormLine(run));
   const kit = {
     ...words,
     ...leadsPart(words, capabilities, others),
@@ -85,7 +90,7 @@ export function kitOf({ capabilities, beyond, install }) {
     roadmapServer: own.queue && own.ask,
     inProject,
     formChecks,
-    formChecksAsked: [...new Set(formCheck.filter((command) => (isOthersFormCheck(command) ? !formChecks.includes(command.run) : !inProject)).map(({ run }) => run))],
+    formChecksAsked: [...new Set(formCheck.map(({ run }) => run))].filter((run) => !isAllowed(run)),
     seeds: inProject ? install.seeds.map(({ path }) => path) : [],
   };
   const unwritten = Object.keys(OPTIONAL).filter((path) => !OPTIONAL[path](kit));

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CAPABILITIES as ALL, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
+import { sectionOf } from '../../support.mjs';
 import { NAMES } from './names.mjs';
 
 const CAPABILITIES = ['longRuns', 'testers', 'journal', 'ownerQuestions'];
@@ -14,6 +15,7 @@ const NAMED_AT_START = {
   ownerQuestions: 'scripts/autopilot/skill.mjs: step ask',
   testers: 'scripts/autopilot/skill.mjs: step test-take',
 };
+const NO_QUESTIONS = '- The kit has no way to ask the owner during a run: a question waits in the chat, and so does the work that needs its answer.';
 
 for (const [variant, spec] of Object.entries(VARIANTS)) {
   for (const lacked of SETS) {
@@ -44,6 +46,17 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
       assert.deepEqual(differing(team, teamOn(spec, without)), []);
     });
   }
+
+  test(`TC-team-from-profile-06 the relay of a kit with no questions to the owner says where a question waits and tells the owner nothing, channel ${variant}`, () => {
+    const relay = teamOn(spec, profileWithout(['ownerQuestions'])).get(RELAY);
+    const usual = teamOn(spec, shippedProfile()).get(RELAY);
+
+    assert.ok(sectionOf(relay, 'Starting').split('\n').includes(NO_QUESTIONS));
+    assert.ok(!relay.includes('## Starting and stopping'));
+    assert.ok(!relay.includes('tells the owner'));
+    assert.equal(usual.includes('## Starting and stopping\n'), variant === 'bot');
+    assert.ok(!usual.includes(NO_QUESTIONS));
+  });
 
   test(`TC-team-from-profile-04 the scan finds each capability in the default team, channel ${variant}`, () => {
     const profile = shippedProfile();

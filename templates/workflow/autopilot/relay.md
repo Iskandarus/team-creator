@@ -3,13 +3,16 @@
 The relay runs the autopilot for a long time without the owner: it starts one Lead session after another, each a batch of tasks{{#if kit.own.log}}, and each continues from the run journal of the one before ([run-journal.md](run-journal.md)){{/if}}.
 
 {{#if autopilotRuns}}
-## Starting and stopping
+## Starting{{#if kit.own.ask}} and stopping{{/if}}
 
 - Start it from the main folder, on `main`: `node scripts/autopilot/relay.mjs`. It refuses while the main folder is on another branch.
 {{#if kit.own.ask}}
 - The owner stops it from the bot: `/stop` lets the tasks of the session finish, `/stopnow` stops everything at once. The cards keep their statuses, and the next start continues them.
 {{/if}}
-- The relay starts no session while a plan limit is low; it tells the owner and starts after the reset.
+{{#if kit.lacks.ownerQuestions}}
+- The kit has no way to ask the owner during a run: a question waits in the chat, and so does the work that needs its answer.
+{{/if}}
+- The relay starts no session while a plan limit is low; it {{#if kit.own.ask}}tells the owner and {{/if}}starts after the reset.
 
 ## What it prints
 

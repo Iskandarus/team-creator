@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { proposalBody } from '../../../build/render/body.mjs';
 
 after(removeTempFolders);
 
@@ -41,8 +42,6 @@ test('TC-regression-question-05 with the kind none or no field the aside holds n
   assert.equal(none, absent);
   assert.ok(!none.includes('## Regression'));
 });
-
-import { proposalBody } from '../../../build/render/body.mjs';
 
 const ASIDE_BUILD = { written: ['.claude/CLAUDE.md'], kept: ['CLAUDE.md'] };
 const bodyOf = (regression) => proposalBody({ spec: { ...specOf('go-cli'), ...(regression === undefined ? {} : { regression }) }, build: ASIDE_BUILD, form: 'clean' });

@@ -61,7 +61,7 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 /** The stack words of the run named `name`: the run table's and its reference's. */
 export const stackWords = (name, reference, table = TABLE) => [...(table[name]?.forbidden ?? []), ...stackWordsOf(reference)];
 
-/** One recorded run built and scored again: the recorded and the new score, the lines that moved and those that went down, the stack words and kept files it breaks, and whether the live runs are due. */
+/** One recorded run built and scored again: the recorded and the new score, the lines that moved and those that went down, the stack words and kept files it breaks, and whether the creator texts changed since the run was recorded. */
 export function regate(runFolder, { render = renderTeam, name = runFolder.split(/[\\/]/).at(-1), table = TABLE } = {}) {
   const recorded = readJson(join(runFolder, 'checklist.json'));
   const reference = readReference(join(runFolder, 'reference.json'), LINE_IDS);
@@ -94,7 +94,7 @@ function main() {
     }
     const result = regate(run.folder);
     failed ||= !result.ok;
-    console.log(`${run.name}: ${result.ok ? 'kept' : 'lower'}, score ${result.score} (recorded ${result.recorded})${result.said ? `: ${result.said}` : ''}${result.liveDue ? '; the live runs are due, since SKILL.md, guide.md or references/ changed' : ''}`);
+    console.log(`${run.name}: ${result.ok ? 'kept' : 'lower'}, score ${result.score} (recorded ${result.recorded})${result.said ? `: ${result.said}` : ''}${result.liveDue ? '; SKILL.md, guide.md or references/ changed since the run was recorded, and a live run is made when a task names it' : ''}`);
   }
   return failed ? 1 : 0;
 }

@@ -1,0 +1,68 @@
+// The full spec of the profile tests in its two variants, a team rendered on a changed profile, and the scan of its documents for the names of a capability.
+
+import { posix } from 'node:path';
+import { teamFiles } from '../../../build/render/files.mjs';
+import { validSpec } from '../../../build/spec/validate.mjs';
+import { validProfile } from '../../../setup/kit-check/profile/format.mjs';
+import { shippedProfile as rawProfile } from '../../setup/kit-profile/support.mjs';
+import { specOf } from '../../support.mjs';
+import { NAMES, namesOf } from './names.mjs';
+
+const TESTER = { group: 'desktop', level: 'device-desktop', title: 'Desktop tester', description: 'Runs the built command in a real terminal', duties: 'run the built command in a terminal and check each case on its output', reason: 'the owner judges a change by the real command' };
+const EXEMPTION = { rules: ['file-length'], path: 'internal/testdata/', reason: 'sample files kept as they were found' };
+
+function fullSpec({ channel, form }) {
+  const spec = specOf('go-cli');
+  return validSpec({
+    ...spec,
+    owner: { ...spec.owner, channel, merges: 'The owner merges every pull request, squash only' },
+    testers: { 'qa-desktop': TESTER },
+    secretVariables: ['CSVTIDY_TOKEN'],
+    worktrees: { folder: '../csvtidy-wt', copy: ['config/local.env'] },
+    form: { ...form, exemptions: [EXEMPTION] },
+  });
+}
+
+/** The full spec by the name of its variant. */
+export const VARIANTS = {
+  bot: fullSpec({ channel: 'bot', form: {} }),
+  chat: fullSpec({ channel: 'chat', form: { maxCodePoint: 1114111, maxFileLines: 1400, maxFilesPerFolder: 60 } }),
+};
+
+/** The shipped profile with `capabilities` over its own and `beyond` in place of its own. */
+export function profileWith({ capabilities = {}, beyond = [] }) {
+  const raw = rawProfile({ beyond });
+  return validProfile({ ...raw, capabilities: { ...raw.capabilities, ...capabilities } });
+}
+
+export const profileWithout = (keys) => profileWith({ capabilities: Object.fromEntries(keys.map((key) => [key, 'lacks'])) });
+
+export const teamOn = (spec, profile) => teamFiles(spec, { aside: true, profile });
+
+const NOT_A_TEMPLATE = /^(?:\.github\/|\.claude\/settings\.json$|\.mcp\.json$|autopilot\.config\.json$|docs\/workflow\/test-cases\.md$)/;
+
+/** The files of `team` that come from `templates/`. */
+export const documentsOf = (team) => new Map([...team].filter(([path]) => !NOT_A_TEMPLATE.test(path)));
+
+const asWords = (name) => new RegExp(`(?<![A-Za-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`, 'i');
+
+function withoutFallback(path, text, key) {
+  const { fallback } = NAMES[key];
+  return fallback?.path === path ? text.replaceAll(fallback.text, '') : text;
+}
+
+/** Where the documents of `team` name something of `key`, each as `<path>:<line> <capability> <name>`. */
+export function scan(team, key, spec, profile) {
+  const patterns = namesOf(key, spec, profile).map((name) => [name, asWords(name)]);
+  return [...documentsOf(team)].flatMap(([path, text]) => withoutFallback(path, text, key).split('\n').flatMap((line, index) => patterns.filter(([, pattern]) => pattern.test(line)).map(([name]) => `${path}:${index + 1} ${key} ${name}`)));
+}
+
+/** The relative links of the documents of `team` that lead to no file of it and not to `README.md`, each as `<path> -> <target>`. */
+export function deadLinks(team) {
+  return [...documentsOf(team)].flatMap(([path, text]) => [...text.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)]
+    .map(([, target]) => target)
+    .filter((target) => !/^[a-z]+:/.test(target))
+    .map((target) => [target, posix.normalize(posix.join(posix.dirname(path), target))])
+    .filter(([, target]) => target !== 'README.md' && !team.has(target))
+    .map(([target]) => `${path} -> ${target}`));
+}

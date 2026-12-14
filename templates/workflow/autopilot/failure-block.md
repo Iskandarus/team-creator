@@ -19,4 +19,6 @@ The four categories: `transient` (a timeout, a spent GraphQL call, a flaky test,
 - A refused or missing source is a failure, never "nothing found".
 - An author writes the block into the Status of its task notes before it tries again, so a recovery brief has it when the agent dies before its hand-back.
 - Every brief names the main folder's decisions folder by its absolute path; the `git rev-parse` path is the fallback when the brief names none, and a folder with none of its files is a `permission` failure.
+{{#if kit.own.log}}
 - The Lead records the category in the `escalation` event; `retryable` follows from it.
+{{/if}}

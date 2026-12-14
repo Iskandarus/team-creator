@@ -1,6 +1,6 @@
 # The team
 
-The team works when the owner asks for it{{#if owner.bot}}, and when the autopilot runs (the `autopilot` skill in an editor chat, or the relay){{/if}}. Any other chat works alone, as `CLAUDE.md` says. {{#if owner.bot}}How the autopilot runs the team is in [autopilot.md](autopilot.md); {{/if}}this file holds the rules of the team itself.
+The team works when the owner asks for it{{#if autopilotRuns}}, and when the autopilot runs (the `autopilot` skill in an editor chat{{#if kit.own.relay}}, or the relay{{/if}}){{/if}}. Any other chat works alone, as `CLAUDE.md` says. {{#if autopilotRuns}}How the autopilot runs the team is in [autopilot.md](autopilot.md); {{/if}}this file holds the rules of the team itself.
 
 ## The Lead
 
@@ -59,7 +59,11 @@ An agent that cannot finish a step hands back one `Failure` block with a categor
 ## Questions for the owner
 
 {{#if owner.bot}}
-Questions go to the owner in the chat; under the autopilot they go to the Telegram bot. Each carries the options and a recommendation, and work goes on with whatever does not depend on the answer. They are written in {{owner.language}}; the issue keeps English.
+Questions go to the owner in the chat{{#if kit.own.ask}}; under the autopilot they go to the Telegram bot{{/if}}. Each carries the options and a recommendation, and work goes on with whatever does not depend on the answer. They are written in {{owner.language}}; the issue keeps English.
 {{else}}
 Questions go to the owner in the chat, in {{owner.language}}, each with the options and a recommendation, and work goes on with whatever does not depend on the answer.
+{{/if}}
+{{#if kit.lacks.journal}}
+
+The Lead writes an owner's lasting decision into `common.md` of the decisions folder itself.
 {{/if}}

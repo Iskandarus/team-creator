@@ -3,9 +3,13 @@
 The autopilot is the team of [team.md](team.md) run by the kit's steps (`node scripts/autopilot/skill.mjs <step>`) with the owner away. The `autopilot` skill describes the loop the Lead follows; this file holds what is this project's own: the stages a change goes through, the models, and why.
 
 {{#if owner.bot}}
+{{#if kit.own.ask}}
 The owner answers through the Telegram bot of the autopilot service ([docs/ops/service.md](../ops/service.md)), presses Merge there, and reads the roadmap with `/roadmap`.
+{{/if}}
 {{else}}
+{{#if kit.has.ownerQuestions}}
 This project has no autopilot service yet: the owner wants questions in the chat, so the `autopilot` skill, which asks in the bot, is not run. The team works when the owner asks for it, and the same stages hold.
+{{/if}}
 {{/if}}
 
 ## The stages
@@ -57,6 +61,8 @@ A round is any pass of a task back to an agent after its author's first hand-bac
 
 A task goes to the owner only when every case passes, every criterion has evidence, the checks are green on a head with the current `origin/main`, every finding is triaged, no deviation or question is open and the pull request description carries the cases table and the ticked Done list. The `ready` step refuses it otherwise.
 
-## The run journal and the relay
+{{#if kit.guides}}
+## {{#if kit.own.log}}The run journal{{#if kit.own.relay}} and the relay{{/if}}{{else}}{{#if kit.own.relay}}The relay{{else}}The testers{{/if}}{{/if}}
 
-The Lead's memory across sessions is the run journal ([autopilot/run-journal.md](autopilot/run-journal.md)). Long runs go through the relay, which starts one session after another ([autopilot/relay.md](autopilot/relay.md)). The testers' shared rules are in [autopilot/testers.md](autopilot/testers.md).
+{{#if kit.own.log}}The Lead's memory across sessions is the run journal ([autopilot/run-journal.md](autopilot/run-journal.md)). {{/if}}{{#if kit.own.relay}}Long runs go through the relay, which starts one session after another ([autopilot/relay.md](autopilot/relay.md)). {{/if}}{{#if kit.has.testers}}The testers' shared rules are in [autopilot/testers.md](autopilot/testers.md).{{/if}}
+{{/if}}

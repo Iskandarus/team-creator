@@ -47,7 +47,7 @@ Your first step, before the work: read {{member.decisionsLine}} in the decisions
 - {{line}}
 {{/each}}
 - `{{formCheck}}` from the repository root, and again after the commit: it reads only the files git knows.
-- Commit from inside the worktree: `cd <worktree> && git commit ...`, never `git -C <worktree> commit`, which the relay's deny list can refuse for a message that holds " push " or "config".
+- Commit from inside the worktree: `cd <worktree> && git commit ...`, never `git -C <worktree> commit`{{#if kit.own.relay}}, which the relay's deny list can refuse for a message that holds " push " or "config"{{/if}}.
 
 A new regression test is checked against the old code: undo the fix, watch it fail, put the fix back.
 

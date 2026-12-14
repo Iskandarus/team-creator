@@ -1,25 +1,11 @@
 // The committed Claude Code settings of a team.
 
 import { FORM_CHECK } from './config.mjs';
+import { DENIED } from './permissions/denied.mjs';
 
 const COMMIT_CHECK = { run: ['node', 'scripts/form/check-commit-messages.mjs'] };
 
 const READS = ['git status *', 'git diff *', 'git log *', 'git show *', 'git rev-parse *', 'git merge-base *', 'git branch --show-current', 'git fetch *', 'git add *', 'git commit *'];
-
-const DENIES = [
-  'Bash(gh pr merge*)',
-  'Bash(git push * main)',
-  'Bash(git push * main *)',
-  'Bash(git push *:main)',
-  'Bash(git push *--force)',
-  'Bash(git push *--force *)',
-  'Bash(git push -f*)',
-  'Bash(git reset --hard*)',
-  'Bash(git clean *)',
-  'Bash(git stash*)',
-  'Bash(git branch -D *)',
-  'Bash(rm -rf *)',
-];
 
 const allowOf = ({ run }) => `Bash(${run.slice(0, run.length > 1 ? 2 : 1).join(' ')} *)`;
 
@@ -36,6 +22,6 @@ export function settingsOf(config, kit) {
   return {
     includeCoAuthoredBy: false,
     attribution: { commit: '', pr: '', commitTrailers: false },
-    permissions: { allow: [...new Set(allow)], deny: DENIES },
+    permissions: { allow: [...new Set(allow)], deny: DENIED },
   };
 }

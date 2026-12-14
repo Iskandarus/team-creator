@@ -1,7 +1,7 @@
 // The `kit` value the templates read, worked out from the profile of the team's kit.
 
 import { CAPABILITIES, LACKS, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
-import { exactLines, standsInProject } from './form-check.mjs';
+import { arePlain, exactLines, standsInProject } from './form-check.mjs';
 import { hasDefaultStates, leadsPart, moreOf, othersOf, statesOf, taskWords } from './named.mjs';
 
 const SKILL = 'scripts/autopilot/skill.mjs';
@@ -59,7 +59,7 @@ function ownOf(capabilities) {
 
 const DEFAULT_FORM_LINE = `node ${OWN.formCheck.form}`;
 
-const isDefaultFormLine = (run) => run === DEFAULT_FORM_LINE || run.startsWith(`${DEFAULT_FORM_LINE} `);
+const isDefaultFormLine = (run) => run === DEFAULT_FORM_LINE || (run.startsWith(`${DEFAULT_FORM_LINE} `) && arePlain(run.split(' ')));
 
 const isOthersFormCheck = ({ held }) => held.item !== OWN.formCheck.form;
 

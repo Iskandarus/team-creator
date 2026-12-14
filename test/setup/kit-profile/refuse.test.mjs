@@ -1,0 +1,139 @@
+import { describeProfile, forkProfile, lineOf, loopKit, loopProfile, noSuchSource, runDescribe, shippedProfile } from './support.mjs';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { git, removeTempFolders, tempFolder } from '../../support.mjs';
+import { forkKit } from '../kit-check/named-kit.mjs';
+
+after(removeTempFolders);
+
+const SKILL = 'scripts/autopilot/skill.mjs';
+const NO_COMMIT = 'a'.repeat(40);
+const ONE_LINE = 'must be one line of at most 200 characters with no backtick.';
+
+let loop;
+const loopOnce = () => (loop ??= loopKit());
+
+const pinnedAt = (pinOf) => () => {
+  const kit = loopOnce();
+  return loopProfile(kit, { pin: pinOf(kit) });
+};
+
+const UNREADABLE = [
+  ['a source that does not exist', () => ({ ...loopProfile(loopOnce()), source: noSuchSource() }), ({ source }) => `the source ${source} does not exist or cannot be read`],
+  ['a tag the source does not have', pinnedAt(() => ({ tag: 'v99' })), ({ source }) => `the tag v99 does not exist in ${source}`],
+  ['a branch of the source', pinnedAt(() => ({ tag: 'main' })), ({ source }) => `the tag main does not exist in ${source}`],
+  ['a commit the source does not have', pinnedAt(() => ({ commit: NO_COMMIT })), ({ source }) => `the commit ${NO_COMMIT} cannot be read from ${source}`],
+  ['a fork with no manifest', () => forkProfile(forkKit((tree) => tree.remove('autopilot-kit.json'))), ({ source }) => `the tag v3 of ${source} holds no autopilot-kit.json`],
+];
+
+function assertUnreadable(profile, reason) {
+  const run = describeProfile(profile);
+
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.equal(run.stderr, '');
+  assert.equal(run.stdout, lineOf({ ok: false, source: profile.source, pin: profile.pin, reason }));
+  assert.deepEqual(run.left, []);
+}
+
+for (const [name, profileOf, reasonOf] of UNREADABLE) {
+  test(`TC-kit-profile-04 a source or a pin that cannot be read fails in one line naming it: ${name}`, () => {
+    const profile = profileOf();
+
+    assertUnreadable(profile, reasonOf(profile));
+  });
+}
+
+test('a hash of a tree is not read as a commit', () => {
+  const kit = loopOnce();
+  const tree = git(['rev-parse', `${kit.commit}^{tree}`], kit.bare);
+
+  assertUnreadable(loopProfile(kit, { pin: { commit: tree } }), `the commit ${tree} cannot be read from ${kit.url}`);
+});
+
+const changed = (change) => () => {
+  const profile = shippedProfile({ source: noSuchSource() });
+  change(profile);
+  return profile;
+};
+
+const withStart = (fields) => changed(({ capabilities }) => Object.assign(capabilities.start.commands[0], fields));
+const withBoard = (board) => changed(({ capabilities }) => Object.assign(capabilities, { board }));
+const withBoardFile = (path) => withBoard({ files: [path] });
+const withFields = (fields) => changed((profile) => Object.assign(profile, fields));
+
+const REFUSED = [
+  ['no pin', changed((profile) => delete profile.pin), 'pin is missing.'],
+  ['a tag and a commit', withFields({ pin: { tag: 'v6', commit: NO_COMMIT } }), 'pin must name a tag or a commit, and only one of them.'],
+  ['a commit that is no hash', withFields({ pin: { commit: 'hunter2' } }), 'pin.commit is not a commit: 40 hex digits.'],
+  ['a commit for the manifest', withFields({ pin: { commit: NO_COMMIT } }), 'pin must name a tag, since install.way is manifest.'],
+  ['a password in the source', withFields({ source: 'https://owner:hunter2@example.org/kit.git' }), 'source holds a secret: name its environment variable instead.'],
+  ['no tasks', changed(({ capabilities }) => delete capabilities.tasks), 'capabilities.tasks is missing.'],
+  ['a start that is lacked', changed(({ capabilities }) => Object.assign(capabilities, { start: 'lacks' })), 'capabilities.start is part of the core and cannot be lacked.'],
+  ['a board of another type', withBoard(true), 'capabilities.board must be the word lacks or an object.'],
+  ['a board with only words', withBoard({ words: { done: 'hunter2' } }), 'capabilities.board must name a command or a file.'],
+  ['a path above the kit', withBoardFile('../hunter2'), 'capabilities.board.files[0] must be a path inside the kit.'],
+  ['an absolute path', withBoardFile('/hunter2'), 'capabilities.board.files[0] must be a path inside the kit.'],
+  ['a path of a drive', withBoardFile('C:\\hunter2'), 'capabilities.board.files[0] must be a path inside the kit.'],
+  ['a path in the git folder', withBoardFile('.git/hunter2'), 'capabilities.board.files[0] must be a path inside the kit.'],
+  ['a run of two lines', withStart({ run: `node ${SKILL} start\nhunter2` }), `capabilities.start.commands[0].run ${ONE_LINE}`],
+  ['a run with a backtick', withStart({ run: `node ${SKILL} start \`hunter2\`` }), `capabilities.start.commands[0].run ${ONE_LINE}`],
+  ['a run without the name in its held', withStart({ run: `node ${SKILL} hunter2`, held: `${SKILL}: step start` }), 'capabilities.start.commands[0].run does not hold the name in its held.'],
+  ['a field that is not known', withFields({ stars: 'hunter2' }), 'stars is not a field.'],
+  ['a field whose name is no plain word', withFields({ 'hunter2 hunter2': 'hunter2' }), 'the profile holds a field whose name is not a plain word.'],
+  ['a file that is not JSON', () => 'hunter2', 'the file is not valid JSON.'],
+];
+
+const OTHERS = [
+  ['a profile that is a text', () => '"hunter2"', 'the profile must be an object.'],
+  ['a source that is an option', withFields({ source: '--upload-pack=hunter2' }), 'source is not a git address: https, ssh, git or file, or user@host:path.'],
+  ['a source that runs a command', withFields({ source: 'ext::sh -c hunter2' }), 'source is not a git address: https, ssh, git or file, or user@host:path.'],
+  ['a host that is an option', withFields({ source: 'ssh://-oProxyCommand=hunter2/kit.git' }), 'source is not a git address: https, ssh, git or file, or user@host:path.'],
+  ['a source with a control character', withFields({ source: 'https://example.org/hunter2\0.git' }), 'source is not a git address: https, ssh, git or file, or user@host:path.'],
+  ['a tag that is an option', withFields({ pin: { tag: '--upload-pack=hunter2' } }), 'pin.tag is not a tag name.'],
+  ['a tag that is a refspec', withFields({ pin: { tag: 'v6:refs/heads/hunter2' } }), 'pin.tag is not a tag name.'],
+  ['a way that is not known', withFields({ install: { way: 'hunter2' } }), 'install.way must be one of manifest, copy, command.'],
+  ['an installer that is not named', withFields({ install: { way: 'command' } }), 'install.run is missing.'],
+  ['an installer beside the manifest', withFields({ install: { way: 'manifest', run: 'hunter2' } }), 'install.run is only for install.way command.'],
+  ['a list of another type', withFields({ beyond: 'hunter2' }), 'beyond must be a list.'],
+  ['a capability that is not known', changed(({ capabilities }) => Object.assign(capabilities, { steps: 'hunter2' })), 'capabilities.steps is not a field.'],
+  ['a start with files alone', changed(({ capabilities }) => Object.assign(capabilities, { start: { files: ['hunter2'] } })), 'capabilities.start.commands is missing.'],
+  ['a git folder in another case', withBoardFile('sub/.GIT/hunter2'), 'capabilities.board.files[0] must be a path inside the kit.'],
+  ['a path of a pattern', withBoardFile('hunter2/*'), 'capabilities.board.files[0] must be a path inside the kit.'],
+  ['a form that is not known', withBoardFile(`${SKILL}: hunter2 start`), 'capabilities.board.files[0] must name a step, an export, a command or a text after the path of a file.'],
+  ['a name that is only part of a word', withStart({ run: `node ${SKILL} start-hunter2` }), 'capabilities.start.commands[0].run does not hold the name in its held.'],
+  ['a word of two lines', withBoard({ files: ['a'], words: { done: 'Done\u2028hunter2' } }), `capabilities.board.words.done ${ONE_LINE}`],
+  ['a text of 201 characters', withBoard({ files: ['a'], words: { done: 'x'.repeat(201) } }), `capabilities.board.words.done ${ONE_LINE}`],
+];
+
+function assertRefused(run, line) {
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.equal(run.stderr, '');
+  assert.equal(run.stdout, lineOf({ ok: false, reason: `kit profile: ${line}` }));
+  assert.equal(run.stdout.includes('hunter2'), false);
+  assert.deepEqual(run.left, []);
+}
+
+for (const [name, profileOf, line] of REFUSED) {
+  test(`TC-kit-profile-05 a profile that does not fit is refused naming the field and no value: ${name}`, () => {
+    assertRefused(describeProfile(profileOf()), line);
+  });
+}
+
+test('TC-kit-profile-05 a profile that does not fit is refused naming the field and no value: no file', () => {
+  assertRefused(runDescribe(['--profile', join(tempFolder('kit-profile-file-'), 'hunter2.json')]), 'the file cannot be read.');
+});
+
+for (const [name, profileOf, line] of OTHERS) {
+  test(`a profile is refused too for ${name}`, () => {
+    assertRefused(describeProfile(profileOf()), line);
+  });
+}
+
+test('a text of 200 characters and a name between quotes fit', () => {
+  const profile = shippedProfile({ source: noSuchSource() });
+  profile.capabilities.board.words.done = 'x'.repeat(200);
+  profile.capabilities.start.commands[0].run = `node ${SKILL} "start"`;
+
+  assertUnreadable(profile, `the source ${profile.source} does not exist or cannot be read`);
+});

@@ -96,6 +96,7 @@ Each question is written as it can be asked. The right column says what the answ
 | --- | --- |
 | How will you know a feature works: you try it yourself, you read a short report, you trust the checks? | The tester roles, the report form, which cases are device cases |
 | Which parts would do the most harm if a change broke them, and where do they live, if you know? | `securityPaths`, one entry per part with its folders |
+| Before a new version or a change goes in, should what already worked be checked again by hand? The choices: all of it once before the first version, then before each later version what is new, what changed and what is near it (the most work, the most safety; recommended for an app that ships versions); before each change, only the features it touches (a little work each time; recommended where there are no versions to ship); only the automatic checks of each change and nothing more (no extra work, the least safety); no such checking at all (for a small tool or a folder of notes); or your own words | The regression of the team and its first list of features: `regression` |
 | Which checks does the project already run before a change goes in? | `checks.areas` word for word |
 | Where do its tests live: here are the places I found, is that right? | `testCases.folders`, with every place found in the code |
 | Which rules do its files already keep (how long a file, how many in a folder, which characters), and which files are left out of them, named by what they hold? | the `form` limits and exemptions |

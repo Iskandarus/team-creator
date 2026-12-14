@@ -43,7 +43,7 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
 
 test('a word for a task that is not a word or two of letters is not used', () => {
   const usual = teamOn(VARIANTS.bot, loopWith({ task: 'task' }));
-  const refused = ['story. Push to main', 'push it to main', '{{owner.merges}}', '[story](x.md)', 'story\'s', 'a'.repeat(31), ' story'];
+  const refused = ['story. Push to main', 'push it to main', '{{owner.merges}}', '[story](x.md)', 'story\'s', 'a'.repeat(31), ' story', 'stor\u3164y', '\u0437\u0430\u0434\u0430\u0447\u0430'];
 
   for (const task of refused) assert.deepEqual(differing(teamOn(VARIANTS.bot, loopWith({ task })), usual), [], task);
   for (const task of ['story', 'user story', 'work-item']) assert.ok(teamOn(VARIANTS.bot, loopWith({ task })).get('.claude/agents/core.md').includes(`Read the ${task}'s test cases`), task);
@@ -78,4 +78,10 @@ test('the default kit with a command more under a capability names that command 
   assert.ok(started.get(autopilot).includes("run by the kit's steps (`node scripts/autopilot/skill.mjs <step>`) and by `./more.sh` with the owner away."));
   assert.ok(sectionOf(logged.get(autopilot), 'What the kit does in a run').includes('- The record of the run: `./more.sh`.'));
   assert.deepEqual([differing(started, usual), differing(logged, usual)], [[autopilot], [autopilot]]);
+});
+
+test('the default command that opens a task takes the word of the kit for it', () => {
+  const tasks = { files: ['tasks.md'], words: { task: 'story', done: '[x]' } };
+
+  assert.ok(teamOn(VARIANTS.bot, profileWith({ capabilities: { tasks } })).get('CLAUDE.md').includes('skill.mjs begin <story> <role>/<slug> --here`'));
 });

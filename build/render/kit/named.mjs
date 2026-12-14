@@ -6,7 +6,7 @@ import { codes, spoken } from '../context.mjs';
 
 const TASK = 'task';
 const ISSUE = /^issue$/i;
-const PLAIN_WORDS = /^(?=.{1,30}$)\p{L}+(?:[ -]\p{L}+)?$/u;
+const PLAIN_WORDS = /^(?=.{1,30}$)[A-Za-z]+(?:[ -][A-Za-z]+)?$/;
 
 const entriesOf = ({ commands, files }) => [...commands.map(({ run, held }) => ({ text: run, item: held.item })), ...files.map(({ path, item }) => ({ text: path, item }))];
 
@@ -20,7 +20,7 @@ export function othersOf(capability, own) {
   return spoken(codes([...new Set(entries.map(({ text }) => text))]));
 }
 
-/** What the kit calls a task, a word or two of letters alone since the agents' files say it, and whether that is an issue of GitHub; how a finished one is marked, and whether the mark is a line of a file. */
+/** What the kit calls a task, a word or two of Latin letters alone since the agents' files say it, and whether that is an issue of GitHub; how a finished one is marked, and whether the mark is a line of a file. */
 export function taskWords({ words, commands }, others) {
   const task = PLAIN_WORDS.test(words.task ?? '') ? words.task : TASK;
   return {

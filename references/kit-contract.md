@@ -111,7 +111,7 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 | `done` of `tasks` | How a finished task is marked in the task list, in code marks; "done" without it |
 | The words of `board` | The states of the work, in the order of the profile. The sentences on the default board are said only when the words are those of the shipped profile, so a kit with the default `status` step and other columns gets its own columns |
 
-- **The word for a task is used only when it is a word or two of letters**, at most 30 characters. It is the only text of another kit that reaches `.claude/agents/`, and a whole sentence there would be an instruction to an agent; any other value is read as no word.
+- **The word for a task is used only when it is a word or two of Latin letters** (A to Z), at most 30 characters, so no letter of another script and none that nobody sees stands in an English file. It is the only text of another kit that reaches `.claude/agents/`, and a whole sentence there would be an instruction to an agent; any other value is read as no word.
 - **The other texts stand in code marks**, which a profile's text cannot close, since it holds no backtick.
 - **The test cases of a task that is not an issue** live in `docs/cases/<slug>.md` on the task's branch, written by the Lead before the work: a line of a task list has no room for a table, and the description of a pull request comes after the work. The folder gains a file with every task, so `CLAUDE.md` takes it out of the limit of files per folder.
 - **The mark of a finished task** in a task list that is a file of the project is the first commit of the next task's branch, since nobody writes to `main`.

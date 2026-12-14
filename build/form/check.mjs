@@ -5,13 +5,17 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { BOARD_TO_COME, withBoard } from '../render/config.mjs';
+import { kitOf } from '../render/kit/value.mjs';
 import { errorLine, withoutMachinePaths } from './reason.mjs';
 
 const FORM_CHECK = fileURLToPath(new URL('../../.kit/kit/scripts/check-repo-form.mjs', import.meta.url));
 const BOARD_HOOK = new URL('./board-to-come.mjs', import.meta.url).href;
 const CONFIG = 'autopilot.config.json';
 const FINDINGS_SUFFIX = 'in files the project already had; the first task fixes them or names their exemptions';
+const NO_CHECK = 'not checked: the kit has no form check';
+const CHECK_TO_COME = "not checked: the kit's own check runs once it is installed";
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -49,8 +53,10 @@ function runCheck(root, standIn) {
 
 const linesOf = (text) => (text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
-/** `clean`, the check's FAILED line with what it means for the team, or `it did not run: ` and the check's error line with no path of the machine. */
-export function formCheck(root) {
+/** `clean`, the check's FAILED line with what it means for the team, or `it did not run: ` and the check's error line with no path of the machine; `not checked: ` and why for a `profile` whose kit has no form check or one of its own, which is never run. */
+export function formCheck(root, profile = shippedProfile()) {
+  const kit = kitOf(profile);
+  if (!kit.own.form) return kit.lacks.formCheck ? NO_CHECK : CHECK_TO_COME;
   const result = runCheck(root, standInOf(root));
   if (result.status === 0) return 'clean';
   const findings = linesOf(result.stdout).find((line) => line.startsWith('FAILED'));

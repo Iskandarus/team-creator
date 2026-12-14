@@ -2,6 +2,8 @@
 
 The propose step and the edit proposal run the kit's `scripts/check-repo-form.mjs` on the branch they made, after its commits, and write its result into the pull request as "The kit's form check on this branch: ...". The code is `build/form/check.mjs`.
 
+The check that runs is always the one of the creator's pinned kit, and only for a team whose kit has that check by the name of the default one. For a kit with no form check, or with one of its own, nothing runs: that check is another kit's code, which nobody in the project has read yet.
+
 ## A team whose board is still to come
 
 A new team names no board: the model specs leave `project.number` out, since a number there makes the setup take that board, and the setup writes the real number later. The kit's check loads the whole configuration with its loader, which needs `project.number`, so on such a branch it would stop with exit code 2 before it read a file.
@@ -20,6 +22,7 @@ A configuration that names a board, one that is not JSON, and a missing one go t
 - `clean` when the check exits with 0.
 - The check's `FAILED: repo form, <n> finding(s).` line, followed by "in files the project already had; the first task fixes them or names their exemptions", when its output holds one.
 - `it did not run: ` and the reason the check printed to its standard error otherwise, such as a configuration the loader refuses (exit code 2) or a crash; such a result never says the project's files fail.
+- `not checked: the kit has no form check`, or `not checked: the kit's own check runs once it is installed`, for the two kits above; the description then has a line of its own that says who checks the rules.
 
 The proposal pushes and opens the pull request whichever result it got.
 

@@ -13,21 +13,24 @@ const EXEMPTION = { rules: ['file-length'], path: 'internal/testdata/', reason: 
 
 function fullSpec({ channel, form }) {
   const spec = specOf('go-cli');
-  return validSpec({
+  return {
     ...spec,
     owner: { ...spec.owner, channel, merges: 'The owner merges every pull request, squash only' },
     testers: { 'qa-desktop': TESTER },
     secretVariables: ['CSVTIDY_TOKEN'],
     worktrees: { folder: '../csvtidy-wt', copy: ['config/local.env'] },
     form: { ...form, exemptions: [EXEMPTION] },
-  });
+  };
 }
 
-/** The full spec by the name of its variant. */
-export const VARIANTS = {
+/** The full spec by the name of its variant, as the owner's answers give it and a proposal reads it. */
+export const RAW_VARIANTS = {
   bot: fullSpec({ channel: 'bot', form: {} }),
   chat: fullSpec({ channel: 'chat', form: { maxCodePoint: 1114111, maxFileLines: 1400, maxFilesPerFolder: 60 } }),
 };
+
+/** The same as `validSpec` reads it, for what is rendered. */
+export const VARIANTS = Object.fromEntries(Object.entries(RAW_VARIANTS).map(([variant, spec]) => [variant, validSpec(spec)]));
 
 /** The shipped profile with `capabilities` over its own, `beyond` in place of its own and the items of `atStart` named by `start` too. */
 export function profileWith({ capabilities = {}, beyond = [], atStart = [] }) {

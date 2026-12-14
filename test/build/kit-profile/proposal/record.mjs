@@ -6,8 +6,10 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { under } from '../../../../build/branch.mjs';
 import { propose } from '../../../../build/propose.mjs';
 import { proposalBody } from '../../../../build/render/body.mjs';
+import { editCommits, teamCommits } from '../../../../build/render/kit/commits.mjs';
 import { editBody } from '../../../../edit/body.mjs';
 import { proposeEdit } from '../../../../edit/propose.mjs';
 import { SPECS } from '../default-team.mjs';
@@ -75,6 +77,15 @@ function editedMessages() {
 
 /** The sha256 of the message of every commit of a build and of an edit, as git holds it after the proposal of a project with no remote. */
 export const committedHashes = () => Object.assign({}, ...ADDED.map((added, index) => builtMessages(added, index === 0 ? BUILD_PATHS : ['CLAUDE.md'])), editedMessages());
+
+const messageFor = (groups, path) => groups.find(({ paths }) => under(path, paths)).message;
+
+/** The sha256 of the same messages as the groups give them for the kit of `profile`, the default one for none. */
+export function groupHashes(profile) {
+  const built = ADDED.flatMap((added) => [...BUILD_PATHS, '.gitignore'].map((path) => [buildKey(path, added), sha256(messageFor(teamCommits(added, profile), path))]));
+  const edited = EDIT_PATHS.map((path) => [editKey(path), sha256(messageFor(editCommits(profile), path))]);
+  return Object.fromEntries([...built, ...edited]);
+}
 
 /** The record as `{<spec>: {<text>: sha256}}`; the messages are the same for every spec. */
 export const recorded = () => readJson(RECORD);

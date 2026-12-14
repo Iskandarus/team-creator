@@ -5,7 +5,7 @@ import { CAPABILITIES } from '../../../../setup/kit-check/profile/capabilities.m
 import { shippedProfile } from '../../../../setup/kit-check/profile/shipped.mjs';
 import { shippedProfile as rawProfile } from '../../../setup/kit-profile/support.mjs';
 import { sectionOf } from '../../../support.mjs';
-import { EVERY_PART, loopWith, otherKit } from './support.mjs';
+import { EVERY_PART, loopWith, loopWithRoadmap, otherKit } from './support.mjs';
 
 const TEAM = 'docs/workflow/team.md';
 const DEFAULT_KIT = ['scripts/', 'autopilot.config.json', 'Telegram', 'relay', 'Backlog', 'docs/ops/service.md'];
@@ -107,6 +107,18 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
     }
   });
 }
+
+test('the Lead writes the marks of a file that lists GitHub issues, and no cases', () => {
+  const lead = sectionOf(teamOn(VARIANTS.bot, loopWith({ task: 'issue', done: '[x]' })).get(TEAM), 'The Lead');
+
+  assert.ok(lead.includes('It writes no change itself but the marks of the task list, and never starts'));
+});
+
+test('a roadmap that is the task list itself keeps the row its mark stands in', () => {
+  const team = teamOn(VARIANTS.bot, loopWithRoadmap('tasks.md'));
+
+  assert.ok(sectionOf(team.get(TEAM), 'Statuses').includes("marks the task `[x]` in the task list, so the owner's merge"));
+});
 
 test('the default command that opens a task takes the word of the kit for it', () => {
   const tasks = { files: ['tasks.md'], words: { task: 'story', done: '[x]' } };

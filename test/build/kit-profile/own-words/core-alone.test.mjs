@@ -8,7 +8,7 @@ import { validSpec } from '../../../../build/spec/validate.mjs';
 import { CLONE, sectionOf } from '../../../support.mjs';
 import { SPECS } from '../default-team.mjs';
 import { NAMES } from '../names.mjs';
-import { lastStep, loop, loopWith, loopWithoutWords } from './support.mjs';
+import { lastStep, loop, loopWith, loopWithRoadmap, loopWithoutWords } from './support.mjs';
 
 const TEAM = 'docs/workflow/team.md';
 const WRITTEN = ['core', 'docs', 'fixer', 'reviewer', 'test-designer'].map((name) => `.claude/agents/${name}.md`)
@@ -44,6 +44,23 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
     assert.ok(orderOf(own).includes('The Lead takes the next story from the task list'));
     assert.ok(own.get('.claude/agents/core.md').includes("Read the story's test cases in `docs/cases/<slug>.md` of the branch"));
     assert.deepEqual([plain, own].flatMap((team) => linesWith(team, /undefined/)), []);
+  });
+}
+
+for (const [variant, spec] of Object.entries(VARIANTS)) {
+  test(`TC-other-kit-words-06 a finished task is marked by the Lead's last commit on its own branch, channel ${variant}`, () => {
+    const marks = 'After the review has passed and before the owner is asked to merge, the Lead\'s last commit on the task\'s own branch marks the task `[x]` in the task list';
+    const listed = teamOn(spec, loop());
+    const ordered = teamOn(spec, loopWithRoadmap());
+    const statuses = (team) => sectionOf(team.get(TEAM), 'Statuses');
+
+    assert.ok(statuses(listed).includes(`${marks}, so the owner's merge puts that on \`main\`.`));
+    assert.ok(statuses(ordered).includes(`${marks} and takes the row of the task out of \`tickets/ORDER.md\`, so the owner's merge puts that on \`main\`.`));
+    assert.ok(!statuses(listed).includes('row'));
+    for (const team of [listed, ordered]) {
+      assert.ok(statuses(team).includes('A task with an open branch or pull request is in the work and is not taken again'));
+      assert.deepEqual(linesWith(team, /next (?:task's )?branch/), []);
+    }
   });
 }
 

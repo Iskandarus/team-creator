@@ -1,7 +1,7 @@
 // The `kit` value the templates read, worked out from the profile of the team's kit.
 
 import { CAPABILITIES, LACKS, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
-import { hasDefaultStates, moreOf, othersOf, statesOf, taskWords } from './named.mjs';
+import { hasDefaultStates, leadsPart, moreOf, othersOf, statesOf, taskWords } from './named.mjs';
 
 const SKILL = 'scripts/autopilot/skill.mjs';
 
@@ -60,8 +60,10 @@ export function kitOf({ capabilities, beyond }) {
   const own = ownOf(capabilities);
   const others = Object.fromEntries(CAPABILITIES.map((key) => [key, isOwn(key, own) ? '' : othersOf(capabilities[key])]));
   const more = moreOf(capabilities, CAPABILITIES.filter((key) => isOwn(key, own)));
+  const words = taskWords(capabilities.tasks, others.tasks);
   const kit = {
-    ...taskWords(capabilities.tasks, others.tasks),
+    ...words,
+    ...leadsPart(words, capabilities.roadmap, others),
     states: statesOf(capabilities.board),
     parts: [others.longRuns, others.journal, others.cloudChecks].some(Boolean),
     others,

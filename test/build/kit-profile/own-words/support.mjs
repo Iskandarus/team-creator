@@ -21,6 +21,9 @@ export const loop = () => loopWith();
 /** The loop's profile without any words. */
 export const loopWithoutWords = () => profileOf({ tasks: { files: ['tasks.md'] } });
 
+/** The loop's profile with its roadmap in the file at `path`. */
+export const loopWithRoadmap = (path = 'tickets/ORDER.md') => profileOf({ roadmap: file(path) });
+
 export const EVERY_PART = {
   start: command('/work'),
   tasks: command('./kit next', { done: 'shipped' }),

@@ -1,6 +1,7 @@
 // The `kit` value the templates read, worked out from the profile of the team's kit.
 
 import { CAPABILITIES, LACKS, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { exactLines, standsInProject } from './form-check.mjs';
 import { hasDefaultStates, leadsPart, moreOf, othersOf, statesOf, taskWords } from './named.mjs';
 
 const SKILL = 'scripts/autopilot/skill.mjs';
@@ -53,10 +54,12 @@ function ownOf(capabilities) {
   return { ...own, status: own.status && hasDefaultStates(capabilities.board) };
 }
 
+const isOthersFormCheck = ({ held }) => held.item !== OWN.formCheck.form;
+
 const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
 
-/** What the templates read of the kit of `profile`, one `validProfile` read; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for. */
-export function kitOf({ capabilities, beyond }) {
+/** What a team's files read of the kit of `profile`, one `validProfile` read; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run. */
+export function kitOf({ capabilities, beyond, install }) {
   const own = ownOf(capabilities);
   const others = Object.fromEntries(CAPABILITIES.map((key) => [key, isOwn(key, own) ? '' : othersOf(capabilities[key])]));
   const more = moreOf(capabilities, CAPABILITIES.filter((key) => isOwn(key, own)));
@@ -73,6 +76,8 @@ export function kitOf({ capabilities, beyond }) {
     lacks: flags(CAPABILITIES, (key) => capabilities[key] === LACKS),
     own,
     beyond,
+    inProject: standsInProject(install),
+    formChecks: capabilities.formCheck === LACKS ? [] : exactLines(capabilities.formCheck.commands.filter(isOthersFormCheck), install),
   };
   const unwritten = Object.keys(OPTIONAL).filter((path) => !OPTIONAL[path](kit));
   return { ...kit, unwritten, guides: Object.keys(OPTIONAL).filter((path) => path.startsWith(GUIDES) && !unwritten.includes(path)) };

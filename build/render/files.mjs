@@ -67,17 +67,18 @@ export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.
 
 /** The team's files, the seeds read by `seed`; with `aside` the language rules go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`; `profile`, as `validProfile` gives it, is the kit the documents speak of. */
 export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = shippedProfile() } = {}) {
+  const kit = kitOf(profile);
   const { raw, config } = configOf(spec);
-  const context = contextOf(spec, config, kitOf(profile));
+  const context = contextOf(spec, config, kit);
   const files = new Map();
   for (const role of context.roles) files.set(`.claude/agents/${role.name}.md`, renderFile('agents/author.md', { ...context, member: role }));
   for (const name of ['test-designer', 'reviewer', 'fixer']) files.set(`.claude/agents/${name}.md`, renderFile(`agents/${name}.md`, context));
   for (const tester of context.testers) files.set(`.claude/agents/${tester.name}.md`, renderFile('agents/tester.md', { ...context, member: tester }));
-  files.set('.claude/settings.json', json(settingsOf(config)));
+  files.set('.claude/settings.json', json(settingsOf(config, kit)));
   files.set('.mcp.json', json(mcpOf(config)));
   files.set('CLAUDE.md', renderFile('claude.md', context));
   if (aside) files.set(LANGUAGE_ASIDE, languageAside(spec, files.get('CLAUDE.md')));
-  for (const [path, template] of Object.entries(DOCS).filter(([path]) => !context.kit.unwritten.includes(path))) files.set(path, renderFile(template, context));
+  for (const [path, template] of Object.entries(DOCS).filter(([path]) => !kit.unwritten.includes(path))) files.set(path, renderFile(template, context));
   files.set('docs/workflow/test-cases.md', testCases(context, seed));
   for (const path of KIT_SEEDS) files.set(path, seed(path));
   files.set('autopilot.config.json', json(raw));

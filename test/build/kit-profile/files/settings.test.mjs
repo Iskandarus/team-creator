@@ -53,6 +53,18 @@ const ALLOWED = [
   ['bash tools/check.sh form src/a,b', 'tools/check.sh: text form'],
 ];
 
+const LOOKED_UP = [
+  ['bash npx -y pkg', 'npx'],
+  ['sh npm publish', 'npm'],
+  ['sh kit verify', 'kit'],
+  ['bash kit verify', 'kit'],
+];
+
+const NOT_LOOKED_UP = [
+  ['bash tools/check.sh', 'tools/check.sh'],
+  ['node kit verify', 'kit'],
+];
+
 test('TC-kit-own-files-03 the settings allow the git reads, the checks the kit has and the checks of the project, and deny the same whatever the kit', () => {
   const kits = [
     [shippedProfile(), [...READS, ...DEFAULT_CHECKS, ...TOOLS]],
@@ -79,6 +91,18 @@ for (const [run, held] of ALLOWED) {
 
     assert.deepEqual(allow, [...READS, `Bash(${run})`, ...TOOLS]);
     assert.deepEqual(deny, DENIED);
+  });
+}
+
+for (const [run, held] of LOOKED_UP) {
+  test(`TC-kit-own-files-07 a shell started on a name it looks up in PATH is not allowed: ${run}`, () => {
+    assert.deepEqual(permissionsOn(profileOf(formCheck(run, held))), permissionsOn(loop()));
+  });
+}
+
+for (const [run, held] of NOT_LOOKED_UP) {
+  test(`TC-kit-own-files-07 a file that is not looked up in PATH is allowed exactly as written: ${run}`, () => {
+    assert.deepEqual(permissionsOn(profileOf(formCheck(run, held))), { allow: [...READS, `Bash(${run})`, ...TOOLS], deny: DENIED });
   });
 }
 

@@ -2,7 +2,8 @@
 
 const PLAIN_WORD = /^[A-Za-z0-9_./=@,+-]+$/;
 const BARRED_WORD = /^[-./]*(?:merge|push|force)\b/i;
-const INTERPRETERS = ['node', 'python', 'python3', 'bash', 'sh'];
+const INTERPRETERS = ['node', 'python', 'python3'];
+const SHELLS = ['bash', 'sh'];
 const NODE_DEBUGGERS = ['inspect', 'debug'];
 
 /** Whether the files of a kit installed this way stand in the project at the paths its profile names. */
@@ -13,6 +14,7 @@ const isPathForTheShell = (path) => path.includes('/') && !path.includes('=');
 function startsHeld([first, second], path) {
   if (first === `./${path}`) return true;
   if (first === path) return isPathForTheShell(path);
+  if (SHELLS.includes(first)) return second === path && path.includes('/');
   return INTERPRETERS.includes(first) && second === path && !(first === 'node' && NODE_DEBUGGERS.includes(path));
 }
 

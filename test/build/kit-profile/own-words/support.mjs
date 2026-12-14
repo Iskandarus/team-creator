@@ -8,7 +8,8 @@ const KIT = { url: 'https://example.com/kit.git', commit: 'a'.repeat(40) };
 const command = (run, words) => ({ commands: [{ run, held: 'kit' }], ...(words ? { words } : {}) });
 const file = (path) => ({ files: [path] });
 
-const profileOf = (changes) => {
+/** The loop's profile with `changes` over its capabilities. */
+export const profileOf = (changes) => {
   const loop = loopProfile(KIT, { beyond: undefined });
   return validProfile({ ...loop, capabilities: { ...loop.capabilities, ...changes } });
 };

@@ -63,7 +63,7 @@ export function kitOf({ capabilities, beyond }) {
   const words = taskWords(capabilities.tasks, others.tasks);
   const kit = {
     ...words,
-    ...leadsPart(words, capabilities.roadmap, others),
+    ...leadsPart(words, capabilities, others),
     states: statesOf(capabilities.board),
     parts: [others.longRuns, others.journal, others.cloudChecks].some(Boolean),
     others,

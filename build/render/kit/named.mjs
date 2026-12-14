@@ -39,14 +39,15 @@ export const moreOf = (capabilities, keys) => keys
   .map((key) => ({ subject: SUBJECTS[key], names: phraseOf(entriesOf(capabilities[key]).filter(({ item }) => !DEFAULT_ITEMS.has(item))) }))
   .filter(({ names }) => names !== '');
 
-const keptInFile = (capability, others) => others !== '' && capability.commands.length === 0;
+/** The files another kit names under `capability`, whatever commands stand beside them; none when `others` is empty. */
+const filesOf = (capability, others) => (others === '' ? [] : [...new Set(capability.files.map(({ path }) => path))]);
 
-/** What the kit calls a task, a word or two of Latin letters alone since the agents' files say it, and how a finished one is marked: `inFile` by a line of a file, `markedAfter` by a command after the merge. */
+/** What the kit calls a task, a word or two of Latin letters alone since the agents' files say it, and how a finished one is marked: `inFile` by a line of a file, `markedAfter` after the merge when the list is no file. */
 export function taskWords(tasks, others) {
   const { words } = tasks;
   const task = PLAIN_WORDS.test(words.task ?? '') ? words.task : TASK;
   const mark = words.done === undefined ? 'done' : `\`${words.done}\``;
-  const inFile = keptInFile(tasks, others);
+  const inFile = filesOf(tasks, others).length > 0;
   const listed = others === '' ? '' : ' in the task list';
   const marked = others === '' && words.done === undefined ? '' : `marked ${mark}${listed}`;
   return {
@@ -60,11 +61,13 @@ export function taskWords(tasks, others) {
 }
 
 /** What the Lead writes itself, and what its last commit on the branch of a task does to a task list and a roadmap kept in files; each one phrase, empty when there is nothing. */
-export function leadsPart({ task, mark, inIssues, inFile }, roadmap, others) {
-  const rows = keptInFile(roadmap, others.roadmap) && others.roadmap !== others.tasks;
+export function leadsPart({ task, mark, inIssues, inFile }, { tasks, roadmap }, others) {
+  const listed = filesOf(tasks, others.tasks);
+  const ordered = filesOf(roadmap, others.roadmap).filter((path) => !listed.includes(path));
+  const rows = ordered.length > 0;
   return {
     leadWrites: spoken([...(inIssues ? [] : ['the test cases']), ...(inFile ? ['the marks of the task list'] : []), ...(rows ? ['the rows of the roadmap'] : [])]),
-    lastCommit: spoken([...(inFile ? [`marks the ${task} ${mark} in the task list`] : []), ...(rows ? [`takes the row of the ${task} out of ${others.roadmap}`] : [])]),
+    lastCommit: spoken([...(inFile ? [`marks the ${task} ${mark} in the task list`] : []), ...(rows ? [`takes the row of the ${task} out of ${spoken(codes(ordered))}`] : [])]),
   };
 }
 

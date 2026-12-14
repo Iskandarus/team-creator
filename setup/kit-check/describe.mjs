@@ -3,26 +3,22 @@
 //   node setup/kit-check/describe.mjs [--profile <file>]
 // Prints one line of JSON: the capabilities on a pass (exit 0), or the items the kit does not hold, why it cannot be read or why the profile does not fit (exit 1).
 
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { holdsInside, present } from './check.mjs';
 import { readPinned } from './pin.mjs';
-import { CAPABILITIES, LACKS } from './profile/capabilities.mjs';
+import { CAPABILITIES, LACKS, itemsOf } from './profile/capabilities.mjs';
 import { ProfileError, readProfile } from './profile/format.mjs';
+import { SHIPPED_PROFILE } from './profile/shipped.mjs';
 
 export const USAGE = 'usage: node setup/kit-check/describe.mjs [--profile <file>]';
-
-/** The profile of the default kit at the tag the creator pins. */
-export const SHIPPED_PROFILE = fileURLToPath(new URL('./profile/autopilot-kit.json', import.meta.url));
-
-const heldOf = ({ held }) => held;
 
 /** Every place of `profile` that names items of the kit, in the order the answer lists them. */
 function placesOf({ install, capabilities, beyond }) {
   return [
     { place: 'install', items: install.files },
     { place: 'install', items: install.seeds, seedsOnly: true },
-    ...CAPABILITIES.filter((key) => capabilities[key] !== LACKS).map((key) => ({ place: key, items: [...capabilities[key].files, ...capabilities[key].commands.map(heldOf)] })),
-    ...beyond.map((extra, index) => ({ place: `beyond[${index}]`, items: [heldOf(extra)] })),
+    ...CAPABILITIES.map((key) => ({ place: key, items: itemsOf(capabilities[key]) })),
+    ...beyond.map(({ held }, index) => ({ place: `beyond[${index}]`, items: [held] })),
   ];
 }
 

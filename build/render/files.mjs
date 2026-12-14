@@ -1,18 +1,15 @@
 // Every file of a rendered team, as a map from its path in the project to its text.
 
-import { readFileSync } from 'node:fs';
+import { CONFIG_FILE } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { mcpOf } from '../../.kit/kit/scripts/autopilot/kit/seed/mcp.mjs';
-import { SEED_LEVELS, SEED_OWNER } from '../../setup/kit-check/contract.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { configOf } from './config.mjs';
 import { contextOf } from './context.mjs';
+import { KIT_SEEDS, TEST_CASES, pinnedSeed, seededFiles } from './kit/seeds.mjs';
 import { kitOf } from './kit/value.mjs';
 import { regressionBullet } from '../spec/regression.mjs';
 import { settingsOf } from './settings.mjs';
-import { TemplateError, renderFile } from './template.mjs';
-
-const KIT = new URL('../../.kit/kit/', import.meta.url);
-const KIT_SEEDS = ['.github/pull_request_template.md', '.github/ISSUE_TEMPLATE/task.md', '.github/ISSUE_TEMPLATE/bug.md', '.github/ISSUE_TEMPLATE/config.yml'];
+import { renderFile } from './template.mjs';
 
 const DOCS = {
   'docs/workflow/team.md': 'workflow/team.md',
@@ -25,19 +22,6 @@ const DOCS = {
 };
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
-
-/** The text of the seed at `path` of the creator's pinned kit, with LF line ends. */
-export const pinnedSeed = (path) => readFileSync(new URL(path, KIT), 'utf8').replace(/\r\n/g, '\n');
-
-function testCases(context, kitSeed) {
-  const seed = kitSeed('docs/workflow/test-cases.md');
-  if (!SEED_LEVELS.test(seed) || !SEED_OWNER.test(seed)) throw new TemplateError('kit docs/workflow/test-cases.md: the line of the device levels or of the seed has moved');
-  const levels = context.testers.map((tester) => `  - \`${tester.level}\`: checked by \`${tester.name}\`, ${tester.duties}. It needs no test; \`ready\` does not ask for one, and the tester's report is its evidence.`);
-  const noLevels = '  - This project has no device level: every case is `unit` or `integration`.';
-  return seed
-    .replace(SEED_OWNER, 'The project owns this file and edits it freely, for example to add a device level when a tester joins the team.')
-    .replace(SEED_LEVELS, levels.length > 0 ? levels.join('\n') : noLevels);
-}
 
 const AGENTS = '.claude/agents/';
 
@@ -63,23 +47,23 @@ function languageAside(spec, claude) {
 }
 
 /** Whether `path` is where a team keeps one of its files, whatever its spec: an agent, the settings, the rules, a workflow doc, a template or the configuration. */
-export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', LANGUAGE_ASIDE, 'autopilot.config.json', 'docs/workflow/test-cases.md', ...Object.keys(DOCS), ...KIT_SEEDS].includes(path);
+export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', LANGUAGE_ASIDE, CONFIG_FILE, TEST_CASES, ...Object.keys(DOCS), ...KIT_SEEDS].includes(path);
 
-/** The team's files, the seeds read by `seed`; with `aside` the language rules go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`; `profile`, as `validProfile` gives it, is the kit the documents speak of. */
+/** The team's files, the seeds read by `seed`; with `aside` the language rules go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`; `profile`, as `validProfile` gives it, is the kit every file is written for. */
 export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = shippedProfile() } = {}) {
-  const { raw, config } = configOf(spec);
-  const context = contextOf(spec, config, kitOf(profile));
+  const kit = kitOf(profile);
+  const { raw, config } = configOf(spec, kit);
+  const context = contextOf(spec, config, kit);
   const files = new Map();
   for (const role of context.roles) files.set(`.claude/agents/${role.name}.md`, renderFile('agents/author.md', { ...context, member: role }));
   for (const name of ['test-designer', 'reviewer', 'fixer']) files.set(`.claude/agents/${name}.md`, renderFile(`agents/${name}.md`, context));
   for (const tester of context.testers) files.set(`.claude/agents/${tester.name}.md`, renderFile('agents/tester.md', { ...context, member: tester }));
-  files.set('.claude/settings.json', json(settingsOf(config)));
-  files.set('.mcp.json', json(mcpOf(config)));
+  files.set('.claude/settings.json', json(settingsOf(config, kit)));
+  if (kit.own.queue && kit.own.ask) files.set('.mcp.json', json(mcpOf(config)));
   files.set('CLAUDE.md', renderFile('claude.md', context));
   if (aside) files.set(LANGUAGE_ASIDE, languageAside(spec, files.get('CLAUDE.md')));
-  for (const [path, template] of Object.entries(DOCS).filter(([path]) => !context.kit.unwritten.includes(path))) files.set(path, renderFile(template, context));
-  files.set('docs/workflow/test-cases.md', testCases(context, seed));
-  for (const path of KIT_SEEDS) files.set(path, seed(path));
-  files.set('autopilot.config.json', json(raw));
+  for (const [path, template] of Object.entries(DOCS).filter(([path]) => !kit.unwritten.includes(path))) files.set(path, renderFile(template, context));
+  for (const [path, text] of seededFiles(context, seed)) files.set(path, text);
+  if (kit.own.config) files.set(CONFIG_FILE, json(raw));
   return files;
 }

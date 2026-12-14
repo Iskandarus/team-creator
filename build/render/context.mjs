@@ -6,8 +6,8 @@ import { FORM_CHECK } from './config.mjs';
 const quoted = (arg) => (/^[\w./:=@,+-]+$/.test(arg) ? arg : `"${arg}"`);
 export const commandLine = (run) => run.map(quoted).join(' ');
 
-const spoken = (items, last = 'and') => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${last} ${items[items.length - 1]}`);
-const codes = (items) => items.map((item) => `\`${item}\``);
+export const spoken = (items, last = 'and') => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${last} ${items[items.length - 1]}`);
+export const codes = (items) => items.map((item) => `\`${item}\``);
 
 function decisionsRead(files, chosen, leaveOut) {
   const names = chosen ?? files.filter((name) => !leaveOut.includes(name));

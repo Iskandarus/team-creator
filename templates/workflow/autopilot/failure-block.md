@@ -10,7 +10,7 @@ An agent in a clone of another repository read its decisions from the common git
 
 ## The block
 
-`Failure` has nine keys: `category`, `retryable`, `message`, `attempted`, `log`, `tried`, `partial`, `state` and `alternatives`. The agent files define them; the skill and `references/quality.md` say how the Lead acts.
+`Failure` has nine keys: `category`, `retryable`, `message`, `attempted`, `log`, `tried`, `partial`, `state` and `alternatives`. The agent files define them; {{#if kit.own.skill}}the skill and `references/quality.md` say{{else}}the rest of this file says{{/if}} how the Lead acts.
 
 The four categories: `transient` (a timeout, a spent GraphQL call, a flaky test, a device not ready), `validation` (a wrong brief, case or input), `permission` (a refused command, a sign-in or a secret the owner gives), `business` (a product rule or an owner's decision forbids the step). Only `transient` is retryable, at most twice with a short wait; the other three go up.
 

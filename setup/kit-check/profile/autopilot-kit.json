@@ -34,7 +34,10 @@
         { "run": "node scripts/autopilot/skill.mjs next", "held": "scripts/autopilot/skill.mjs: step next" },
         { "run": "node scripts/autopilot/skill.mjs status N <status>", "held": "scripts/autopilot/skill.mjs: step status" },
         { "run": "node scripts/autopilot/skill.mjs ready N <pr> \"<summary>\"", "held": "scripts/autopilot/skill.mjs: step ready" }
-      ]
+      ],
+      "words": {
+        "task": "issue"
+      }
     },
     "update": {
       "files": [

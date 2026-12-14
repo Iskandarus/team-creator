@@ -1,6 +1,6 @@
 # The autopilot
 
-The autopilot is the team of [team.md](team.md) run by the kit's steps (`node scripts/autopilot/skill.mjs <step>`) with the owner away. The `autopilot` skill describes the loop the Lead follows; this file holds what is this project's own: the stages a change goes through, the models, and why.
+The autopilot is the team of [team.md](team.md) run by the kit{{#if kit.own.steps}}'s steps (`node scripts/autopilot/skill.mjs <step>`){{#if kit.own.skill}}{{#if kit.others.start}} and by {{kit.others.start}}{{/if}}{{/if}}{{else}}{{#if kit.others.start}} ({{kit.others.start}}){{/if}}{{/if}} with the owner away. {{#if kit.own.skill}}The `autopilot` skill{{else}}The kit{{/if}} describes the loop the Lead follows; this file holds what is this project's own: the stages a change goes through, the models, and why.
 
 {{#if owner.bot}}
 {{#if kit.own.ask}}
@@ -8,7 +8,7 @@ The owner answers through the Telegram bot of the autopilot service ([docs/ops/s
 {{/if}}
 {{else}}
 {{#if kit.own.ask}}
-This project has no autopilot service yet: the owner wants questions in the chat, so the `autopilot` skill, which asks in the bot, is not run. The team works when the owner asks for it, and the same stages hold.
+This project has no autopilot service yet: the owner wants questions in the chat, so the {{#if kit.own.skill}}`autopilot` skill{{else}}autopilot{{/if}}, which asks in the bot, is not run. The team works when the owner asks for it, and the same stages hold.
 {{/if}}
 {{/if}}
 
@@ -23,7 +23,7 @@ This project has no autopilot service yet: the owner wants questions in the chat
 {{/each}}
 | A change to a security path | `test-designer` on opus | `reviewer` on opus | {{#if testers}}the testers its cases need{{else}}none{{/if}} |
 
-A task is small when its issue's Suggested model is Haiku or its Files / modules name at most two files. Why: a test designer for a two-file change costs more than it finds, and the Lead checks the cases a small task's author writes before the work starts.
+A task is small when {{#if kit.inIssues}}its issue's Suggested model is Haiku or its Files / modules name at most two files{{else}}the Lead expects it to change at most two files{{/if}}. Why: a test designer for a two-file change costs more than it finds, and the Lead checks the cases a small task's author writes before the work starts.
 
 ## The light path
 
@@ -41,7 +41,7 @@ A change to any of these gets the `reviewer` and the `test-designer` on opus, wh
 
 | Agent | Model | Effort |
 | --- | --- | --- |
-| An author or `test-designer`, issue's Suggested model Haiku | `haiku` | `low` |
+| An author or `test-designer`, {{#if kit.inIssues}}issue's {{/if}}Suggested model Haiku | `haiku` | `low` |
 | An author or `test-designer`, Sonnet, or no Suggested model | `sonnet` | `medium` |
 | An author or `test-designer`, Opus | `opus` | `high` |
 | `fixer` | `haiku` | `low` |
@@ -59,7 +59,21 @@ A round is any pass of a task back to an agent after its author's first hand-bac
 
 ## Done
 
-A task goes to the owner only when every case passes, every criterion has evidence, the checks are green on a head with the current `origin/main`, every finding is triaged, no deviation or question is open and the pull request description carries the cases table and the ticked Done list. The `ready` step refuses it otherwise.
+A task goes to the owner only when every case passes, every criterion has evidence, the checks are green on a head with the current `origin/main`, every finding is triaged, no deviation or question is open and the pull request description carries the cases table and the ticked Done list. {{#if kit.own.ready}}The `ready` step refuses it otherwise.{{else}}The Lead checks each of these before it hands the task over.{{/if}}
+
+{{#if kit.parts}}
+## What the kit does in a run
+
+{{#if kit.others.longRuns}}
+- One session after another, without the owner: {{kit.others.longRuns}}.
+{{/if}}
+{{#if kit.others.journal}}
+- The record of the run: {{kit.others.journal}}. An owner's lasting decision goes into `common.md` of the decisions folder as well, since the agents read it there.
+{{/if}}
+{{#if kit.others.cloudChecks}}
+- The checks in the cloud: {{kit.others.cloudChecks}}.
+{{/if}}
+{{/if}}
 
 {{#if kit.guides}}
 ## {{#if kit.own.log}}The run journal{{#if kit.own.relay}} and the relay{{/if}}{{else}}{{#if kit.own.relay}}The relay{{else}}The testers{{/if}}{{/if}}

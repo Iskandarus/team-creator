@@ -15,6 +15,12 @@ The testers check what the tests cannot: the cases at a device level, on a real 
 A tester's first step is `node scripts/autopilot/skill.mjs test-take <group>` from the main folder. It picks the {{#if kit.own.status}}card by a rule in code, brings the branch onto `origin/main`, pushes it, moves the card to In test and names the tester in Agent{{else}}task by a rule in code, brings the branch onto `origin/main` and pushes it{{/if}}. With nothing to take, the tester ends.
 {{/if}}
 
+{{#if kit.others.testers}}
+## The kit's own step
+
+A tester starts with the step the kit has for it: {{kit.others.testers}}.
+{{/if}}
+
 ## The folder
 
 A tester builds and runs the head it was given in its own QA folder beside the main folder, never in the main folder{{#if kit.has.worktrees}} and never in an author's worktree{{/if}}, so an author's work and the owner's own copy of the product are never touched.

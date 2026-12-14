@@ -4,17 +4,23 @@
 
 - [README.md](README.md) - what the project is and the rules of the product that must not be broken. Read it before the first change.
 - `docs/` - the decisions behind the project and the workflow. Read the part you are about to change before changing it.
-{{#if kit.has.roadmap}}- The roadmap - the order of the work, one row per open issue{{#if kit.own.queue}}{{#if owner.bot}}{{#if kit.own.ask}}, kept in the autopilot service ([docs/ops/service.md](docs/ops/service.md)) and read with the `roadmap` MCP server of `.mcp.json`{{/if}}{{/if}}{{/if}}.{{else}}- The order of the work is the order of the task list.{{/if}}{{#if kit.own.status}} The status of every issue is on the GitHub Project board of `{{project.board.owner}}`{{#if kit.own.config}} whose number `project.number` of `autopilot.config.json` holds; the setup after the team's merge takes the board that number names, or creates one and writes its number{{/if}}.{{/if}}
+{{#if kit.others.tasks}}
+- The task list ({{kit.others.tasks}}) - the open and the finished work.
+{{/if}}
+{{#if kit.has.roadmap}}- The roadmap{{#if kit.others.roadmap}} ({{kit.others.roadmap}}){{/if}} - the order of the work, one row per open {{kit.task}}{{#if kit.own.queue}}{{#if owner.bot}}{{#if kit.own.ask}}, kept in the autopilot service ([docs/ops/service.md](docs/ops/service.md)) and read with the `roadmap` MCP server of `.mcp.json`{{/if}}{{/if}}{{/if}}.{{else}}- The order of the work is the order of the task list.{{/if}}{{#if kit.own.status}} The status of every {{kit.task}} is on the GitHub Project board of `{{project.board.owner}}`{{#if kit.own.config}} whose number `project.number` of `autopilot.config.json` holds; the setup after the team's merge takes the board that number names, or creates one and writes its number{{/if}}.{{/if}}{{#if kit.others.board}} The state of every {{kit.task}} is kept by the kit ({{kit.others.board}}).{{/if}}
 
 This file holds the rules of the work and the traps that are easy to fall into. A new rule is one bullet here; its argument goes to `docs/`.
 
 ## Modes
 
-- **A chat works alone by default.** It opens the task with `node scripts/autopilot/skill.mjs begin <issue> <role>/<slug> --here`, works and commits on that branch in the main folder, opens the pull request by the template and gives the owner its link. After the merge `node scripts/autopilot/skill.mjs done-here` brings the main folder back to `main`.
-- **The team works when the owner asks.** The team is the Lead (the main chat) with the subagents of `.claude/agents/`; its rules are in [docs/workflow/team.md](docs/workflow/team.md){{#if autopilotRuns}}, and an autopilot run (the `autopilot` skill{{#if kit.own.relay}} or the relay{{/if}}) is described in [docs/workflow/autopilot.md](docs/workflow/autopilot.md){{/if}}.
+- **A chat works alone by default.** It {{#if kit.own.open}}opens the task with `node scripts/autopilot/skill.mjs begin <issue> <role>/<slug> --here`{{else}}takes the {{kit.task}}, makes its branch `<role>/<slug>` from an up-to-date `main`{{/if}}, works and commits on that branch in the main folder, opens the pull request by the template and gives the owner its link. After the merge {{#if kit.own.doneHere}}`node scripts/autopilot/skill.mjs done-here`{{else}}it{{/if}} brings the main folder back to `main`{{#if kit.marks}}, and the {{kit.task}} is marked {{kit.done}}{{#if kit.others.tasks}} in the task list{{/if}}{{#if kit.inFile}} by the first commit of the next branch{{/if}}{{/if}}.
+- **The team works when the owner asks.** The team is the Lead (the main chat) with the subagents of `.claude/agents/`; its rules are in [docs/workflow/team.md](docs/workflow/team.md){{#if autopilotRuns}}, and an autopilot run ({{#if kit.own.skill}}the `autopilot` skill{{else}}{{kit.others.start}}{{/if}}{{#if kit.own.relay}} or the relay{{/if}}{{#if kit.others.longRuns}}, for a long run {{kit.others.longRuns}}{{/if}}) is described in [docs/workflow/autopilot.md](docs/workflow/autopilot.md){{/if}}.
 {{#if owner.bot}}
 {{#if kit.own.ask}}
 - **Questions reach the owner in the Telegram bot** of the autopilot service during a run, with options as buttons; a chat working alone asks in the chat.
+{{/if}}
+{{#if kit.others.ownerQuestions}}
+- **Questions reach the owner through the kit** during a run ({{kit.others.ownerQuestions}}), with the options and a recommendation; a chat working alone asks in the chat.
 {{/if}}
 {{else}}
 {{#if kit.own.ask}}
@@ -27,7 +33,7 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 
 ## Language
 
-- **Everything that goes into git is English**: code, identifiers, comments, tests and their names, docs, scripts, commit messages, branch names, pull requests and issues.
+- **Everything that goes into git is English**: code, identifiers, comments, tests and their names, docs, scripts, commit messages, {{#if kit.inIssues}}branch names, pull requests and issues{{else}}branch names and pull requests{{/if}}.
 {{#if owner.english}}
 - **The owner reads English**: questions, plans and reports are written in English too.
 {{else}}
@@ -50,10 +56,16 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 - **Exempt from the form rules:** {{what}} ({{rules}}): {{reason}}.
 {{/each}}
 {{/if}}
+{{#if kit.others.config}}
+- **The kit has settings of its own** ({{kit.others.config}}): the limits and the exemptions of this file are the project's, and they hold whatever the kit is set to.
+{{/if}}
 - **The code describes itself.** No explanatory comments between statements. A doc comment is one line, and only where the name does not already say it. Reasoning, history and measurements go to `docs/`, never into the code.
 - **No task numbers** (`#<n>` or otherwise) in code, comments, tests, `docs/` or any other file in git.
 {{#if kit.own.form}}
 - **`{{formCheck}}` checks the typed characters, the file length, the files per folder and the task numbers** over the files git knows, so run it after the commit too.
+{{/if}}
+{{#if kit.others.formCheck}}
+- **The kit's form check is {{kit.others.formCheck}}**: it runs before every commit, and the author and the reviewer check by reading what it leaves out.
 {{/if}}
 {{#if kit.lacks.formCheck}}
 - **No tool checks these rules**: the author and the reviewer check them by reading.
@@ -65,6 +77,9 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 {{/if}}
 - **No AI attribution anywhere**: no `Co-Authored-By` trailers, no "generated by" lines, in commits, pull requests, comments or documents.
 - **Commits are small and logical**, one concern each, with an English message in the imperative mood that says what changed and why.
+{{#if kit.others.commitHooks}}
+- **The kit's commit hooks stay on** ({{kit.others.commitHooks}}): no commit goes around them.
+{{/if}}
 - **Never revert or reformat changes someone else left unfinished**, and never `git stash`, `git reset --hard` or `git clean` work that is not yours.
 
 {{#each rules}}
@@ -95,7 +110,7 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 
 ## Testing discipline
 
-- **Test cases are written into the issue before the work**, in the format of [docs/workflow/test-cases.md](docs/workflow/test-cases.md). A test is named with its case ID, and an agreed case changes only by the owner's decision.
+- **Test cases are written into {{#if kit.inIssues}}the issue{{else}}`docs/cases/<slug>.md` on the task's branch{{/if}} before the work**, in the format of [docs/workflow/test-cases.md](docs/workflow/test-cases.md){{#if kit.inIssues}}{{else}}, one file per {{kit.task}} whatever the limit of files per folder{{/if}}. A test is named with its case ID, and an agreed case changes only by the owner's decision.
 - **The normal test run stays offline and machine-independent**: no network, no real account, no live service. Anything that needs one of those is an integration test, run by name, and its header says what it needs and what it proves.
 - **Check a new regression test against the code as it was**: undo the fix, watch the test fail, put the fix back.
 - **Measure before diagnosing.** Probes are temporary and are deleted afterwards.
@@ -107,7 +122,7 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 
 ## Branches and pull requests
 
-- **One task, one branch `<role>/<slug>`**: English, lowercase, hyphens, no task number. {{#if kit.has.worktrees}}In the team each task has its own worktree under `{{worktreesFolder}}`{{#if kit.own.begin}}, made by `begin` from `origin/main` with `--no-track`, so an editor's sync never pushes it to `main`{{/if}}.{{else}}In the team the main chat makes it in the main checkout from an up-to-date `main`.{{/if}}
-- **One pull request per task** to `main`, by `.github/pull_request_template.md`, saying which issue it closes.
+- **One task, one branch `<role>/<slug>`**: English, lowercase, hyphens, no task number. {{#if kit.has.worktrees}}In the team each task has its own worktree under `{{worktreesFolder}}`{{#if kit.own.begin}}, made by `begin` from `origin/main` with `--no-track`, so an editor's sync never pushes it to `main`{{/if}}{{#if kit.others.worktrees}}, made by the kit ({{kit.others.worktrees}}){{/if}}.{{else}}In the team the main chat makes it in the main checkout from an up-to-date `main`.{{/if}}
+- **One pull request per task** to `main`, by `.github/pull_request_template.md`, saying which {{kit.task}} it closes.
 - **Conflicts:** rebase the task branch on `origin/main` and push it with `--force-with-lease`, only to that branch.
 - **The live system changes only by the owner's hand**: a hand-back says what needs deploying.

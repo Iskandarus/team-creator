@@ -49,6 +49,9 @@ Your first step, before the work: read {{member.decisionsLine}} in the decisions
 {{#if kit.own.form}}
 - `{{formCheck}}` from the repository root, and again after the commit: it reads only the files git knows.
 {{/if}}
+{{#if kit.others.formCheck}}
+- The kit's form check, as `CLAUDE.md` names it, from the repository root.
+{{/if}}
 {{#if kit.lacks.formCheck}}
 - Read your change against the form rules of `CLAUDE.md`: no tool checks them.
 {{/if}}
@@ -60,7 +63,7 @@ Commits are small, one concern each, English, imperative mood, printable ASCII, 
 
 ## Test cases
 
-Read the issue's `## Test cases` section and [docs/workflow/test-cases.md](../../docs/workflow/test-cases.md) before the first change. Fake time and the network, so the normal test run stays offline.
+Read {{#if kit.inIssues}}the issue's `## Test cases` section{{else}}the {{kit.task}}'s test cases in `docs/cases/<slug>.md` of the branch{{/if}} and [docs/workflow/test-cases.md](../../docs/workflow/test-cases.md) before the first change. Fake time and the network, so the normal test run stays offline.
 
 - Implement every unit and integration case as a test whose name starts with its ID (`TC-<slug>-<nn>`), asserting the Then with its values.
 - Never change, skip or loosen a case, or a test of another task. A case that looks wrong is implemented as far as it can be and reported under Deviations; the main chat takes it to the owner.

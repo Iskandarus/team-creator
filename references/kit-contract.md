@@ -34,7 +34,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | `capabilities` | Every key of the table below, each the word `"lacks"` or an object with `commands`, `files` and `words`, at least one command or file among them |
 | `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |
 | `capabilities.<key>.files` | A list of items |
-| `capabilities.<key>.words` | The kit's own words by a plain name, for example `{"done": "Done"}`; not checked against the kit |
+| `capabilities.<key>.words` | The kit's own words by a plain name, for example `{"done": "Done"}`; not checked against the kit. The documents of a team read `task` and `done` of `tasks` and every word of `board` ([below](#the-words-of-a-kit)) |
 | `beyond` | Optional: what the kit has beyond the capabilities, a list of `name`, `sentence`, `run` and `held` |
 
 - **An item** is `<path>`, `<folder>/`, or `<path>: <form> <name>`. The form is `step` (a key of `const steps`), `export`, `command` (a whole string literal) or `text` (words found in the file, comments included); the first three are found with comments dropped. Only a regular file counts as held, so a symlink or a submodule does not.
@@ -67,11 +67,14 @@ The core is what no kit can lack: a pinned source, `start` and `tasks`. The ship
 
 ### The documents of a team
 
-`teamFiles` of `build/render/files.mjs` takes a profile `validProfile` read, and the shipped one when none is given. The build and the edit give none yet, so every team's documents speak of the default kit, whatever kit its spec names. `build/render/kit/value.mjs` turns the profile into the `kit` value of the templates, which tells three states of a capability apart:
+`teamFiles` of `build/render/files.mjs` takes a profile `validProfile` read, and the shipped one when none is given. The build and the edit give none yet, so every team's documents speak of the default kit, whatever kit its spec names. `build/render/kit/value.mjs` turns the profile into the `kit` value of the templates, with `named.mjs` beside it for what a kit has under names of its own. The value tells the states of a capability apart:
 
 - **Lacked** (`kit.lacks.<key>`): the documents name nothing of it, the document of its own is not written, and the table below says what stands instead.
 - **Held by the default kit's own item** (`kit.own.<name>`): a sentence that names a command or a file of the default kit stays literal in the template, under the condition that the profile names exactly that item under the capability the sentence is about. `OWN` of `value.mjs` lists the items by capability; an item another capability names does not count, so an item two capabilities share gets an entry in each.
-- **Held by another kit's item** (`kit.has.<key>` without the `own`): the sentences of the default kit are left out, and the sentence of a kit that lacks the capability is not said, except for the questions to the owner, the exemptions and the notes of a task below.
+- **Held by another kit's item** (`kit.others.<key>`, its commands and its files as one phrase): a sentence of its own names them, the sentences of the default kit are left out, and the sentence of a kit that lacks the capability is not said, except for the questions to the owner, the exemptions and the notes of a task below. `update` is named nowhere, as for the default kit.
+- **Held by both** (`kit.more`): the first item of a capability in `OWN` decides whose sentences stand in place, the default kit's when the profile names it and the other kit's when it does not, never both, since two first steps of a tester or two makers of a worktree contradict each other. What the kit has beside the default item is named once, as an addition, one line per capability in the section "What else the kit has" of `docs/workflow/team.md`.
+
+The core, `start` and `tasks`, cannot be lacked, so each of its sentences is either the default kit's or another kit's.
 
 | Capability | Not written when it is lacked | Said instead |
 | --- | --- | --- |
@@ -89,15 +92,30 @@ The core is what no kit can lack: a pinned source, `start` and `tasks`. The ship
 | `journal` | `docs/workflow/autopilot/run-journal.md` | `docs/workflow/team.md`: the Lead writes a lasting decision into `common.md` itself |
 | `ownerQuestions` | `docs/ops/service.md` | `CLAUDE.md`: questions reach the owner in the chat, whatever channel the spec names. `docs/workflow/autopilot/relay.md`, when it is written: a question waits in the chat, and so does the work that needs its answer |
 
-- **A kit that asks the owner in its own way** gets neither the sentences on the bot nor the ones on the missing service of the default kit. With the channel `chat`, `CLAUDE.md` has the same bullet as for a kit that lacks `ownerQuestions`, which is true of any kit; with the channel `bot` it has none.
+- **A kit that asks the owner in its own way** gets neither the sentences on the bot nor the ones on the missing service of the default kit. With the channel `bot`, `CLAUDE.md` and `docs/workflow/team.md` say that the questions of a run go through the kit and name its command. With the channel `chat`, `CLAUDE.md` has the same bullet as for a kit that lacks `ownerQuestions`, which is true of any kit, and `docs/workflow/team.md` says that the kit's own way is not used; on that channel a way to ask beside the default one stands among the additions as not used.
 - **An autopilot run is described** in every team but one: the channel `chat` on a kit with the default `ask` step, whose autopilot asks only in the bot.
 - **The exemptions from the form rules** stand in `CLAUDE.md` for every kit whose configuration file is not the default one, since they are the spec's own and true of any kit, and one with `exact` says that it is the path itself and not what is under it; the ones the build adds for files of the default kit are not among them.
 - **A team without worktrees** works in the main checkout, where the notes of the other tasks stay. So each branch has its own notes file, `.scratch/task-notes-<slug>.md`, which a task that waits for the owner finds again, and a change that is not of the task stays out of its commits. On a kit with the default relay, the Lead commits what a task left there, unfinished work too, before the relay starts.
 - **The notes of a task stay out of git** by the default kit's `begin`, which excludes `.scratch/` in every worktree it opens. On any other kit, with worktrees of its own or with none, nobody can count on that: `docs/workflow/team.md` has the main chat add the line once, and the author, who may write only in its folders, checks the file with `git check-ignore` and reports when it is not ignored.
 - **A team without a board** whose kit has testers keeps them: a task goes to the testers with no column for it. A team with a board and no testers keeps the columns of the testers in the list of states, since they are the board's words.
 - **What a kit has `beyond`** goes into `docs/workflow/team.md` alone, as the profile has it. It is the text of another kit, so it is put in as a value, never read as a template, and never into `.claude/agents/`.
+- **The long runs, the journal and the cloud checks of another kit** stand together in the section "What the kit does in a run" of `docs/workflow/autopilot.md`, since such a kit gets no `relay.md` and no `run-journal.md`.
+- **The agents' files name no command and no file of another kit.** Their text is what every agent is told to do, so they point to `CLAUDE.md`, which names the kit's form check, and to `docs/workflow/autopilot/testers.md`, which names its step for a tester. The one thing they take from such a profile is its word for a task.
 - **The default team is recorded by its bytes** in `test/build/kit-profile/default-team.json`, the sha256 of every file of the model specs and the recorded runs. A change made to the default team on purpose records it again with `node test/build/kit-profile/default-team.mjs`, and the diff of the record shows which files of which team moved.
 - **The names of a capability** that may not stand in the documents of a team without it are in `test/build/kit-profile/names.mjs`, and a new sentence about a capability adds its names there.
+
+### The words of a kit
+
+| Word | What the documents do with it |
+| --- | --- |
+| `task` of `tasks` | The documents call a task by it. `issue` says that the tasks are GitHub issues: the agents read them with `gh issue view`, and the test cases stand in the issue. A profile of a kit whose tasks are elsewhere gives another word, or none for "task" |
+| `done` of `tasks` | How a finished task is marked in the task list, in code marks; "done" without it |
+| The words of `board` | The states of the work, in the order of the profile. The sentences on the default board are said only when the words are those of the shipped profile, so a kit with the default `status` step and other columns gets its own columns |
+
+- **The word for a task is used only when it is a word or two of Latin letters** (A to Z), at most 30 characters, so no letter of another script and none that nobody sees stands in an English file. It is the only text of another kit that reaches `.claude/agents/`, and a whole sentence there would be an instruction to an agent; any other value is read as no word.
+- **The other texts stand in code marks**, which a profile's text cannot close, since it holds no backtick.
+- **The test cases of a task that is not an issue** live in `docs/cases/<slug>.md` on the task's branch, written by the Lead before the work: a line of a task list has no room for a table, and the description of a pull request comes after the work. The owner's decision on an agreed case is written by the Lead into the same file, beside the case: there the reviewer looks for it, since it takes a case changed, loosened or removed without one as tampering. An added case is no tampering, since the Lead adds one for a bug found in the work. The folder gains a file with every task, so `CLAUDE.md` takes it out of the limit of files per folder.
+- **The mark of a finished task** in a task list that is a file of the project is the Lead's last commit on the task's own branch, after the review and before the owner is asked to merge, and the row of a roadmap that is a file leaves in the same commit, unless that file belongs to the task list too, where the mark stands in the row. Nobody writes to `main`, so the merge is what puts the mark there: `main` shows a task as done exactly when it is merged, the last task is marked too, and two branches never carry one mark. It is not the first commit of the branch, since a loop that reads the list in the checkout would take an unfinished task for a done one. A list or a roadmap counts as a file when the profile names a file under the capability, whatever commands stand beside it: a command that marks a task writes into that file, and after the merge nobody commits such a change to `main`. Only a list with commands and no file is marked after the merge.
 
 ## The contract
 

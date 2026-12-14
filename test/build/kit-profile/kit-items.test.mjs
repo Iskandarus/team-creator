@@ -13,6 +13,7 @@ const JOURNAL = 'docs/workflow/autopilot/run-journal.md';
 const RELAY = 'docs/workflow/autopilot/relay.md';
 const SKILL = 'scripts/autopilot/skill.mjs';
 const OTHER = { commands: [{ run: './kit other', held: 'kit.sh' }] };
+const THROUGH_THE_KIT = '- **Questions reach the owner through the kit** during a run (`./kit other`), with the options and a recommendation; a chat working alone asks in the chat.';
 
 test('TC-team-from-profile-02 what a kit has beyond the known capabilities stands in team.md alone, as written', () => {
   const beyond = [
@@ -48,14 +49,14 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
     });
   }
 
-  test(`a kit that asks in its own way gets none of the default kit's names, and the questions in the chat only on the chat channel, channel ${variant}`, () => {
+  test(`a kit that asks in its own way gets none of the default kit's names, and its questions go through it only on the bot channel, channel ${variant}`, () => {
     const profile = profileWith({ capabilities: { ownerQuestions: OTHER } });
 
     const team = teamOn(spec, profile);
 
     assert.deepEqual(scan(team, 'ownerQuestions', spec, profile), []);
     const bullets = team.get('CLAUDE.md').split('\n').filter((line) => line.startsWith('- **Questions reach the owner'));
-    assert.deepEqual(bullets, variant === 'chat' ? [NAMES.ownerQuestions.fallback.text] : []);
+    assert.deepEqual(bullets, [variant === 'chat' ? NAMES.ownerQuestions.fallback.text : THROUGH_THE_KIT]);
   });
 
   test(`a kit that asks in its own way has the relay run, and the relay says nothing of the owner, channel ${variant}`, () => {

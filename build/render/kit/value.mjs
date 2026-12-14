@@ -1,11 +1,21 @@
 // The `kit` value the templates read, worked out from the profile of the team's kit.
 
 import { CAPABILITIES, LACKS, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { hasDefaultStates, leadsPart, moreOf, othersOf, statesOf, taskWords } from './named.mjs';
 
 const SKILL = 'scripts/autopilot/skill.mjs';
 
-/** The items of the default kit that a template's sentence names as they are, under the capability each belongs to and by the name its condition has: `kit.own.<name>`. */
+/** The items of the default kit that a template's sentence names as they are, under the capability each belongs to and by the name its condition has: `kit.own.<name>`; the first of each tells whether the kit has the capability as the default kit does. */
 const OWN = {
+  start: {
+    skill: '.claude/skills/autopilot/SKILL.md',
+    steps: SKILL,
+    start: `${SKILL}: step start`,
+    baseline: `${SKILL}: step baseline`,
+    open: `${SKILL}: step begin`,
+    doneHere: `${SKILL}: step done-here`,
+  },
+  tasks: { ready: `${SKILL}: step ready` },
   config: { config: 'scripts/autopilot/config/load.mjs' },
   worktrees: { begin: `${SKILL}: step begin` },
   formCheck: { form: 'scripts/check-repo-form.mjs' },
@@ -35,17 +45,33 @@ const OPTIONAL = {
 
 const flags = (names, holds) => Object.fromEntries(names.map((name) => [name, holds(name)]));
 
-const ownOf = (capabilities) => Object.assign({}, ...Object.entries(OWN).map(([key, named]) => {
-  const items = itemsOf(capabilities[key]).map(({ item }) => item);
-  return flags(Object.keys(named), (name) => items.includes(named[name]));
-}));
+function ownOf(capabilities) {
+  const own = Object.assign({}, ...Object.entries(OWN).map(([key, named]) => {
+    const items = itemsOf(capabilities[key]).map(({ item }) => item);
+    return flags(Object.keys(named), (name) => items.includes(named[name]));
+  }));
+  return { ...own, status: own.status && hasDefaultStates(capabilities.board) };
+}
+
+const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
 
 /** What the templates read of the kit of `profile`, one `validProfile` read; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for. */
 export function kitOf({ capabilities, beyond }) {
+  const own = ownOf(capabilities);
+  const others = Object.fromEntries(CAPABILITIES.map((key) => [key, isOwn(key, own) ? '' : othersOf(capabilities[key])]));
+  const more = moreOf(capabilities, CAPABILITIES.filter((key) => isOwn(key, own)));
+  const words = taskWords(capabilities.tasks, others.tasks);
   const kit = {
+    ...words,
+    ...leadsPart(words, capabilities, others),
+    states: statesOf(capabilities.board),
+    parts: [others.longRuns, others.journal, others.cloudChecks].some(Boolean),
+    others,
+    more,
+    hasExtras: more.length + beyond.length > 0,
     has: flags(CAPABILITIES, (key) => capabilities[key] !== LACKS),
     lacks: flags(CAPABILITIES, (key) => capabilities[key] === LACKS),
-    own: ownOf(capabilities),
+    own,
     beyond,
   };
   const unwritten = Object.keys(OPTIONAL).filter((path) => !OPTIONAL[path](kit));

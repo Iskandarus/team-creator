@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Read-only reviewer of the current branch against CLAUDE.md, README.md and the issue's test cases. Use after an author hands back commits{{#if testers}} and before the testers{{/if}}; returns a verification checklist, findings with severities and a one-line verdict. Never edits files.
+description: Read-only reviewer of the current branch against CLAUDE.md, README.md and the {{kit.task}}'s test cases. Use after an author hands back commits{{#if testers}} and before the testers{{/if}}; returns a verification checklist, findings with severities and a one-line verdict. Never edits files.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -21,6 +21,9 @@ Your first step, before the work: read {{readers.reviewer}} in the decisions fol
 {{#if kit.own.form}}
 - `{{formCheck}}` - characters, file length, files per folder, task numbers.
 {{/if}}
+{{#if kit.others.formCheck}}
+- The kit's form check, as `CLAUDE.md` names it, and by reading what it leaves out: characters, file length, files per folder, task numbers.
+{{/if}}
 {{#if kit.lacks.formCheck}}
 - The form rules of `CLAUDE.md`, by reading: characters, file length, files per folder, task numbers.
 {{/if}}
@@ -30,14 +33,17 @@ Your first step, before the work: read {{readers.reviewer}} in the decisions fol
 {{#if kit.lacks.commitHooks}}
 - The commit messages of `origin/main..HEAD`, by reading: English, ASCII, no trailer, no tool signature.
 {{/if}}
+{{#if kit.others.commitHooks}}
+- The commit messages of `origin/main..HEAD`, read against the rules of `CLAUDE.md`: the kit's hooks may check less.
+{{/if}}
 {{#each areaChecks}}
 - For a change to {{paths}}, {{where}}: {{commands}}, on the files the change touches where the tool allows it.
 {{/each}}
-- The tests of the issue's cases, by name. The author runs the whole suite and `ready` runs it once more.
+- The tests of the {{kit.task}}'s cases, by name. The author runs the whole suite{{#if kit.own.ready}} and `ready` runs it once more{{/if}}.
 
 ## Verification of the test cases
 
-Read the issue's `## Test cases` table (`gh issue view N`) and [docs/workflow/test-cases.md](../../docs/workflow/test-cases.md).
+Read {{#if kit.inIssues}}the issue's `## Test cases` table (`gh issue view N`){{else}}the {{kit.task}}'s test cases in `docs/cases/<slug>.md` of the branch{{/if}} and [docs/workflow/test-cases.md](../../docs/workflow/test-cases.md).
 
 - Each unit and integration case is found in the diff by its ID in a test name. A case with no test is blocking.{{#if levels}} A case at a device level ({{levelsLine}}) has no test and is left to the testers.{{/if}} A struck case does not count.
 - The test's assertions match the Then values of the case, with the same numbers, codes and texts, and its fakes keep the normal test run offline. A weaker or different assertion is blocking.
@@ -53,6 +59,10 @@ Scan `git diff origin/main...HEAD` itself, not the author's report. Look for tes
 - Changes to tests, fakes, fixtures or test support that are not this task's cases.
 - New excludes or ignores in a lint, type check or coverage setting.
 - Values in product code that exist only for a test: a flag, a hook, a constant or a branch nothing else uses.
+{{#if kit.inIssues}}
+{{else}}
+- In `git log -p origin/main..HEAD -- docs/cases/`: an agreed case changed, loosened or removed with no owner's decision written beside it in that file. A case added is no hit.
+{{/if}}
 
 Every hit is at least medium. Name it with the file and line, and say what the old code or test did.
 

@@ -10,10 +10,7 @@ export const RULES = {
   own: null,
 };
 
-export const KINDS = [...Object.keys(RULES)];
-
-/** The catalogue task the guide has the creator add for the kinds whose runs walk a list of features. */
-export const CATALOGUE_KINDS = ['full-then-partial', 'touched-before-merge'];
+export const KINDS = Object.keys(RULES);
 
 export function regression(value) {
   if (value === undefined) return undefined;

@@ -1,6 +1,7 @@
 // The description of the pull request that proposes a team, from its spec and what the build did.
 
 import { STATE_LINE } from '../gitignore.mjs';
+import { regressionBullet } from '../spec/regression.mjs';
 import { addProjectLines } from './add-project.mjs';
 
 const code = (text) => `\`${text}\``;
@@ -30,6 +31,11 @@ function gitignoreLines(added) {
 
 export const section = (title, lines) => (lines.length === 0 ? [] : ['', `### ${title}`, '', ...lines]);
 
+function asideSentence(spec) {
+  const regression = regressionBullet(spec?.regression) === null ? '' : ', and the Regression section with the rule the owner chose';
+  return `The project keeps its own \`CLAUDE.md\`, and it stays byte for byte. The team's language rules went to \`.claude/CLAUDE.md\`, which Claude Code reads beside it: the Language section of the team's rules and the rule on where user-visible text lives${regression}. The other sections the creator writes into a team's \`CLAUDE.md\` are not applied.`;
+}
+
 export function proposalBody({ spec, build, form }) {
   const name = spec?.project?.name ?? 'the project';
   const lines = [
@@ -39,7 +45,7 @@ export function proposalBody({ spec, build, form }) {
     ...(spec ? section('The roles', roleLines(spec)) : []),
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
     ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
-    ...section("The team's language rules beside the project's CLAUDE.md", (build?.written ?? []).includes('.claude/CLAUDE.md') ? ["The project keeps its own `CLAUDE.md`, and it stays byte for byte. The team's language rules went to `.claude/CLAUDE.md`, which Claude Code reads beside it: the Language section of the team's rules and the rule on where user-visible text lives. The other sections the creator writes into a team's `CLAUDE.md` are not applied."] : []),
+    ...section("The team's language rules beside the project's CLAUDE.md", (build?.written ?? []).includes('.claude/CLAUDE.md') ? [asideSentence(spec)] : []),
     ...section('Lines added to `.gitignore`', gitignoreLines(build?.gitignoreAdded ?? [])),
     ...(build?.readme === 'body' && spec?.readme ? section('Suggested README additions', [spec.readme]) : []),
     ...(spec ? section('Registering the project in the autopilot service', registration(spec)) : []),

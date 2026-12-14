@@ -41,3 +41,24 @@ test('TC-regression-question-05 with the kind none or no field the aside holds n
   assert.equal(none, absent);
   assert.ok(!none.includes('## Regression'));
 });
+
+import { proposalBody } from '../../../build/render/body.mjs';
+
+const ASIDE_BUILD = { written: ['.claude/CLAUDE.md'], kept: ['CLAUDE.md'] };
+const bodyOf = (regression) => proposalBody({ spec: { ...specOf('go-cli'), ...(regression === undefined ? {} : { regression }) }, build: ASIDE_BUILD, form: 'clean' });
+
+test('TC-regression-question-07 the pull request says the regression rule the owner chose went to .claude/CLAUDE.md', () => {
+  const body = bodyOf({ kind: 'touched-before-merge' });
+  const section = body.slice(body.indexOf("### The team's language rules beside"));
+
+  assert.match(section, /the Regression section with the rule the owner chose/);
+  assert.match(section, /The other sections the creator writes into a team's `CLAUDE.md` are not applied\./);
+});
+
+test('TC-regression-question-07 with the kind none or no field the description is byte for byte the one without a regression', () => {
+  const plain = bodyOf(undefined);
+
+  assert.equal(bodyOf({ kind: 'none' }), plain);
+  assert.equal(bodyOf({ kind: 'own', rule: 'we walk it twice' }).includes('the Regression section'), true);
+  assert.doesNotMatch(plain, /Regression/);
+});

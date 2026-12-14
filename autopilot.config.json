@@ -109,19 +109,40 @@
         "scripts/check-repo-form.mjs"
       ]
     },
+    "runOn": "hybrid",
     "always": [
+      {
+        "name": "unit suite (this computer only)",
+        "run": [
+          "node",
+          "scripts/test.mjs",
+          "test/edit/record.test.mjs",
+          "test/edit/faults/git-calls-first.test.mjs",
+          "test/setup/named-kit/undo.test.mjs",
+          "test/setup/register/health.test.mjs"
+        ],
+        "local": true,
+        "ownTemp": true
+      },
       {
         "name": "unit suite",
         "run": [
           "node",
           "scripts/test.mjs"
         ],
-        "ownTemp": true
+        "ownTemp": true,
+        "timeoutMinutes": 60
       }
     ],
     "areas": []
   },
   "dependencies": [],
+  "remote": {
+    "account": "main",
+    "image": "autopilot/autopilot-kit:2",
+    "cpu": 8192,
+    "memory": 16384
+  },
   "testCases": {
     "folders": [
       "test/",

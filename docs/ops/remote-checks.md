@@ -1,0 +1,44 @@
+# Checks in the cloud
+
+The unit suite of this repository runs in a one-off container on AWS Fargate Spot, so `baseline`, `checks N` and `ready` do not wait for the processor of the owner's computer. How the modes, the `remote` section and the names of the account work is the kit's reference, `.claude/skills/autopilot/references/remote-checks.md`; this page says what that means here. `checks.runOn` is `hybrid`, and `remote` holds only the entry `main` of the machine's `cloud-accounts.json`, the image, the cpu and the memory. No name of the account is written in this repository, and a test fails when one gets in.
+
+## Which check runs where
+
+| Check | Mark | Where | Why |
+| --- | --- | --- | --- |
+| `check-repo-form` | none | this computer | the form check is always local, takes seconds and reads the files git knows |
+| `unit suite (this computer only)` | `local` | this computer | it runs the four test files below, which cannot pass in the container |
+| `unit suite` | none | cloud | the whole suite, `node scripts/test.mjs`, which needs only the committed files and fetches the kit itself |
+
+The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these four files too, where they skip or hold, so every test runs at least once where it can.
+
+| Test file | Why it stays here |
+| --- | --- |
+| `test/edit/record.test.mjs` | asserts the commit of the creator's own clone, and the archive has no `.git` |
+| `test/edit/faults/git-calls-first.test.mjs` | the same |
+| `test/setup/named-kit/undo.test.mjs` | two tests need Windows: the short name of a file and a file system that ignores case |
+| `test/setup/register/health.test.mjs` | needs the add-project scripts of the service, which only `fetch.mjs --add-project` brings |
+
+The tests gated by a variable (`test/rebuild/facts.test.mjs`, `test/runs/facts.test.mjs` and the files under `live/`) skip in both places and are not part of either check.
+
+## The image
+
+The checks start from the shared image `autopilot/autopilot-kit:2`. It is the image the kit ships for a Node project with no dependency (Node 22, git, the entrypoint, the user `node`), kept in the registry of the owner's account by the kit's own project, so this repository builds, pushes and creates nothing. The tag is `2`.
+
+A project needs an image of its own only when its checks need something the shared one lacks, a tool or a library. Then the project builds one from the kit's recipe, names it `autopilot/team-creator:<tag>` in `remote.image` and says so on this page; until then the shared one is used, and a change of its tag by the kit's project is a change of `remote.image` here.
+
+## Size
+
+The container has 8 vCPU and 16 GB (`cpu` 8192, `memory` 16384). The unit suite has `timeoutMinutes` 60, since on a loaded computer it ran out of the default 30 with no red test.
+
+## When the cloud gives no verdict
+
+A `refused` answer is no verdict: the machine's names file is missing or wrong, AWS refused a call, or no task started in time. In `hybrid` the gate then runs the suite on this computer, and the answer names the check and its reason in `remote.fellBack`. A reason that begins with `cloud-accounts.json:` is for the owner to put right on this computer.
+
+## Turning the cloud off
+
+Set `checks.runOn` to `"local"` and keep the `remote` section: every heavy check then runs here, each in a cpu place of its own. Set it back to `"hybrid"` to return; the records of `checks N` and the green commits stay. The steps read their settings from the main folder, not from the worktree they run for, so before a branch is merged a plain `checks` or `ready` of its task still runs here, and the first gate in the cloud is `baseline` on `main` after the merge.
+
+## Reading a log
+
+A run hides the names of the account in its answers and logs, but a log is read for them before it is copied into a pull request, an issue or a comment. The output of `resources.mjs list` names the account and is never copied.

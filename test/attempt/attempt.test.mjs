@@ -1,4 +1,4 @@
-import { CLONE, git, removeTempFolders } from '../support.mjs';
+import { CLONE, folderState, git, removeTempFolders } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +30,7 @@ test('TC-creator-scored-runs-01 two attempts of a named run each build on a fres
   const starts = [];
   const creator = creatorOf({ home, seen: (repo) => starts.push(startOf(repo)) });
   const sourceBefore = { head: git(['rev-parse', 'HEAD'], source), status: git(['status', '--porcelain'], source) };
-  const cloneBefore = git(['status', '--porcelain', '--untracked-files=all'], CLONE);
+  const cloneBefore = folderState(CLONE);
 
   const results = [1, 2].map(() => {
     const result = attempt({ run: 'fixture', root, source, home, table, creator, owner, probe: noProbe });
@@ -54,5 +54,5 @@ test('TC-creator-scored-runs-01 two attempts of a named run each build on a fres
   assert.deepEqual(starts[1], starts[0]);
   assert.deepEqual(JSON.parse(readFileSync(join(root, 'fixture', 'attempts.json'), 'utf8')).map(({ attempt: number, failed }) => [number, failed]), [[1, false], [2, false]]);
   assert.deepEqual({ head: git(['rev-parse', 'HEAD'], source), status: git(['status', '--porcelain'], source) }, sourceBefore);
-  assert.equal(git(['status', '--porcelain', '--untracked-files=all'], CLONE), cloneBefore);
+  assert.equal(folderState(CLONE), cloneBefore);
 });

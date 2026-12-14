@@ -73,6 +73,9 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 - **Measure before diagnosing.** Probes are temporary and are deleted afterwards.
 - **A test leaves the temp folder as it found it**, whether it passed or failed.
 - **Builds and tests write long output to `.scratch/*.log`**, and only the summary and the failures are read.
+{{#if regression}}
+- {{regression}}
+{{/if}}
 
 ## Branches and pull requests
 

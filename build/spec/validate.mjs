@@ -5,11 +5,12 @@ import { refuseForeignAreaPaths } from './refuse/areas.mjs';
 import { refuseForeignDevices } from './refuse/devices.mjs';
 import { firstTasks } from './first-tasks.mjs';
 import { specKit } from './kit.mjs';
+import { regression } from './regression.mjs';
 import { refuseSecrets } from './refuse/secrets.mjs';
 import { refuseTaskReferences } from './refuse/task-references.mjs';
 import { roles, testers } from './team.mjs';
 
-const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'form', 'readme', 'kit'];
+const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit'];
 const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
@@ -131,6 +132,7 @@ export function validSpec(raw) {
     decisions: decisions(raw.decisions, files),
     notTaken: list(raw.notTaken ?? [], 'notTaken', choice, { empty: true }),
     firstTasks: firstTasks(raw.firstTasks),
+    ...(raw.regression === undefined ? {} : { regression: regression(raw.regression) }),
     form: { ...formLimits(form), exemptions: form.exemptions ?? [], owners: form.owners ?? [] },
     readme: raw.readme === undefined ? null : text(raw.readme, 'readme'),
     kit: specKit(raw.kit),

@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { missingWorktreeInputs } from '../../../build/spec/worktree-inputs.mjs';
+import { missingWorktreeInputs } from '../../../build/spec/project/worktree-inputs.mjs';
 
 after(removeTempFolders);
 

@@ -36,7 +36,7 @@ A team the creator builds runs on the autopilot kit its project installs, and th
 | `scripts/autopilot/kit/kit.mjs: command update` | `setup/kit-branch.mjs` | The pull request body names `kit.mjs update --ref <tag>` |
 | `scripts/check-repo-form.mjs` | `build/render/config.mjs` | `FORM_CHECK`, the form check of the built configuration |
 | `scripts/form/check-commit-messages.mjs` | `templates/agents/reviewer.md`, `build/render/settings.mjs` | The reviewer runs it, and the settings allow it |
-| `.githooks/` | `build/render/config.mjs`, `build/spec/hooks-folder.mjs` | `hooksPath` of the configuration, and the role that writes the hooks |
+| `.githooks/` | `build/render/config.mjs`, `build/spec/project/hooks-folder.mjs` | `hooksPath` of the configuration, and the role that writes the hooks |
 | `.claude/skills/autopilot/SKILL.md` | `templates/workflow/autopilot.md`, `templates/workflow/team.md` | The `autopilot` skill the docs name |
 | `.claude/skills/analyze-autopilot/SKILL.md` | `templates/workflow/autopilot/run-journal.md` | `/analyze-autopilot` after a run |
 | `.github/pull_request_template.md` | `build/render/files.mjs` | A seed the build writes (`KIT_SEEDS`) |

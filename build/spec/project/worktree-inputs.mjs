@@ -1,7 +1,7 @@
 // The files a fresh worktree needs that git does not carry, read from the project: the native libraries a tracked script puts into an Android module's jniLibs folder, the local SDK path of a Gradle build, and a secret file whose template git tracks.
 
 import { posix } from 'node:path';
-import { ignoredNames, ignoredPaths, trackedFiles, tryGit } from '../git.mjs';
+import { ignoredNames, ignoredPaths, trackedFiles, tryGit } from '../../git.mjs';
 
 const SCRIPTS = ['*.ps1', '*.sh', '*.bash', '*.cmd', '*.bat', '*.py', '*.mjs', '*.cjs', '*.js', '*.ts', '*.rb', '*.gradle', '*.kts'];
 const MANIFEST = /^(?:(.*)\/)?src\/main\/AndroidManifest\.xml$/;

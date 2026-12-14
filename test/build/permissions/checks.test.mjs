@@ -1,0 +1,127 @@
+import { VARIANTS } from '../kit-profile/support.mjs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { allowWith, permissionsFor } from './support.mjs';
+
+const TOOLS = ['gofmt -l *', 'go vet *', 'go test *'];
+
+const WITH_CODE = [
+  ['bash', '-c', 'go vet ./... && go test ./...'],
+  ['bash', '-lc', 'make'],
+  ['bash', '-eu', '-c', 'make'],
+  ['sh', '-c', 'make'],
+  ['zsh', '-c', 'make'],
+  ['node', '-e', '1'],
+  ['node', '-p', '1'],
+  ['node', '--eval=1'],
+  ['node', '--input-type=module', '-e', '1'],
+  ['node', '--test', '-e', '1'],
+  ['C:/tools/node.exe', '-e', '1'],
+  ['python', '-c', '1'],
+  ['python3.12', '-c', '1'],
+  ['py', '-3', '-c', '1'],
+  ['deno', 'eval', '1'],
+  ['bun', '-e', '1'],
+  ['ruby', '-e', '1'],
+  ['perl', '-ne', 'print'],
+  ['php', '-r', '1'],
+  ['pwsh', '-Command', 'ls'],
+  ['powershell', '-NoProfile', '-c', 'ls'],
+  ['cmd', '/c', 'make'],
+  ['npx', '-c', 'eslint'],
+  ['npx', 'node', '-e', '1'],
+  ['env', 'CI=1', 'bash', '-c', 'make'],
+  ['git', '-c', 'core.pager=x', 'diff'],
+  ['python', '-m', 'timeit', '1'],
+  ['uv', 'run', 'python', '-c', '1'],
+  ['npx', 'concurrently', 'bash -c make'],
+  ['bash'],
+  ['bash', '-s'],
+  ['node', '-'],
+  ['bash', 'npx', '-y', 'pkg'],
+];
+
+const ONE_ENTRY = [
+  [['python', '-m', 'pytest', '-q'], 'python -m pytest *'],
+  [['npx', 'eslint', 'src/**/*.ts'], 'npx eslint *'],
+  [['dart', 'run', 'build_runner', 'build'], 'dart run build_runner *'],
+  [['go', 'run', './cmd/check'], 'go run ./cmd/check *'],
+  [['uv', 'run', 'pytest'], 'uv run pytest *'],
+  [['npm', 'exec', '--', 'eslint', '.'], 'npm exec -- eslint .'],
+  [['uv', 'run', 'python', 'tools/check.py'], 'uv run python tools/check.py'],
+  [['npx', 'tsx', 'scripts/check.ts'], 'npx tsx scripts/check.ts'],
+  [['pwsh', '-NoProfile', '-File', 'scripts/check.ps1'], 'pwsh -NoProfile -File scripts/check.ps1'],
+  [['powershell', 'scripts/check.ps1'], 'powershell scripts/check.ps1'],
+  [['env', 'CI=1', 'npm', 'test'], 'env CI=1 npm test'],
+  [['php', 'artisan', 'test'], 'php artisan test'],
+  [['npm', '--prefix', 'app', 'test'], 'npm --prefix app test'],
+  [['bash', 'scripts/check.sh', 'form'], 'bash scripts/check.sh *'],
+  [['node', 'scripts/check.mjs', '-e', 'prod'], 'node scripts/check.mjs *'],
+  [['python', 'tools/check.py'], 'python tools/check.py *'],
+  [['deno', 'test', '-A'], 'deno test *'],
+  [['make'], 'make *'],
+];
+
+const ASKED_TOO = [
+  ['uv', 'run', '-'],
+  ['deno', 'run', '-'],
+  ['bash', '/dev/stdin'],
+  ['uv', 'run', '/dev/stdin'],
+  ['pwsh', '-File', '-'],
+  ['pwsh', '-enc', 'bHM=', '-File', 'scripts/check.ps1'],
+  ['npx'],
+  ['npm', 'exec', '--'],
+  ['sudo', '-s'],
+  ['xargs', 'git'],
+  ['env', 'xargs', 'make'],
+  ['bash', 'my checks/all.sh'],
+  ['bash', '$CHECKS/all.sh'],
+  ['bash', 'scripts/*.sh'],
+  ['node -e'],
+  ['npx', 'node@20', '-p', '1'],
+  ['npx', 'node@lts/iron', '-p', '1'],
+  ['uvx', 'python@3.12', '-c', '1'],
+  ['uv', 'run', '--with', 'go', 'python', '-c', '1'],
+  ['npm', '--prefix', 'app', 'exec', '--', 'bash'],
+  ['yarn', 'node', '-e', '1'],
+  ['npx', 'deno', 'eval', '1'],
+  ['make', '--eval=all:'],
+  ['bun'],
+  ['deno', '-A', 'scripts/check.ts'],
+];
+
+const EXACT_TOO = [
+  ['yarn'],
+  ['yarn', 'node', 'scripts/check.mjs'],
+  ['npx', 'pnpm', 'test'],
+  ['npx', 'deno', 'test'],
+  ['npx', '-y', 'eslint', '.'],
+  ['pdm', '-p', 'app', 'test'],
+  ['cargo', '+nightly', 'test'],
+  ['cargo', 'run'],
+  ['uv', 'run', 'python', 'tools/check.py', 'node'],
+  ['powershell', '-ExecutionPolicy', 'Bypass', '-File', 'scripts/check.ps1'],
+];
+
+const allowOn = (...runs) => permissionsFor({ ...VARIANTS.bot, checks: { ...VARIANTS.bot.checks, always: runs.map((run) => ({ run })) } }).allow;
+
+for (const run of WITH_CODE) {
+  test(`TC-settings-gaps-04 a check that holds code or reads it from its input is not allowed: ${JSON.stringify(run)}`, () => {
+    assert.deepEqual(allowOn(run), allowWith(TOOLS));
+    assert.deepEqual(allowOn(run), permissionsFor(VARIANTS.bot).allow);
+  });
+}
+
+for (const [run, pattern] of ONE_ENTRY) {
+  test(`TC-settings-gaps-05 a check is allowed after the script or the tool it names, or as its exact line: ${JSON.stringify(run)}`, () => {
+    assert.deepEqual(allowOn(run), allowWith([pattern, ...TOOLS]));
+  });
+}
+
+test('a check that takes its code or its command from a pipe, a variable or a program of another name is not allowed', () => {
+  for (const run of ASKED_TOO) assert.deepEqual(allowOn(run), allowWith(TOOLS), JSON.stringify(run));
+});
+
+test('a program that can start others is allowed as its exact line when it names no tool of its own', () => {
+  for (const run of EXACT_TOO) assert.deepEqual(allowOn(run), allowWith([run.join(' '), ...TOOLS]), JSON.stringify(run));
+});

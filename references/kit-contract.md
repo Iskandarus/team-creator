@@ -96,8 +96,8 @@ With `install.way` `command` the kit's own installer may put its files anywhere,
 
 **An edit** of a team on a described kit (`edit/`):
 
-- **It does not move the team to another kit**, since the files of the old one would stay in the project with nobody to remove them. When the kit on `main` or the one of the new spec has a profile and their sources differ, it stops with `the team on main runs on the kit <source>, and an edit does not move it to another one; nothing was written`. The three spellings of the default kit are one source. A newer pin or a corrected profile of the same source is taken.
-- **The read step** takes the roles and the testers from the spec of the record when the profile does not name the default loader, since there is no `autopilot.config.json`.
+- **It does not move the team to another kit**, since the files of the old one would stay in the project with nobody to remove them. When the kit on `main` or the one of the new spec has a profile and their sources differ, it stops with `the team on main runs on the kit <source>, and an edit does not move it to another one; nothing was written`. The three spellings of the default kit are one source. A newer pin or a corrected profile of the same source is taken. A record with no spec names no kit, the default one either, so an edit on a described kit stops there with `a kit whose source its record does not give` in place of `the kit <source>`.
+- **The read step** takes the roles and the testers from the spec of the record when the profile does not name the default loader, and whenever that spec gives a profile and the project has no `autopilot.config.json`, also when the profile no longer fits its reader.
 - **It writes no `.gitignore`**, so a state folder the project does not ignore stands in the answer as `stateNotIgnored` and in the description, for the owner to add.
 
 ### The capabilities

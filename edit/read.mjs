@@ -2,7 +2,7 @@
 // Reads the team a project already has, and changes nothing: its roles, testers and rule sections, the folders no role covers, and which team files are as the creator's record holds them.
 //   node edit/read.mjs [--target <project folder>]; prints one JSON line
 
-import { readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
@@ -12,7 +12,8 @@ import { gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { isTeamPath } from '../build/render/files.mjs';
 import { kitOf } from '../build/render/kit/value.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
-import { readableProfile } from '../build/spec/kit/kit.mjs';
+import { givesProfile, readableProfile } from '../build/spec/kit/kit.mjs';
+import { LACKS } from '../setup/kit-check/profile/capabilities.mjs';
 import { TEAM_RECORD, committedRecord, openBranches } from './record.mjs';
 import { pathsIn, teamState } from './state.mjs';
 
@@ -48,11 +49,16 @@ const rolesIn = (roles, folders) => Object.fromEntries(Object.entries(roles ?? {
 
 const recordedFolders = (role) => foldersIn(role).filter((folder) => typeof folder === 'string').map((folder) => (folder.endsWith('/') ? folder : `${folder}/`));
 
-/** The roles with their folders and the testers of the team: of the default kit's configuration, or of the recorded `spec` when the kit it describes has none. */
-function membersOf(root, spec) {
+/** Whether only the recorded `spec` names the team: it describes its kit, and that kit has no default configuration or the project no file of one. */
+function isNamedByRecord(root, spec) {
+  if (!givesProfile(spec?.kit)) return false;
   const profile = readableProfile(spec);
-  const kit = profile === null ? null : kitOf(profile);
-  if (kit !== null && !kit.own.config) return { roles: rolesIn(spec.roles, recordedFolders), testers: kit.has.testers ? Object.keys(spec.testers ?? {}) : [] };
+  return !existsSync(join(root, CONFIG_FILE)) || (profile !== null && !kitOf(profile).own.config);
+}
+
+/** The roles with their folders and the testers of the team, of the default kit's configuration or of the recorded `spec`. */
+function membersOf(root, spec) {
+  if (isNamedByRecord(root, spec)) return { roles: rolesIn(spec.roles, recordedFolders), testers: spec.kit.profile?.capabilities?.testers === LACKS ? [] : Object.keys(spec.testers ?? {}) };
   const config = readJson(join(root, CONFIG_FILE));
   return { roles: rolesIn(config?.roles, foldersIn), testers: Object.values(config?.testers ?? {}).map((tester) => tester?.agent).filter((agent) => typeof agent === 'string') };
 }

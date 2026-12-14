@@ -49,9 +49,11 @@ export function committedRecord(root) {
 
 const sourceOf = (kit) => (kit === null || kit === undefined || isOwnersKit(kit.source) ? shippedProfile().source : gitAddress(kit.source, 'kit.source'));
 
+/** The source of the kit a recorded `spec` names, or null when there is no spec or its source does not fit. */
 function recordedSource(spec) {
+  if (spec === null) return null;
   try {
-    return sourceOf(spec?.kit);
+    return sourceOf(spec.kit);
   } catch (error) {
     if (error instanceof SpecError) return null;
     throw error;

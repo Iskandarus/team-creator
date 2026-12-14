@@ -26,6 +26,14 @@ const ADDED = [
 /** The 41 patterns a team may not type, in the order of the contract. */
 export const BASH_PATTERNS = [...BEFORE, ...ADDED];
 
+const REMOVALS = [
+  ...['Remove-Item* -r* -fo*', 'Remove-Item* -fo* -r*', 'rm* -r* -fo*', 'rm* -fo* -r*', 'ri* -r* -fo*', 'ri* -fo* -r*', 'del* -r* -fo*', 'del* -fo* -r*'],
+  ...['erase* -r* -fo*', 'erase* -fo* -r*', 'rd* -r* -fo*', 'rd* -fo* -r*', 'rmdir* -r* -fo*', 'rmdir* -fo* -r*'],
+];
+
+/** The whole deny list of a built team, in the order of the contract. */
+export const DENIED = [...BASH_PATTERNS.map(rule), ...[...BASH_PATTERNS, ...REMOVALS].map((pattern) => `PowerShell(${pattern})`), 'mcp__github__merge_pull_request', 'mcp__*__merge_pull_request'];
+
 const mutation = (name) => `gh api graphql -f query='mutation { ${name}(input: {pullRequestId: "x"}) { clientMutationId } }'`;
 
 /** The lines of TC-settings-gaps-02: a force push, a push to `main` or a merge each. */

@@ -15,7 +15,7 @@ Your first step, before the work: read {{readers.fixer}} in the decisions folder
 ## What you do
 
 1. Apply each listed fix as written: the file, the line and the change are in the list. Nothing else: no cleanup, no rename, no extra change you noticed.
-2. Skip a fix that is not mechanical (it needs a choice, or you are not sure what it means) and say why. Skip a fix that would change, skip or loosen a test case or any test; the case is the owner's, not yours.
+2. Skip a fix that is not mechanical (it needs a choice, or you are not sure what it means) and say why. Skip a fix that would change, skip or loosen a test case or any test; the case is the owner's, not yours.{{#if kit.lacks.formCheck}} Skip a fix that a form rule would carry into a file the list does not name, and name that file.{{/if}}
 3. Run what the fixes touch, not the whole suite, with the checks the folder's author runs before a commit (its agent file names them).{{#if kit.own.form}} Always `{{formCheck}}` from the repository root.{{/if}}{{#if kit.lacks.formCheck}} Always read what you changed against the form rules of `CLAUDE.md`: no tool checks them.{{/if}} Write long output to `.scratch/*.log` and read only the summary and the failures.
 4. Commit as the other authors do: small commits, one concern each, English, imperative mood, printable ASCII, with no task number and no AI attribution or trailer. `git add` only the files you changed. Commit from inside the {{#if kit.has.worktrees}}worktree: `cd <worktree> && git commit ...`{{else}}main checkout with `git commit ...`{{/if}}. You do not push, open a pull request or merge.
 5. If `{{notesFile}}` exists{{#if kit.has.worktrees}} in the worktree{{else}}, `<slug>` being the one of the task's branch{{/if}}, append one line to its Log: the round, what was fixed, what was skipped. Do not read the rest of it and do not rewrite it.
@@ -25,7 +25,7 @@ A failing check that your fix caused is fixed or the fix is undone and reported 
 ## Never
 
 - Print a secret from the environment.
-- Change a file the list does not name, unless {{#if kit.has.formCheck}}the form check{{else}}a form rule of `CLAUDE.md`{{/if}} requires it for a listed fix.
+- Change a file the list does not name{{#if kit.has.formCheck}}, unless the form check requires it for a listed fix{{/if}}.
 
 ## Failure
 

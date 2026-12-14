@@ -41,3 +41,24 @@ test('a kit with no configuration file has one bullet for each exemption of the 
   ]);
   assert.deepEqual(linesOf(claudeOf(VARIANTS.chat, profileWithout(['config'])), '- **The form limits'), ["- **The form limits are this project's own**: at most 1400 lines a file, 60 files a folder and characters up to code point 1114111. A new file stays well under them, and a file past them is split by meaning."]);
 });
+
+test('TC-kit-fallbacks-05 the exemption of a folder alone says so', () => {
+  const spec = { ...VARIANTS.bot, form: { ...VARIANTS.bot.form, exemptions: [
+    { rules: ['folder-size'], path: 'app/', exact: true, reason: 'one folder per screen' },
+    { rules: ['folder-size'], path: 'lib/', reason: 'made by a tool' },
+  ] } };
+
+  assert.deepEqual(linesOf(claudeOf(spec, profileWithout(['config'])), '- **Exempt'), [
+    '- **Exempt from the form rules:** `app/` itself, not what is under it (folder-size): one folder per screen.',
+    '- **Exempt from the form rules:** `lib/` (folder-size): made by a tool.',
+  ]);
+});
+
+for (const [variant, spec] of Object.entries(VARIANTS)) {
+  test(`TC-kit-fallbacks-06 the fixer of a team with no form check keeps to the files of its list, channel ${variant}`, () => {
+    const fixer = teamOn(spec, profileWithout(['formCheck'])).get('.claude/agents/fixer.md');
+
+    assert.deepEqual(linesOf(sectionOf(fixer, 'Never'), '- Change a file'), ['- Change a file the list does not name.']);
+    assert.ok(sectionOf(fixer, 'What you do').includes('Skip a fix that a form rule would carry into a file the list does not name, and name that file.'));
+  });
+}

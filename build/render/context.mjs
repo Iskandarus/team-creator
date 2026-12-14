@@ -43,7 +43,8 @@ function member(member, files, leaveOut, config, others = []) {
   };
 }
 
-const exemption = ({ path, name, rules, reason }) => ({ what: path ? `\`${path}\`` : `files named \`${name}\``, rules: rules.join(', '), reason });
+const exempted = ({ path, name, exact }) => (path ? `\`${path}\`${exact ? ' itself, not what is under it' : ''}` : `files named \`${name}\``);
+const exemption = ({ rules, reason, ...item }) => ({ what: exempted(item), rules: rules.join(', '), reason });
 
 export function contextOf(spec, config, kit) {
   const files = spec.decisionFiles;

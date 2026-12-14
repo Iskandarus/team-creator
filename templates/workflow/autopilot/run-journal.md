@@ -8,7 +8,7 @@ Every autopilot run leaves a journal the Lead works from, an event log, and, onc
 | `run-<...>.events.jsonl` | The events, one JSON object per line |
 | `run-<...>.history.md` | What left the journal at each handoff; never read back during a run |
 | `decisions/` | The owner's lasting decisions, one file per name in `decisionFiles` of `autopilot.config.json` |
-| `logs/` | The copies of the relay's sessions and the logs of the checks of `ready` and `baseline` |
+| `logs/` | The {{#if kit.own.relay}}copies of the relay's sessions and the {{/if}}logs of the checks of `ready` and `baseline` |
 
 ## The journal
 
@@ -27,8 +27,8 @@ An edit of the journal never takes a request of its own: it is chained onto the 
 
 ## The decisions files
 
-The files of `decisions/` are {{decisionFiles}}. Every agent reads `common.md` and its own files as its first step; the Lead reads `common.md` and `lead.md` after `start` and before every question. `node scripts/autopilot/skill.mjs decide '<text>' --for <files>` adds an entry; each file holds at most 40 entries and 4096 bytes.
+The files of `decisions/` are {{decisionFiles}}. Every agent reads `common.md` and its own files as its first step; the Lead reads `common.md` and `lead.md` after `start` and before every question.{{#if kit.own.decide}} `node scripts/autopilot/skill.mjs decide '<text>' --for <files>` adds an entry; each file holds at most 40 entries and 4096 bytes.{{/if}}
 
 ## The events and the report
 
-The Lead writes its judgments with `node scripts/autopilot/skill.mjs log <event> '<json>'`, chained onto a command it runs anyway; the steps write the events they know themselves. When a run is over, `/analyze-autopilot` turns the journal, the events and the transcripts into a report per session, role, task and agent.
+The Lead writes its judgments with `node scripts/autopilot/skill.mjs log <event> '<json>'`, chained onto a command it runs anyway; the steps write the events they know themselves.{{#if kit.own.analyze}} When a run is over, `/analyze-autopilot` turns the journal, the events and the transcripts into a report per session, role, task and agent.{{/if}}

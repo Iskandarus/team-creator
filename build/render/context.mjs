@@ -43,19 +43,23 @@ function member(member, files, leaveOut, config, others = []) {
   };
 }
 
-export function contextOf(spec, config) {
+export function contextOf(spec, config, kit) {
   const files = spec.decisionFiles;
   const roles = spec.roles.map((role) => member(role, files, ['lead', 'qa'], config, spec.roles.filter((other) => other !== role)));
-  const testers = spec.testers.map((tester) => ({ ...member(tester, files, ['lead'], config), drives: tester.group === 'mobile', url: tester.group === 'browser' ? spec.deviceCheck.url : null }));
-  const levels = [...new Set(spec.testers.map((tester) => tester.level))];
+  const bot = spec.owner.channel === 'bot' && kit.has.ownerQuestions;
+  const inTeam = kit.has.testers ? spec.testers : [];
+  const testers = inTeam.map((tester) => ({ ...member(tester, files, ['lead'], config), drives: tester.group === 'mobile', url: tester.group === 'browser' ? spec.deviceCheck.url : null }));
+  const levels = [...new Set(inTeam.map((tester) => tester.level))];
   const areaChecks = config.checks.areas.map((area) => ({
     paths: spoken(codes(area.paths), 'or'),
     where: atRoot(area.folder) ? 'from the repository root' : `from \`${area.folder}/\``,
     commands: spoken(codes(area.checks.map((check) => commandLine(check.run)))),
   }));
   return {
+    kit,
     project: spec.project,
-    owner: { ...spec.owner, bot: spec.owner.channel === 'bot', english: /^english$/i.test(spec.owner.language) },
+    owner: { ...spec.owner, bot, english: /^english$/i.test(spec.owner.language) },
+    autopilotRuns: bot || !kit.own.ask,
     service: spec.service,
     secrets: codes(spec.secretVariables.map((name) => `$${name}`)),
     secretsLine: spoken(codes(spec.secretVariables)),

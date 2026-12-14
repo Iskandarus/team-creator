@@ -4,18 +4,24 @@
 
 - [README.md](README.md) - what the project is and the rules of the product that must not be broken. Read it before the first change.
 - `docs/` - the decisions behind the project and the workflow. Read the part you are about to change before changing it.
-- The roadmap - the order of the work, one row per open issue{{#if owner.bot}}, kept in the autopilot service ([docs/ops/service.md](docs/ops/service.md)) and read with the `roadmap` MCP server of `.mcp.json`{{/if}}. The status of every issue is on the GitHub Project board of `{{project.board.owner}}` whose number `project.number` of `autopilot.config.json` holds; the setup after the team's merge takes the board that number names, or creates one and writes its number.
+- The roadmap - the order of the work, one row per open issue{{#if owner.bot}}{{#if kit.own.ask}}, kept in the autopilot service ([docs/ops/service.md](docs/ops/service.md)) and read with the `roadmap` MCP server of `.mcp.json`{{/if}}{{/if}}. The status of every issue is on the GitHub Project board of `{{project.board.owner}}` whose number `project.number` of `autopilot.config.json` holds; the setup after the team's merge takes the board that number names, or creates one and writes its number.
 
 This file holds the rules of the work and the traps that are easy to fall into. A new rule is one bullet here; its argument goes to `docs/`.
 
 ## Modes
 
 - **A chat works alone by default.** It opens the task with `node scripts/autopilot/skill.mjs begin <issue> <role>/<slug> --here`, works and commits on that branch in the main folder, opens the pull request by the template and gives the owner its link. After the merge `node scripts/autopilot/skill.mjs done-here` brings the main folder back to `main`.
-- **The team works when the owner asks.** The team is the Lead (the main chat) with the subagents of `.claude/agents/`; its rules are in [docs/workflow/team.md](docs/workflow/team.md){{#if owner.bot}}, and an autopilot run (the `autopilot` skill or the relay) is described in [docs/workflow/autopilot.md](docs/workflow/autopilot.md){{/if}}.
+- **The team works when the owner asks.** The team is the Lead (the main chat) with the subagents of `.claude/agents/`; its rules are in [docs/workflow/team.md](docs/workflow/team.md){{#if autopilotRuns}}, and an autopilot run (the `autopilot` skill{{#if kit.own.relay}} or the relay{{/if}}) is described in [docs/workflow/autopilot.md](docs/workflow/autopilot.md){{/if}}.
 {{#if owner.bot}}
+{{#if kit.own.ask}}
 - **Questions reach the owner in the Telegram bot** of the autopilot service during a run, with options as buttons; a chat working alone asks in the chat.
+{{/if}}
 {{else}}
+{{#if kit.own.ask}}
 - **Questions reach the owner in the chat**, with the options and a recommendation; nothing goes to a bot.
+{{else}}
+- **Questions reach the owner in the chat**, with the options and a recommendation; the work that needs the answer waits for it.
+{{/if}}
 {{/if}}
 - **Merging:** only the owner merges. {{owner.merges}}. Nobody else merges, and nobody writes to `main` directly.
 

@@ -15,7 +15,7 @@ A team the creator builds runs on the autopilot kit its project installs, and th
 
 ## The profile
 
-A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The build, the edit and the setup do not read a profile: they check a kit against [the contract](#the-contract) with `check.mjs`.
+A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The documents of a team are rendered from a profile ([below](#the-documents-of-a-team)); a kit a spec names is still checked against [the contract](#the-contract) with `check.mjs`, and the setup reads no profile.
 
 | Outcome | Exit | The line |
 | --- | --- | --- |
@@ -64,6 +64,28 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | `longRuns` | no | One session after another without the owner |
 
 The core is what no kit can lack: a pinned source, `start` and `tasks`. The shipped profile names every row of the contract below, `autopilot-kit.json` as its `install.way`, and its pin is the tag of `scripts/kit/kit.json`; the unit suite holds the page, the profile and the pin together. What other kits have and lack is in [kits.md](kits.md).
+
+### The documents of a team
+
+`teamFiles` of `build/render/files.mjs` takes a profile `validProfile` read, and the shipped one when none is given. The build and the edit give none yet, so every team's documents speak of the default kit, whatever kit its spec names. `build/render/kit/value.mjs` turns the profile into the `kit` value of the templates, which tells three states of a capability apart:
+
+- **Lacked** (`kit.lacks.<key>`): the documents name nothing of it, the document of its own is not written, and the table below says what stands instead.
+- **Held by the default kit's own item** (`kit.own.<name>`): a sentence that names a command or a file of the default kit stays literal in the template, under the condition that the profile names exactly that item under the capability the sentence is about. `OWN` of `value.mjs` lists the items by capability; an item another capability names does not count, so an item two capabilities share gets an entry in each.
+- **Held by another kit's item** (`kit.has.<key>` without the `own`): the sentences of the default kit are left out, and the sentence of a kit that lacks the capability is not said, except for the questions to the owner below.
+
+| Capability | Not written when it is lacked | Said instead |
+| --- | --- | --- |
+| `longRuns` | `docs/workflow/autopilot/relay.md` | - |
+| `testers` | `docs/workflow/autopilot/testers.md` and the agent of every tester, also when the spec names some | `docs/workflow/team.md`: the cases are proven by the tests the checks run |
+| `journal` | `docs/workflow/autopilot/run-journal.md` | `docs/workflow/team.md`: the Lead writes a lasting decision into `common.md` itself |
+| `ownerQuestions` | `docs/ops/service.md` | `CLAUDE.md`: questions reach the owner in the chat, whatever channel the spec names. `docs/workflow/autopilot/relay.md`, when it is written: a question waits in the chat, and so does the work that needs its answer |
+
+- **A kit that asks the owner in its own way** gets neither the sentences on the bot nor the ones on the missing service of the default kit. With the channel `chat`, `CLAUDE.md` has the same bullet as for a kit that lacks `ownerQuestions`, which is true of any kit; with the channel `bot` it has none.
+- **An autopilot run is described** in every team but one: the channel `chat` on a kit with the default `ask` step, whose autopilot asks only in the bot.
+- **The other capabilities** change no document yet: their sentences stand as for the default kit.
+- **What a kit has `beyond`** goes into `docs/workflow/team.md` alone, as the profile has it. It is the text of another kit, so it is put in as a value, never read as a template, and never into `.claude/agents/`.
+- **The default team is recorded by its bytes** in `test/build/kit-profile/default-team.json`, the sha256 of every file of the model specs and the recorded runs. A change made to the default team on purpose records it again with `node test/build/kit-profile/default-team.mjs`, and the diff of the record shows which files of which team moved.
+- **The names of a capability** that may not stand in the documents of a team without it are in `test/build/kit-profile/names.mjs`, and a new sentence about a capability adds its names there.
 
 ## The contract
 
@@ -116,7 +138,7 @@ Only the creator's own tooling imports these, from its pinned `.kit/`, so a proj
 ## What a static check cannot see
 
 - A profile's pin by commit is read by its hash, and a host may also serve a commit that was pushed only to a fork of the source: a hash proves what was read, not that the commit is the source's own.
-- The words of a profile and the sentences of its `beyond` are not checked against the kit. Neither is a `run`: the check proves that its `held` is in the kit and, when `held` has a form, that `run` holds its name, never that the command is safe or does what the profile says; the same goes for `install.run`.
+- The words of a profile and the sentences of its `beyond`, which the documents of a team repeat, are not checked against the kit. Neither is a `run`: the check proves that its `held` is in the kit and, when `held` has a form, that `run` holds its name, never that the command is safe or does what the profile says; the same goes for `install.run`.
 - The Status, Agent and `Test on` fields the pinned kit sets on the board must be the ones the project's kit reads.
 - The `.autopilot/` state folder `build/propose.mjs` ignores must be the one the project's kit keeps, and its `start` and `baseline` must need only that folder clean.
 - The lock the pinned installer writes must be what the project's `kit.mjs update` reads.

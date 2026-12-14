@@ -9,9 +9,11 @@ The testers check what the tests cannot: the cases at a device level, on a real 
 | `{{name}}` | `{{group}}` | `{{level}}` | {{duties}} |
 {{/each}}
 
+{{#if kit.own.testTake}}
 ## Taking a card
 
 A tester's first step is `node scripts/autopilot/skill.mjs test-take <group>` from the main folder. It picks the card by a rule in code, brings the branch onto `origin/main`, pushes it, moves the card to In test and names the tester in Agent. With nothing to take, the tester ends.
+{{/if}}
 
 ## The folder
 
@@ -29,7 +31,7 @@ A tester works only with test data and test accounts the owner gave for testing,
 
 ## The report
 
-One line per case with its result and evidence, then the bugs with their steps, then one line: `QA <group>: passed` or `QA <group>: not passed`. The Lead triages the report and records the verdict with `test-done <group> N pass|fail`.
+One line per case with its result and evidence, then the bugs with their steps, then one line: `QA <group>: passed` or `QA <group>: not passed`. The Lead triages the report{{#if kit.own.testTake}} and records the verdict with `test-done <group> N pass|fail`{{/if}}.
 {{else}}
 This project has no testers: every case is a `unit` or an `integration` case, proven by the tests the checks run, and no card waits in Ready for test. Why: nothing of the product needs a person or a device to be seen working; when that changes, a tester role and a device level are added here, in `docs/workflow/test-cases.md` and in `.claude/agents/`.
 {{/if}}

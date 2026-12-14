@@ -82,7 +82,11 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 {{else}}
 {{#if areaChecks}}
 {{else}}
+{{#if kit.lacks.formCheck}}
 - The project has no checks of its own yet: the author and the reviewer read a change against the rules of this file.
+{{else}}
+- The kit's form check is the only check the project has yet: the author and the reviewer read a change against the other rules of this file.
+{{/if}}
 {{/if}}
 {{/if}}
 {{#each areaChecks}}

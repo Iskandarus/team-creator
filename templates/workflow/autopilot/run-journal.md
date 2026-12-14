@@ -15,7 +15,7 @@ Every autopilot run leaves a journal the Lead works from, an event log, and, onc
 `start` creates the journal or continues the newest one not marked finished, and prints its path as `journal`. The Lead edits it after every change of state and re-reads it after a compaction. Its sections, in this order:
 
 - `## Open items`: what the next session must do first, one `- [ ] ` line per item; a finished item is ticked `- [x] ` and leaves at the next handoff.
-- `## State`: the tasks in flight, one block per task, `### <issue> <title>`, with the lines `- branch:`{{#if kit.has.worktrees}} and `- worktree:`{{/if}} (written by `begin`), `- rounds:` ({{#if kit.own.round}}written by `round`{{else}}counted by the Lead{{/if}}), the triage and the owner's decisions, and one line per agent: `- agent: <id> | <role> | <model> | <last turn, ISO 8601> | <context tokens>[ | ended]`. The Lead ends the agent line with `| ended` when the agent returns.
+- `## State`: the tasks in flight, one block per task, `### <issue> <title>`, with the lines `- branch:`{{#if kit.has.worktrees}} and `- worktree:`{{/if}} (written by `begin`), `- rounds:`{{#if kit.own.round}} (written by `round`){{/if}}{{#if kit.lacks.review}} (counted by the Lead){{/if}}, the triage and the owner's decisions, and one line per agent: `- agent: <id> | <role> | <model> | <last turn, ISO 8601> | <context tokens>[ | ended]`. The Lead ends the agent line with `| ended` when the agent returns.
 - `## Previous session`: the notes of the session before this one.
 - `## This session`: the notes of the running session.
 

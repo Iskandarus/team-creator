@@ -7,7 +7,7 @@ The autopilot is the team of [team.md](team.md) run by the kit's steps (`node sc
 The owner answers through the Telegram bot of the autopilot service ([docs/ops/service.md](../ops/service.md)), presses Merge there, and reads the roadmap with `/roadmap`.
 {{/if}}
 {{else}}
-{{#if kit.has.ownerQuestions}}
+{{#if kit.own.ask}}
 This project has no autopilot service yet: the owner wants questions in the chat, so the `autopilot` skill, which asks in the bot, is not run. The team works when the owner asks for it, and the same stages hold.
 {{/if}}
 {{/if}}

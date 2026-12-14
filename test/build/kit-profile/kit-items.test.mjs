@@ -10,6 +10,7 @@ import { NAMES } from './names.mjs';
 
 const TEAM = 'docs/workflow/team.md';
 const JOURNAL = 'docs/workflow/autopilot/run-journal.md';
+const RELAY = 'docs/workflow/autopilot/relay.md';
 const SKILL = 'scripts/autopilot/skill.mjs';
 const OTHER = { commands: [{ run: './kit other', held: 'kit.sh' }] };
 
@@ -34,38 +35,62 @@ test('TC-team-from-profile-02 what a kit has beyond the known capabilities stand
   }
 });
 
-for (const key of ['longRuns', 'journal', 'ownerQuestions']) {
-  test(`a kit with ${key} of its own gets none of the default kit's names and not the sentence of a kit that lacks it`, () => {
-    const [spec, profile] = [VARIANTS.bot, profileWith({ capabilities: { [key]: OTHER } })];
+for (const [variant, spec] of Object.entries(VARIANTS)) {
+  for (const key of ['longRuns', 'journal']) {
+    test(`a kit with ${key} of its own gets none of the default kit's names and not the sentence of a kit that lacks it, channel ${variant}`, () => {
+      const profile = profileWith({ capabilities: { [key]: OTHER } });
+
+      const team = teamOn(spec, profile);
+
+      assert.deepEqual(scan(team, key, spec, profile), []);
+      const { fallback } = NAMES[key];
+      if (fallback) assert.ok(!team.get(fallback.path).includes(fallback.text));
+    });
+  }
+
+  test(`a kit that asks in its own way gets none of the default kit's names, and the questions in the chat only on the chat channel, channel ${variant}`, () => {
+    const profile = profileWith({ capabilities: { ownerQuestions: OTHER } });
 
     const team = teamOn(spec, profile);
 
-    assert.deepEqual(scan(team, key, spec, profile), []);
-    const { fallback } = NAMES[key];
-    if (fallback) assert.ok(!team.get(fallback.path).includes(fallback.text));
+    assert.deepEqual(scan(team, 'ownerQuestions', spec, profile), []);
+    const bullets = team.get('CLAUDE.md').split('\n').filter((line) => line.startsWith('- **Questions reach the owner'));
+    assert.deepEqual(bullets, variant === 'chat' ? [NAMES.ownerQuestions.fallback.text] : []);
+  });
+
+  test(`a kit that asks in its own way has the relay run, and the relay says nothing of the owner, channel ${variant}`, () => {
+    const team = teamOn(spec, profileWith({ capabilities: { ownerQuestions: OTHER } }));
+
+    assert.deepEqual(sectionOf(team.get(RELAY), 'Starting').split('\n').filter(Boolean), [
+      '## Starting',
+      '- Start it from the main folder, on `main`: `node scripts/autopilot/relay.mjs`. It refuses while the main folder is on another branch.',
+      '- The relay starts no session while a plan limit is low; it starts after the reset.',
+    ]);
+    assert.ok(team.get('CLAUDE.md').includes('an autopilot run (the `autopilot` skill or the relay)'));
+    assert.ok(team.get(TEAM).includes('How the autopilot runs the team is in [autopilot.md](autopilot.md)'));
+  });
+
+  test(`a kit with testers of its own keeps the team's testers and names no step of the default kit for them, channel ${variant}`, () => {
+    const profile = profileWith({ capabilities: { testers: OTHER } });
+
+    const team = teamOn(spec, profile);
+
+    for (const path of NAMES.testers.documents(spec)) assert.ok(team.has(path), path);
+    assert.deepEqual(scan(team, 'testers', spec, profile).filter((line) => /test-(?:take|done)/.test(line)), []);
+  });
+
+  test(`a journal with no step for the decisions and no analysis names neither, also when start has them, and keeps its own step, channel ${variant}`, () => {
+    const log = { run: `node ${SKILL} log <event>`, held: `${SKILL}: step log` };
+    const capabilities = { journal: { commands: [log] } };
+
+    for (const atStart of [[], [`${SKILL}: step decide`, '.claude/skills/analyze-autopilot/SKILL.md']]) {
+      const journal = teamOn(spec, profileWith({ capabilities, atStart })).get(JOURNAL);
+
+      assert.ok(journal.includes(`node ${SKILL} log handoff`));
+      assert.deepEqual([`${SKILL} decide`, '/analyze-autopilot'].filter((name) => journal.includes(name)), []);
+    }
   });
 }
-
-test("a kit with testers of its own keeps the team's testers and names no step of the default kit for them", () => {
-  const [spec, profile] = [VARIANTS.bot, profileWith({ capabilities: { testers: OTHER } })];
-
-  const team = teamOn(spec, profile);
-
-  for (const path of NAMES.testers.documents(spec)) assert.ok(team.has(path), path);
-  assert.deepEqual(scan(team, 'testers', spec, profile).filter((line) => /test-(?:take|done)/.test(line)), []);
-});
-
-test('a journal with no step for the decisions and no analysis names neither, also when start has them, and keeps its own step', () => {
-  const log = { run: `node ${SKILL} log <event>`, held: `${SKILL}: step log` };
-  const capabilities = { journal: { commands: [log] } };
-
-  for (const atStart of [[], [`${SKILL}: step decide`, '.claude/skills/analyze-autopilot/SKILL.md']]) {
-    const journal = teamOn(VARIANTS.bot, profileWith({ capabilities, atStart })).get(JOURNAL);
-
-    assert.ok(journal.includes(`node ${SKILL} log handoff`));
-    assert.deepEqual([`${SKILL} decide`, '/analyze-autopilot'].filter((name) => journal.includes(name)), []);
-  }
-});
 
 test('every condition on the kit a template has is one the kit value gives', () => {
   const kit = kitOf(shippedProfile());

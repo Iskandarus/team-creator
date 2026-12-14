@@ -17,7 +17,7 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 - **Questions reach the owner in the Telegram bot** of the autopilot service during a run, with options as buttons; a chat working alone asks in the chat.
 {{/if}}
 {{else}}
-{{#if kit.has.ownerQuestions}}
+{{#if kit.own.ask}}
 - **Questions reach the owner in the chat**, with the options and a recommendation; nothing goes to a bot.
 {{else}}
 - **Questions reach the owner in the chat**, with the options and a recommendation; the work that needs the answer waits for it.

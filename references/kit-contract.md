@@ -71,7 +71,7 @@ The core is what no kit can lack: a pinned source, `start` and `tasks`. The ship
 
 - **Lacked** (`kit.lacks.<key>`): the documents name nothing of it, the document of its own is not written, and the table below says what stands instead.
 - **Held by the default kit's own item** (`kit.own.<name>`): a sentence that names a command or a file of the default kit stays literal in the template, under the condition that the profile names exactly that item under the capability the sentence is about. `OWN` of `value.mjs` lists the items by capability; an item another capability names does not count, so an item two capabilities share gets an entry in each.
-- **Held by another kit's item** (`kit.has.<key>` without the `own`): the sentences of the default kit are left out.
+- **Held by another kit's item** (`kit.has.<key>` without the `own`): the sentences of the default kit are left out, and the sentence of a kit that lacks the capability is not said, except for the questions to the owner below.
 
 | Capability | Not written when it is lacked | Said instead |
 | --- | --- | --- |
@@ -80,6 +80,8 @@ The core is what no kit can lack: a pinned source, `start` and `tasks`. The ship
 | `journal` | `docs/workflow/autopilot/run-journal.md` | `docs/workflow/team.md`: the Lead writes a lasting decision into `common.md` itself |
 | `ownerQuestions` | `docs/ops/service.md` | `CLAUDE.md`: questions reach the owner in the chat, whatever channel the spec names. `docs/workflow/autopilot/relay.md`, when it is written: a question waits in the chat, and so does the work that needs its answer |
 
+- **A kit that asks the owner in its own way** gets neither the sentences on the bot nor the ones on the missing service of the default kit. With the channel `chat`, `CLAUDE.md` has the same bullet as for a kit that lacks `ownerQuestions`, which is true of any kit; with the channel `bot` it has none.
+- **An autopilot run is described** in every team but one: the channel `chat` on a kit with the default `ask` step, whose autopilot asks only in the bot.
 - **The other capabilities** change no document yet: their sentences stand as for the default kit.
 - **What a kit has `beyond`** goes into `docs/workflow/team.md` alone, as the profile has it. It is the text of another kit, so it is put in as a value, never read as a template, and never into `.claude/agents/`.
 - **The default team is recorded by its bytes** in `test/build/kit-profile/default-team.json`, the sha256 of every file of the model specs and the recorded runs. A change made to the default team on purpose records it again with `node test/build/kit-profile/default-team.mjs`, and the diff of the record shows which files of which team moved.

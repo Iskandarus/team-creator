@@ -59,7 +59,7 @@ export function contextOf(spec, config, kit) {
     kit,
     project: spec.project,
     owner: { ...spec.owner, bot, english: /^english$/i.test(spec.owner.language) },
-    autopilotRuns: bot || kit.lacks.ownerQuestions,
+    autopilotRuns: bot || !kit.own.ask,
     service: spec.service,
     secrets: codes(spec.secretVariables.map((name) => `$${name}`)),
     secretsLine: spoken(codes(spec.secretVariables)),

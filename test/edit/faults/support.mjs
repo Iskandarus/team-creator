@@ -3,8 +3,8 @@
 import { commonDir, git, runPropose, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { faultEnv } from '../../build/gitignore/support.mjs';
 import { callKey } from '../../build/gitignore/probes/git-calls.mjs';
 import { TEAM_RECORD, setupEnvironment, sha256 } from '../support.mjs';
@@ -91,6 +91,19 @@ export function assertFirstBuild(repo, result) {
 export function gitPath(repo, name) {
   const path = git(['rev-parse', '--git-path', name], repo);
   return isAbsolute(path) ? path : join(repo, path);
+}
+
+/** The real spelling of `path`, resolving its nearest existing folder when the path itself does not exist yet. */
+function realSpelling(path) {
+  if (existsSync(path)) return realpathSync.native(path);
+  const parent = dirname(path);
+  return parent === path ? path : join(realSpelling(parent), basename(path));
+}
+
+/** Whether `path` is `folder` or lies below it, whatever spelling (letter case, short name, link) either was written in. */
+export function isInside(path, folder) {
+  const below = relative(realSpelling(folder), realSpelling(path));
+  return below === '' || (below !== '..' && !below.startsWith(`..${sep}`) && !isAbsolute(below));
 }
 
 /** Writes `text` into the file git keeps `name` of `repo` in. */

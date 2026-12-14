@@ -24,10 +24,15 @@ const HOLDS = {
   step: (text, { name }) => objectKeys(text, 'steps').has(name),
   export: (text, { name }) => exportedNames(text).has(name),
   command: (text, { name }) => stringValues(text).has(name),
+  text: (text, { name }) => text.includes(name),
   line: (text, { pattern }) => pattern.test(text),
 };
 
-function present({ kit, seeds }, { kind, path }) {
+/** Whether `file`, an entry as `readTag` gives it, holds what `item` names inside it. */
+export const holdsInside = (file, item) => HOLDS[item.kind](textOf(file), item);
+
+/** Whether a kit as `readTag` gives it holds the seed, the folder or the file of `item`. */
+export function present({ kit, seeds }, { kind, path }) {
   if (kind === 'seed') return seeds.has(path);
   if (kind === 'folder') return [...kit.keys()].some((key) => key.startsWith(path));
   return kit.has(path);
@@ -41,7 +46,7 @@ export function missingItems(fetched) {
     if (entry.kind in HOLDS) {
       if (absent.has(entry.path)) continue;
       const file = (entry.kind === 'line' ? fetched.seeds : fetched.kit).get(entry.path);
-      if (!HOLDS[entry.kind](textOf(file), entry)) missing.push(entry.item);
+      if (!holdsInside(file, entry)) missing.push(entry.item);
     } else if (!present(fetched, entry)) {
       absent.add(entry.path);
       missing.push(entry.item);

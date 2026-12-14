@@ -61,7 +61,7 @@ Scan `git diff origin/main...HEAD` itself, not the author's report. Look for tes
 - Values in product code that exist only for a test: a flag, a hook, a constant or a branch nothing else uses.
 {{#if kit.inIssues}}
 {{else}}
-- Changes to `docs/cases/` after the first commit of the work: an agreed case changes only by the owner's decision.
+- In `git log -p origin/main..HEAD -- docs/cases/`: an agreed case changed, loosened or removed with no owner's decision written beside it in that file. A case added is no hit.
 {{/if}}
 
 Every hit is at least medium. Name it with the file and line, and say what the old code or test did.

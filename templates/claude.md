@@ -110,7 +110,7 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 
 ## Testing discipline
 
-- **Test cases are written into {{#if kit.inIssues}}the issue{{else}}`docs/cases/<slug>.md` on the task's branch{{/if}} before the work**, in the format of [docs/workflow/test-cases.md](docs/workflow/test-cases.md){{#if kit.inIssues}}{{else}}, one file per {{kit.task}} whatever the limit of files per folder{{/if}}. A test is named with its case ID, and an agreed case changes only by the owner's decision.
+- **Test cases are written into {{#if kit.inIssues}}the issue{{else}}`docs/cases/<slug>.md` on the task's branch{{/if}} before the work**, in the format of [docs/workflow/test-cases.md](docs/workflow/test-cases.md){{#if kit.inIssues}}{{else}}, one file per {{kit.task}} whatever the limit of files per folder{{/if}}. A test is named with its case ID, and an agreed case changes only by the owner's decision{{#if kit.inIssues}}{{else}}, which is written beside the case in that file{{/if}}.
 - **The normal test run stays offline and machine-independent**: no network, no real account, no live service. Anything that needs one of those is an integration test, run by name, and its header says what it needs and what it proves.
 - **Check a new regression test against the code as it was**: undo the fix, watch the test fail, put the fix back.
 - **Measure before diagnosing.** Probes are temporary and are deleted afterwards.

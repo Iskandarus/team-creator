@@ -106,6 +106,17 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
       assert.ok(!team.get(TEAM).includes('What else the kit has'), key);
     }
   });
+
+  test(`TC-other-kit-words-07 the owner's decision on a case and the cases of a tester are in the cases file, channel ${variant}`, () => {
+    const [reviewer, testers] = ['.claude/agents/reviewer.md', 'docs/workflow/autopilot/testers.md'];
+    const team = teamOn(spec, otherKit());
+    const usual = teamOn(spec, shippedProfile());
+
+    assert.ok(sectionOf(team.get(reviewer), 'Tampering scan').split('\n').includes("- In `git log -p origin/main..HEAD -- docs/cases/`: an agreed case changed, loosened or removed with no owner's decision written beside it in that file. A case added is no hit."));
+    assert.ok(team.get(testers).split('\n').includes('- The cases of a task are in `docs/cases/<slug>.md` on its branch.'));
+    assert.ok(sectionOf(team.get(TEAM), 'The order of a change').includes("Nobody else writes in `docs/cases/`: the owner's decision on an agreed case goes there too, beside the case."));
+    assert.deepEqual([reviewer, testers].filter((path) => usual.get(path).includes('docs/cases/')), []);
+  });
 }
 
 test('the Lead writes the marks of a file that lists GitHub issues, and no cases', () => {

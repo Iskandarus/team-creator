@@ -71,7 +71,19 @@ const sameContent = (a, b) => a === b || (Buffer.isBuffer(a) && Buffer.isBuffer(
 /** The team's files of `root` before the installer runs, each with what lies there: the record and every path it lists, and of `files` on disk those where a kit never writes. */
 const teamFiles = (root, files) => new Map([...new Set([...recordPaths(root), ...[...files.keys()].filter(teamPlace)])].map((path) => [path, contentAt(root, path)]));
 
-/** Puts each of `paths` in `root` back as `team` holds it, by its bytes rather than by what git sees, and removes a file or link at those the team did not hold, never a folder there; answers those it could not put back. */
+/** Whether a folder `path` lies in under `root` is a link, up to the first that is no folder on disk. */
+function linkedParent(root, path) {
+  const parts = path.split('/');
+  for (let count = 1; count < parts.length; count += 1) {
+    const stat = lstatSync(join(root, ...parts.slice(0, count)), { throwIfNoEntry: false });
+    if (stat === undefined) return false;
+    if (stat.isSymbolicLink()) return true;
+    if (!stat.isDirectory()) return false;
+  }
+  return false;
+}
+
+/** Puts each of `paths` in `root` back as `team` holds it, by its bytes rather than by what git sees, and removes a file or link at those the team did not hold, never a folder there nor a path under a linked folder; answers those it could not put back. */
 function teamBack(root, team, paths) {
   const failed = [];
   for (const path of paths) {
@@ -79,6 +91,7 @@ function teamBack(root, team, paths) {
     if (held === 'folder') continue;
     const file = join(root, path);
     try {
+      if (linkedParent(root, path)) throw new Error(`a folder of ${path} is a link`);
       const now = contentAt(root, path);
       if (sameContent(held, now) || (held === null && now === 'folder')) continue;
       rmSync(file, { recursive: now === 'folder', force: true });

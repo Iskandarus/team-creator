@@ -8,9 +8,11 @@ import { gitCommonDir, ignoredNames, trackedFiles } from '../../../build/git.mjs
 import { hides } from '../../kit-check/profile/state.mjs';
 import { SetupError, lastLine } from '../../state.mjs';
 import { ignoredStop } from '../texts.mjs';
-import { gitFolderBack, keepGitFolder, refsMoved, settingsChanged } from './git-folder.mjs';
+import { gitFolderBack, keepGitFolder } from './git-folder.mjs';
 import { programOf, spawnProgram } from './program.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
+import { indexChanged, refsMoved } from './refs.mjs';
+import { settingsChanged } from './settings.mjs';
 
 export const OUTSIDE_LINE = 'Steps outside the project, for the owner to run by hand; the setup runs none of them:';
 
@@ -43,10 +45,15 @@ function written(root, run, { created, changed }, { tracked, state }) {
   return { files: created.filter((path) => !ignored.has(path)), changed: changed.filter((path) => tracked.has(path)) };
 }
 
-/** The stop at refs the installer moved, made or deleted, as `refsMoved` answers them; none when it left every ref as it was. */
-function mustLeaveRefs(run, { branches, others }) {
-  if (branches) throw failure(run, 'made a commit of its own, which the setup does not take');
-  if (others.length > 0) throw failure(run, `made, moved or deleted ${others.join(', ')}, which the setup does not take`);
+/** The stop at what the installer changed in the git folder `kept` holds that the setup does not take: a local setting but the hooks, info/exclude and core.hooksPath, which it reads first, a commit or a ref, and the index; answers the local settings that stay. */
+function mustLeaveGitFolder(root, run, kept) {
+  const { barred, named } = settingsChanged(root, kept.settings);
+  if (barred.length > 0) throw failure(run, `changed local git settings the setup does not take: ${barred.join(', ')}; the owner makes such a setting by hand`);
+  const { moved, commit } = refsMoved(root, kept);
+  if (commit) throw failure(run, 'made a commit of its own, which the setup does not take');
+  if (moved.length > 0) throw failure(run, `made, moved or deleted ${moved.join(', ')}, which the setup does not take`);
+  if (indexChanged(root, kept)) throw failure(run, 'staged changes of its own, which the setup does not take');
+  return named;
 }
 
 /** Gives the plain files of `files` in `root` the mode they take, on disk too: running, by the mode the kit's tree `modes()` gives them or since a command of the profile runs them (`runs`), and `still`, those the tree holds as files that do not run. */
@@ -90,8 +97,7 @@ export function installByCommand(root, target, undo, say) {
   for (const line of String(result.stderr ?? '').split(/\r?\n/).filter(Boolean)) console.error(line);
   if (result.error) throw failure(run, `could not start: ${result.error.message}`);
   if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${lastLine(String(result.stderr ?? ''))}`);
-  mustLeaveRefs(run, refsMoved(root, gitFolder));
-  const local = settingsChanged(gitFolder);
+  const local = mustLeaveGitFolder(root, run, gitFolder);
   const { files, changed } = written(root, run, found, { tracked, state });
   writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
   const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(changed, local)];

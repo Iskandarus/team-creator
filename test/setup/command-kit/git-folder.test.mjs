@@ -1,4 +1,4 @@
-import { RUN, commandKit, commandSetup, commandSpec, mergedWithEnv } from './support.mjs';
+import { ENV_LOCAL, ENV_TEXT, RUN, commandKit, commandSetup, commandSpec, mergedWithEnv } from './support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,7 +6,7 @@ import { after, test } from 'node:test';
 import { commonDir, git, removeTempFolders } from '../../support.mjs';
 import { statusOf } from '../kit-check/named-kit.mjs';
 import { BRANCH } from '../named-kit/support.mjs';
-import { lines, runSetup, setupRecord } from '../support.mjs';
+import { ghCalls, lines, runSetup, setupRecord } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -78,4 +78,33 @@ test('a tag the installer made stops the setup and is gone', async () => {
   assert.equal(git(['tag', '--list'], repo), '');
   assert.deepEqual([git(['rev-parse', 'main'], repo), git(['branch', '--list', '--format=%(refname:short)'], repo), statusOf(repo)], [main, 'main', '']);
   assert.equal(setupRecord(repo)?.kit, undefined);
+});
+
+test('an installer that stages files of its own, an ignored file forced in and a tracked one taken out, stops the setup, and neither reaches a commit or origin', async () => {
+  const project = mergedWithEnv(commandSpec(commandKit()));
+  const { repo, origin, main } = project;
+  const fake = commandSetup({ KIT_INSTALL_GIT: JSON.stringify([['add', '-f', ENV_LOCAL], ['rm', '-q', '--cached', '.gitignore']]) });
+
+  const run = await runSetup(repo, fake.env, GO);
+
+  assert.equal(run.status, 1, run.stdout);
+  assert.equal(lines(run.stderr).at(-1), `the kit's installer ${RUN} staged changes of its own, which the setup does not take${REMOVED}`);
+  const branches = (dir) => git([...dir, 'branch', '--list', '--format=%(refname:short)'], repo);
+  assert.deepEqual([branches([]), branches(['--git-dir', origin]).split('\n').includes(BRANCH), git(['rev-parse', 'main'], repo), git(['--git-dir', origin, 'rev-parse', 'main'], repo)], ['main', false, main, main]);
+  assert.deepEqual([statusOf(repo), git(['ls-files', '--', ENV_LOCAL, '.gitignore'], repo)], ['', '.gitignore']);
+  assert.equal(readFileSync(join(repo, ENV_LOCAL), 'utf8'), ENV_TEXT);
+  assert.equal(ghCalls(fake.log).filter((call) => call.startsWith('pr create')).length, 0);
+  assert.equal(setupRecord(repo)?.kit, undefined);
+});
+
+test('an installer that points HEAD at another branch and makes no commit stops the setup with a line naming HEAD', async () => {
+  const project = mergedWithEnv(commandSpec(commandKit()));
+  const { repo, main } = project;
+  const fake = commandSetup({ KIT_INSTALL_GIT: JSON.stringify([['symbolic-ref', 'HEAD', 'refs/heads/main']]) });
+
+  const run = await runSetup(repo, fake.env, GO);
+
+  assert.equal(run.status, 1, run.stdout);
+  assert.equal(lines(run.stderr).at(-1), `the kit's installer ${RUN} made, moved or deleted HEAD, which the setup does not take${REMOVED}`);
+  assert.deepEqual([git(['symbolic-ref', 'HEAD'], repo), git(['rev-parse', 'main'], repo), git(['branch', '--list', '--format=%(refname:short)'], repo), statusOf(repo)], ['refs/heads/main', main, 'main', '']);
 });

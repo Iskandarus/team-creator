@@ -15,6 +15,7 @@ import { installByCommand } from './install/command/installer.mjs';
 import { copyKit } from './install/copy.mjs';
 import { boardCommit, bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
 import { fromSnapshot, movedKit } from './kit-tag.mjs';
+import { fileTasks, filedLine } from './task-list/append.mjs';
 import { SetupError, detailLines, mustGh } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
@@ -177,6 +178,14 @@ function installed(root, target, before, undo, say) {
   return installByManifest(root, target, before, undo);
 }
 
+/** Stages `paths` and commits what is staged with `message`, with the hooks off for a kit whose files the setup copied or whose own installer ran, since its hooks may be in place. */
+function commitKit(root, target, message, paths = []) {
+  if (paths.length > 0) stage(root, paths);
+  const commit = ['commit', '-q', '-m', message];
+  if (target.way === 'copy' || target.way === 'command') withHooksOff((off) => git([...off, ...commit], root));
+  else git(commit, root);
+}
+
 function install(root, raw, target, before, undo, say) {
   if (target.board !== null) commitBoard(root, raw, target.board);
   const done = installed(root, target, before, undo, say);
@@ -185,10 +194,8 @@ function install(root, raw, target, before, undo, say) {
   stage(root, paths);
   if (running.length > 0) git(['update-index', '--chmod=+x', '--', ...running], root);
   if (still.length > 0) git(['update-index', '--chmod=-x', '--', ...still], root);
-  const commit = ['commit', '-q', '-m', kitCommit(target)];
-  if (target.way === 'copy' || target.way === 'command') withHooksOff((off) => git([...off, ...commit], root));
-  else git(commit, root);
-  return done;
+  commitKit(root, target, kitCommit(target));
+  return { ...done, tasks: target.list ? fileTasks(root, target.list, (paths, message) => commitKit(root, target, message, paths)) : null };
 }
 
 function openPullRequest(root, base, title, text) {
@@ -234,9 +241,10 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
     undo.discard?.();
   }
   git(['switch', '-q', base], root);
-  state.kit = { tag: target.tag, source: target.source, commit: target.commit, ...recordedWay(target, done), summary: done.out[0], pushed: false, pr: null };
+  state.kit = { tag: target.tag, source: target.source, commit: target.commit, ...recordedWay(target, done), ...(done.tasks ? { tasks: done.tasks } : {}), summary: done.out[0], pushed: false, pr: null };
   save();
   for (const line of done.out) say(line);
+  if (done.tasks) say(filedLine(done.tasks, SETUP_BRANCH));
 }
 
 /** Whether the project at `root` has the setup branch. */

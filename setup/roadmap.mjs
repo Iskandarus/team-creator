@@ -117,12 +117,12 @@ function fileIssues({ root, spec, record, say, steps }) {
   return recorded;
 }
 
-/** Files the first tasks where the kit keeps them: issues, each on the default board in Todo, or a list the owner adds to the kit's own place; then, with the bot channel and the default roadmap, the roadmap rows. `steps` are those of `stepsOf`. */
+/** Files the first tasks where the kit keeps them: issues, each on the default board in Todo, or, unless the kit's pull request appended them to its task file, a list the owner adds to the kit's own place; then, with the bot channel and the default roadmap, the roadmap rows. `steps` are those of `stepsOf`. */
 export async function fileRoadmap({ root, spec, record, say, steps }) {
   const tasks = spec.firstTasks;
   if (tasks.length === 0) say('The spec names no first task: the roadmap starts empty.');
   const recorded = steps.tasks === 'issues' ? fileIssues({ root, spec, record, say, steps }) : null;
-  if (recorded === null && tasks.length > 0) for (const line of taskListLines(steps.tasks, tasks)) say(line);
+  if (recorded === null && tasks.length > 0 && !record.state.kit?.tasks) for (const line of taskListLines(steps.tasks, tasks)) say(line);
   if (steps.roadmap === 'none') say(NO_ROADMAP);
   else if (steps.roadmap === 'own' || recorded === null) say(OWN_ROADMAP);
   else if (spec.owner.channel === 'bot') await addRows(root, spec, record.state.board.number, { tasks, recorded, save: record.save, say });

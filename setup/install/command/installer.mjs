@@ -32,10 +32,10 @@ class TeamFilesChanged extends SetupError {
   secondRun = 'stops the same way until the installer or the team changes';
 }
 
-/** Whether `path` lies where a kit never writes, in any case: under .claude/agents/, or CLAUDE.md or the configuration at the root; .claude and .claude/agents themselves when they are no folder. */
+/** Whether `path` lies where a kit never writes, in any case: under .claude/agents/, or at or under CLAUDE.md or the configuration at the root; .claude and .claude/agents themselves when they are no folder. */
 function teamPlace(path) {
   const low = path.toLowerCase();
-  return low === '.claude' || low === '.claude/agents' || low.startsWith('.claude/agents/') || low === 'claude.md' || low === CONFIG_FILE.toLowerCase();
+  return low === '.claude' || low === '.claude/agents' || low.startsWith('.claude/agents/') || low === 'claude.md' || low.startsWith('claude.md/') || low === CONFIG_FILE.toLowerCase() || low.startsWith(`${CONFIG_FILE.toLowerCase()}/`);
 }
 
 /** The paths of the creator's record on disk with the record itself, refused as a SetupError when the record cannot be read or names a path outside the project. */

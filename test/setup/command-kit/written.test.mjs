@@ -7,7 +7,7 @@ import { commonDir, git, removeTempFolders } from '../../support.mjs';
 import { mergedTeam, specOn } from '../../build/described-kit/support.mjs';
 import { statusOf } from '../kit-check/named-kit.mjs';
 import { loopKit } from '../kit-profile/support.mjs';
-import { BRANCH, LOCK } from '../named-kit/support.mjs';
+import { BRANCH, LOCK, assertNothingWritten } from '../named-kit/support.mjs';
 import { lines, runSetup, setupRecord } from '../support.mjs';
 
 after(removeTempFolders);
@@ -89,4 +89,21 @@ test('the copy of the ignored files lies in the git folder of the project while 
   assert.equal(entries.includes(`${KEPT}stale`), false, entries.join(', '));
   assert.deepEqual(keptCopies(project.repo), []);
   assert.deepEqual(fake.left(), []);
+});
+
+test('a copy a stopped run left whose files the project lacks or holds otherwise stops the next setup before anything, naming the folder and the paths, and stays', async () => {
+  const project = mergedWithEnv(commandSpec(commandKit()));
+  const stale = join(commonDir(project.repo), `${KEPT}stale`);
+  mkdirSync(join(stale, 'config'), { recursive: true });
+  writeFileSync(join(stale, ENV_LOCAL), 'TOKEN_NAME=the-only-copy\n');
+  writeFileSync(join(stale, 'config', 'local.json'), '{}\n');
+  const fake = commandSetup();
+
+  const run = await runSetup(project.repo, fake.env, GO);
+
+  assert.equal(run.status, 1, run.stdout);
+  assert.equal(lines(run.stderr).at(-1), `A setup stopped before its end left its copy of the ignored files the project had before the kit's installer ran, and the project lacks those files or holds them otherwise: ${ENV_LOCAL}, config/local.json in ${stale}. Nothing was changed: the owner puts back what is needed from there, removes the folder and runs the setup again.`);
+  assert.deepEqual(shimCalls(fake.shimLog), []);
+  assertNothingWritten(project, fake);
+  assert.deepEqual([readFileSync(join(stale, ENV_LOCAL), 'utf8'), readFileSync(join(stale, 'config', 'local.json'), 'utf8')], ['TOKEN_NAME=the-only-copy\n', '{}\n']);
 });

@@ -3,6 +3,7 @@
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tryGit } from '../../../build/git.mjs';
+import { SetupError } from '../../state.mjs';
 
 /** Every file and link under `root` but git's own folders, by its path, with its kind, size and time of change. */
 export function filesUnder(root) {
@@ -40,9 +41,23 @@ const sameBytes = (a, b) => {
 
 const KEPT = 'creator-ignored-';
 
-/** Removes the copies a run stopped before its end left in the git folder `common`. */
-export function dropKeptCopies(common) {
-  for (const name of readdirSync(common)) if (name.startsWith(KEPT)) rmSync(join(common, name), { recursive: true, force: true, maxRetries: 3 });
+/** Every file under `folder` by its path from it. */
+function filesIn(folder, at = '') {
+  return readdirSync(join(folder, at), { withFileTypes: true }).flatMap((entry) => {
+    const path = at === '' ? entry.name : `${at}/${entry.name}`;
+    return entry.isDirectory() ? filesIn(folder, path) : [path];
+  });
+}
+
+/** The stop at copies a stopped run left, each `[folder, paths]` with the paths whose files the project lacks or holds otherwise. */
+const keptStop = (left) => `A setup stopped before its end left its copy of the ignored files the project had before the kit's installer ran, and the project lacks those files or holds them otherwise: ${left.map(([folder, paths]) => `${paths.join(', ')} in ${folder}`).join('; ')}. Nothing was changed: the owner puts back what is needed from there, removes the folder and runs the setup again.`;
+
+/** Removes the copies a run stopped before its end left in the git folder `common` when each file of them matches the file of the project at `root` at its path byte for byte; else stops before any change, naming the folders and those paths. */
+export function dropKeptCopies(common, root) {
+  const left = readdirSync(common).filter((name) => name.startsWith(KEPT)).sort().map((name) => join(common, name));
+  const differing = left.map((folder) => [folder, filesIn(folder).filter((path) => !sameBytes(join(folder, path), join(root, path))).sort()]).filter(([, paths]) => paths.length > 0);
+  if (differing.length > 0) throw new SetupError(keptStop(differing));
+  for (const folder of left) rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
 }
 
 /** A copy, in the git folder `common`, of every ignored file of the project at `root` that git names by itself, not inside a folder it ignores whole; `putBack(paths)` restores those of `paths` it holds and answers the rest, and `discard()` removes the copy. */

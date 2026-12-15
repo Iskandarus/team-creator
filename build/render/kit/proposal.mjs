@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { LACKS } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { codes, spoken } from '../context.mjs';
+import { askedLine } from '../permissions/left-out.mjs';
 import { configFileOf } from './config/file.mjs';
 import { kitOf } from './value.mjs';
 
@@ -45,7 +46,7 @@ export function kitLines(kit, testers, build) {
   const commit = build?.kitCommit;
   return [
     `- The team runs on the kit \`${kit.source}\` at \`${kit.pin}\`${commit === undefined ? '' : `, the commit \`${commit}\``}. A static check found in it everything its profile names, and none of its code was run.`,
-    ...kit.formChecksAsked.map((run) => `- The settings do not allow \`${run}\` by themselves: an agent asks before it runs it.`),
+    ...kit.formChecksAsked.map(askedLine),
     ...testersLeftOut(kit, testers),
     ...configLines(kit, build),
   ];

@@ -1,6 +1,6 @@
 // The description of the pull request that proposes an edit of the team: what the creator changed, and every file of the project's it kept, with what it would have changed there.
 
-import { kitSection, roleLines, section } from '../build/render/body.mjs';
+import { kitSection, leftOutSection, roleLines, section } from '../build/render/body.mjs';
 import { checkedBefore, formLine, proposedKit } from '../build/render/kit/proposal.mjs';
 import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
 import { TEAM_RECORD } from './record.mjs';
@@ -64,6 +64,7 @@ export function editBody({ spec, build, form, profile = shippedProfile() }) {
     `The autopilot creator's edit of the team of agents of ${name}, from the owner's new answers. The team files the project left as the creator wrote them are rewritten; the files the project edited or removed since then are kept as they are and listed below. The creator's record \`${TEAM_RECORD}\` holds the hash of every file it wrote. Nothing of the product is changed.`,
     ...(spec ? section('The roles', roleLines(spec, kit)) : []),
     ...kitSection(spec, kit, build),
+    ...leftOutSection(spec),
     ...section('Roles the new spec drops', droppedLines(build)),
     ...section('Files of the team the new spec no longer has', deletedLines(build)),
     ...section('Files the project edited, kept as they are', [...edited.flatMap(editedLine), ...diffBlocks(edited)]),

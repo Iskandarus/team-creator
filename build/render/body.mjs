@@ -33,8 +33,8 @@ function gitignoreLines(added, { isDefault, state }) {
 
 export const section = (title, lines) => (lines.length === 0 ? [] : ['', `### ${title}`, '', ...lines]);
 
-/** The section on a kit that is not the default one, with the commit `build` read it at. */
-export const kitSection = (spec, kit, build) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build?.kitCommit));
+/** The section on a kit that is not the default one, with the commit `build` read it at and what it did with the kit's own configuration. */
+export const kitSection = (spec, kit, build) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build));
 
 function asideSentence(spec) {
   const regression = regressionBullet(spec?.regression) === null ? '' : ', and the Regression section with the rule the owner chose';
@@ -47,11 +47,12 @@ export function proposalBody({ spec, build, form, profile = shippedProfile() }) 
   const lines = [
     '## What changed',
     '',
-    `The team of agents of ${name}, built by the autopilot creator from the owner's answers: ${writtenFiles(kit)}. Nothing of the product is changed.`,
+    `The team of agents of ${name}, built by the autopilot creator from the owner's answers: ${writtenFiles(kit, build?.kept)}. Nothing of the product is changed.`,
     ...(spec ? section('The roles', roleLines(spec, kit)) : []),
     ...kitSection(spec, kit, build),
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
     ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
+    ...section('Settings the kit needs', (build?.kitSettings ?? []).map(({ path, value }) => `- ${code(path)}: ${code(JSON.stringify(value))}`)),
     ...section("The team's language rules beside the project's CLAUDE.md", (build?.written ?? []).includes('.claude/CLAUDE.md') ? [asideSentence(spec)] : []),
     ...section('Lines added to `.gitignore`', gitignoreLines(build?.gitignoreAdded ?? [], kit)),
     ...(build?.readme === 'body' && spec?.readme ? section('Suggested README additions', [spec.readme]) : []),

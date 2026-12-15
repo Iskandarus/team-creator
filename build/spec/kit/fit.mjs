@@ -2,6 +2,7 @@
 
 import { CAPABILITIES, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { covers, hides } from '../../../setup/kit-check/profile/state.mjs';
+import { configFileOf } from '../../render/kit/config/file.mjs';
 import { standsInProject } from '../../render/kit/form-check.mjs';
 import { kitOf } from '../../render/kit/value.mjs';
 import { refuse } from '../fields.mjs';
@@ -24,6 +25,20 @@ function refuseStateOfRoles(state, roles) {
     const role = roles.find(({ folders }) => folders.some((owned) => covers(folder, owned)));
     if (role) refuse(`kit.profile.state[${index}]`, `covers a folder of roles.${role.name}, whose work would stay out of git`);
   }
+}
+
+const FILE_PATH = 'kit.profile.capabilities.config.file.path';
+
+const plainParts = (folder) => folder.toLowerCase().split('/').filter((part) => part !== '' && part !== '.');
+
+const liesInFolder = (path, owned) => plainParts(owned).every((part, index) => plainParts(path)[index] === part);
+
+function refuseConfigFile(file, state, roles) {
+  if (file === null) return;
+  const role = roles.find(({ folders }) => folders.some((owned) => liesInFolder(file.path, owned)));
+  if (role) refuse(FILE_PATH, `lies in a folder of roles.${role.name}, and the configuration of the kit is the team's and not a role's`);
+  const index = state.findIndex((folder) => hides(folder, file.path));
+  if (index !== -1) refuse(`kit.profile.state[${index}]`, 'hides a file the profile names, which git must hold');
 }
 
 function refuseParts({ capabilities }, { own, lacks }) {
@@ -62,6 +77,7 @@ export function refuseMisfit(profile, raw, spec) {
   const state = raw.state ?? [];
   refuseCharacters(raw, spec.form);
   refuseStateOfRoles(state, spec.roles);
+  refuseConfigFile(configFileOf(profile), state, spec.roles);
   refuseParts(profile, kit);
   if (kit.lacks.ownerQuestions) refuseBot(spec.owner);
   if (standsInProject(profile.install)) refuseHiddenFiles(state, profile);

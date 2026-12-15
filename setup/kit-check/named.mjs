@@ -3,7 +3,7 @@
 import { pinnedSeed } from '../../build/render/kit/seeds.mjs';
 import { SpecError } from '../../build/spec/fields.mjs';
 import { inspectKit } from './check.mjs';
-import { inspectProfile } from './describe.mjs';
+import { inspectProfile, startingText } from './describe.mjs';
 import { shippedProfile } from './profile/shipped.mjs';
 
 /** The spellings of the owner's kit; any other source is a foreign kit and is checked. */
@@ -35,11 +35,11 @@ function readerOf(seeds) {
 function describedSeeds({ ref, profile }) {
   const { answer, files } = inspectProfile(profile);
   if (!answer.ok) throw new SpecError(describedStop(answer));
-  const seeds = profile.install.seeds.filter(({ path }) => files.has(path)).map(({ path }) => [path, files.get(path)]);
+  const seeds = [...profile.install.seeds, ...startingText(profile.capabilities)].filter(({ path }) => files.has(path)).map(({ path }) => [path, files.get(path)]);
   return { seed: readerOf(seeds), profile, ...(ref === undefined ? {} : { commit: answer.commit }) };
 }
 
-/** What a team takes from the spec's `kit`, as `{seed, profile, commit}`: the reader of its seeds, the pinned kit's for none or the owner's and else the checked commit's, its profile, and for a profile named by a tag the commit the check read; a kit that fails the check stops with a SpecError. */
+/** What a team takes from the spec's `kit`, as `{seed, profile, commit}`: the reader of its seeds and of the starting text of its configuration, the pinned kit's for none or the owner's and else the checked commit's, its profile, and for a profile named by a tag the commit the check read; a kit that fails the check stops with a SpecError. */
 export function kitSeeds(kit) {
   if (kit?.profile !== undefined) return describedSeeds(kit);
   if (kit === null || isOwnersKit(kit.source)) return { seed: pinnedSeed, profile: shippedProfile() };

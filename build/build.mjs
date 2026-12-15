@@ -11,6 +11,7 @@ import { kitSeeds } from '../setup/kit-check/named.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
 import { gitignoreHash, teamGitignore } from './gitignore.mjs';
 import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, ownersOf, recordedHashes } from './ownership.mjs';
+import { configFileOf, kitFieldsToSet } from './render/kit/config/file.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
 import { refuseWideDocsExemptions } from './spec/refuse/exemptions.mjs';
@@ -43,6 +44,23 @@ function readJson(path) {
   } catch {
     return null;
   }
+}
+
+function readText(path) {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+/** The settings of the kit's own configuration of `profile` the team needs and the project's own file there, `kept`, does not hold as `files` has them; none when the team writes that file. */
+function kitSettingsOf(root, profile, kept, files) {
+  const file = configFileOf(profile);
+  if (file === null || !kept.includes(file.path)) return {};
+  const after = files.get(file.path);
+  const fields = kitFieldsToSet(file, readText(join(root, file.path)), after) ?? kitFieldsToSet(file, '', after);
+  return { kitSettings: fields.filter(({ removed }) => !removed) };
 }
 
 function writeDecisions(spec, common) {
@@ -103,7 +121,7 @@ function firstBuild(raw, root, previous) {
   const recordHash = record === null ? null : writeRecord(root, record);
   for (const path of committed) hashes[path] = recordedHashes(previous)[path];
   const gitignore = gitignoreAdded.length === 0 ? null : { added: gitignoreAdded, hash: gitignoreHash(root) };
-  return { spec: raw, result: { written, kept, readme, gitignoreAdded, ...(commit === undefined ? {} : { kitCommit: commit }) }, stored: { hashes, dropped, recordHash, gitignore } };
+  return { spec: raw, result: { written, kept, readme, gitignoreAdded, ...(commit === undefined ? {} : { kitCommit: commit }), ...kitSettingsOf(root, profile, kept, files) }, stored: { hashes, dropped, recordHash, gitignore } };
 }
 
 /** Writes the team, or its edit when main holds the creator's record, into the project at `root` and the first decisions beside its run journal, and answers what it did. */

@@ -7,12 +7,14 @@ import { SetupError } from '../state.mjs';
 import { LACKS } from '../kit-check/profile/capabilities.mjs';
 import { copiedFiles, modesAt } from './copy.mjs';
 
-/** The commit the static check of `profile` read; a kit that is not as its profile describes it stops with the build's line. */
-function checkedProfile(profile) {
-  const { answer } = inspectProfile(profile);
+/** The commit the static check of `profile` read with the files of the kit there; a kit that is not as its profile describes it stops with the build's line. */
+function checkedKit(profile) {
+  const { answer, files } = inspectProfile(profile);
   if (!answer.ok) throw new SetupError(describedStop(answer));
-  return answer.commit;
+  return { commit: answer.commit, files };
 }
+
+const checkedProfile = (profile) => checkedKit(profile).commit;
 
 /** The copied kit of `kit` as `{commit, files}`: a commit pin is first looked for on the branches and the tags of its source, a tag pin first checked. */
 function copiedKit(kit, recorded) {
@@ -32,15 +34,17 @@ const ranFiles = ({ capabilities, beyond }) => [...Object.values(capabilities).f
   .filter((word) => word.includes('/'))
   .map((word) => word.replace(/^(\.\/)+/, ''));
 
-/** The kit of `kit` its own installer installs, at `commit`: with the mode of each file of the kit's tree and the files the commands of its profile run. */
-function commandKit({ source, ref, profile }, commit) {
-  return { source, tag: ref, way: 'command', commit, run: profile.install.run, state: profile.state, modes: modesAt(source, commit), runs: ranFiles(profile), remove: () => {} };
+/** The kit of `kit` its own installer installs at the commit its check read, or at `recorded`: with the files the commands of its profile run, and `modes()`, whether each file of the kit's tree runs, read from the check's files, else fetched only when asked for. */
+function commandKit({ source, ref, profile }, recorded) {
+  const { commit, files } = recorded === undefined ? checkedKit(profile) : { commit: recorded };
+  const modes = () => (files === undefined ? modesAt(source, commit) : new Map([...files].map(([path, { runs }]) => [path, runs])));
+  return { source, tag: ref, way: 'command', commit, run: profile.install.run, state: profile.state, modes, runs: ranFiles(profile), remove: () => {} };
 }
 
 /** The described kit `kit` of a spec to install, as `kitToInstall` answers it; `recorded` is the commit of a kit the record holds and installs again, which is not checked afresh. */
 export function describedKit(kit, config, recorded) {
   const { source, ref, profile } = kit;
   if (profile.install.way === 'copy') return { source, tag: ref ?? null, way: 'copy', ...copiedKit(kit, recorded), remove: () => {} };
-  if (profile.install.way === 'command') return commandKit(kit, recorded ?? checkedProfile(profile));
+  if (profile.install.way === 'command') return commandKit(kit, recorded);
   return { source, tag: ref, way: 'manifest', ...checkTag(source, ref, config, recorded ?? checkedProfile(profile)) };
 }

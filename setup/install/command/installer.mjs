@@ -49,8 +49,9 @@ function mustLeaveRefs(run, { branches, others }) {
   if (others.length > 0) throw failure(run, `made, moved or deleted ${others.join(', ')}, which the setup does not take`);
 }
 
-/** Gives the plain files of `files` in `root` the mode they take, on disk too: running, by the mode the kit's tree `modes` gives them or since a command of the profile runs them (`runs`), and `still`, those the tree holds as files that do not run. */
-function modesOn(root, files, { modes = new Map(), runs = [] }) {
+/** Gives the plain files of `files` in `root` the mode they take, on disk too: running, by the mode the kit's tree `modes()` gives them or since a command of the profile runs them (`runs`), and `still`, those the tree holds as files that do not run. */
+function modesOn(root, files, { modes: modesOf = () => new Map(), runs = [] }) {
+  const modes = modesOf();
   const plain = files.filter((path) => lstatSync(join(root, path)).isFile());
   const running = plain.filter((path) => runs.includes(path) || modes.get(path) === true);
   const still = plain.filter((path) => modes.get(path) === false && !running.includes(path));

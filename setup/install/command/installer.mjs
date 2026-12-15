@@ -3,12 +3,12 @@
 import { spawnSync } from 'node:child_process';
 import { accessSync, constants, lstatSync, readFileSync, readlinkSync, statSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
-import { LOCK_FILE, lockBytes } from '../../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { sha256 } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
-import { ignoredNames, trackedFiles, tryGit } from '../../build/git.mjs';
-import { SetupError, lastLine } from '../state.mjs';
+import { LOCK_FILE, lockBytes } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
+import { ignoredNames, trackedFiles, tryGit } from '../../../build/git.mjs';
+import { SetupError, lastLine } from '../../state.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
-import { ignoredStop } from './texts.mjs';
+import { ignoredStop } from '../texts.mjs';
 
 const onWindows = process.platform === 'win32';
 const SHELL_SAFE = /^[\w./:=@,+-]+$/;

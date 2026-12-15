@@ -11,7 +11,7 @@ The setup installs the kit of the spec's profile and takes only the steps that k
 
 ## The kit's own installer
 
-The owner decided that the setup runs a foreign kit's own installer itself, at the pinned version and inside the project only, after the static check passed and the owner said go, and that the steps outside the project are printed and never run (`setup/install/command.mjs`).
+The owner decided that the setup runs a foreign kit's own installer itself, at the pinned version and inside the project only, after the static check passed and the owner said go, and that the steps outside the project are printed and never run (`setup/install/command/`).
 
 - **The version.** `install.way` `command` takes a tag pin, and `install.run` names that tag as a word, with or without its leading `v`, between spaces, quotes, equals or at signs (`kit-install v3`, `npx kit@3`, `uvx kit==3`): an installer from a registry installs the version of the tag the check read. A profile that breaks either rule is refused by its reader, `kit profile: pin must name a tag, since install.way is command.` or `kit profile: install.run does not name the version of pin.`, before anything is fetched.
 - **The go.** The static check of the profile runs first, and a kit that fails it stops the setup as any described kit does. Without `--run-installer` the setup then prints the steps outside the project and stops with `The kit is installed by its own installer, which the setup runs only after the owner's go: <run>, at <tag> of <source>. Run the setup again with --run-installer once the owner says go; nothing was changed.` The creator asks the owner, and passes the flag only after the owner's go in the chat; the go means the owner has run the steps outside the project.

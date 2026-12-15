@@ -17,7 +17,7 @@ import { waitOutRateLimits } from './github/rate-limits.mjs';
 import { KIT_SOURCE, checkTag, checkedCommit, newestTag } from './kit-tag.mjs';
 import { proposeKit, setupBranchExists } from './kit-branch.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
-import { noGo, outsideLines } from './install/command.mjs';
+import { noGo, outsideLines } from './install/command/installer.mjs';
 import { describedKit } from './install/described.mjs';
 import { refuseOtherBytes } from './install/copy.mjs';
 import { NO_BOARD, OWN_BOARD, stepsOf } from './install/steps.mjs';

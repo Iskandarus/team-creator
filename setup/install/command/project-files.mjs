@@ -3,7 +3,7 @@
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { tryGit } from '../../build/git.mjs';
+import { tryGit } from '../../../build/git.mjs';
 
 /** Every file and link under `root` but git's own folders, by its path, with its kind, size and time of change. */
 export function filesUnder(root) {

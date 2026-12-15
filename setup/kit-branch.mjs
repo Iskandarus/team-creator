@@ -11,7 +11,7 @@ import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
-import { installByCommand } from './install/command.mjs';
+import { installByCommand } from './install/command/installer.mjs';
 import { copyKit } from './install/copy.mjs';
 import { boardCommit, bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
 import { fromSnapshot, movedKit } from './kit-tag.mjs';

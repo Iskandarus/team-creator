@@ -73,7 +73,12 @@ function refuseMissing({ own, has }, { service, worktrees }) {
   if (worktrees === undefined && (own.config || has.worktrees)) refuse('worktrees', 'is missing');
 }
 
-/** Refuses the first contradiction between `profile`, read from `raw`, and its `spec` as read, or between two parts of it, and then a field of `BY_KIT` the spec leaves out although the kit has a use for it. */
+/** Refuses the default loader on a kit without a board, since the loader reads the number of the board and the setup would make none. */
+function refuseLoaderWithoutBoard({ own, lacks }) {
+  if (own.config && lacks.board) refuse('kit.profile.capabilities.config', 'names the loader of the default kit, which reads the number of its board, and the kit has no board');
+}
+
+/** Refuses the first contradiction between `profile`, read from `raw`, and its `spec` as read, or between two parts of it, then a field of `BY_KIT` the spec leaves out although the kit has a use for it, and last the default loader on a kit without a board. */
 export function refuseMisfit(profile, raw, spec) {
   const kit = kitOf(profile);
   const state = raw.state ?? [];
@@ -85,4 +90,5 @@ export function refuseMisfit(profile, raw, spec) {
   if (standsInProject(profile.install)) refuseHiddenFiles(state, profile);
   if (profile.install.way === 'copy') refuseNotCopied(profile);
   refuseMissing(kit, spec);
+  refuseLoaderWithoutBoard(kit);
 }

@@ -95,6 +95,7 @@ How the file is written and read:
 - **It has a commit of its own**, `Add the configuration of the kit`, and in an edit `Update the configuration of the kit`; an edit whose corrected profile names another path or none removes the earlier file in that commit, headed `Move the configuration of the kit` or `Remove the configuration of the kit`.
 - **The edit treats it as it treats `autopilot.config.json`**: it is rewritten while it is as the creator wrote it, and else kept with the mapped keys whose value the creator would set. The number at the key mapped to `board.number` on `main` is the board of the edit's spec when it is a whole number above 0 and is not the number of the starting text a build whose recorded spec gave no board number left there; a number the project or the setup wrote there wins over the owner's answer.
 - **`setValues`** of `build/render/kit/config/values.mjs` sets values in such a text and is the one way to write into it, a board number included.
+- **The setup** makes the board of a kit whose file maps `board.number` and writes its number there ([setup/described-kit.md](setup/described-kit.md#the-board-in-the-kits-own-configuration)).
 
 ### A described kit in a team spec
 
@@ -202,6 +203,8 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 | Tasks that are not GitHub issues | No `.github/ISSUE_TEMPLATE/`, `docs/workflow/test-cases.md` with the cases in `docs/cases/<slug>.md`, and the exemption of that folder in the configuration |
 | `tasks` without the default `ready` | The Lead ticks the list of the pull request and checks the tests of the cases itself |
 | `worktrees`, `board`, `review`, `journal`, `longRuns`, `update` | Nothing: only the documents speak of them |
+
+A profile with the default loader and no board is refused by the spec reader ([kit-in-spec.md](setup/kit-in-spec.md)), so the build no longer reaches a team of that shape; the cases that render one through `teamFiles` directly, the board example of TC-kit-fallbacks-01 and TC-kit-own-files-02, stay as they are.
 
 `service`, `worktrees`, `deviceCheck` and `project` stay in the configuration of a kit that lacks what they are for, since the default loader requires them; a kit without that loader has no such file, and its spec may leave the first two out.
 

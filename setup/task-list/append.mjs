@@ -9,7 +9,7 @@ const TITLE = /\{title\}/g;
 export const entryLine = (entry, title) => entry.replace(TITLE, () => title);
 
 /** Whether `path` is a regular file of the project at `root`, reached through no link. */
-function plainFileIn(root, path) {
+export function plainFileIn(root, path) {
   try {
     if (!lstatSync(join(root, path)).isFile()) return false;
     return relative(realpathSync(root), realpathSync(join(root, path))).split(sep).join('/') === path;

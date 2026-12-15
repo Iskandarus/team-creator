@@ -1,14 +1,15 @@
-// What the registration hands the owner: the add-project block with the board's real number, and the owner's steps around it in plain words.
+// What the registration hands the owner: the add-project block with the board's real number, or none for a kit whose board the setup does not make, and the owner's steps around it in plain words.
 
 import { addProjectLines, blockName } from '../../build/render/add-project.mjs';
+import { stepsOf } from '../install/steps.mjs';
 
 /** The spec with `number` as its board, so the block names the setup's board. */
 const onBoard = (spec, number) => ({ ...spec, project: { ...spec.project, board: { ...spec.project.board, number } } });
 
 export const projectName = (spec) => blockName(spec.project.name, spec.project.repository);
 
-/** The add-project block of the project on board `number`, for the owner to paste on the VPS. */
-export const registrationBlock = (spec, number) => addProjectLines(onBoard(spec, number));
+/** The add-project block of the project on board `number`, none for a kit whose board the setup does not make, for the owner to paste on the VPS. */
+export const registrationBlock = (spec, number) => addProjectLines(onBoard(spec, number), stepsOf(spec).board);
 
 /** The owner's steps of the registration, in order, naming the variables and never a value. */
 export function ownerSteps(spec) {

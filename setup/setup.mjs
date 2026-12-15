@@ -13,6 +13,7 @@ import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
+import { kitBoardOnMain, setUpKitBoard } from './board/kit.mjs';
 import { waitOutRateLimits } from './github/rate-limits.mjs';
 import { KIT_SOURCE, checkTag, checkedCommit, newestTag } from './kit-tag.mjs';
 import { proposeKit, setupBranchExists } from './kit-branch.mjs';
@@ -44,7 +45,7 @@ function validated(raw) {
   }
 }
 
-/** The team the owner merged on `base`: its spec, the steps its kit has a use for, and `raw`, the configuration of the default kit's loader, null for a kit without it. */
+/** The team the owner merged on `base`: its spec, the steps its kit has a use for, `raw`, the configuration of the default kit's loader, null for a kit without it, and `kitBoard`, the board of a kit that keeps its number in a file of its own, null for another kit. */
 function teamOf(root, base, common) {
   const branch = git(['branch', '--show-current'], root);
   if (branch !== base) throw new SetupError(`The project is on ${branch || 'a detached HEAD'}, not ${base}; switch it back to ${base} first.`);
@@ -59,10 +60,10 @@ function teamOf(root, base, common) {
   const steps = stepsOf(spec);
   const file = steps.config ? CONFIG_FILE : TEAM_RECORD;
   if (!tracked.includes(file)) throw new SetupError(`${file} is not on ${base}: merge the team's pull request first.`);
-  if (!steps.config) return { spec, steps, raw: null };
+  if (!steps.config) return { spec, steps, raw: null, kitBoard: steps.kitBoard && kitBoardOnMain(root, spec, steps.kitBoard, base) };
   const config = readJson(join(root, CONFIG_FILE));
   if (config === null) throw new SetupError(`${CONFIG_FILE} on ${base} is not valid JSON.`);
-  return { spec, steps, raw: config };
+  return { spec, steps, raw: config, kitBoard: null };
 }
 
 /** The kit to install: the spec's `kit`, which a differing `from` or `ref` contradicts, else `from` (by default the owner's kit) at `ref`. */
@@ -108,9 +109,10 @@ function chosenKit(root, state, kit, config) {
   return { source: kit.source, tag, ...checkTag(kit.source, tag, config, checkedCommit(kit.source, tag)) };
 }
 
-/** Takes the default board when the kit has a use for it, and else says why the setup makes none. */
+/** Takes the default board or the one a kit keeps the number of in its own configuration, when the kit has a use for it, and else says why the setup makes none. */
 function boardOf(steps, step) {
   if (steps.board === 'default') return setUpBoard(step);
+  if (steps.board === 'mapped') return setUpKitBoard(step);
   step.say(steps.board === 'none' ? NO_BOARD : OWN_BOARD);
   return { board: null, guide: [] };
 }
@@ -119,7 +121,7 @@ function boardOf(steps, step) {
 export async function setUp(root, { base = 'main', source: from, ref: givenRef, runInstaller = false, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
   dropKeptCopies(common, root);
-  const { spec, steps, raw } = teamOf(root, base, common);
+  const { spec, steps, raw, kitBoard } = teamOf(root, base, common);
   const named = namedKit(spec.kit, { from, ref: givenRef });
   const record = setupState(common);
   const { state } = record;
@@ -130,11 +132,11 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
   const quiet = quietGit();
   try {
     restore = waitOutRateLimits({ say, sleep });
-    const { board, guide } = boardOf(steps, { root, raw, spec, record, say, sleep });
+    const { board, guide } = boardOf(steps, { root, raw, spec, kitBoard, record, say, sleep });
     const registration = spec.owner.channel === 'bot' && steps.asks ? registrationBlock(spec, board?.number) : [];
     const { remove, ...installed } = kit;
     const list = steps.entry === null || spec.firstTasks.length === 0 ? null : { ...steps.entry, tasks: spec.firstTasks };
-    proposeKit({ root, base, raw, target: { ...installed, board, list, loaded: config !== null, updates: steps.updates, quiet: quiet.on }, record, guide, registration, say });
+    proposeKit({ root, base, raw, target: { ...installed, board, kitBoard, list, loaded: config !== null, updates: steps.updates, quiet: quiet.on }, record, guide, registration, say });
     await fileRoadmap({ root, spec, record, say, steps });
   } finally {
     restore();

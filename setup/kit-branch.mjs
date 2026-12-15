@@ -1,4 +1,4 @@
-// The kit's pull request: the board number and the kit, installed at its tag, copied from its commit or put in place by its own installer, committed on creator/setup-kit, pushed, and proposed into main.
+// The kit's pull request: the board number, in autopilot.config.json or the kit's own configuration, and the kit, installed at its tag, copied from its commit or put in place by its own installer, committed on creator/setup-kit, pushed, and proposed into main.
 
 import { mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,32 +7,16 @@ import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE, onDisk } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { git, ignoredNames, trackedFiles, tryGit } from '../build/git.mjs';
-import { hashOf } from '../build/ownership.mjs';
-import { withBoard } from '../build/render/config.mjs';
-import { TEAM_RECORD, recordText } from '../edit/record.mjs';
+import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { installByCommand } from './install/command/installer.mjs';
 import { copyKit } from './install/copy.mjs';
-import { boardCommit, bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
+import { bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
 import { fromSnapshot, movedKit } from './kit-tag.mjs';
 import { fileTasks, filedLine } from './task-list/append.mjs';
 import { SetupError, detailLines, mustGh } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
-
-/** Puts the hash of the configuration into the creator's record when the record lists it, and answers whether it did. */
-function recordConfig(root, text) {
-  if (!trackedFiles(root).includes(TEAM_RECORD)) return false;
-  let record;
-  try {
-    record = JSON.parse(readFileSync(join(root, TEAM_RECORD), 'utf8'));
-  } catch {
-    throw new SetupError(`${TEAM_RECORD} is not valid JSON; the owner fixes it on main, and runs the setup again.`);
-  }
-  if (typeof record?.files?.[CONFIG_FILE] !== 'string') return false;
-  writeFileSync(join(root, TEAM_RECORD), recordText({ ...record, files: { ...record.files, [CONFIG_FILE]: hashOf(Buffer.from(text, 'utf8')) } }));
-  return true;
-}
 
 /** A stop at an installed lock whose commit is not the checked one. */
 class MovedKit extends SetupError {}
@@ -146,15 +130,6 @@ function stage(root, paths) {
   if (!added.ok) throw new Error(`git add failed: ${added.stderr.split('\n').slice(-3).join(' ')}`);
 }
 
-/** Commits the number of `board` into the configuration `raw`, with its new hash in the creator's record, unless it holds that number already. */
-function commitBoard(root, raw, board) {
-  const config = `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`;
-  const recorded = recordConfig(root, config);
-  writeFileSync(join(root, CONFIG_FILE), config);
-  git(['add', '--', CONFIG_FILE, ...(recorded ? [TEAM_RECORD] : [])], root);
-  if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board)], root);
-}
-
 /** Runs the pinned installer on the kit of `target`; answers its lines and the paths the kit commit holds. */
 function installByManifest(root, { source, tag, commit, snapshot }, before, undo) {
   const { code, out, err } = runInstaller(root, source, tag, snapshot);
@@ -187,7 +162,7 @@ function commitKit(root, target, message, paths = []) {
 }
 
 function install(root, raw, target, before, undo, say) {
-  if (target.board !== null) commitBoard(root, raw, target.board);
+  if (target.board !== null) commitBoard(root, raw, target, (message) => commitKit(root, target, message));
   const done = installed(root, target, before, undo, say);
   const { paths, running, still = [] } = done;
   mustNotBeIgnored(root, paths);
@@ -293,7 +268,7 @@ export function proposeKit({ root, base, raw, target, record, guide, registratio
   if (!pushed.ok) throw new SetupError(`git push of ${SETUP_BRANCH} failed: ${pushed.stderr.split('\n').slice(-2).join(' ')}; the branch is kept, and a second run pushes it again.`);
   state.kit.pushed = true;
   save();
-  state.kit.pr = openPullRequest(root, base, titleOf({ way: state.kit.way, board: target.board }), bodyOf({ ...state.kit, board: target.board, loaded: target.loaded, updates: target.updates, guide, registration }));
+  state.kit.pr = openPullRequest(root, base, titleOf({ way: state.kit.way, board: target.board }), bodyOf({ ...state.kit, board: target.board, boardFile: target.kitBoard?.path ?? CONFIG_FILE, loaded: target.loaded, updates: target.updates, guide, registration }));
   save();
   say(`Opened the kit's pull request: ${state.kit.pr}`);
 }

@@ -2,6 +2,7 @@
 
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { spoken } from '../context.mjs';
+import { configFileOf } from './config/file.mjs';
 import { proposedKit } from './proposal.mjs';
 
 /** The files at the root that hold the configuration, and what each is. */
@@ -58,6 +59,14 @@ function editedConfig(kit, deleted, changed) {
   return `Update ${names}\n\n${kit.own.config ? 'The roles, checks and form rules of the new spec, on the same board.' : SERVER}`;
 }
 
+const ADD_KIT_CONFIG = "Add the configuration of the kit\n\nThe values of the kit's own configuration that the owner's answers\ngive; the kit's other values stay as it has them.";
+
+/** The commit of the kit's own configuration of a new team, none for a kit without one. */
+function newKitConfig(profile) {
+  const file = configFileOf(profile);
+  return file === null ? [] : [{ paths: [file.path], message: ADD_KIT_CONFIG }];
+}
+
 /** The commits of a new team whose build added the lines `added` to .gitignore, on the kit of `profile`. */
 export function teamCommits(added, profile = shippedProfile()) {
   const kit = proposedKit(profile);
@@ -68,6 +77,7 @@ export function teamCommits(added, profile = shippedProfile()) {
     { paths: DOC_PATHS, message: `Add the workflow docs of the team\n\n${kit.isDefault ? 'The team, the autopilot stages, the test case rules, the testers, the\nrun journal, the relay and the service, as the kit skills link to them.' : OTHER_DOCS}` },
     { paths: ['.github/'], message: kit.inIssues ? 'Add the issue and pull request templates\n\nEvery task and every pull request of the team follows them.' : `Add the pull request template\n\n${PULL_REQUESTS}` },
     ...newConfig(kit),
+    ...newKitConfig(profile),
     { paths: ['README.md'], message: 'Add a README that says what the project is\n\nThe repository had no file yet.' },
   ];
 }

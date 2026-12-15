@@ -4,13 +4,14 @@ import { isDeepStrictEqual } from 'node:util';
 import { LACKS } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { codes, spoken } from '../context.mjs';
+import { configFileOf } from './config/file.mjs';
 import { kitOf } from './value.mjs';
 
 const namesOf = (texts) => spoken(codes([...new Set(texts)]));
 
 const filesOf = (capability) => (capability === LACKS ? [] : capability.files.map(({ path }) => path));
 
-/** The `kit` value of `kitOf` with what only a proposal reads: whether it is the default kit as the creator ships it, its source and pin, its state folders, and the files of a configuration of its own. */
+/** The `kit` value of `kitOf` with what only a proposal reads: whether it is the default kit as the creator ships it, its source and pin, its state folders, the files of a configuration of its own and the one of them the team gets. */
 export function proposedKit(profile) {
   const { source, pin, state, capabilities } = profile;
   const kit = kitOf(profile);
@@ -21,6 +22,7 @@ export function proposedKit(profile) {
     pin: pin.tag ?? pin.commit,
     state,
     configFiles: kit.own.config ? [] : filesOf(capabilities.config),
+    configFile: configFileOf(profile),
   };
 }
 
@@ -29,25 +31,35 @@ function testersLeftOut(kit, names) {
   return [`- The kit has no testers, so ${namesOf(names)} ${names.length === 1 ? 'is' : 'are'} not in the team: the cases are proven by the tests the checks run.`];
 }
 
-/** The lines on a kit that is not the default one, for a team whose spec names `testers`; `commit` is the one the check of a kit named by a tag read. */
-export function kitLines(kit, testers, commit) {
+/** The line on the kit's own configuration: the file the team gets, written or kept by `build`, or the files nobody writes. */
+function configLines({ configFile: file, configFiles }, build) {
+  if (file === null) return configFiles.length === 0 ? [] : [`- The kit's own configuration (${namesOf(configFiles)}) is not written: whoever installs the kit sets it.`];
+  const named = `- The kit's own configuration \`${file.path}\``;
+  if (!(build?.kept ?? []).includes(file.path)) return [`${named} is written from the owner's answers${file.from === undefined ? '' : `, on the kit's own \`${file.from}\`, whose other values stay`}.`];
+  return [`${named} is the project's and stays as it is${(build?.kitSettings ?? []).length === 0 ? '.' : ': the settings the team needs in it are under "Settings the kit needs".'}`];
+}
+
+/** The lines on a kit that is not the default one, for a team whose spec names `testers`, after `build`, with the commit the check of a kit named by a tag read. */
+export function kitLines(kit, testers, build) {
   if (kit.isDefault) return [];
+  const commit = build?.kitCommit;
   return [
     `- The team runs on the kit \`${kit.source}\` at \`${kit.pin}\`${commit === undefined ? '' : `, the commit \`${commit}\``}. A static check found in it everything its profile names, and none of its code was run.`,
     ...kit.formChecksAsked.map((run) => `- The settings do not allow \`${run}\` by themselves: an agent asks before it runs it.`),
     ...testersLeftOut(kit, testers),
-    ...(kit.configFiles.length === 0 ? [] : [`- The kit's own configuration (${namesOf(kit.configFiles)}) is not written: whoever installs the kit sets it.`]),
+    ...configLines(kit, build),
   ];
 }
 
-/** The files of a new team, as one phrase. */
-export const writtenFiles = ({ own, inIssues, roadmapServer }) => spoken([
+/** The files of a new team, as one phrase, without the kit's own configuration when the project keeps its file as `kept` names it. */
+export const writtenFiles = ({ own, inIssues, roadmapServer, configFile }, kept = []) => spoken([
   'the agents of `.claude/agents/` with the settings',
   'the rules of the work in `CLAUDE.md`',
   own.ask ? 'the workflow docs of `docs/workflow/` and `docs/ops/`' : 'the workflow docs of `docs/workflow/`',
   inIssues ? 'the issue and pull request templates' : 'the pull request template',
   ...(own.config ? ['the configuration of the autopilot kit'] : []),
   ...(roadmapServer ? ['the roadmap server of `.mcp.json`'] : []),
+  ...(configFile === null || kept.includes(configFile.path) ? [] : [`the kit's own configuration \`${configFile.path}\``]),
 ]);
 
 /** Where the questions of the team reach an owner of this `channel`. */

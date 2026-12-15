@@ -8,16 +8,20 @@ import { holdsInside, present } from './check.mjs';
 import { readPinned } from './pin.mjs';
 import { CAPABILITIES, LACKS, itemsOf } from './profile/capabilities.mjs';
 import { ProfileError, readProfile } from './profile/format.mjs';
+import { readItem } from './profile/items.mjs';
 import { SHIPPED_PROFILE } from './profile/shipped.mjs';
 
 export const USAGE = 'usage: node setup/kit-check/describe.mjs [--profile <file>]';
+
+/** The starting text of the kit's own configuration as an item, none when the profile names no such text. */
+export const startingText = ({ config }) => (config.file?.from === undefined ? [] : [readItem(config.file.from)]);
 
 /** Every place of `profile` that names items of the kit, in the order the answer lists them. */
 function placesOf({ install, capabilities, beyond }) {
   return [
     { place: 'install', items: install.files },
     { place: 'install', items: install.seeds, seedsOnly: true },
-    ...CAPABILITIES.map((key) => ({ place: key, items: itemsOf(capabilities[key]) })),
+    ...CAPABILITIES.map((key) => ({ place: key, items: [...itemsOf(capabilities[key]), ...(key === 'config' ? startingText(capabilities) : [])] })),
     ...beyond.map(({ held }, index) => ({ place: `beyond[${index}]`, items: [held] })),
   ];
 }
@@ -32,11 +36,11 @@ function missingIn({ place, items, seedsOnly }, { kit, seeds }) {
   return [...missing];
 }
 
-/** The check on a profile `readProfile` gave as `{answer, files}`, with the files of its kit by their path only on a pass, those of `install.seeds` with their bytes. */
+/** The check on a profile `readProfile` gave as `{answer, files}`, with the files of its kit by their path only on a pass, those of `install.seeds` and the starting text of its configuration with their bytes. */
 export function inspectProfile(profile) {
   const { source, pin, install, capabilities, beyond } = profile;
   const places = placesOf(profile);
-  const read = readPinned(profile, [...places.flatMap(({ items }) => items).filter(({ name }) => name !== undefined), ...install.seeds].map(({ path }) => path));
+  const read = readPinned(profile, [...places.flatMap(({ items }) => items).filter(({ name }) => name !== undefined), ...install.seeds, ...startingText(capabilities)].map(({ path }) => path));
   if (read.reason !== undefined) return { answer: { ok: false, source, pin, reason: read.reason } };
   const { commit } = read;
   const missing = [...new Set(places.flatMap((place) => missingIn(place, read)))];

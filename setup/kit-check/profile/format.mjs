@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { commitHash, gitAddress, tagName } from '../../../build/spec/kit/address.mjs';
 import { CAPABILITIES, CORE, LACKS } from './capabilities.mjs';
+import { configFile } from './config-file.mjs';
 import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
 import { stateProblem } from './state.mjs';
 
@@ -99,12 +100,14 @@ function capability(value, key) {
   if (value === LACKS && CORE.includes(key)) refuse(field, 'is part of the core and cannot be lacked');
   if (value === LACKS) return LACKS;
   if (typeof value !== 'object' || value === null || Array.isArray(value)) refuse(field, `must be the word ${LACKS} or an object`);
-  object(value, field, [], ['commands', 'files', 'words']);
+  object(value, field, [], ['commands', 'files', 'words', ...(key === 'config' ? ['file'] : [])]);
   const commands = list(value.commands, `${field}.commands`, teamCommand);
   const files = list(value.files, `${field}.files`, item);
   if (commands.length + files.length === 0) refuse(field, 'must name a command or a file');
   if (key === 'start' && commands.length === 0) refuse(`${field}.commands`, 'is missing');
-  return { commands, files, words: words(value.words, `${field}.words`) };
+  const read = { commands, files, words: words(value.words, `${field}.words`) };
+  if (!Object.hasOwn(value, 'file')) return read;
+  return { ...read, file: configFile(value.file, [...files, ...commands.map(({ held }) => held)], { refuse, object }) };
 }
 
 function capabilities(value) {

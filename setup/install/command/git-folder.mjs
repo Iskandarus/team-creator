@@ -107,7 +107,12 @@ function settingsBack({ settings }) {
 
 /** Puts back every ref and HEAD as `kept` holds them, a symbolic ref as a symbolic one; answers the steps that failed. */
 function refsBack(root, kept, gitOk) {
-  const now = refsOf(root);
+  let now;
+  try {
+    now = refsOf(root);
+  } catch {
+    return ['put back the refs'];
+  }
   const failed = [];
   for (const [ref, value] of kept.refs) {
     if (now.get(ref) === value) continue;

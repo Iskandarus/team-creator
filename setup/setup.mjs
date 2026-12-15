@@ -18,6 +18,7 @@ import { KIT_SOURCE, checkTag, checkedCommit, newestTag } from './kit-tag.mjs';
 import { proposeKit, setupBranchExists } from './kit-branch.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { noGo, outsideLines } from './install/command/installer.mjs';
+import { dropKeptCopies } from './install/command/project-files.mjs';
 import { describedKit } from './install/described.mjs';
 import { refuseOtherBytes } from './install/copy.mjs';
 import { NO_BOARD, OWN_BOARD, stepsOf } from './install/steps.mjs';
@@ -116,6 +117,7 @@ function boardOf(steps, step) {
 /** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`, and `runInstaller` is the owner's go for a kit its own installer installs. */
 export async function setUp(root, { base = 'main', source: from, ref: givenRef, runInstaller = false, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
+  dropKeptCopies(common);
   const { spec, steps, raw } = teamOf(root, base, common);
   const named = namedKit(spec.kit, { from, ref: givenRef });
   const record = setupState(common);

@@ -20,7 +20,7 @@ export const INSTALLER_LINE = 'kit-install: the kit is in place';
 export const INSTALLED = { 'bin/kit.sh': '#!/bin/sh\necho kit\n', 'tasks.md': '- [ ] one\n', '.claude/skills/kit/SKILL.md': '# The kit\n' };
 
 const INSTALLER = `import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install', argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
 const write = (path, text) => {
@@ -30,6 +30,7 @@ const write = (path, text) => {
 const files = ${JSON.stringify(INSTALLED)};
 const mode = process.env.KIT_INSTALL_MODE ?? 'install';
 write('bin/kit.sh', files['bin/kit.sh']);
+if (process.env.KIT_INSTALL_SEE) appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install-saw', entries: readdirSync(process.env.KIT_INSTALL_SEE) }) + '\\n');
 if (mode === 'fail') {
   console.error(process.env.KIT_INSTALL_ERROR);
   process.exit(Number(process.env.KIT_INSTALL_CODE));

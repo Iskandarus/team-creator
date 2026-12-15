@@ -1,7 +1,6 @@
-// What a program run in a project changed there: every file before and after it, and a copy of the ignored files git names one by one, to put back what it changed.
+// What a program run in a project changed there: every file before and after it, and a copy of the ignored files git names one by one, kept in the project's git folder, to put back what it changed.
 
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { tryGit } from '../../../build/git.mjs';
 
@@ -39,9 +38,16 @@ const sameBytes = (a, b) => {
   }
 };
 
-/** A copy of every ignored file of the project at `root` that git names by itself, not inside a folder it ignores whole; `putBack(paths)` restores those of `paths` it holds and answers the rest, and `discard()` removes the copy. */
-export function keepIgnored(root) {
-  const folder = mkdtempSync(join(tmpdir(), 'creator-ignored-'));
+const KEPT = 'creator-ignored-';
+
+/** Removes the copies a run stopped before its end left in the git folder `common`. */
+export function dropKeptCopies(common) {
+  for (const name of readdirSync(common)) if (name.startsWith(KEPT)) rmSync(join(common, name), { recursive: true, force: true, maxRetries: 3 });
+}
+
+/** A copy, in the git folder `common`, of every ignored file of the project at `root` that git names by itself, not inside a folder it ignores whole; `putBack(paths)` restores those of `paths` it holds and answers the rest, and `discard()` removes the copy. */
+export function keepIgnored(root, common) {
+  const folder = mkdtempSync(join(common, KEPT));
   const discard = () => rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   const kept = new Set();
   try {

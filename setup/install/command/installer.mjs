@@ -5,7 +5,7 @@ import { accessSync, constants, lstatSync, readFileSync, readlinkSync, statSync,
 import { delimiter, join } from 'node:path';
 import { LOCK_FILE, lockBytes } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
-import { ignoredNames, trackedFiles, tryGit } from '../../../build/git.mjs';
+import { gitCommonDir, ignoredNames, trackedFiles, tryGit } from '../../../build/git.mjs';
 import { hides } from '../../kit-check/profile/state.mjs';
 import { SetupError, lastLine } from '../../state.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
@@ -92,7 +92,7 @@ export function installByCommand(root, { run, source, tag, commit, state = [] },
   const refs = branchRefs(root);
   const head = headOf(root);
   const before = filesUnder(root);
-  const kept = keepIgnored(root);
+  const kept = keepIgnored(root, gitCommonDir(root));
   undo.discard = kept.discard;
   undo.refsBack = (gitOk) => refsBack(root, refs, gitOk);
   undo.putBack = () => kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`);

@@ -1,9 +1,9 @@
 import { ENV_LOCAL, ENV_TEXT, OUTSIDE_LINE, RUN, commandKit, commandSetup, commandSpec, mergedWithEnv, shimCalls } from './support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { git, removeTempFolders } from '../../support.mjs';
+import { commonDir, git, removeTempFolders } from '../../support.mjs';
 import { mergedTeam, specOn } from '../../build/described-kit/support.mjs';
 import { statusOf } from '../kit-check/named-kit.mjs';
 import { loopKit } from '../kit-profile/support.mjs';
@@ -69,4 +69,24 @@ test('an installer that writes what the setup does not take is undone, the files
     assert.equal(setupRecord(repo)?.kit, undefined, name);
     assert.deepEqual(fake.left(), [], name);
   }
+});
+
+const KEPT = 'creator-ignored-';
+const keptCopies = (repo) => readdirSync(commonDir(repo)).filter((name) => name.startsWith(KEPT));
+
+test('the copy of the ignored files lies in the git folder of the project while the installer runs, and one a stopped run left goes at the start of the next', async () => {
+  const project = mergedWithEnv(commandSpec(commandKit()));
+  const stale = join(commonDir(project.repo), `${KEPT}stale`);
+  mkdirSync(stale);
+  writeFileSync(join(stale, ENV_LOCAL), ENV_TEXT);
+  const fake = commandSetup({ KIT_INSTALL_SEE: commonDir(project.repo) });
+
+  const run = await runSetup(project.repo, fake.env, GO);
+
+  assert.equal(run.status, 0, run.stderr);
+  const [{ entries }] = shimCalls(fake.shimLog).filter(({ name }) => name === 'kit-install-saw');
+  assert.equal(entries.filter((name) => name.startsWith(KEPT)).length, 1, entries.join(', '));
+  assert.equal(entries.includes(`${KEPT}stale`), false, entries.join(', '));
+  assert.deepEqual(keptCopies(project.repo), []);
+  assert.deepEqual(fake.left(), []);
 });

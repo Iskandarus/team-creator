@@ -63,9 +63,10 @@ function stripped(part) {
 
 const literal = (text) => text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 
-/** Whether `entry` matches the whole of `command`, one part of a line. */
+/** Whether `entry` is a Bash rule that matches the whole of `command`, one part of a line. */
 export function matches(entry, command) {
-  const [, rule] = /^Bash\((.*)\)$/s.exec(entry);
+  const rule = /^Bash\((.*)\)$/s.exec(entry)?.[1];
+  if (rule === undefined) return false;
   const pattern = rule.replace(/:\*$/, ' *');
   const bare = /^[^*]* \*$/.test(pattern);
   const source = (bare ? pattern.slice(0, -2) : pattern).split('*').map(literal).join('.*');

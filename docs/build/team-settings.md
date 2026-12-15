@@ -1,6 +1,6 @@
 # The settings of a built team
 
-`.claude/settings.json` of a team holds what its agents run without asking (`permissions.allow`) and what they may never type (`permissions.deny`). `build/render/settings.mjs` writes it; the deny list is `build/render/permissions/denied.mjs`, and the entry of a check comes from `build/render/permissions/check-entry.mjs` with the names in `programs.mjs`. What the commands of another kit may add is in [the kit contract](../../references/kit-contract.md#what-the-settings-may-allow), which is stricter and shares nothing with the rule here.
+`.claude/settings.json` of a team holds what its agents run without asking (`permissions.allow`) and what they may never type in Bash or merge through a GitHub MCP server (`permissions.deny`). `build/render/settings.mjs` writes it; the deny list is `build/render/permissions/denied.mjs`, and the entry of a check comes from `build/render/permissions/check-entry.mjs` with the names in `programs.mjs`. What the commands of another kit may add is in [the kit contract](../../references/kit-contract.md#what-the-settings-may-allow), which is stricter and shares nothing with the rule here.
 
 ## How a rule matches
 
@@ -13,6 +13,14 @@ From [the documentation of the permissions](https://code.claude.com/docs/en/perm
 - Wrappers such as `timeout`, `time`, `nice`, `nohup`, `stdbuf`, `command` and `builtin` are taken off before the match, and for a deny rule every leading `NAME=value` too. Runners such as `npx` and `docker exec` are not.
 - Deny goes before ask, and ask before allow.
 
+### The tools of an MCP server
+
+From the same page and [the tools reference](https://code.claude.com/docs/en/tools-reference), read on 2026-12-15. `test/build/permissions/other-tools/matcher.mjs` follows it.
+
+- A rule is the tool's full name, `mcp__<server>__<tool>`. Other characters of a server's name become `_`, and a plugin's server is `plugin_<plugin>_<server>`.
+- A deny or ask rule also takes a `*` in the tool name, and the pattern must match the whole name, from Claude Code 2.1.166 on by its changelog. An allow rule needs the server spelled out.
+- A tool name with `_` or `*` is exempt from the "matches no known tool" warning at the start.
+
 ## What the deny list stops
 
 The list is the same for every kit and every project. It stops `git reset --hard`, `git clean`, `git stash`, `git branch -D` and `rm -rf` only as they are written here, and these in the spellings an agent types:
@@ -21,6 +29,8 @@ The list is the same for every kit and every project. It stops `git reset --hard
 - a push to `main`: by its name, as `<ref>:main`, as `refs/heads/main`, and with `--all` or `--branches`, which push `main` too;
 - both after an option of git itself (`git -C <folder>`, `git -c key=value`, `git --git-dir=...`);
 - a merge: `gh pr merge`, also with an option before either word, the REST path `pulls/<n>/merge` whatever the method, and the GraphQL mutations that merge, turn on the auto-merge or join the merge queue.
+
+Two entries follow the Bash ones and deny the merge tool of a GitHub MCP server under any server name: `mcp__*__merge_pull_request` covers `github`, another name in the project, a plugin's server and a connector of claude.ai, and `mcp__github__merge_pull_request`, the one the kit's relay list denies, stands beside it, since the page shows no pattern with the star in the middle of a name.
 
 A push of a task's branch stays free, `--force-with-lease` after a rebase included. `git -* push *` whole is not denied, since it would stop `git -C <worktree> push -u origin <branch>`.
 
@@ -60,6 +70,7 @@ The list reads the text an agent types and nothing else.
 - **Another name of the program**: `git.exe`, `/usr/bin/git`, `bash -c "git push --force"`, and whatever a script starts.
 - **A write to `main` through the API with no pull request**: `git/refs/heads/main`, `merges`, `contents/`, `updateRef`, `mergeBranch`, `createCommitOnBranch`; a query read from a file; `curl`.
 - **What an allowed tool runs by itself**: `npm run *`, `docker compose *`, `go test * -exec`, `go vet * -vettool`, `flutter pub * run`, `node --test --import data:...`, `git fetch * --upload-pack`, and an interpreter or a runner that `programs.mjs` does not name.
-- **Other tools than Bash**: the PowerShell tool and a GitHub MCP server have rules of their own.
+- **The PowerShell tool where it is on**: by [the tools reference](https://code.claude.com/docs/en/tools-reference#bash-deny-rules-also-turn-off-the-powershell-tool), on Windows with Git Bash the deny rules of Bash turn the PowerShell tool off, so a built team has no PowerShell tool there. The settings name no PowerShell rule and set no `CLAUDE_CODE_USE_POWERSHELL_TOOL`, since either would turn the tool on again. The list has no rule for the tool where it is on anyway: Windows without Git Bash, where it is the shell, Windows with Git Bash where a person set `CLAUDE_CODE_USE_POWERSHELL_TOOL=1` or wrote a `PowerShell(...)` rule into a settings file of their own (`~/.claude/settings.json`, `.claude/settings.local.json`), and Linux, macOS or WSL where a person turned it on. No agent of a built team has the tool in its list, and a check written for PowerShell runs from Bash, as `pwsh -File scripts/check.ps1`.
+- **A write to `main` through a GitHub MCP server with no pull request**: only its merge tool is denied, and the tools that write files stay open: `push_files`, `create_or_update_file`, `delete_file`. The same gap stands for `gh api` above.
 
 Behind the list stand the kit's `pre-push` hook, which refuses a write to `main`, a deletion and a mirror whatever started it but not a force push, and branch protection on the host.

@@ -4,16 +4,7 @@ import { test } from 'node:test';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { loop, otherKit } from '../kit-profile/own-words/support.mjs';
 import { denying } from './matcher.mjs';
-import { permissionsFor, rule, settingsFor } from './support.mjs';
-
-const BEFORE = ['gh pr merge*', 'git push * main', 'git push * main *', 'git push *:main', 'git push *--force', 'git push *--force *', 'git push -f*', 'git reset --hard*', 'git clean *', 'git stash*', 'git branch -D *', 'rm -rf *'];
-
-const ADDED = [
-  ...['git push *:main *', 'git push *heads/main', 'git push *heads/main *', 'git push* -f*', 'git push* -uf*', 'git push * +*', 'git push* --m*', 'git push* --al*', 'git push* --b*'],
-  ...['git -* push * main', 'git -* push * main *', 'git -* push *:main', 'git -* push *:main *', 'git -* push *heads/main', 'git -* push *heads/main *', 'git -* push *--force', 'git -* push *--force *'],
-  ...['git -* push* -f*', 'git -* push* -uf*', 'git -* push * +*', 'git -* push* --m*', 'git -* push* --al*', 'git -* push* --b*'],
-  ...['gh pr -* merge*', 'gh -* pr merge*', 'gh api */pulls/*/merge*', 'gh api *mergePullRequest*', 'gh api *enablePullRequestAutoMerge*', 'gh api *enqueuePullRequest*'],
-];
+import { BASH_DENIED, permissionsFor, settingsFor } from './support.mjs';
 
 const mutation = (name) => `gh api graphql -f query='mutation { ${name}(input: {pullRequestId: "x"}) { clientMutationId } }'`;
 
@@ -77,11 +68,10 @@ const LEFT = [
 const { deny } = permissionsFor(VARIANTS.bot);
 
 for (const [kit, profile] of [['the shipped profile', shippedProfile()], ['the loop profile', loop()], ['the other kit', otherKit()]]) {
-  test(`TC-settings-gaps-01 the settings deny the 41 entries in their order, and credit no one, on ${kit}`, () => {
+  test(`TC-settings-gaps-01 the deny list starts with the 41 entries in their order, and the settings credit no one, on ${kit}`, () => {
     const { permissions, ...rest } = settingsFor(VARIANTS.bot, { profile });
 
-    assert.deepEqual(permissions.deny, [...BEFORE, ...ADDED].map(rule));
-    assert.equal(permissions.deny.length, 41);
+    assert.deepEqual(permissions.deny.slice(0, 41), BASH_DENIED);
     assert.deepEqual(permissions.deny.filter((entry) => entry.endsWith(':*)')), []);
     assert.deepEqual(rest, { includeCoAuthoredBy: false, attribution: { commit: '', pr: '', commitTrailers: false } });
   });

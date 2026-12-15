@@ -1,4 +1,4 @@
-// The commands no agent of a built team may type, the same for every kit; what they stop and cannot stop is in docs/build/team-settings.md.
+// What no agent of a built team may run from Bash or merge through a GitHub MCP server, the same for every kit; what it stops and cannot stop is in docs/build/team-settings.md.
 
 export const DENIED = [
   'Bash(gh pr merge*)',
@@ -42,4 +42,6 @@ export const DENIED = [
   'Bash(gh api *mergePullRequest*)',
   'Bash(gh api *enablePullRequestAutoMerge*)',
   'Bash(gh api *enqueuePullRequest*)',
+  'mcp__github__merge_pull_request',
+  'mcp__*__merge_pull_request',
 ];

@@ -49,6 +49,8 @@ const DENIED = [
   'Bash(gh api *mergePullRequest*)',
   'Bash(gh api *enablePullRequestAutoMerge*)',
   'Bash(gh api *enqueuePullRequest*)',
+  'mcp__github__merge_pull_request',
+  'mcp__*__merge_pull_request',
 ];
 
 const permissionsOn = (profile) => JSON.parse(teamOn(VARIANTS.bot, profile).get('.claude/settings.json')).permissions;

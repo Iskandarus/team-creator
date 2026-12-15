@@ -29,12 +29,13 @@ function fetchPin(source, { tag, commit }, bare) {
   return fetched;
 }
 
-function regularFiles(bare, commit) {
+function regularFiles(bare, commit, skipped) {
   const files = new Map();
   for (const line of lines(mustGit(['ls-tree', '-r', '-z', '--full-tree', commit], { cwd: bare }), '\0')) {
     const tab = line.indexOf('\t');
     const [, mode, object] = REGULAR_FILE.exec(line.slice(0, tab)) ?? [];
     if (object) files.set(line.slice(tab + 1), { object, runs: mode === '755' });
+    else skipped.push(line.slice(tab + 1));
   }
   return files;
 }
@@ -42,12 +43,13 @@ function regularFiles(bare, commit) {
 function readSource(source, pin, paths, folder) {
   const bare = join(folder, 'source.git');
   const commit = fetchPin(source, pin, bare);
-  const kit = regularFiles(bare, commit);
+  const skipped = [];
+  const kit = regularFiles(bare, commit, skipped);
   for (const path of new Set(paths)) {
     const file = kit.get(path);
     if (file) file.bytes = mustGit(['cat-file', 'blob', file.object], { cwd: bare });
   }
-  return { commit, kit, seeds: kit };
+  return { commit, kit, seeds: kit, skipped };
 }
 
 function readInstalled(source, { tag }, folder) {
@@ -55,7 +57,7 @@ function readInstalled(source, { tag }, folder) {
   return { commit, kit: new Map([...kit, ...seeds]), seeds };
 }
 
-/** The kit of `profile` at its pin as `{commit, kit, seeds}`, two maps of path to entry, whether it runs when its source holds it, with the bytes of `paths`: what the manifest installs, else every regular file of the source; or `{reason}` when it cannot be read. */
+/** The kit of `profile` at its pin as `{commit, kit, seeds, skipped}` (`skipped` the paths of a source that are not regular files), two maps of path to entry, whether it runs when its source holds it, with the bytes of `paths`: what the manifest installs, else every regular file of the source; or `{reason}` when it cannot be read. */
 export function readPinned({ source, pin, install }, paths) {
   const folder = mkdtempSync(join(tmpdir(), 'kit-profile-'));
   try {

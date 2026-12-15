@@ -73,12 +73,16 @@ export function modesAt(source, commit) {
 
 const foldersOn = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
 
-/** Stops before any write when a folder of the project at `root` on the way to `into.to`, or from there to a file of `files`, is a link, through which a copy would write elsewhere. */
-export function refuseLinks(root, into, files) {
-  if (into === undefined) return;
-  const folders = [...new Set([into.to, ...[...files.keys()].filter((path) => path.startsWith(into.to))].flatMap(foldersOn))].sort((a, b) => a.length - b.length);
-  const link = folders.find((folder) => lstatSync(join(root, folder), { throwIfNoEntry: false })?.isSymbolicLink());
-  if (link !== undefined) throw new SetupError(`the project has a link at ${link}, on the way to ${into.to} where the kit is copied, and nothing was written; the owner removes the link and runs the setup again`);
+/** Stops before any read or write when a folder of the project at `root` on the way to `into.to`, or from there to a file of `files`, is a link, or so is a path of `written` the copy writes a file to, through which a copy would write elsewhere. */
+export function refuseLinks(root, into, files, written) {
+  const isLink = (path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() === true;
+  if (into !== undefined) {
+    const folders = [...new Set([into.to, ...[...files.keys()].filter((path) => path.startsWith(into.to))].flatMap(foldersOn))].sort((a, b) => a.length - b.length);
+    const link = folders.find(isLink);
+    if (link !== undefined) throw new SetupError(`the project has a link at ${link}, on the way to ${into.to} where the kit is copied, and nothing was written; the owner removes the link and runs the setup again`);
+  }
+  const file = written.find(isLink);
+  if (file !== undefined) throw new SetupError(`the project has a link at ${file}, where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
 }
 
 /** Stops before any write when the project at `root` has a path of `files` with other bytes, or something other than a file there. */

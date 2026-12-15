@@ -1,6 +1,6 @@
-import { TO, intoKit, intoSpec } from './support.mjs';
+import { TEXTS, TO, intoKit, intoSpec } from './support.mjs';
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { commitFiles, mergedTeam } from '../../build/described-kit/support.mjs';
@@ -64,4 +64,39 @@ test('TC-copy-into-folder-06 two files of the kit that land on one file where ca
   const project = mergedTeam(intoSpec(kit));
 
   await assertStopsWith(project, `the kit at ${kit.commit} of ${kit.url} cannot be copied, and nothing was written: skill/loop/Notes.md and skill/loop/notes.md land on one file of the project on a file system that ignores case`);
+});
+
+const SKILL = `${TO}SKILL.md`;
+
+/** Makes a file symbolic link at `path` to `target`; answers false where the system refuses the right to make one. */
+function fileLink(target, path) {
+  mkdirSync(dirname(path), { recursive: true });
+  try {
+    symlinkSync(target, path, 'file');
+    return true;
+  } catch (error) {
+    if (error.code === 'EPERM') return false;
+    throw error;
+  }
+}
+
+test('TC-copy-into-folder-08 a file link where the kit copies a file stops the setup before any read or write, and the place it leads to stays as it was', async (t) => {
+  const project = mergedTeam(intoSpec(intoKit()));
+  const { repo } = project;
+  appendFileSync(join(commonDir(repo), 'info', 'exclude'), `/${SKILL}\n`);
+  const outside = tempFolder('copied-into-outside-');
+  const kitBytes = join(outside, 'SKILL.md');
+  writeFileSync(kitBytes, TEXTS['skill/loop/SKILL.md']);
+  chmodSync(kitBytes, 0o644);
+  const mode = statSync(kitBytes).mode;
+
+  for (const target of [join(outside, 'absent.md'), kitBytes]) {
+    if (!fileLink(target, join(repo, SKILL))) return t.skip('the system refuses to make a file symbolic link here (EPERM); the cloud suite on Linux runs it');
+
+    await assertStopsWith(project, `the project has a link at ${SKILL}, where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
+
+    assert.deepEqual(readdirSync(outside), ['SKILL.md'], target);
+    rmSync(join(repo, SKILL));
+  }
+  assert.deepEqual([readFileSync(kitBytes, 'utf8'), statSync(kitBytes).mode], [TEXTS['skill/loop/SKILL.md'], mode]);
 });

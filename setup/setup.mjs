@@ -60,7 +60,7 @@ function teamOf(root, base, common, state) {
   const steps = stepsOf(spec);
   const file = steps.config ? CONFIG_FILE : TEAM_RECORD;
   if (!tracked.includes(file)) throw new SetupError(`${file} is not on ${base}: merge the team's pull request first.`);
-  if (!steps.config) return { spec, steps, raw: null, kitBoard: steps.kitBoard && kitBoardOnMain(root, spec, steps.kitBoard, base, state.board !== undefined) };
+  if (!steps.config) return { spec, steps, raw: null, kitBoard: steps.kitBoard && kitBoardOnMain(root, spec, steps.kitBoard, base, Boolean(state.board)) };
   const config = readJson(join(root, CONFIG_FILE));
   if (config === null) throw new SetupError(`${CONFIG_FILE} on ${base} is not valid JSON.`);
   return { spec, steps, raw: config, kitBoard: null };

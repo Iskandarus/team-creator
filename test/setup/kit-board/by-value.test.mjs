@@ -59,7 +59,8 @@ for (const [name, format, edit] of OWNERS_EDITS) {
     assert.deepEqual([board.number, board.existing], [7, undefined]);
     assert.equal(subjectsOn(repo)[0], 'Point the kit at the board, project 7');
     const pointed = format === 'json' ? edited.replace('"number": 1', '"number": 7') : edited.replace(/^number = 1\b/m, 'number = 7');
-    assert.equal(String(bytesAt(repo, `${BRANCH}~1`, path)), pointed);
+    const firstCommit = git(['rev-list', '--reverse', `main..${BRANCH}`], repo).split('\n')[0];
+    assert.equal(String(bytesAt(repo, firstCommit, path)), pointed);
   });
 }
 

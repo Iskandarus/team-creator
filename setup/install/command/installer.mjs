@@ -71,7 +71,7 @@ const sameContent = (a, b) => a === b || (Buffer.isBuffer(a) && Buffer.isBuffer(
 /** The team's files of `root` before the installer runs, each with what lies there: the record and every path it lists, and of `files` on disk those where a kit never writes. */
 const teamFiles = (root, files) => new Map([...new Set([...recordPaths(root), ...[...files.keys()].filter(teamPlace)])].map((path) => [path, contentAt(root, path)]));
 
-/** Puts each of `paths` in `root` back as `team` holds it, by its bytes rather than by what git sees, and removes those the team did not hold; answers those it could not put back. */
+/** Puts each of `paths` in `root` back as `team` holds it, by its bytes rather than by what git sees, and removes a file or link at those the team did not hold, never a folder there; answers those it could not put back. */
 function teamBack(root, team, paths) {
   const failed = [];
   for (const path of paths) {
@@ -80,8 +80,8 @@ function teamBack(root, team, paths) {
     const file = join(root, path);
     try {
       const now = contentAt(root, path);
-      if (sameContent(held, now)) continue;
-      rmSync(file, { recursive: true, force: true });
+      if (sameContent(held, now) || (held === null && now === 'folder')) continue;
+      rmSync(file, { recursive: now === 'folder', force: true });
       if (held === null) continue;
       mkdirSync(dirname(file), { recursive: true });
       if (Buffer.isBuffer(held)) writeFileSync(file, held);
@@ -96,11 +96,12 @@ function teamBack(root, team, paths) {
 /** The team's paths `team` holds with those of `files` on disk where a kit never writes. */
 const teamPaths = (team, files) => [...new Set([...team.keys(), ...[...files.keys()].filter(teamPlace)])];
 
-/** Stops at the team's `paths` the installer changed, removed or created against `team`; the same bytes are no change, so the paths `found` changed answer without the team's. */
+/** Stops at the team's `paths` the installer changed, removed or created against `team`, naming none that lies under another it names; the same bytes are no change, so the paths `found` changed answer without the team's. */
 function mustLeaveTeam(root, run, team, paths, found) {
   const changed = paths.filter((path) => !sameContent(team.get(path) ?? null, contentAt(root, path))).sort();
   if (changed.length === 0) return { ...found, changed: found.changed.filter((path) => !team.has(path)) };
-  throw new TeamFilesChanged(`the kit's installer ${run} changed ${changed.join(', ')}, files of the team, which change only through the creator's edit`);
+  const named = changed.filter((path) => !changed.some((other) => path.startsWith(`${other}/`)));
+  throw new TeamFilesChanged(`the kit's installer ${run} changed ${named.join(', ')}, files of the team, which change only through the creator's edit`);
 }
 
 /** Whether `path` lies in a state folder of the kit, as git reads that line of the project's .gitignore. */

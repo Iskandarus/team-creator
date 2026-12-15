@@ -1,6 +1,6 @@
 import { ENV_LOCAL, ENV_TEXT, RUN, commandKit, commandSetup, commandSpec, mergedWithEnv } from './support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { commonDir, git, removeTempFolders, repoFiles } from '../../support.mjs';
@@ -173,4 +173,23 @@ test('TC-installer-team-files-07 an installer that rewrites the settings with ot
     assertUndone(await runSetup(repo, fake.env, GO), line, repo, before, fake, name);
     assert.equal(readFileSync(join(repo, SETTINGS)).toString('base64'), before.team[SETTINGS], name);
   }
+});
+
+const LOCAL_SETTINGS = '.claude/settings.local.json';
+const AGENTS = '.claude/agents';
+
+test('TC-installer-team-files-08 an installer that turns the folder of the agents into a file stops the setup, and the agents and the ignored local settings are back', async () => {
+  const { repo } = mergedWithEnv(commandSpec(commandKit()));
+  mkdirSync(join(commonDir(repo), 'info'), { recursive: true });
+  appendFileSync(join(commonDir(repo), 'info', 'exclude'), `${LOCAL_SETTINGS}\n`);
+  writeFileSync(join(repo, LOCAL_SETTINGS), '{"local":true}');
+  const agents = git(['ls-tree', '-r', '--name-only', 'main', '--', `${AGENTS}/`], repo).split('\n').filter(Boolean);
+  assert.ok(agents.length > 0);
+  const before = projectState(repo);
+  const fake = installing({ KIT_INSTALL_REMOVE: [AGENTS], KIT_INSTALL_EXTRA: { [AGENTS]: 'x' } });
+
+  assertUndone(await runSetup(repo, fake.env, GO), STOP(AGENTS), repo, before, fake);
+  assert.ok(lstatSync(join(repo, AGENTS)).isDirectory());
+  for (const path of agents) assert.equal(readFileSync(join(repo, path)).toString('base64'), before.team[path], path);
+  assert.equal(textAt(repo, LOCAL_SETTINGS), '{"local":true}');
 });

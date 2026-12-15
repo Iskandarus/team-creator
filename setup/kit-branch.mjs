@@ -1,6 +1,6 @@
 // The kit's pull request: the board number, in autopilot.config.json or the kit's own configuration, and the kit, installed at its tag, copied from its commit or put in place by its own installer, committed on creator/setup-kit, pushed, and proposed into main.
 
-import { mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
@@ -60,8 +60,9 @@ function installedPaths(root, out, before) {
   return { fresh: candidates.filter((path) => !doubt(path)), doubtful: candidates.filter(doubt) };
 }
 
-/** Removes `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a parent that cannot be read or removed stays. */
+/** Removes the file or link at `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a folder at `path`, which git put back there, and a parent that cannot be read or removed stay. */
 function removeWithEmptyParents(root, path, before) {
+  if (lstatSync(join(root, path), { throwIfNoEntry: false })?.isDirectory()) return;
   rmSync(join(root, path), { force: true });
   try {
     for (let folder = dirname(path); folder !== '.' && plainPath(folder) && !before.present.has(fold(folder)); folder = dirname(folder)) {

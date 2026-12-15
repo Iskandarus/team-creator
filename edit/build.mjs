@@ -8,9 +8,11 @@ import { git, headBytes } from '../build/git.mjs';
 import { notIgnored } from '../build/gitignore.mjs';
 import { blockingFile, hasLinkedAncestor, hashOf } from '../build/ownership.mjs';
 import { LANGUAGE_ASIDE, teamFiles } from '../build/render/files.mjs';
+import { configFileOf, kitFieldsToSet } from '../build/render/kit/config/file.mjs';
+import { valuesIn } from '../build/render/kit/config/values.mjs';
 import { pinnedSeed } from '../build/render/kit/seeds.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
-import { profileIn } from '../build/spec/kit/kit.mjs';
+import { profileIn, readableProfile } from '../build/spec/kit/kit.mjs';
 import { refuseBeforeFetch } from '../build/spec/project/described-kit.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { kitSeeds } from '../setup/kit-check/named.mjs';
@@ -30,8 +32,19 @@ function parsed(text) {
   }
 }
 
-function boardOnMain(root) {
-  const number = parsed(headBytes(root, CONFIG_FILE)?.toString('utf8') ?? '')?.project?.number;
+const textOnMain = (root, path) => headBytes(root, path)?.toString('utf8') ?? '';
+
+/** The number on main at the key the kit's own configuration `file` maps to the board, or undefined when it maps none. */
+function kitBoard(root, file) {
+  const key = file.values.find(({ answer }) => answer === 'board.number')?.key;
+  return key === undefined ? undefined : valuesIn(textOnMain(root, file.path), file.format, [key])?.get(key)?.value;
+}
+
+/** The board of the team on main: in the kit's own configuration the raw spec's profile names, else in the default kit's; null for none. */
+function boardOnMain(root, raw) {
+  const profile = readableProfile(raw);
+  const file = profile === null ? null : configFileOf(profile);
+  const number = file === null ? parsed(textOnMain(root, CONFIG_FILE))?.project?.number : kitBoard(root, file);
   return Number.isInteger(number) ? number : null;
 }
 
@@ -66,7 +79,7 @@ function writeFile(root, path, text) {
 }
 
 /** What the creator would have changed in an edited file, against its own earlier version when that is what it wrote, else against the project's. */
-function notApplied({ root, path, text, reason, hash, earlier, proposed }) {
+function notApplied({ root, path, text, reason, hash, earlier, proposed, kitFile }) {
   if (!READABLE.includes(reason) || !existsSync(join(root, path))) return {};
   const project = readFileSync(join(root, path), 'utf8');
   const before = earlier?.get(path);
@@ -77,11 +90,12 @@ function notApplied({ root, path, text, reason, hash, earlier, proposed }) {
   const against = trusted ? 'creator' : 'project';
   const diff = fileDiff(root, path, join(proposed, 'before', path), join(proposed, 'after', path), against);
   if (path === CONFIG_FILE) return { against, fields: plainObject(parsed(baseline)) ? fieldsToSet(parsed(baseline), JSON.parse(text)) : null, diff };
+  if (path === kitFile?.path) return { against, fields: kitFieldsToSet(kitFile, baseline, text), diff };
   return { against, sentences: path.endsWith('.md') ? sectionsNotApplied(baseline, text) : [], diff };
 }
 
 /** What the edit writes, keeps, removes and deletes, with the diffs of the edited files, decided before any file of the project changes. */
-function planEdit({ root, record, files, states, proposed, seed }) {
+function planEdit({ root, record, files, states, proposed, seed, kitFile }) {
   const earlier = earlierFiles(record, seed);
   const done = { written: [], kept: [], removed: [], deleted: [], edited: [], hashes: {}, recorded: {} };
   for (const [path, text] of files) {
@@ -92,7 +106,7 @@ function planEdit({ root, record, files, states, proposed, seed }) {
     } else if (state === 'edited') {
       done.kept.push(path);
       if (typeof record.files[path] === 'string') done.recorded[path] = record.files[path];
-      done.edited.push({ path, reason, ...notApplied({ root, path, text, reason, hash: record.files[path], earlier, proposed }) });
+      done.edited.push({ path, reason, ...notApplied({ root, path, text, reason, hash: record.files[path], earlier, proposed, kitFile }) });
     } else {
       done.written.push(path);
       done.hashes[path] = done.recorded[path] = hashOf(Buffer.from(text, 'utf8'));
@@ -122,7 +136,7 @@ function applyEdit(root, files, { written, deleted }) {
 export function buildEdit({ raw, root, record, previous }) {
   const open = openBranches(root);
   if (open.length > 0) throw new SpecError(openMessage(open));
-  const built = withBoardOnMain(raw, boardOnMain(root));
+  const built = withBoardOnMain(raw, boardOnMain(root, raw));
   const spec = validSpec(built);
   refuseAnotherKit(record, spec.kit);
   refuseBeforeFetch(spec, root);
@@ -137,7 +151,7 @@ export function buildEdit({ raw, root, record, previous }) {
   const proposed = mkdtempSync(join(tmpdir(), 'creator-edit-'));
   let done;
   try {
-    done = planEdit({ root, record, files, states, proposed, seed });
+    done = planEdit({ root, record, files, states, proposed, seed, kitFile: configFileOf(profile) });
   } finally {
     rmSync(proposed, { recursive: true, force: true, maxRetries: 3 });
   }

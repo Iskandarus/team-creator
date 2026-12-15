@@ -60,11 +60,25 @@ function editedConfig(kit, deleted, changed) {
 }
 
 const ADD_KIT_CONFIG = "Add the configuration of the kit\n\nThe values of the kit's own configuration that the owner's answers\ngive; the kit's other values stay as it has them.";
+const UPDATE_KIT_CONFIG = "Update the configuration of the kit\n\nThe values of the new spec in the kit's own configuration, written\nonly where the project left the file as the creator wrote it.";
+const REMOVE_KIT_CONFIG = 'Remove the configuration of the kit\n\nThe kit of the team, as the new spec describes it, no longer reads\nits configuration from there.';
+const MOVE_KIT_CONFIG = "Move the configuration of the kit\n\nThe kit of the team, as the new spec describes it, reads its own\nconfiguration from another file.";
+
+const coveredBy = (groups, path) => groups.some(({ paths }) => paths.some((prefix) => (prefix.endsWith('/') ? path.startsWith(prefix) : path === prefix)));
 
 /** The commit of the kit's own configuration of a new team, none for a kit without one. */
 function newKitConfig(profile) {
   const file = configFileOf(profile);
   return file === null ? [] : [{ paths: [file.path], message: ADD_KIT_CONFIG }];
+}
+
+/** The commit of the kit's own configuration of an edit, with the files of the team no other of its `groups` holds that the edit removed, since only an earlier configuration of the kit is such a file. */
+function editedKitConfig(profile, deleted, changed, groups) {
+  const path = configFileOf(profile)?.path;
+  const gone = deleted.filter((item) => item !== path && !coveredBy(groups, item));
+  const updated = path !== undefined && changed.includes(path);
+  const message = gone.length === 0 ? UPDATE_KIT_CONFIG : updated ? MOVE_KIT_CONFIG : REMOVE_KIT_CONFIG;
+  return { paths: [...(path === undefined ? [] : [path]), ...gone], message };
 }
 
 /** The commits of a new team whose build added the lines `added` to .gitignore, on the kit of `profile`. */
@@ -91,11 +105,12 @@ function editedTemplates({ inIssues }, deleted) {
 /** The commits of an edit of a team on the kit of `profile` that removed the files `deleted` and changed the files `changed`, the removed ones among them; each group stands for every kit, since an edit may remove a file the kit before had. */
 export function editCommits(profile = shippedProfile(), deleted = [], changed = []) {
   const kit = proposedKit(profile);
-  return [
+  const groups = [
     { paths: ['.claude/'], message: "Update the team's agents, its settings and the creator's record\n\nThe agents of the new spec, and the record of what the creator wrote,\nso the next edit tells the creator's files from the project's." },
     { paths: ['CLAUDE.md'], message: 'Update the rules of the work in CLAUDE.md\n\nThe rules of the new spec, written only where the project left the\nfile as the creator wrote it.' },
     { paths: DOC_PATHS, message: `Update the workflow docs of the team\n\n${kit.isDefault ? 'The roles and testers of the new spec in the docs the kit skills\nlink to.' : OTHER_DOCS}` },
     { paths: ['.github/'], message: editedTemplates(kit, deleted) },
     { paths: CONFIG_PATHS, message: editedConfig(kit, deleted, changed) },
   ];
+  return [...groups, editedKitConfig(profile, deleted, changed, groups)];
 }

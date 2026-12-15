@@ -1,4 +1,4 @@
-// The tracked files of a project its clone marks for git to take as unchanged, skip-worktree or assume-unchanged, which git status does not see: held before a kit's own installer runs, the stop at one it changed, and the undo that writes them back from the bytes held, their flags untouched.
+// The tracked files of a project its clone marks for git to take as unchanged, skip-worktree or assume-unchanged, which git status does not see: held before a kit's own installer runs, the stop at one it changed, and the undo that writes back from the bytes held those whose bytes changed.
 
 import { tryGit } from '../../../../build/git.mjs';
 import { SetupError } from '../../../state.mjs';
@@ -23,11 +23,23 @@ function flaggedFiles(root) {
 /** What lies at each flagged tracked file of `root` before the installer runs. */
 export const holdFlagged = (root) => ({ bytes: new Map(flaggedFiles(root).map((path) => [path, contentAt(root, path)])) });
 
+/** Whether what lies at `path` of `root` differs from what `flagged` holds there, one that cannot be read differing. */
+function differs(root, flagged, path) {
+  try {
+    return !sameContent(flagged.bytes.get(path), contentAt(root, path));
+  } catch {
+    return true;
+  }
+}
+
+/** The flagged files `flagged` holds whose bytes differ from what lies there now. */
+const changedFlagged = (root, flagged) => [...flagged.bytes.keys()].filter((path) => differs(root, flagged, path));
+
 /** Stops at the flagged files `flagged` holds whose bytes the installer changed, removed or put there. */
 export function mustLeaveFlagged(root, run, flagged) {
-  const changed = [...flagged.bytes.keys()].filter((path) => !sameContent(flagged.bytes.get(path), contentAt(root, path))).sort(byCodePoint);
+  const changed = changedFlagged(root, flagged).sort(byCodePoint);
   if (changed.length > 0) throw new FlaggedFilesChanged(`the kit's installer ${run} changed ${changed.join(', ')}, which this clone marks for git to take as unchanged (skip-worktree or assume-unchanged); the setup put back what the project had there and takes no such file`);
 }
 
-/** Puts each flagged file back as `flagged` holds it; answers those it could not put back. */
-export const flaggedBack = (root, flagged) => heldBack(root, flagged, [...flagged.bytes.keys()]);
+/** Puts back as `flagged` holds it each flagged file whose bytes changed; answers those it could not put back. */
+export const flaggedBack = (root, flagged) => heldBack(root, flagged, changedFlagged(root, flagged));

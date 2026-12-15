@@ -1,10 +1,12 @@
 import { GO, LOCAL, LOCAL_RULES, LOCAL_SETTINGS, MERGE_LINE, RECORD, SETTINGS, STOP, assertUndone, installing, projectState, textAt } from './support.mjs';
 import assert from 'node:assert/strict';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { commonDir, removeTempFolders } from '../../../support.mjs';
 import { commitFiles, goProject, mergedTeam } from '../../../build/described-kit/support.mjs';
+import { useExcludesFile } from '../../../build/gitignore/support.mjs';
 import { runSetup } from '../../support.mjs';
 import { ENV_LOCAL, ENV_TEXT, commandKit, commandSpec, mergedWithEnv } from '../support.mjs';
 
@@ -20,6 +22,9 @@ const presentAs = (repo, path) => {
   return existsSync(folder) && readdirSync(folder).includes(parts.at(-1));
 };
 
+/** The exit code of `git check-ignore` on `path` in `repo`: 0 when ignored, 1 when not. */
+const checkIgnore = (repo, path) => spawnSync('git', ['check-ignore', '-q', '--', path], { cwd: repo }).status;
+
 /** The team's settings with no deny rule and a forced push allowed. */
 function widened(repo) {
   const settings = JSON.parse(textAt(repo, SETTINGS));
@@ -29,6 +34,7 @@ function widened(repo) {
 
 test('TC-installer-instruction-files-01 an installer that creates a personal file of Claude Code stops the setup, which undoes everything, and a second run stops the same way', async () => {
   const { repo } = mergedWithEnv(commandSpec(commandKit()));
+  useExcludesFile(repo);
   const cases = [
     [LOCAL_SETTINGS, WIDE_LOCAL],
     [LOCAL_RULES, MERGE_LINE],
@@ -36,6 +42,7 @@ test('TC-installer-instruction-files-01 an installer that creates a personal fil
     ['claude.local.md', MERGE_LINE],
   ];
   for (const [path, text] of cases) {
+    assert.equal(checkIgnore(repo, path), 1, `${path} is ignored before the run`);
     const before = projectState(repo);
     const fake = installing({ KIT_INSTALL_EXTRA: { [path]: text } });
     const runs = path === LOCAL_SETTINGS ? ['first run', 'second run'] : ['first run'];
@@ -46,6 +53,7 @@ test('TC-installer-instruction-files-01 an installer that creates a personal fil
   }
   const text = textAt(repo, '.gitignore');
   commitFiles(repo, { '.gitignore': `${text}${IGNORE_LINE}` }, 'Ignore the local settings of Claude Code');
+  assert.equal(checkIgnore(repo, LOCAL_SETTINGS), 0);
   const before = projectState(repo);
   const fake = installing({ KIT_INSTALL_EXTRA: { [LOCAL_SETTINGS]: WIDE_LOCAL } });
 

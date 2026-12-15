@@ -185,7 +185,7 @@ function openPullRequest(root, base, title, text) {
 }
 
 /** What a second run does after the undo of an install stopped by `error`, the setup branch removed. */
-const secondRun = (error) => (error instanceof MovedKit ? 'checks the kit again' : 'installs the kit again');
+const secondRun = (error) => error?.secondRun ?? (error instanceof MovedKit ? 'checks the kit again' : 'installs the kit again');
 
 /** The stop of `error` with what the undo left: whether the branch went, the steps that failed and the paths it kept in doubt. */
 function stopAfterUndo(error, branchRemoved, failed, doubtful) {

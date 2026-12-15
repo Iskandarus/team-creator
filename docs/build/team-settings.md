@@ -1,6 +1,6 @@
 # The settings of a built team
 
-`.claude/settings.json` of a team holds what its agents run without asking (`permissions.allow`) and what they may never run from Bash, the PowerShell tool or a GitHub MCP server (`permissions.deny`). `build/render/settings.mjs` writes it; the deny list is `build/render/permissions/denied.mjs`, and the entry of a check comes from `build/render/permissions/check-entry.mjs` with the names in `programs.mjs`. What the commands of another kit may add is in [the kit contract](../../references/kit-contract.md#what-the-settings-may-allow), which is stricter and shares nothing with the rule here.
+`.claude/settings.json` of a team holds what its agents run without asking (`permissions.allow`) and what they may never type in Bash or merge through a GitHub MCP server (`permissions.deny`). `build/render/settings.mjs` writes it; the deny list is `build/render/permissions/denied.mjs`, and the entry of a check comes from `build/render/permissions/check-entry.mjs` with the names in `programs.mjs`. What the commands of another kit may add is in [the kit contract](../../references/kit-contract.md#what-the-settings-may-allow), which is stricter and shares nothing with the rule here.
 
 ## How a rule matches
 
@@ -13,21 +13,13 @@ From [the documentation of the permissions](https://code.claude.com/docs/en/perm
 - Wrappers such as `timeout`, `time`, `nice`, `nohup`, `stdbuf`, `command` and `builtin` are taken off before the match, and for a deny rule every leading `NAME=value` too. Runners such as `npx` and `docker exec` are not.
 - Deny goes before ask, and ask before allow.
 
-### The PowerShell tool
-
-From the same page, read on 2026-12-15. `test/build/permissions/other-tools/matcher.mjs` follows this and the next section, except that it reads an alias as it is typed, so the list holds whichever aliases Claude Code knows.
-
-- `PowerShell(...)` has the shape of a Bash rule: `*`, ` *` at the end and an exact line mean the same. Matching ignores case.
-- "Common aliases are canonicalized before matching": a rule written for the cmdlet also matches its aliases. The page names `gci`, `ls` and `dir` for `Get-ChildItem` and none for `Remove-Item`, so the list writes those of `Remove-Item` out.
-- Each command of a compound one is checked on its own: `|`, `;` and, on PowerShell 7 and later, `&&` and `||` split. The page names no wrapper that is taken off.
-- Not documented: whether a new line splits a command, and whether a `PowerShell(...)` rule gives the "matches no tool" row at the start where the tool is off, as it is on Linux and macOS until someone turns it on.
-- **A rule for the tool also keeps the tool on.** By [the tools reference](https://code.claude.com/docs/en/tools-reference#bash-deny-rules-also-turn-off-the-powershell-tool), on Windows with Git Bash installed a `Bash(...)` deny rule alone turns the PowerShell tool off for the session, and a `PowerShell(...)` rule in a settings file, a deny rule too, leaves it on. So in a built team the tool is on there, and what the last section names for it is open.
-
 ### The tools of an MCP server
 
-- A rule is the tool's full name, `mcp__<server>__<tool>`. Other characters of a server's name become `_`, a plugin's server is `plugin_<plugin>_<server>`, and a connector of claude.ai is `claude_ai_<server>`.
-- A deny or ask rule also takes a `*` in the name and must match the whole name, from Claude Code 2.1.166 on by its changelog. An allow rule needs the server spelled out.
-- A name with `_` or `*` gives no "matches no known tool" warning at the start.
+From the same page and [the tools reference](https://code.claude.com/docs/en/tools-reference), read on 2026-12-15. `test/build/permissions/other-tools/matcher.mjs` follows it.
+
+- A rule is the tool's full name, `mcp__<server>__<tool>`. Other characters of a server's name become `_`, and a plugin's server is `plugin_<plugin>_<server>`.
+- A deny or ask rule also takes a `*` in the tool name, and the pattern must match the whole name, from Claude Code 2.1.166 on by its changelog. An allow rule needs the server spelled out.
+- A tool name with `_` or `*` is exempt from the "matches no known tool" warning at the start.
 
 ## What the deny list stops
 
@@ -38,12 +30,7 @@ The list is the same for every kit and every project. It stops `git reset --hard
 - both after an option of git itself (`git -C <folder>`, `git -c key=value`, `git --git-dir=...`);
 - a merge: `gh pr merge`, also with an option before either word, the REST path `pulls/<n>/merge` whatever the method, and the GraphQL mutations that merge, turn on the auto-merge or join the merge queue.
 
-The patterns stand once in `denied.mjs`, and each gives a `Bash(...)` and a `PowerShell(...)` entry. Two more parts follow them:
-
-- **A forced removal of a folder in PowerShell**: `Remove-Item` or one of its aliases `rm`, `ri`, `del`, `erase`, `rd` and `rmdir` with `-Recurse` and `-Force` in either order, also shortened down to `-r` and `-fo`. `rm -rf` is no spelling of PowerShell on Windows; its entry is for `pwsh` on Linux and macOS, where `rm` is the system's own program. `-Recurse` without `-Force` stays free, as `rm -r` does in Bash.
-- **The merge tool of a GitHub MCP server**: `mcp__github__merge_pull_request`, and `mcp__*__merge_pull_request` for a server of any other name. The first stands beside the second because the page shows no pattern with the star in the middle of a name.
-
-No `PowerShell(...)` entry is allowed: no agent of a built team has that tool, so the deny entries guard the main chat and agents without a tools list. A check written for PowerShell runs from Bash, as `pwsh -File scripts/check.ps1`.
+Two entries follow the Bash ones and deny the merge tool of a GitHub MCP server under any server name: `mcp__*__merge_pull_request` covers `github`, another name in the project, a plugin's server and a connector of claude.ai, and `mcp__github__merge_pull_request`, the one the kit's relay list denies, stands beside it, since the page shows no pattern with the star in the middle of a name.
 
 A push of a task's branch stays free, `--force-with-lease` after a rebase included. `git -* push *` whole is not denied, since it would stop `git -C <worktree> push -u origin <branch>`.
 
@@ -55,7 +42,6 @@ Side effects that are accepted:
 - A branch whose name ends in `heads/main` cannot be pushed.
 - A `gh pr` command with an option before its own word and " merge" later in its text is denied, such as `gh pr -R <owner>/<repo> view 5 --json mergeable` or a `gh pr -R <owner>/<repo> create` whose title holds " merge"; with the option at the end both are free.
 - A review reply through `gh api .../pulls/5/comments/<id>/replies` whose text holds `/merge`, such as the path `src/merge.mjs` or `docs/merge/rules.md`, is denied.
-- PowerShell ignores case, so there `git branch -D *` also stops the safe `git branch -d <branch>`. Bash still takes it.
 
 ## What a check of the project is allowed
 
@@ -84,8 +70,7 @@ The list reads the text an agent types and nothing else.
 - **Another name of the program**: `git.exe`, `/usr/bin/git`, `bash -c "git push --force"`, and whatever a script starts.
 - **A write to `main` through the API with no pull request**: `git/refs/heads/main`, `merges`, `contents/`, `updateRef`, `mergeBranch`, `createCommitOnBranch`; a query read from a file; `curl`.
 - **What an allowed tool runs by itself**: `npm run *`, `docker compose *`, `go test * -exec`, `go vet * -vettool`, `flutter pub * run`, `node --test --import data:...`, `git fetch * --upload-pack`, and an interpreter or a runner that `programs.mjs` does not name.
-- **A removal in PowerShell in another form**: `Remove-Item -Recurse` without `-Force`, `Get-ChildItem -Recurse | Remove-Item -Force`, `[IO.Directory]::Delete(...)`, `cmd /c rd /s /q`.
-- **Another way to start a program in PowerShell**: `git.exe`, `& "git" ...`, `Start-Process git`, `Invoke-Expression "..."`, a backtick inside a word, splatted arguments (`@args`), a variable, a script.
-- **A write to `main` through a GitHub MCP server with no pull request**: its tools `push_files`, `create_or_update_file` and `delete_file` stay open.
+- **The PowerShell tool where it is on**: by [the tools reference](https://code.claude.com/docs/en/tools-reference#bash-deny-rules-also-turn-off-the-powershell-tool), on Windows with Git Bash the deny rules of Bash turn the PowerShell tool off, so a built team has no PowerShell tool there. The settings name no PowerShell rule and set no `CLAUDE_CODE_USE_POWERSHELL_TOOL`, since either would turn the tool on again. The list has no rule for the tool where it is on anyway: Windows without Git Bash, where it is the shell, Windows with `CLAUDE_CODE_USE_POWERSHELL_TOOL=1` set by a person, and Linux, macOS or WSL where a person turned it on. No agent of a built team has the tool in its list, and a check written for PowerShell runs from Bash, as `pwsh -File scripts/check.ps1`.
+- **A write to `main` through a GitHub MCP server with no pull request**: only its merge tool is denied, and the tools that write files stay open: `push_files`, `create_or_update_file`, `delete_file`. The same gap stands for `gh api` above.
 
 Behind the list stand the kit's `pre-push` hook, which refuses a write to `main`, a deletion and a mirror whatever started it but not a force push, and branch protection on the host.

@@ -1,4 +1,4 @@
-// The places of a project the team keeps its own files in: the folders and the files the build writes, which no folder a kit is copied into may lie at, in or over.
+// The places of a project the team keeps its own files in: the folders and the files the build writes and the owner's local settings and notes, which no folder a kit is copied into may lie at, in or over.
 
 /** The folders whose files are the team's. */
 export const TEAM_FOLDERS = ['.claude/agents/', '.github/', '.github/issue_template/', 'docs/workflow/', 'docs/workflow/autopilot/', 'docs/ops/', 'docs/cases/'];

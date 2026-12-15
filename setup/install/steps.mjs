@@ -15,7 +15,13 @@ function taskPlace({ commands, files }) {
   return `the place its own commands read them from, ${[...new Set(commands.map(({ run }) => `\`${run}\``))].join(', ')}`;
 }
 
-/** What the setup does for the kit of `spec`, as `validSpec` read it: `way` of its install, whether the team has `autopilot.config.json` (`config`), `board` and `roadmap` each `default`, `own` or `none`, `tasks` in `issues` or else the place the owner adds them, and whether the kit has the default `update` and `ask`. */
+/** The first plain file of a task list kept in files and the line its profile names for a task there, or null when it names none. */
+function entryOf({ files, entry }) {
+  if (entry === undefined) return null;
+  return { path: files.find(({ kind }) => kind === 'file').path, entry };
+}
+
+/** What the setup does for the kit of `spec`, as `validSpec` read it: `way` of its install, whether the team has `autopilot.config.json` (`config`), `board` and `roadmap` each `default`, `own` or `none`, `tasks` in `issues` or else the place the owner adds them, `entry` the file and the line of a task the setup appends the first tasks to, or null, and whether the kit has the default `update` and `ask`. */
 export function stepsOf(spec) {
   const profile = spec.kit?.profile ?? shippedProfile();
   const kit = kitOf(profile);
@@ -27,6 +33,7 @@ export function stepsOf(spec) {
     board,
     roadmap,
     tasks: kit.inIssues ? 'issues' : taskPlace(profile.capabilities.tasks),
+    entry: kit.inIssues ? null : entryOf(profile.capabilities.tasks),
     updates: profile.capabilities.update !== LACKS && profile.capabilities.update.commands.some(({ held }) => held.item === 'scripts/autopilot/kit/kit.mjs: command update'),
     asks: kit.own.ask,
   };

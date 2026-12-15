@@ -9,13 +9,13 @@ A team the creator builds runs on the autopilot kit its project installs, and th
 - **Statically.** It reads the tag's tree with the pinned `readTag` (a bare fetch of the tag, `ls-tree` and `cat-file`) into a temp folder that it removes in the same run, pass or fail. It never imports, spawns or otherwise runs a file of the kit: an export, a step or a command is found by reading the module's text with its comments dropped. A kit's code runs only after the check passed, when the setup loads the project's configuration with it.
 - **A ref is a tag.** The pinned `readTag` and installer take only `refs/tags/<tag>`, so a branch name or a commit is refused as a tag the source does not have.
 - **Only what the manifest installs counts.** A file counts when the pinned installer's own rules (`readManifest`, `classify`) would install it: matched by `files` and not by `exclude` for a kit file, matched by `seeds` for a seed. A file in the tree that would not be installed counts as missing.
-- **In the build and the edit.** A `kit` with a profile is checked against that profile ([below](#a-described-kit-in-a-team-spec)). A team spec's `kit` without one that names a source other than the default kit's three spellings is checked the same way (`setup/kit-check/named.mjs`) before the build or an edit reads anything from it; on a pass the seeds come from the bytes the check read, so the team gets the commit that was checked, and a failure stops it before any write with the missing items, one per line.
+- **In the build and the edit.** A `kit` with a profile is checked against that profile ([its page](setup/kit-in-spec.md)). A team spec's `kit` without one that names a source other than the default kit's three spellings is checked the same way (`setup/kit-check/named.mjs`) before the build or an edit reads anything from it; on a pass the seeds come from the bytes the check read, so the team gets the commit that was checked, and a failure stops it before any write with the missing items, one per line.
 - **In the setup.** A kit that the team spec or `--from` names by a source other than the default kit's three spellings is checked the same way before `checkTag` and before any write, and a failure stops the setup with the missing items, one per line. `checkTag` refuses a fetched commit other than the checked one before the kit's loader runs, and keeps what it fetched as a local snapshot of that commit at the tag; the pinned installer reads the kit from that snapshot, pointed at it through git's environment alone while the lock names the source as given, so a tag moved after `checkTag` installs the checked commit and none of the new commit's code runs; a second run that installs a recorded kit again, its branch gone with no pull request, calls `checkTag` afresh with the recorded commit and installs from that new snapshot. Once the installer has written the kit, the setup still compares the commit in the installed lock with the checked one before anything is staged or committed. `git ls-remote --get-url` confirms the redirect in the project, while the installer fetches in a temporary repository of its own, so an `includeIf "gitdir:..."` section of the owner's own git configuration whose `insteadOf` matches only that temporary folder could still send the installer's fetch elsewhere; that comparison of the lock stops another commit fetched that way before anything of it is staged or committed. An install that fails is undone with hooks off: only what the pinned installer wrote is removed, never a file that was on disk before it ran (a path whose name is not plain ASCII or that Windows takes for another name, one git listed before in another case, or one under a folder or a submodule it listed whole, is kept when in doubt and named in the stop), and the setup removes its own branch, naming any path it could not remove and saying after every undo whether the branch was removed.
 - **The answer.** `missing` follows the order of the rows. A missing file is named alone, without its steps, exports, commands or lines. With no manifest, or one the installer refuses, only the manifest is listed, in the installer's words (a symlink, a path both a kit file and a seed, an unsafe path).
 
 ## The profile
 
-A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The files of a team are rendered from a profile ([its documents](#the-documents-of-a-team) and [the rest](#the-files-outside-the-templates)), and so are the texts of [its proposal](#the-proposal-of-a-team). A team spec gives the profile of its kit [inline](#a-described-kit-in-a-team-spec); a kit it names without one is checked against [the contract](#the-contract) with `check.mjs`, and the setup installs a described kit by its way ([its own page](setup/described-kit.md)).
+A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The files of a team are rendered from a profile ([its documents](#the-documents-of-a-team) and [the rest](#the-files-outside-the-templates)), and so are the texts of [its proposal](#the-proposal-of-a-team). A team spec gives the profile of its kit [inline](setup/kit-in-spec.md); a kit it names without one is checked against [the contract](#the-contract) with `check.mjs`, and the setup installs a described kit by its way ([its own page](setup/described-kit.md)).
 
 | Outcome | Exit | The line |
 | --- | --- | --- |
@@ -35,6 +35,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |
 | `capabilities.<key>.files` | A list of items |
 | `capabilities.<key>.words` | The kit's own words by a plain name, for example `{"done": "Done"}`; not checked against the kit. The documents of a team read `task` and `done` of `tasks` and every word of `board` ([below](#the-words-of-a-kit)) |
+| `capabilities.tasks.entry` | Optional: the line of a task in the kit's own task list, holding `{title}`, which the setup appends once per first task to the first plain file of `tasks.files` ([how](setup/described-kit.md#the-first-tasks-in-the-kits-own-file)); a text by the rules below, and refused without `{title}`, with no plain file in `tasks.files`, with `words.task` `issue`, and under any other capability |
 | `capabilities.config.file` | Optional: [the configuration file of the kit's own](#the-configuration-file-of-a-kit) the team gets, filled from the owner's answers |
 | `beyond` | Optional: what the kit has beyond the capabilities, a list of `name`, `sentence`, `run` and `held` |
 | `state` | Optional: [the folders](#the-state-folders-of-a-kit) of the project in which the kit keeps the state of its runs; none when it is absent |
@@ -97,46 +98,7 @@ How the file is written and read:
 
 ### A described kit in a team spec
 
-The `kit` of a team spec takes a profile beside its source, with a tag or with a commit, and the build, the proposal and the edit run on it (`build/spec/kit/`, `setup/kit-check/named.mjs`):
-
-```json
-"kit": { "source": "<git address>", "ref": "v3" }
-"kit": { "source": "<git address>", "ref": "v3", "profile": { } }
-"kit": { "source": "<git address>", "commit": "<40 hex>", "profile": { } }
-```
-
-- **The profile is inline**, the whole object and never a path. The creator's record holds the whole spec, so an edit renders the earlier version of the team from it.
-- **A kit without a profile** keeps the fixed check against [the contract](#the-contract) at its tag, and the team is written for the default kit.
-- **A kit with a profile** is checked by the comparison of `describe.mjs` whatever its source, the default kit's included, on the first build and on every edit. Only a kit that does not hold what its profile names is stopped, with `the kit at <pin> of <source> is not as its profile describes it, and nothing was written; it does not hold:` and one `- <place>: <item>` line for each, or with `the kit at <pin> of <source> cannot be read, and nothing was written: <reason>`. The seeds come from the commit the check read, and for a profile named by a tag that commit stands in the answer as `kitCommit` and in the description.
-- **The spec's reader refuses what does not fit** (`build/spec/kit/fit.mjs`), the first fault in the order below and never with a value, before anything is fetched. `validProfile` alone takes such a profile, since it reads one kit and not a team.
-- **The spec may leave out `service`** for a profile that names neither the default loader nor the default `ask`, and `worktrees` for one that does not name the default loader and lacks worktrees. The pinned loader then checks the other answers with stand-ins that reach no file. Only a field that is absent is left out: a null is refused on every kit with a line that says the field must be an object.
-- **`testers` on a kit without testers** are taken, left out of the team and named in the description.
-- **What the project holds** is looked at before the fetch too: `git tracks files in <folder>, which the profile names as the kit's state; nothing was written`, and an answer the pinned loader refuses stops there.
-- **The setup installs it** as [its own page](setup/described-kit.md) says.
-
-| Fault | Line after `team spec: ` |
-| --- | --- |
-| Neither `ref` nor `commit` | `kit.ref is missing.` |
-| Both | `kit must name a ref or a commit, and only one of them.` |
-| `commit` malformed | `kit.commit is not a commit: 40 hex digits.` |
-| `commit` without `profile` | `kit.commit needs kit.profile: a kit without one is checked at a tag.` |
-| The profile does not fit its format | The line of [its reader](#its-fields) alone, `kit profile: <field> <problem>.` |
-| Another source, another pin | `kit.profile.source is not kit.source.`, `kit.profile.pin is not the ref or the commit of kit.` |
-| A text of the profile past `form.maxCodePoint`, whether or not the kit has a form check, since the record takes the profile into git | `kit.profile.<field> holds a character past form.maxCodePoint: ...` |
-| A state folder that hides a role's folder or lies in one | `kit.profile.state[<n>] covers a folder of roles.<name>, whose work would stay out of git.` |
-| `capabilities.config.file.path` in a folder of a role | `kit.profile.capabilities.config.file.path lies in a folder of roles.<name>, and the configuration of the kit is the team's and not a role's.` |
-| A state folder that hides that file | `kit.profile.state[<n>] hides a file the profile names, which git must hold.` |
-| `testers` with the default `test-take`, `worktrees` lacked | `kit.profile.capabilities.testers names a step that works in the worktree of a task, and the kit has no worktrees.` |
-| Only one of the default loader and the default form check | `kit.profile.capabilities.config and formCheck go together in the default kit: ...` |
-| `start` with `skill.mjs`, `config` without the default loader | `kit.profile.capabilities.start names the steps of the default kit, ...` |
-| The channel `bot`, `ownerQuestions` lacked | `owner.channel is bot, and the kit of the team cannot ask the owner outside the chat: say chat.` |
-| A merge sentence that names a bot or Telegram, `ownerQuestions` lacked | `owner.merges names a bot, which the kit of the team does not have: ...` |
-| `install.way` `manifest` or `copy`, and a state folder that hides a path the profile names anywhere | `kit.profile.state[<n>] hides a file the profile names, which git must hold.` |
-| `install.way` `copy`, and an item of a capability, under `commands` or `files`, that `install.files` does not copy: neither the item, nor a folder that holds it, nor for a folder a file inside it; `install.seeds` and `config.file.from` need not be copied | `kit.profile.capabilities.<key> is held by a file kit.profile.install.files does not copy.` |
-| `install.way` `copy`, and the `held` of an entry of `beyond` that `install.files` does not copy | `kit.profile.beyond[<n>].held is a file kit.profile.install.files does not copy.` |
-| `service` or `worktrees` left out on a kit with a use for it | `service is missing.`, `worktrees is missing.` |
-
-With `install.way` `command` the kit's own installer may put its files anywhere, so neither of the two rows on `install` applies.
+The `kit` of a team spec takes a profile inline beside its source, with a tag or with a commit, and the build, the proposal and the edit run on it; what the spec reader refuses and why is on [its own page](setup/kit-in-spec.md).
 
 ### The setup of a described kit
 

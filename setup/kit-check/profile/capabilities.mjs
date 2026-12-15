@@ -9,3 +9,6 @@ export const LACKS = 'lacks';
 
 /** The items that prove `capability`, one `validProfile` read: its files, then those of its commands; none for a lacked one. */
 export const itemsOf = (capability) => (capability === LACKS ? [] : [...capability.files, ...capability.commands.map(({ held }) => held)]);
+
+/** Whether `word`, a kit's word for a task, makes its tasks GitHub issues. */
+export const isIssue = (word) => /^issue$/i.test(word);

@@ -1,4 +1,4 @@
-// The kit a team spec describes by a profile, checked against that profile before the setup writes anything: by its manifest from a local snapshot of the checked commit, or by its copied files from a commit a branch or a tag of its source holds.
+// The kit a team spec describes by a profile, checked against that profile before the setup writes anything: by its manifest from a local snapshot of the checked commit, by its copied files from a commit a branch or a tag of its source holds, or by its own installer at the checked tag.
 
 import { inspectProfile } from '../kit-check/describe.mjs';
 import { describedStop } from '../kit-check/named.mjs';
@@ -29,5 +29,6 @@ function copiedKit(kit, recorded) {
 export function describedKit(kit, config, recorded) {
   const { source, ref, profile } = kit;
   if (profile.install.way === 'copy') return { source, tag: ref ?? null, way: 'copy', ...copiedKit(kit, recorded), remove: () => {} };
+  if (profile.install.way === 'command') return { source, tag: ref, way: 'command', commit: recorded ?? checkedProfile(profile), run: profile.install.run, state: profile.state, remove: () => {} };
   return { source, tag: ref, way: 'manifest', ...checkTag(source, ref, config, recorded ?? checkedProfile(profile)) };
 }

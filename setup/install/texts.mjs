@@ -1,4 +1,4 @@
-// The texts of the kit's pull request and of its commits: the default kit's, installed by its manifest, and those of a kit whose profile copies its files.
+// The texts of the kit's pull request and of its commits: the default kit's, installed by its manifest, and those of a kit whose profile copies its files or runs its own installer.
 
 import { CONFIG_FILE } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE } from '../../.kit/kit/scripts/autopilot/kit/project.mjs';
@@ -24,11 +24,18 @@ const manifestCommit = (tag) => `Install the autopilot kit at ${tag} with its lo
 
 const copiedCommit = ({ tag, commit }) => `Install the kit at ${tag ?? commit.slice(0, 12)} with its lock\n\nThe files the profile of the kit copies, each at its own path, from\nthe commit ${commit}.\nThe lock holds the source, the commit and the hash of every file\ncopied.`;
 
+const commandCommit = ({ tag, commit, run }) => `Install the kit at ${tag} by its own installer\n\nThe files ${run} wrote into the project after the owner's go.\nThe lock holds the source, the commit ${commit}, which the tag\nheld when the creator checked it, and the hash of every file the\ninstaller created.`;
+
+const COMMITS = { copy: copiedCommit, command: commandCommit };
+
 /** The message of the commit that installs the kit of `target`. */
-export const kitCommit = (target) => (target.way === 'copy' ? copiedCommit(target) : manifestCommit(target.tag));
+export const kitCommit = (target) => (COMMITS[target.way] ?? ((kit) => manifestCommit(kit.tag)))(target);
+
+/** The stop at kit files the project's own ignore rules ignore. */
+export const ignoredStop = (paths) => `The kit ships files this project's ignore rules ignore: ${paths.join(', ')}; nothing of the kit was committed, and the owner stops ignoring them on main and runs the setup again`;
 
 /** The title of the kit's pull request for the kit installed by `way`, naming the board only when the setup points the kit at `board`. */
-export const titleOf = ({ way, board }) => `${way === 'copy' ? COPIED_TITLE : TITLE}${board == null ? '' : BOARD_TITLE}`;
+export const titleOf = ({ way, board }) => `${way === 'copy' || way === 'command' ? COPIED_TITLE : TITLE}${board == null ? '' : BOARD_TITLE}`;
 
 const nextLines = (guide, registration) => [
   '## Next',
@@ -80,5 +87,29 @@ function copiedBody({ tag, source, commit, files, guide, registration }) {
   ].join('\n');
 }
 
+const listed = (paths) => paths.map((path) => `\`${path}\``).join(', ');
+
+function commandBody({ tag, source, commit, run, files, changed = [], guide, registration }) {
+  const alsoChanged = changed.length === 0 ? " The team's files are kept as they are." : ` It also changed ${listed(changed)}, which the project tracked before: read those changes before the merge.`;
+  return [
+    '## What changed',
+    '',
+    `The kit of the team from \`${source}\` at \`${tag}\`, the commit \`${commit}\`, as its own installer \`${run}\` put it into the project: ${files.length === 0 ? 'no file' : listed(files)}, and the lock \`${LOCK_FILE}\` with the hash of each.${alsoChanged}`,
+    '',
+    '## Why',
+    '',
+    'The team runs on this kit, as the profile in its team spec describes it.',
+    '',
+    '## How verified',
+    '',
+    `- The creator's static check found in the kit at \`${commit}\` everything its profile names before its installer ran.`,
+    "- The setup ran the installer once, in the project alone and only after the owner's go; it ran none of the steps outside the project, which it printed for the owner.",
+    '',
+    ...nextLines(guide, registration),
+  ].join('\n');
+}
+
+const BODIES = { copy: copiedBody, command: commandBody };
+
 /** The body of the kit's pull request for the kit the record holds. */
-export const bodyOf = (kit) => (kit.way === 'copy' ? copiedBody(kit) : manifestBody(kit));
+export const bodyOf = (kit) => (BODIES[kit.way] ?? manifestBody)(kit);

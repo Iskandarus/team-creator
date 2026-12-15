@@ -1,4 +1,4 @@
-// The kit's pull request: the board number and the kit, installed at its tag or copied from its commit, committed on creator/setup-kit, pushed, and proposed into main.
+// The kit's pull request: the board number and the kit, installed at its tag, copied from its commit or put in place by its own installer, committed on creator/setup-kit, pushed, and proposed into main.
 
 import { mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,8 +11,9 @@ import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
+import { installByCommand } from './install/command.mjs';
 import { copyKit } from './install/copy.mjs';
-import { boardCommit, bodyOf, kitCommit, titleOf } from './install/texts.mjs';
+import { boardCommit, bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
 import { fromSnapshot, movedKit } from './kit-tag.mjs';
 import { SetupError, detailLines, mustGh } from './state.mjs';
 
@@ -95,11 +96,11 @@ function withHooksOff(work) {
   }
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
-const undoBranch = (root, base, written, before) => withHooksOff((off) => undoSteps(root, base, written, before, (args) => tryGit([...off, ...args], root).ok));
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, after the branches `undo.refsBack` puts back, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
+const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args) => tryGit([...off, ...args], root).ok));
 
-function undoSteps(root, base, written, before, gitOk) {
-  const failed = [];
+function undoSteps(root, base, { fresh: written, refsBack = () => [], putBack = () => [] }, before, gitOk) {
+  const failed = refsBack(gitOk);
   const step = (args, what) => {
     if (!gitOk(args)) failed.push(what);
   };
@@ -112,6 +113,7 @@ function undoSteps(root, base, written, before, gitOk) {
       failed.push(`remove ${path}`);
     }
   }
+  failed.push(...putBack());
   step(['switch', '-q', base], `switch back to ${base}`);
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
   return { failed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
@@ -134,7 +136,7 @@ function kitPaths(root, out) {
 /** Refuses kit paths the project's ignore rules ignore, before git add, which refuses them. */
 function mustNotBeIgnored(root, paths) {
   const ignored = ignoredNames(root, paths);
-  if (ignored.length > 0) throw new SetupError(`The kit ships files this project's ignore rules ignore: ${ignored.join(', ')}; nothing of the kit was committed, and the owner stops ignoring them on main and runs the setup again`);
+  if (ignored.length > 0) throw new SetupError(ignoredStop(ignored));
 }
 
 /** Stages exactly `paths`, each taken as a name and never as a pattern. */
@@ -168,16 +170,24 @@ function installByCopy(root, { source, tag, commit, files }, undo) {
   return { out: [`Copied the kit at ${commit} of ${source}: ${[...files.keys()].join(', ')}, with its lock ${LOCK_FILE}.`], paths: written, running };
 }
 
-function install(root, raw, target, before, undo) {
+/** Installs the kit of `target` by its way; answers its lines, the paths of the kit commit and those of them that run. */
+function installed(root, target, before, undo, say) {
+  if (target.way === 'copy') return installByCopy(root, target, undo);
+  if (target.way === 'command') return { running: [], ...installByCommand(root, target, undo, say) };
+  return installByManifest(root, target, before, undo);
+}
+
+function install(root, raw, target, before, undo, say) {
   if (target.board !== null) commitBoard(root, raw, target.board);
-  const { out, paths, running } = target.way === 'copy' ? installByCopy(root, target, undo) : installByManifest(root, target, before, undo);
+  const done = installed(root, target, before, undo, say);
+  const { paths, running } = done;
   mustNotBeIgnored(root, paths);
   stage(root, paths);
   if (running.length > 0) git(['update-index', '--chmod=+x', '--', ...running], root);
   const commit = ['commit', '-q', '-m', kitCommit(target)];
-  if (target.way === 'copy') withHooksOff((off) => git([...off, ...commit], root));
+  if (target.way === 'copy' || target.way === 'command') withHooksOff((off) => git([...off, ...commit], root));
   else git(commit, root);
-  return out;
+  return done;
 }
 
 function openPullRequest(root, base, title, text) {
@@ -202,22 +212,30 @@ function stopAfterUndo(error, branchRemoved, failed, doubtful) {
   return [error instanceof SetupError ? error.message : `The setup stopped: ${detailLines(error.message)}`, ...notes].join('; ');
 }
 
+/** What the record keeps of a kit installed otherwise than by its manifest: its way, and the files it copied or its installer wrote. */
+function recordedWay(target, { files, changed }) {
+  if (target.way === 'copy') return { way: 'copy', files: [...target.files.keys()] };
+  if (target.way === 'command') return { way: 'command', run: target.run, files, changed };
+  return {};
+}
+
 function makeBranch(root, base, raw, target, { state, save }, say) {
   const before = pathsOnDisk(root);
   const undo = { fresh: [], doubtful: [] };
   git(['switch', '-q', '-c', SETUP_BRANCH], root);
-  let out;
+  let done;
   try {
-    out = install(root, raw, target, before, undo);
+    done = install(root, raw, target, before, undo, say);
   } catch (error) {
-    const { failed, branchRemoved } = undoBranch(root, base, undo.fresh, before);
+    const { failed, branchRemoved } = undoBranch(root, base, undo, before);
     throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful));
+  } finally {
+    undo.discard?.();
   }
   git(['switch', '-q', base], root);
-  const copied = target.way === 'copy' ? { way: 'copy', files: [...target.files.keys()] } : {};
-  state.kit = { tag: target.tag, source: target.source, commit: target.commit, ...copied, summary: out[0], pushed: false, pr: null };
+  state.kit = { tag: target.tag, source: target.source, commit: target.commit, ...recordedWay(target, done), summary: done.out[0], pushed: false, pr: null };
   save();
-  for (const line of out) say(line);
+  for (const line of done.out) say(line);
 }
 
 /** Whether the project at `root` has the setup branch. */

@@ -6,18 +6,18 @@ import { entryOf } from './check-entry.mjs';
 const listOf = (value) => (Array.isArray(value) ? value : []);
 
 /** The checks of a spec or a configuration: `checks.always`, the checks of each area, then `dependencies`. */
-export function checksOf(spec) {
+export function checksInOrder(spec) {
   const areas = listOf(spec?.checks?.areas).flatMap((area) => listOf(area?.checks));
   return [...listOf(spec?.checks?.always), ...areas, ...listOf(spec?.dependencies)].filter((check) => Array.isArray(check?.run));
 }
 
 /** The command lines the settings give no entry, each once, as the agents' files show them. */
-export function leftOutLines(spec) {
-  return [...new Set(checksOf(spec).filter(({ run }) => entryOf(run) === null).map(({ run }) => commandLine(run)))];
+function leftOutLines(spec) {
+  return [...new Set(checksInOrder(spec).filter(({ run }) => entryOf(run) === null).map(({ run }) => commandLine(run)))];
 }
 
 /** `text` in a code span that holds it whole and on one line. */
-export function codeSpan(text) {
+function codeSpan(text) {
   const flat = text.replace(/\r\n|\n|\r/g, '\\n');
   const mark = '`'.repeat(Math.max(0, ...[...flat.matchAll(/`+/g)].map(([run]) => run.length)) + 1);
   return `${mark}${flat}${mark}`;

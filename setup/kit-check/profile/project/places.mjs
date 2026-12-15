@@ -4,7 +4,7 @@
 export const TEAM_FOLDERS = ['.claude/agents/', '.github/', '.github/issue_template/', 'docs/workflow/', 'docs/workflow/autopilot/', 'docs/ops/', 'docs/cases/'];
 
 /** The files of the team outside those folders: the settings, the rules, the configuration, the records, the ignore rules and the owner's local settings and notes. */
-export const TEAM_FILES = ['.claude/settings.json', '.claude/settings.local.json', '.claude/CLAUDE.md', 'CLAUDE.local.md', '.claude/autopilot-team.lock.json', '.mcp.json', 'CLAUDE.md', 'autopilot.config.json', 'autopilot-kit.lock.json', '.gitignore'];
+const TEAM_FILES = ['.claude/settings.json', '.claude/settings.local.json', '.claude/CLAUDE.md', 'CLAUDE.local.md', '.claude/autopilot-team.lock.json', '.mcp.json', 'CLAUDE.md', 'autopilot.config.json', 'autopilot-kit.lock.json', '.gitignore'];
 
 const PLACES = [...TEAM_FOLDERS, ...TEAM_FILES.map((file) => `${file}/`)].map((place) => place.toLowerCase());
 

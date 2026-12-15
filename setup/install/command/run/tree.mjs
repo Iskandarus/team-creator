@@ -1,11 +1,13 @@
-// The stop of a program and every process it started, and the wait until they have ended: its process group elsewhere than Windows, and on Windows the tree of parent ids taskkill walks, each pid of it read from what taskkill says.
+// The stop of a program and every process it started, and the wait until they have ended: its process group elsewhere than Windows, and on Windows the tree of parent ids taskkill walks, each pid of it read from what taskkill says; a program that ended on Windows leads no such tree, so its stop there is never confirmed.
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const onWindows = process.platform === 'win32';
 const onLinux = process.platform === 'linux';
-const LONGEST_WAIT_MS = 10000;
+/** The longest wait for the stopped processes to end. */
+export const STOP_WAIT_SECONDS = 10;
+const LONGEST_WAIT_MS = STOP_WAIT_SECONDS * 1000;
 const POLL_MS = 25;
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -50,16 +52,17 @@ async function waitUntil(ended) {
   return ended();
 }
 
-/** Ends the program `pid` and every process it started, at once and with no chance to linger, and waits until they have ended, on Windows each pid taskkill names but the setup's own, the parent of `pid`; answers whether they did within the wait. */
-export async function stopTree(pid) {
+/** Ends the program `pid` and every process it started, at once and with no chance to linger, and waits until they have ended, on Windows each pid taskkill names but the setup's own, the parent of `pid`; answers whether they did within the wait, never on Windows when the program had `ended` before the stop, since what it started is out of reach there. */
+export async function stopTree(pid, ended = false) {
   if (!onWindows) {
     try {
       process.kill(-pid, 'SIGKILL');
     } catch {}
     return waitUntil(() => !groupRunning(pid));
   }
-  const ended = spawnSync('taskkill', ['/T', '/F', '/PID', String(pid)], { encoding: 'latin1', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  const tree = new Set([pid, ...(`${ended.stdout}${ended.stderr}`.match(/\d+/g) ?? []).map(Number)]);
+  if (ended) return false;
+  const killed = spawnSync('taskkill', ['/T', '/F', '/PID', String(pid)], { encoding: 'latin1', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const tree = new Set([pid, ...(`${killed.stdout}${killed.stderr}`.match(/\d+/g) ?? []).map(Number)]);
   tree.delete(process.pid);
   return waitUntil(() => [...tree].every((member) => !isRunning(member)));
 }

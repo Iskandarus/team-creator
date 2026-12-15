@@ -16,6 +16,7 @@ import { programOf } from './program.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
 import { indexChanged, refsMoved } from './refs.mjs';
 import { INSTALLER_LIMIT, runWithin } from './run/run.mjs';
+import { STOP_WAIT_SECONDS } from './run/tree.mjs';
 import { settingsChanged } from './settings.mjs';
 
 export const OUTSIDE_LINE = 'Steps outside the project, for the owner to run by hand; the setup runs none of them:';
@@ -25,6 +26,9 @@ export const outsideLines = (outside) => (outside.length === 0 ? [] : [OUTSIDE_L
 
 /** The stop of a run without the owner's go on a kit its own installer `run` installs. */
 export const noGo = ({ run, tag, source }) => `The kit is installed by its own installer, which the setup runs only after the owner's go: ${run}, at ${tag} of ${source}. Run the setup again with --run-installer once the owner says go; nothing was changed.`;
+
+/** The note of a stop that could not confirm the installer's processes had all ended before the undo. */
+const LINGERING = `some of its processes had not ended within ${STOP_WAIT_SECONDS} s, and the undo ran beside them`;
 
 const failure = (run, problem) => new SetupError(`the kit's installer ${run} ${problem}`);
 
@@ -197,7 +201,7 @@ export async function installByCommand(root, target, undo, say) {
     undo.fresh = found.created;
   }
   if (result.error) throw failure(run, `could not start: ${result.error.message}`);
-  if (result.stopped) throw failure(run, `ran longer than ${limit} seconds and was stopped: ${result.last}`);
+  if (result.stopped) throw failure(run, `ran longer than ${limit} seconds and was stopped: ${result.last}${result.ended ? '' : `; ${LINGERING}`}`);
   if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${result.last}`);
   const local = mustLeaveGitFolder(root, run, gitFolder);
   const besideTeam = mustLeaveTeam(root, run, team, paths, found);

@@ -1,4 +1,4 @@
-// The long modes of the stand-in installer, each noting its pids in KIT_INSTALL_PIDS and ending by itself after 30 s: `stream` prints a line in two pieces and a warning, then waits for KIT_INSTALL_RELEASE; `hang` starts a grandchild, says what it waits for and hangs; `flood` writes 65 MiB to each pipe, then exits with KIT_INSTALL_CODE when it names one.
+// The long modes of the stand-in installer, each noting its pids in KIT_INSTALL_PIDS and ending by itself after 30 s: `stream` prints a line in two pieces and a warning, then waits for KIT_INSTALL_RELEASE; `hang` starts a grandchild, says what it waits for and hangs, or for a `holder` grandchild exits while that one holds its output; `flood` writes 65 MiB to each pipe, then exits with KIT_INSTALL_CODE when it names one.
 
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync } from 'node:fs';
@@ -26,17 +26,22 @@ async function stream() {
   }
 }
 
+/** The options of the grandchild `kind` names: a `holder` outlives the installer, detached, with its stdout and stderr. */
+const grandchildOptions = (kind) => (kind === 'holder' ? { stdio: ['ignore', 'inherit', 'inherit'], detached: true, windowsHide: true } : { stdio: 'ignore', windowsHide: true });
+
 /** Starts the grandchild as KIT_INSTALL_GRANDCHILD asks: through the shell for `shell`, else as a plain child, which ignores SIGTERM for `stubborn`. */
-function startGrandchild() {
+function startGrandchild(kind) {
   const script = join(import.meta.dirname, 'grandchild.mjs');
-  const options = { stdio: 'ignore', windowsHide: true };
-  const child = process.env.KIT_INSTALL_GRANDCHILD === 'shell' ? spawn(`"${process.execPath}" "${script}"`, { ...options, shell: true }) : spawn(process.execPath, [script], options);
+  const options = grandchildOptions(kind);
+  const child = kind === 'shell' ? spawn(`"${process.execPath}" "${script}"`, { ...options, shell: true }) : spawn(process.execPath, [script], options);
   note({ grandchild: child.pid });
 }
 
 async function hang() {
-  startGrandchild();
-  process.stderr.write('kit-install: waiting for the registry\n');
+  const kind = process.env.KIT_INSTALL_GRANDCHILD;
+  startGrandchild(kind);
+  await write(process.stderr, 'kit-install: waiting for the registry\n');
+  if (kind === 'holder') process.exit(0);
   await pause(LIFETIME_MS);
   process.exit(9);
 }

@@ -53,14 +53,26 @@ const endOf = (child) =>
     child.on('close', (status, signal) => done({ status, signal, error }));
   });
 
-/** Runs `program` with `args` in `root` for at most `seconds`, its stdout lines to `out` and its stderr lines to `err` as they come; answers its `status` or `signal`, an `error` when it could not start, whether it was `stopped` at the limit, and its `last` stderr line. */
+/** Stops `child` with every process it started, then closes its pipes a second after if a process outside the stop still holds them; answers whether the stop confirmed they all ended, once `ended` came. */
+async function stopAndClose(child, ended) {
+  let confirmed = false;
+  try {
+    confirmed = await stopTree(child.pid, child.exitCode !== null || child.signalCode !== null);
+  } catch {}
+  const late = setTimeout(() => [child.stdout, child.stderr].forEach((stream) => stream.destroy()), CLOSE_AFTER_STOP_MS);
+  await ended;
+  clearTimeout(late);
+  return confirmed;
+}
+
+/** Runs `program` with `args` in `root` for at most `seconds`, its stdout lines to `out` and its stderr lines to `err` as they come; answers its `status` or `signal`, an `error` when it could not start, whether it was `stopped` at the limit and whether the stop confirmed its tree `ended`, and its `last` stderr line. */
 export async function runWithin(program, args, root, { seconds = INSTALLER_LIMIT, out, err }) {
   const errLines = lineStream(err);
   let child;
   try {
     child = spawnProgram(program, args, root);
   } catch (error) {
-    return { status: null, signal: null, error, stopped: false, last: errLines.last() };
+    return { status: null, signal: null, error, stopped: false, ended: true, last: errLines.last() };
   }
   pipeLines(child.stdout, lineStream(out), process.stdout);
   pipeLines(child.stderr, errLines, process.stderr);
@@ -68,14 +80,14 @@ export async function runWithin(program, args, root, { seconds = INSTALLER_LIMIT
   const ended = endOf(child);
   let stopping = null;
   const timer = setTimeout(() => {
-    stopping = stopTree(child.pid).then(() => {
-      const late = setTimeout(() => [child.stdout, child.stderr].forEach((stream) => stream.destroy()), CLOSE_AFTER_STOP_MS);
-      return ended.finally(() => clearTimeout(late));
-    });
+    stopping = stopAndClose(child, ended);
   }, Math.min(seconds * 1000, LONGEST_TIMER_MS));
-  const end = await ended;
-  clearTimeout(timer);
-  if (stopping !== null) await stopping;
-  unforward();
-  return { ...end, stopped: stopping !== null, last: errLines.last() };
+  try {
+    const end = await ended;
+    const treeEnded = stopping === null || (await stopping);
+    return { ...end, stopped: stopping !== null, ended: treeEnded, last: errLines.last() };
+  } finally {
+    clearTimeout(timer);
+    unforward();
+  }
 }

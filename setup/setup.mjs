@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sets a project up for the autopilot after the owner merged its team: the board, the kit the team spec or --from names on a pull request of its own, and the first roadmap, each when the kit has a use for it. A second run does only what is missing.
-//   node setup/setup.mjs [--target <project folder>] [--from <kit source>] [--ref <tag>] [--base main] [--run-installer]
+//   node setup/setup.mjs [--target <project folder>] [--from <kit source>] [--ref <tag>] [--base main] [--run-installer] [--installer-limit <seconds>]
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -21,6 +21,7 @@ import { isOwnersKit } from './kit-check/named.mjs';
 import { quietGit } from './install/command/git-folder.mjs';
 import { noGo, outsideLines } from './install/command/installer.mjs';
 import { dropKeptCopies } from './install/command/project-files.mjs';
+import { INSTALLER_LIMIT } from './install/command/run/run.mjs';
 import { describedKit } from './install/described.mjs';
 import { refuseOtherBytes } from './install/copy.mjs';
 import { NO_BOARD, OWN_BOARD, stepsOf } from './install/steps.mjs';
@@ -117,8 +118,8 @@ function boardOf(steps, step) {
   return { board: null, guide: [] };
 }
 
-/** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`, and `runInstaller` is the owner's go for a kit its own installer installs. */
-export async function setUp(root, { base = 'main', source: from, ref: givenRef, runInstaller = false, say = console.log, sleep } = {}) {
+/** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`, `runInstaller` is the owner's go for a kit its own installer installs, and `installerLimit` the seconds that installer may run. */
+export async function setUp(root, { base = 'main', source: from, ref: givenRef, runInstaller = false, installerLimit = INSTALLER_LIMIT, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
   dropKeptCopies(common, root);
   const record = setupState(common);
@@ -136,7 +137,7 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
     const registration = spec.owner.channel === 'bot' && steps.asks ? registrationBlock(spec, board?.number) : [];
     const { remove, ...installed } = kit;
     const list = steps.entry === null || spec.firstTasks.length === 0 ? null : { ...steps.entry, tasks: spec.firstTasks };
-    proposeKit({ root, base, raw, target: { ...installed, board, kitBoard, list, loaded: config !== null, updates: steps.updates, quiet: quiet.on }, record, guide, registration, say });
+    await proposeKit({ root, base, raw, target: { ...installed, board, kitBoard, list, loaded: config !== null, updates: steps.updates, quiet: quiet.on, limit: installerLimit }, record, guide, registration, say });
     await fileRoadmap({ root, spec, record, say, steps });
   } finally {
     restore();
@@ -150,6 +151,14 @@ function option(args, name, fallback) {
   return at === -1 ? fallback : args[at + 1];
 }
 
+/** The seconds of --installer-limit in `args`, decimals allowed, the default without it; anything but a number above 0 is refused. */
+function installerLimit(args) {
+  if (!args.includes('--installer-limit')) return INSTALLER_LIMIT;
+  const given = option(args, '--installer-limit') ?? '';
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(given) || Number(given) <= 0) throw new SetupError(`--installer-limit takes a number of seconds above 0, not "${given}"; nothing was changed.`);
+  return Number(given);
+}
+
 async function main(args) {
   const root = repositoryRoot(resolve(option(args, '--target', '.')));
   if (root === null) {
@@ -157,7 +166,7 @@ async function main(args) {
     return 1;
   }
   try {
-    await setUp(root, { base: option(args, '--base', 'main'), source: option(args, '--from'), ref: option(args, '--ref'), runInstaller: args.includes('--run-installer') });
+    await setUp(root, { base: option(args, '--base', 'main'), source: option(args, '--from'), ref: option(args, '--ref'), runInstaller: args.includes('--run-installer'), installerLimit: installerLimit(args) });
     return 0;
   } catch (error) {
     await new Promise(setImmediate);

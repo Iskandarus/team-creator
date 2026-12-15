@@ -9,12 +9,13 @@ import { LOCK_FILE, TEAM_RECORD, lockBytes, teamRecordPaths } from '../../../.ki
 import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { gitCommonDir, ignoredNames, trackedFiles } from '../../../build/git.mjs';
 import { hides } from '../../kit-check/profile/state.mjs';
-import { SetupError, lastLine } from '../../state.mjs';
+import { SetupError } from '../../state.mjs';
 import { ignoredStop } from '../texts.mjs';
 import { gitFolderBack, keepGitFolder } from './git-folder.mjs';
-import { programOf, spawnProgram } from './program.mjs';
+import { programOf } from './program.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
 import { indexChanged, refsMoved } from './refs.mjs';
+import { INSTALLER_LIMIT, runWithin } from './run/run.mjs';
 import { settingsChanged } from './settings.mjs';
 
 export const OUTSIDE_LINE = 'Steps outside the project, for the owner to run by hand; the setup runs none of them:';
@@ -168,9 +169,9 @@ function besides(changed, local) {
   return out;
 }
 
-/** Runs the kit's own installer of `target` in the project at `root` and writes the lock of what it created; `undo` gets what an undo removes and puts back, and `target.quiet` turns hooks off for every git call after the installer started. Answers the lines to say and the paths of the kit commit. */
-export function installByCommand(root, target, undo, say) {
-  const { run, source, tag, commit, state = [], quiet = () => {} } = target;
+/** Runs the kit's own installer of `target` in the project at `root` for at most `target.limit` seconds, its lines said as they come, and writes the lock of what it created; `undo` gets what an undo removes and puts back before the installer starts, and `target.quiet` turns hooks off for every git call after the installer started. Answers the lines to say and the paths of the kit commit. */
+export async function installByCommand(root, target, undo, say) {
+  const { run, source, tag, commit, limit = INSTALLER_LIMIT, state = [], quiet = () => {} } = target;
   const [name, ...args] = run.trim().split(/\s+/);
   const program = programOf(name, root);
   if (program === undefined) throw failure(run, `could not start: ${name} is not a program ${/[\\/]/.test(name) ? 'in the project' : 'on PATH'}`);
@@ -184,16 +185,20 @@ export function installByCommand(root, target, undo, say) {
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
   undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...teamBack(root, team, paths)];
   say(`Running the kit's own installer in the project: ${run}`);
-  const result = spawnProgram(program, args, root);
-  quiet();
-  const after = filesUnder(root);
-  paths = teamPaths(team, after);
-  const found = differences(before, after);
-  undo.fresh = found.created;
-  for (const line of String(result.stdout ?? '').split(/\r?\n/).filter(Boolean)) say(line);
-  for (const line of String(result.stderr ?? '').split(/\r?\n/).filter(Boolean)) console.error(line);
+  let result;
+  let found;
+  try {
+    result = await runWithin(program, args, root, { seconds: limit, out: say, err: (line) => console.error(line) });
+  } finally {
+    quiet();
+    const after = filesUnder(root);
+    paths = teamPaths(team, after);
+    found = differences(before, after);
+    undo.fresh = found.created;
+  }
   if (result.error) throw failure(run, `could not start: ${result.error.message}`);
-  if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${lastLine(String(result.stderr ?? ''))}`);
+  if (result.stopped) throw failure(run, `ran longer than ${limit} seconds and was stopped: ${result.last}`);
+  if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${result.last}`);
   const local = mustLeaveGitFolder(root, run, gitFolder);
   const besideTeam = mustLeaveTeam(root, run, team, paths, found);
   const { files, changed } = written(root, run, besideTeam, { tracked, state });

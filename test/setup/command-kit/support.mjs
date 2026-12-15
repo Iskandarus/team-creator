@@ -19,6 +19,9 @@ export const INSTALLER_LINE = 'kit-install: the kit is in place';
 /** What the stand-in installer writes into its folder, by path. */
 export const INSTALLED = { 'bin/kit.sh': '#!/bin/sh\necho kit\n', 'tasks.md': '- [ ] one\n', '.claude/skills/kit/SKILL.md': '# The kit\n' };
 
+/** The long modes of the stand-in installer, which it loads only when one is asked for. */
+const LONG_MODES = pathToFileURL(join(import.meta.dirname, 'limit', 'modes.mjs')).href;
+
 const INSTALLER = `import { execFileSync } from 'node:child_process';
 import { appendFileSync, chmodSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -42,6 +45,7 @@ if (mode === 'fail') {
   console.error(process.env.KIT_INSTALL_ERROR);
   process.exit(Number(process.env.KIT_INSTALL_CODE));
 }
+if (['stream', 'hang', 'flood'].includes(mode)) await (await import(${JSON.stringify(LONG_MODES)})).longMode(mode);
 if (mode === 'ask') {
   let answer = '';
   for await (const chunk of process.stdin) answer += chunk;

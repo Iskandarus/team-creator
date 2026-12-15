@@ -34,10 +34,10 @@ export function boardKind(profile, kit = kitOf(profile)) {
 
 export const setsUpBoard = (board) => board === 'default' || board === 'mapped';
 
-/** The board of a `mapped` kit: the path, the format and the key of the file that keeps its number, and the words of its states in their order. */
+/** The board of a `mapped` kit: the path, the format and the key of the file that keeps its number, the kit's starting text of that file (`from`, undefined for none), and the words of its states in their order. */
 function mappedBoard(profile) {
-  const { path, format } = configFileOf(profile);
-  return { path, format, key: boardKeyOf(profile), words: Object.values(profile.capabilities.board.words) };
+  const { path, format, from } = configFileOf(profile);
+  return { path, format, key: boardKeyOf(profile), from, words: Object.values(profile.capabilities.board.words) };
 }
 
 /** What the setup does for the kit of `spec`, as `validSpec` read it: `way` of its install, whether the team has `autopilot.config.json` (`config`), `board` as `boardKind` answers it and `kitBoard` the board of a `mapped` one (else null), `roadmap` `default`, `own` or `none`, `tasks` in `issues` or else the place the owner adds them, `entry` the file and the line of a task the setup appends the first tasks to, or null, and whether the kit has the default `update` and `ask`. */

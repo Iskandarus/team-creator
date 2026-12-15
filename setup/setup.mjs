@@ -45,8 +45,8 @@ function validated(raw) {
   }
 }
 
-/** The team the owner merged on `base`: its spec, the steps its kit has a use for, `raw`, the configuration of the default kit's loader, null for a kit without it, and `kitBoard`, the board of a kit that keeps its number in a file of its own, null for another kit. */
-function teamOf(root, base, common) {
+/** The team the owner merged on `base`: its spec, the steps its kit has a use for, `raw`, the configuration of the default kit's loader, null for a kit without it, and `kitBoard`, the board of a kit that keeps its number in a file of its own, null for another kit; `state` is the setup record. */
+function teamOf(root, base, common, state) {
   const branch = git(['branch', '--show-current'], root);
   if (branch !== base) throw new SetupError(`The project is on ${branch || 'a detached HEAD'}, not ${base}; switch it back to ${base} first.`);
   const tracked = trackedFiles(root);
@@ -60,7 +60,7 @@ function teamOf(root, base, common) {
   const steps = stepsOf(spec);
   const file = steps.config ? CONFIG_FILE : TEAM_RECORD;
   if (!tracked.includes(file)) throw new SetupError(`${file} is not on ${base}: merge the team's pull request first.`);
-  if (!steps.config) return { spec, steps, raw: null, kitBoard: steps.kitBoard && kitBoardOnMain(root, spec, steps.kitBoard, base) };
+  if (!steps.config) return { spec, steps, raw: null, kitBoard: steps.kitBoard && kitBoardOnMain(root, spec, steps.kitBoard, base, state.board !== undefined) };
   const config = readJson(join(root, CONFIG_FILE));
   if (config === null) throw new SetupError(`${CONFIG_FILE} on ${base} is not valid JSON.`);
   return { spec, steps, raw: config, kitBoard: null };
@@ -121,10 +121,10 @@ function boardOf(steps, step) {
 export async function setUp(root, { base = 'main', source: from, ref: givenRef, runInstaller = false, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
   dropKeptCopies(common, root);
-  const { spec, steps, raw, kitBoard } = teamOf(root, base, common);
-  const named = namedKit(spec.kit, { from, ref: givenRef });
   const record = setupState(common);
   const { state } = record;
+  const { spec, steps, raw, kitBoard } = teamOf(root, base, common, state);
+  const named = namedKit(spec.kit, { from, ref: givenRef });
   process.env.GH_REPO = spec.project.repository;
   const config = raw === null ? null : withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME);
   const kit = kitToInstall(root, state, named, { config, go: runInstaller, say });

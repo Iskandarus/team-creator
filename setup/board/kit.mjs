@@ -4,23 +4,28 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { STATUS_FIELD } from '../../.kit/kit/scripts/autopilot/parallel/project.mjs';
 import { trackedFiles } from '../../build/git.mjs';
-import { hashOf } from '../../build/ownership.mjs';
 import { ConfigTextError, setValues, valuesIn } from '../../build/render/kit/config/values.mjs';
-import { TEAM_RECORD } from '../../edit/record.mjs';
+import { SpecError } from '../../build/spec/fields.mjs';
 import { waitOutRateLimits } from '../github/rate-limits.mjs';
+import { kitSeeds } from '../kit-check/named.mjs';
 import { SetupError, mustGh } from '../state.mjs';
 import { plainFileIn } from '../task-list/append.mjs';
 import { createBoard, hasStatusBoardView, linkToRepository, rewriteOptions, takeBoard, viewGuide } from './github.mjs';
 
 const ITEM_LIMIT = '2000';
 
-function recordedHash(root, path) {
+/** The starting text `from` of `kit`, the spec's, read at its pin; a kit that cannot be read stops with the build's line. */
+function startingText(kit, from) {
   try {
-    return JSON.parse(readFileSync(join(root, TEAM_RECORD), 'utf8')).files?.[path];
-  } catch {
-    return undefined;
+    return kitSeeds(kit).seed(from);
+  } catch (error) {
+    if (error instanceof SpecError) throw new SetupError(error.message);
+    throw error;
   }
 }
+
+/** The number the kit's starting text of `kitBoard` holds at its key, undefined for a kit with none. */
+const startingNumber = (kit, { format, key, from }) => (from === undefined ? undefined : valuesIn(startingText(kit, from), format, [key])?.get(key)?.value);
 
 /** Refuses a file the setup could not write the board number into, before anything is written. */
 function mustTakeNumber(text, { path, format, key }, base) {
@@ -32,17 +37,17 @@ function mustTakeNumber(text, { path, format, key }, base) {
   }
 }
 
-/** The board `kitBoard`, as `stepsOf` answers it, with `named`: the whole number above 0 its file on `base` holds at its key, unless the spec gave no number and the file is as the creator wrote it, which makes that number the kit's starting text's; undefined for none. */
-export function kitBoardOnMain(root, spec, kitBoard, base) {
+/** The board `kitBoard`, as `stepsOf` answers it, with `named`: the whole number above 0 its file on `base` holds at its key, unless the spec gave no number and it is the number the kit's starting text holds; undefined for none. With `recorded`, a board the setup record holds, the kit is not read. */
+export function kitBoardOnMain(root, spec, kitBoard, base, recorded) {
   const { path, format, key } = kitBoard;
   if (!trackedFiles(root).includes(path)) throw new SetupError(`${path} is not on ${base}: merge the team's pull request first.`);
   if (!plainFileIn(root, path)) throw new SetupError(`${path} is no plain file of the project, or is reached through a link, so the setup does not write the board number into it; nothing was changed.`);
-  const bytes = readFileSync(join(root, path));
-  const text = bytes.toString('utf8');
+  const text = readFileSync(join(root, path), 'utf8');
   mustTakeNumber(text, kitBoard, base);
   const value = valuesIn(text, format, [key])?.get(key)?.value;
-  const leftByBuild = spec.project.board.number === undefined && recordedHash(root, path) === hashOf(bytes);
-  return { ...kitBoard, named: Number.isInteger(value) && value > 0 && !leftByBuild ? value : undefined };
+  if (!Number.isInteger(value) || value < 1) return { ...kitBoard, named: undefined };
+  const leftByBuild = !recorded && spec.project.board.number === undefined && startingNumber(spec.kit, kitBoard) === value;
+  return { ...kitBoard, named: leftByBuild ? undefined : value };
 }
 
 const where = (number, owner) => [String(number), '--owner', owner, '--format', 'json'];

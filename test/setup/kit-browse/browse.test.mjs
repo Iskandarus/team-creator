@@ -1,3 +1,4 @@
+import { USAGE } from '../../../setup/kit-check/browse.mjs';
 import { TASKS, answerOf, browsedKit, runBrowse } from './support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -63,6 +64,6 @@ test('TC-kit-browse-04 refuses a missing source and a missing tag, and the usage
   refuses(runBrowse(['--from', kit.url, '--ref', 'v9']), `the tag v9 does not exist in ${kit.url}`, { tag: 'v9' });
   for (const args of [[], ['--ref', 'v1'], ['--from', kit.url], ['--from', kit.url, '--ref', 'v1', '--commit', commit], ['--from', kit.url, '--commit', 'abc']]) {
     const run = runBrowse(args);
-    assert.deepEqual([run.status, run.stdout, run.stderr.startsWith('usage: node setup/kit-check/browse.mjs'), run.left], [2, '', true, []]);
+    assert.deepEqual([run.status, run.stdout, run.stderr.replace(/\r\n/g, '\n') === `${USAGE}\n`, run.left], [2, '', true, []]);
   }
 });

@@ -47,6 +47,7 @@ if (mode === 'ask') {
   }
 }
 for (const path of ['tasks.md', '.claude/skills/kit/SKILL.md']) write(path, files[path]);
+for (const path of JSON.parse(process.env.KIT_INSTALL_CHMOD ?? '[]')) chmodSync(path, 0o755);
 if (mode === 'commit') {
   execFileSync('git', ['add', '-A']);
   execFileSync('git', ['-c', 'user.name=k', '-c', 'user.email=k@k', 'commit', '-q', '-m', 'kit']);

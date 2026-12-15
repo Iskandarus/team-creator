@@ -77,3 +77,14 @@ test("a file the installer created takes the mode of the kit's tree, and one a c
   const modeOf = (path) => git(['ls-files', '-s', '--', path], project.repo).split(' ')[0];
   assert.deepEqual(['bin/kit.sh', 'tasks.md', '.claude/skills/kit/SKILL.md'].map(modeOf), ['100755', '100755', '100644']);
 });
+
+test("a file the installer made executable that the kit's tree holds as one that does not run is committed as one that does not run", async () => {
+  const project = mergedWithEnv(commandSpec(commandKit()));
+  const fake = commandSetup({ KIT_INSTALL_CHMOD: JSON.stringify(['tasks.md']) });
+
+  const run = await runSetup(project.repo, fake.env, GO);
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(git(['ls-tree', BRANCH, '--', 'tasks.md'], project.repo).split(' ')[0], '100644');
+  assert.equal(git(['ls-tree', BRANCH, '--', 'bin/kit.sh'], project.repo).split(' ')[0], '100755');
+});

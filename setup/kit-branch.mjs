@@ -148,9 +148,9 @@ function installByCopy(root, { source, tag, commit, files }, undo) {
 }
 
 /** Installs the kit of `target` by its way; answers its lines, the paths of the kit commit and those of them that run. */
-function installed(root, target, before, undo, say) {
+async function installed(root, target, before, undo, say) {
   if (target.way === 'copy') return installByCopy(root, target, undo);
-  if (target.way === 'command') return { running: [], ...installByCommand(root, target, undo, say) };
+  if (target.way === 'command') return { running: [], ...(await installByCommand(root, target, undo, say)) };
   return installByManifest(root, target, before, undo);
 }
 
@@ -162,9 +162,9 @@ function commitKit(root, target, message, paths = []) {
   else git(commit, root);
 }
 
-function install(root, raw, target, before, undo, say) {
+async function install(root, raw, target, before, undo, say) {
   if (target.board !== null) commitBoard(root, raw, target, (message) => commitKit(root, target, message));
-  const done = installed(root, target, before, undo, say);
+  const done = await installed(root, target, before, undo, say);
   const { paths, running, still = [] } = done;
   mustNotBeIgnored(root, paths);
   stage(root, paths);
@@ -203,13 +203,13 @@ function recordedWay(target, { files, changed, local }) {
   return {};
 }
 
-function makeBranch(root, base, raw, target, { state, save }, say) {
+async function makeBranch(root, base, raw, target, { state, save }, say) {
   const before = pathsOnDisk(root);
   const undo = { fresh: [], doubtful: [] };
   git(['switch', '-q', '-c', SETUP_BRANCH], root);
   let done;
   try {
-    done = install(root, raw, target, before, undo, say);
+    done = await install(root, raw, target, before, undo, say);
   } catch (error) {
     const { failed, branchRemoved } = undoBranch(root, base, undo, before);
     throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful));
@@ -246,7 +246,7 @@ function mustHoldRecordedKit(root, { source, tag, commit }) {
 }
 
 /** Commits the board number and the kit on creator/setup-kit, pushes it and opens its pull request, unless the record or main already holds them; once a kit's own installer ran, in this run or before, `target.quiet` runs every git call with no hook and no file system monitor. */
-export function proposeKit({ root, base, raw, target, record, guide, registration = [], say }) {
+export async function proposeKit({ root, base, raw, target, record, guide, registration = [], say }) {
   const { state, save } = record;
   if (state.kit?.way === 'command') target.quiet?.();
   if (trackedFiles(root).includes(LOCK_FILE)) {
@@ -260,7 +260,7 @@ export function proposeKit({ root, base, raw, target, record, guide, registratio
   const exists = setupBranchExists(root);
   if (exists && !state.kit) throw new SetupError(`The branch ${SETUP_BRANCH} already exists and this setup did not make it; delete it or merge its pull request first.`);
   if (exists) mustHoldRecordedKit(root, state.kit);
-  else makeBranch(root, base, raw, target, record, say);
+  else await makeBranch(root, base, raw, target, record, say);
   if (!tryGit(['remote', 'get-url', 'origin'], root).ok) {
     say(`The project has no remote origin: the branch ${SETUP_BRANCH} holds the kit, and the owner pushes it and opens the pull request.`);
     return;

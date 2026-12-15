@@ -1,6 +1,6 @@
-// The program a kit's own installer names, looked for in the project or on PATH, and its run in the project with its input closed.
+// The program a kit's own installer names, looked for in the project or on PATH, and its start in the project with its input closed and its output on pipes.
 
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 
@@ -26,10 +26,10 @@ export function programOf(name, root) {
   return folders.flatMap((folder) => endings.map((ending) => join(folder, `${name}${ending}`))).find(isProgram);
 }
 
-/** Runs `program` with `args` in `root`, its input closed, through the shell only for a batch file on Windows, which runs no other way. */
+/** Starts `program` with `args` in `root`, its input closed and its output on pipes, through the shell only for a batch file on Windows, which runs no other way, and elsewhere as the leader of a process group of its own, so a stop reaches every process it starts; throws for a word the Windows shell cannot pass. */
 export function spawnProgram(program, args, root) {
   const viaShell = onWindows && /\.(bat|cmd)$/i.test(program);
-  if (viaShell && [program, ...args].some((word) => SHELL_BARRED.test(word))) return { error: new Error('a word of it holds a character the Windows shell cannot pass') };
+  if (viaShell && [program, ...args].some((word) => SHELL_BARRED.test(word))) throw new Error('a word of it holds a character the Windows shell cannot pass');
   const quoted = (word) => (viaShell && !SHELL_SAFE.test(word) ? `"${word}"` : word);
-  return spawnSync(quoted(program), args.map(quoted), { cwd: root, shell: viaShell, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 26 });
+  return spawn(quoted(program), args.map(quoted), { cwd: root, shell: viaShell, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: !onWindows });
 }

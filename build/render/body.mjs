@@ -1,6 +1,6 @@
 // The description of the pull request that proposes a team, from its spec and what the build did.
 
-import { boardKind } from '../../setup/install/steps.mjs';
+import { boardKind, setsUpBoard } from '../../setup/install/steps.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { regressionBullet } from '../spec/regression.mjs';
 import { addProjectLines } from './add-project.mjs';
@@ -20,10 +20,10 @@ export function roleLines(spec, kit) {
 const PREVIEW = "Not to paste yet: after the merge the creator's setup takes or creates the board, and its registration step hands this block again with the board's number, the one to paste. This one shows what the registration will ask.";
 const PREVIEW_NO_BOARD = "Not to paste yet: after the merge and the creator's setup, its registration step hands this block again, the one to paste. This one shows what the registration will ask.";
 
-/** The section on the registration of `spec` for a kit whose board is of the `board` kind of `boardKind`. */
+/** The section on the registration of `spec` for a kit whose board kind, as `boardKind` answers it, is `board`. */
 function registration(spec, board) {
   if (spec.owner?.channel !== 'bot') return addProjectLines(spec, board);
-  return [board === 'default' || board === 'mapped' ? PREVIEW : PREVIEW_NO_BOARD, '', ...addProjectLines(spec, board)];
+  return [setsUpBoard(board) ? PREVIEW : PREVIEW_NO_BOARD, '', ...addProjectLines(spec, board)];
 }
 
 const SEE_TEAM = "The project's `.gitignore` ignores `.claude/*`; the lines for `.claude/` let git see the team's files there.";

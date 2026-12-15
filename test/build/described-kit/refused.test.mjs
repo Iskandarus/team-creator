@@ -67,7 +67,7 @@ const SETTLED = [
   ['a form check whose file is not copied', withProfile({ install: copying(['loop.sh', 'tasks.md']), capabilities: checkedBy('tools/form.sh') }), notCopied('formCheck')],
 ];
 
-/** The spec on the default kit, which has a board of its own, that copies `files` beside the core. */
+/** The spec on the default kit's own loader, form check and hooks, named as files alone, and a board of its own, that copies `files` beside the core. */
 const defaultParts = (files) => () => {
   const { service, worktrees } = specOf('go-cli');
   const capabilities = {

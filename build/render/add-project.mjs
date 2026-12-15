@@ -1,13 +1,12 @@
 // The add-project block of the pull request body: the fields of the service's register script, filled from the team spec.
 
+import { setsUpBoard } from '../../setup/install/steps.mjs';
+
 const MAX_NAME = 40;
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, MAX_NAME).replace(/-+$/, '');
 
 export const blockName = (projectName, repository = '') => slug(projectName) || slug(repository.split('/').pop() ?? '');
-
-/** Whether the setup makes or takes a board of the `board` kind, whose number the block can name. */
-const setsUpBoard = (board) => board === 'default' || board === 'mapped';
 
 const EMPTY_BOARD = {
   own: '`GITHUB_PROJECT` stays empty: the kit of this team keeps its board in its own way, so the service is given none.',
@@ -29,7 +28,7 @@ function fields(spec, board) {
 
 const assignments = (list) => list.map(([key, value]) => `${key}=${value}`);
 
-/** The block of `spec` and the owner's steps around it, for a kit whose board is of the `board` kind of `boardKind`. */
+/** The block of `spec` and the owner's steps around it, for a kit whose board kind, as `boardKind` answers it, is `board`. */
 export function addProjectLines(spec, board = 'default') {
   if (spec?.owner?.channel !== 'bot') {
     return ['The project is not registered in the autopilot service: the owner wants the questions of the team in the chat, and nothing reaches a bot. The service can be set up later with the same variables.'];

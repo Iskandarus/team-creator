@@ -14,7 +14,7 @@ import { addProjectLines } from '../../build/render/add-project.mjs';
 import { configOf } from '../../build/render/config.mjs';
 import { SpecError } from '../../build/spec/fields.mjs';
 import { validSpec } from '../../build/spec/validate.mjs';
-import { stepsOf } from '../install/steps.mjs';
+import { setsUpBoard, stepsOf } from '../install/steps.mjs';
 import { SetupError, setupState } from '../state.mjs';
 import { ownerSteps, projectName, registrationBlock } from './block.mjs';
 import { checkRegistration } from './health.mjs';
@@ -51,7 +51,7 @@ export async function register(root, { env = process.env, say = console.log } = 
     say(OWN_ASK);
     return 0;
   }
-  const madeBoard = steps.board === 'default' || steps.board === 'mapped';
+  const madeBoard = setsUpBoard(steps.board);
   const board = madeBoard ? setupState(common).state.board?.number : undefined;
   if (madeBoard && !board) throw new SetupError('The board does not exist yet: run the setup first, since the block names its number.');
   const name = projectName(spec);

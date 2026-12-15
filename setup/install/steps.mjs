@@ -23,7 +23,7 @@ function entryOf({ files, entry }) {
 }
 
 /** The key the kit's own configuration file of `profile` keeps the board number at, or undefined. */
-export const boardKeyOf = (profile) => configFileOf(profile)?.values.find(({ answer }) => answer === 'board.number')?.key;
+const boardKeyOf = (profile) => configFileOf(profile)?.values.find(({ answer }) => answer === 'board.number')?.key;
 
 /** What the setup does with the board of the kit of `profile`: `default` for the default kit's, `mapped` for a board whose number the kit's own configuration file keeps, `own` for one the owner sets up by the kit's instructions, `none` for a kit without a board. */
 export function boardKind(profile, kit = kitOf(profile)) {
@@ -31,6 +31,8 @@ export function boardKind(profile, kit = kitOf(profile)) {
   if (kit.own.status && kit.own.config) return 'default';
   return boardKeyOf(profile) === undefined ? 'own' : 'mapped';
 }
+
+export const setsUpBoard = (board) => board === 'default' || board === 'mapped';
 
 /** The board of a `mapped` kit: the path, the format and the key of the file that keeps its number, and the words of its states in their order. */
 function mappedBoard(profile) {

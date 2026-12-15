@@ -32,9 +32,11 @@ const files = ${JSON.stringify(INSTALLED)};
 const mode = process.env.KIT_INSTALL_MODE ?? 'install';
 write('bin/kit.sh', files['bin/kit.sh']);
 if (process.env.KIT_INSTALL_SEE) appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install-saw', entries: readdirSync(process.env.KIT_INSTALL_SEE) }) + '\\n');
+const back = JSON.parse(process.env.KIT_INSTALL_BACK ?? '[]').map((path) => [path, statSync(path)]);
 for (const [path, text] of Object.entries(JSON.parse(process.env.KIT_INSTALL_EXTRA ?? '{}'))) write(path, text);
 for (const path of JSON.parse(process.env.KIT_INSTALL_REMOVE ?? '[]')) rmSync(path);
 for (const path of JSON.parse(process.env.KIT_INSTALL_LATER ?? '[]')) utimesSync(path, statSync(path).atime, new Date(statSync(path).mtimeMs + 10000));
+for (const [path, stat] of back) utimesSync(path, stat.atime, stat.mtime);
 for (const args of JSON.parse(process.env.KIT_INSTALL_GIT ?? '[]')) execFileSync('git', args);
 if (mode === 'fail') {
   console.error(process.env.KIT_INSTALL_ERROR);

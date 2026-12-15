@@ -1,7 +1,7 @@
 // The kit of a profile installed by its own installer: the program `install.run` names, run once in the project with its input closed after the owner's go, and the files it wrote taken from what changed there.
 
-import { chmodSync, lstatSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { Refusal } from '../../../.kit/kit/scripts/autopilot/kit/git.mjs';
 import { pathProblem } from '../../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
@@ -71,12 +71,34 @@ const sameContent = (a, b) => a === b || (Buffer.isBuffer(a) && Buffer.isBuffer(
 /** The team's files of `root` before the installer runs, each with what lies there: the record and every path it lists, and of `files` on disk those where a kit never writes. */
 const teamFiles = (root, files) => new Map([...new Set([...recordPaths(root), ...[...files.keys()].filter(teamPlace)])].map((path) => [path, contentAt(root, path)]));
 
-/** Stops at the team's files `team` the installer changed, removed or created, and at any path of `files` on disk after it where a kit never writes that it created; the same bytes are no change, so the paths `found` changed answer without the team's. */
-function mustLeaveTeam(root, run, team, files, found) {
-  const paths = new Set([...team.keys(), ...[...files.keys()].filter(teamPlace)]);
-  const changed = [...paths].filter((path) => !sameContent(team.get(path) ?? null, contentAt(root, path))).sort();
-  if (changed.length > 0) throw new TeamFilesChanged(`the kit's installer ${run} changed ${changed.join(', ')}, files of the team, which change only through the creator's edit`);
-  return { ...found, changed: found.changed.filter((path) => !team.has(path)) };
+/** Puts each of `paths` in `root` back as `team` holds it, by its bytes rather than by what git sees, and removes those the team did not hold; answers those it could not put back. */
+function teamBack(root, team, paths) {
+  const failed = [];
+  for (const path of paths) {
+    const held = team.get(path) ?? null;
+    if (held === 'folder' || sameContent(held, contentAt(root, path))) continue;
+    const file = join(root, path);
+    try {
+      rmSync(file, { recursive: true, force: true });
+      if (held === null) continue;
+      mkdirSync(dirname(file), { recursive: true });
+      if (Buffer.isBuffer(held)) writeFileSync(file, held);
+      else symlinkSync(held.slice('link '.length), file);
+    } catch {
+      failed.push(`put back ${path}`);
+    }
+  }
+  return failed;
+}
+
+/** Stops at the team's files `team` the installer changed, removed or created, and at any path of `files` on disk after it where a kit never writes that it created, with `undo.putBack` putting them back too; the same bytes are no change, so the paths `found` changed answer without the team's. */
+function mustLeaveTeam(root, run, { team, undo }, files, found) {
+  const paths = [...new Set([...team.keys(), ...[...files.keys()].filter(teamPlace)])];
+  const changed = paths.filter((path) => !sameContent(team.get(path) ?? null, contentAt(root, path))).sort();
+  if (changed.length === 0) return { ...found, changed: found.changed.filter((path) => !team.has(path)) };
+  const putBack = undo.putBack;
+  undo.putBack = () => [...putBack(), ...teamBack(root, team, paths)];
+  throw new TeamFilesChanged(`the kit's installer ${run} changed ${changed.join(', ')}, files of the team, which change only through the creator's edit`);
 }
 
 /** Whether `path` lies in a state folder of the kit, as git reads that line of the project's .gitignore. */
@@ -155,7 +177,7 @@ export function installByCommand(root, target, undo, say) {
   if (result.error) throw failure(run, `could not start: ${result.error.message}`);
   if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${lastLine(String(result.stderr ?? ''))}`);
   const local = mustLeaveGitFolder(root, run, gitFolder);
-  const besideTeam = mustLeaveTeam(root, run, team, after, found);
+  const besideTeam = mustLeaveTeam(root, run, { team, undo }, after, found);
   const { files, changed } = written(root, run, besideTeam, { tracked, state });
   writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
   const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(changed, local)];

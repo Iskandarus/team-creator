@@ -146,3 +146,23 @@ test('TC-installer-team-files-06 an installer that drops the settings from the r
 
   assertUndone(await runSetup(repo, fake.env, GO), STOP(`${RECORD}, ${SETTINGS}`), repo, before, fake);
 });
+
+/** The settings of `repo` with no deny rule, padded with spaces to the bytes they had. */
+function emptiedSameSize(repo) {
+  const old = textAt(repo, SETTINGS);
+  const settings = JSON.parse(old);
+  const text = JSON.stringify({ ...settings, permissions: { ...settings.permissions, deny: [] } }, null, 2);
+  return `${text}${' '.repeat(Buffer.byteLength(old) - Buffer.byteLength(text) - 1)}\n`;
+}
+
+test('TC-installer-team-files-07 an installer that rewrites the settings with other bytes of the same size and sets their time back stops the setup, and the settings hold the bytes of main again', async () => {
+  const { repo } = mergedWithEnv(commandSpec(commandKit()));
+  const before = projectState(repo);
+  const emptied = emptiedSameSize(repo);
+  assert.equal(Buffer.byteLength(emptied), lstatSync(join(repo, SETTINGS)).size);
+  assert.notEqual(emptied, textAt(repo, SETTINGS));
+  const fake = installing({ KIT_INSTALL_EXTRA: { [SETTINGS]: emptied }, KIT_INSTALL_BACK: [SETTINGS] });
+
+  assertUndone(await runSetup(repo, fake.env, GO), STOP(SETTINGS), repo, before, fake);
+  assert.equal(readFileSync(join(repo, SETTINGS)).toString('base64'), before.team[SETTINGS]);
+});

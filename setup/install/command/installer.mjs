@@ -1,17 +1,15 @@
 // The kit of a profile installed by its own installer: the program `install.run` names, run once in the project with its input closed after the owner's go, and the files it wrote taken from what changed there.
 
-import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { CONFIG_FILE } from '../../../.kit/kit/scripts/autopilot/config/load.mjs';
-import { Refusal } from '../../../.kit/kit/scripts/autopilot/kit/git.mjs';
-import { pathProblem } from '../../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
-import { LOCK_FILE, TEAM_RECORD, lockBytes, teamRecordPaths } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { chmodSync, lstatSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { LOCK_FILE, lockBytes } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { gitCommonDir, ignoredNames, trackedFiles } from '../../../build/git.mjs';
 import { hides } from '../../kit-check/profile/state.mjs';
 import { SetupError } from '../../state.mjs';
 import { ignoredStop } from '../texts.mjs';
 import { gitFolderBack, keepGitFolder } from './git-folder.mjs';
+import { heldBack, heldPaths, holdFiles, mustLeaveHeld } from './instructions/held.mjs';
 import { programOf } from './program.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
 import { indexChanged, refsMoved } from './refs.mjs';
@@ -31,96 +29,6 @@ export const noGo = ({ run, tag, source }) => `The kit is installed by its own i
 const LINGERING = `some of its processes had not ended within ${STOP_WAIT_SECONDS} s, and the undo ran beside them`;
 
 const failure = (run, problem) => new SetupError(`the kit's installer ${run} ${problem}`);
-
-/** The stop at an installer that changed the team's own files, which a second run with it meets again. */
-class TeamFilesChanged extends SetupError {
-  secondRun = 'stops the same way until the installer or the team changes';
-}
-
-/** Whether `path` lies where a kit never writes, in any case: under .claude/agents/, or at or under CLAUDE.md or the configuration at the root; .claude and .claude/agents themselves when they are no folder. */
-function teamPlace(path) {
-  const low = path.toLowerCase();
-  return low === '.claude' || low === '.claude/agents' || low.startsWith('.claude/agents/') || low === 'claude.md' || low.startsWith('claude.md/') || low === CONFIG_FILE.toLowerCase() || low.startsWith(`${CONFIG_FILE.toLowerCase()}/`);
-}
-
-/** The paths of the creator's record on disk with the record itself, refused as a SetupError when the record cannot be read or names a path outside the project. */
-function recordPaths(root) {
-  let paths;
-  try {
-    paths = teamRecordPaths(root);
-  } catch (error) {
-    if (error instanceof Refusal) throw new SetupError(`${error.message}; the owner fixes it on main, and runs the setup again.`);
-    throw error;
-  }
-  const unsafe = paths.find((path) => pathProblem(path) !== null);
-  if (unsafe !== undefined) throw new SetupError(`${TEAM_RECORD} names ${unsafe}, which ${pathProblem(unsafe)}; the owner fixes it on main, and runs the setup again.`);
-  return paths;
-}
-
-/** What lies at `path` in `root`: the bytes of a file, the target of a link, 'folder', or null for nothing. */
-function contentAt(root, path) {
-  const file = join(root, path);
-  let stat;
-  try {
-    stat = lstatSync(file);
-  } catch (error) {
-    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
-    throw error;
-  }
-  if (stat.isSymbolicLink()) return `link ${readlinkSync(file)}`;
-  return stat.isFile() ? readFileSync(file) : 'folder';
-}
-
-const sameContent = (a, b) => a === b || (Buffer.isBuffer(a) && Buffer.isBuffer(b) && a.equals(b));
-
-/** The team's files of `root` before the installer runs, each with what lies there: the record and every path it lists, and of `files` on disk those where a kit never writes. */
-const teamFiles = (root, files) => new Map([...new Set([...recordPaths(root), ...[...files.keys()].filter(teamPlace)])].map((path) => [path, contentAt(root, path)]));
-
-/** Whether a folder `path` lies in under `root` is a link, up to the first that is no folder on disk. */
-function linkedParent(root, path) {
-  const parts = path.split('/');
-  for (let count = 1; count < parts.length; count += 1) {
-    const stat = lstatSync(join(root, ...parts.slice(0, count)), { throwIfNoEntry: false });
-    if (stat === undefined) return false;
-    if (stat.isSymbolicLink()) return true;
-    if (!stat.isDirectory()) return false;
-  }
-  return false;
-}
-
-/** Puts each of `paths` in `root` back as `team` holds it, by its bytes rather than by what git sees, and removes a file or link at those the team did not hold, never a folder there nor a path under a linked folder; answers those it could not put back. */
-function teamBack(root, team, paths) {
-  const failed = [];
-  for (const path of paths) {
-    const held = team.get(path) ?? null;
-    if (held === 'folder') continue;
-    const file = join(root, path);
-    try {
-      if (linkedParent(root, path)) throw new Error(`a folder of ${path} is a link`);
-      const now = contentAt(root, path);
-      if (sameContent(held, now) || (held === null && now === 'folder')) continue;
-      rmSync(file, { recursive: now === 'folder', force: true });
-      if (held === null) continue;
-      mkdirSync(dirname(file), { recursive: true });
-      if (Buffer.isBuffer(held)) writeFileSync(file, held);
-      else symlinkSync(held.slice('link '.length), file);
-    } catch {
-      failed.push(`put back ${path}`);
-    }
-  }
-  return failed;
-}
-
-/** The team's paths `team` holds with those of `files` on disk where a kit never writes. */
-const teamPaths = (team, files) => [...new Set([...team.keys(), ...[...files.keys()].filter(teamPlace)])];
-
-/** Stops at the team's `paths` the installer changed, removed or created against `team`, naming none that lies under another it names; the same bytes are no change, so the paths `found` changed answer without the team's. */
-function mustLeaveTeam(root, run, team, paths, found) {
-  const changed = paths.filter((path) => !sameContent(team.get(path) ?? null, contentAt(root, path))).sort();
-  if (changed.length === 0) return { ...found, changed: found.changed.filter((path) => !team.has(path)) };
-  const named = changed.filter((path) => !changed.some((other) => path.startsWith(`${other}/`)));
-  throw new TeamFilesChanged(`the kit's installer ${run} changed ${named.join(', ')}, files of the team, which change only through the creator's edit`);
-}
 
 /** Whether `path` lies in a state folder of the kit, as git reads that line of the project's .gitignore. */
 const inState = (path, state) => state.some((folder) => hides(folder, path));
@@ -182,12 +90,12 @@ export async function installByCommand(root, target, undo, say) {
   const tracked = new Set(trackedFiles(root));
   const gitFolder = keepGitFolder(root);
   const before = filesUnder(root);
-  const team = teamFiles(root, before);
-  let paths = [...team.keys()];
+  const held = holdFiles(root, before);
+  let paths = [...held.bytes.keys()];
   const kept = keepIgnored(root, gitCommonDir(root));
   undo.discard = kept.discard;
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
-  undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...teamBack(root, team, paths)];
+  undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...heldBack(root, held, paths)];
   say(`Running the kit's own installer in the project: ${run}`);
   let result;
   let found;
@@ -196,7 +104,7 @@ export async function installByCommand(root, target, undo, say) {
   } finally {
     quiet();
     const after = filesUnder(root);
-    paths = teamPaths(team, after);
+    paths = heldPaths(held, after);
     found = differences(before, after);
     undo.fresh = found.created;
   }
@@ -204,8 +112,7 @@ export async function installByCommand(root, target, undo, say) {
   if (result.stopped) throw failure(run, `ran longer than ${limit} seconds and was stopped: ${result.last}${result.ended ? '' : `; ${LINGERING}`}`);
   if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${result.last}`);
   const local = mustLeaveGitFolder(root, run, gitFolder);
-  const besideTeam = mustLeaveTeam(root, run, team, paths, found);
-  const { files, changed } = written(root, run, besideTeam, { tracked, state });
+  const { files, changed } = written(root, run, mustLeaveHeld(root, run, held, paths, found), { tracked, state });
   writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
   const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(changed, local)];
   return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOn(root, files, target) };

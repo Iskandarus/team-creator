@@ -1,10 +1,10 @@
-// The long modes of the stand-in installer, each noting its pids in KIT_INSTALL_PIDS and ending by itself after 30 s: `stream` prints a line in two pieces and a warning, then waits for KIT_INSTALL_RELEASE; `hang` starts a grandchild, says what it waits for and hangs, or for a `holder` grandchild exits while that one holds its output; `flood` writes 65 MiB to each pipe, then exits with KIT_INSTALL_CODE when it names one.
+// The long modes of the stand-in installer, each noting its pids in KIT_INSTALL_PIDS and ending by itself after 300 s: `stream` prints a line in two pieces and a warning, then waits for KIT_INSTALL_RELEASE; `hang` starts a grandchild, says what it waits for and hangs, or for a `holder` grandchild exits while that one holds its output; `flood` writes 65 MiB to each pipe, then exits with KIT_INSTALL_CODE when it names one.
 
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const LIFETIME_MS = 30000;
+const LIFETIME_MS = 300000;
 const FLOOD_MIB = 65;
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

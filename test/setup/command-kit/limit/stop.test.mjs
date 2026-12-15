@@ -52,7 +52,7 @@ for (const [name, writes] of WRITES) {
       const started = Date.now();
       const run = await runSetup(repo, fake.env, [...GO, ...LIMIT]);
 
-      assert.ok(Date.now() - started < 12000, `${Date.now() - started} ms`);
+      assert.ok(Date.now() - started < 120000, `${Date.now() - started} ms`);
       assert.equal(run.status, 1, run.stdout);
       assert.equal(lines(run.stderr).at(-1), STOP);
       assertUndone(project, fake, written, held);

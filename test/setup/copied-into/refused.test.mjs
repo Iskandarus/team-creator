@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { appendFileSync, chmodSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
-import { commitFiles, mergedTeam } from '../../build/described-kit/support.mjs';
+import { commitFiles, mergedTeam, specOn } from '../../build/described-kit/support.mjs';
 import { commonDir, git, removeTempFolders, tempFolder } from '../../support.mjs';
+import { loopKit } from '../kit-profile/support.mjs';
 import { BRANCH, LOCK, assertNothingWritten, namedSetup } from '../named-kit/support.mjs';
 import { lines, runSetup } from '../support.mjs';
 
@@ -80,6 +81,9 @@ function fileLink(target, path) {
   }
 }
 
+const NO_LINK = 'the system refuses to make a file symbolic link here (EPERM); the cloud suite on Linux runs it';
+const fileLinkLine = (path) => `the project has a link at ${path}, where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`;
+
 test('TC-copy-into-folder-08 a file link where the kit copies a file stops the setup before any read or write, and the place it leads to stays as it was', async (t) => {
   const project = mergedTeam(intoSpec(intoKit()));
   const { repo } = project;
@@ -91,12 +95,61 @@ test('TC-copy-into-folder-08 a file link where the kit copies a file stops the s
   const mode = statSync(kitBytes).mode;
 
   for (const target of [join(outside, 'absent.md'), kitBytes]) {
-    if (!fileLink(target, join(repo, SKILL))) return t.skip('the system refuses to make a file symbolic link here (EPERM); the cloud suite on Linux runs it');
+    if (!fileLink(target, join(repo, SKILL))) return t.skip(NO_LINK);
 
-    await assertStopsWith(project, `the project has a link at ${SKILL}, where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
+    await assertStopsWith(project, fileLinkLine(SKILL));
 
     assert.deepEqual(readdirSync(outside), ['SKILL.md'], target);
     rmSync(join(repo, SKILL));
   }
   assert.deepEqual([readFileSync(kitBytes, 'utf8'), statSync(kitBytes).mode], [TEXTS['skill/loop/SKILL.md'], mode]);
+});
+
+const BIN = 'bin/loop.sh';
+
+/** The loop spec on `kit`, copied at its own paths, with its loop at bin/loop.sh. */
+const binSpec = (kit) => specOn(kit, {
+  install: { way: 'copy', files: [BIN, 'tasks.md'] },
+  capabilities: { start: { commands: [{ run: `./${BIN}`, held: BIN }] } },
+  beyond: [{ name: 'stop word', sentence: 'The loop ends at the stop word.', run: `./${BIN} --stop`, held: BIN }],
+});
+
+/** The merged team on `spec`, with `path` listed in the project's own exclude rules. */
+function mergedExcluding(spec, path) {
+  const project = mergedTeam(spec);
+  appendFileSync(join(commonDir(project.repo), 'info', 'exclude'), `/${path}\n`);
+  return project;
+}
+
+test('TC-copy-into-folder-09 a junction on the way to a file of a kit copied at its own paths stops the setup before any write, and the folder it leads to stays as it was', async () => {
+  const project = mergedExcluding(binSpec(loopKit({ paths: { loop: BIN } })), 'bin');
+  const outside = tempFolder('copied-into-outside-');
+  writeFileSync(join(outside, 'keep.txt'), KEEP);
+  symlinkSync(outside, join(project.repo, 'bin'), 'junction');
+
+  await assertStopsWith(project, `the project has a link at bin, on the way to ${BIN} where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
+
+  assert.deepEqual(readdirSync(outside), ['keep.txt']);
+  assert.equal(readFileSync(join(outside, 'keep.txt'), 'utf8'), KEEP);
+});
+
+test('TC-copy-into-folder-09 a file link where a kit copied at its own paths copies a file stops the setup before any write, and the path it leads to stays absent', async (t) => {
+  const project = mergedExcluding(specOn(loopKit()), 'tasks.md');
+  const outside = tempFolder('copied-into-outside-');
+  if (!fileLink(join(outside, 'absent.md'), join(project.repo, 'tasks.md'))) return t.skip(NO_LINK);
+
+  await assertStopsWith(project, fileLinkLine('tasks.md'));
+
+  assert.deepEqual(readdirSync(outside), []);
+});
+
+test('TC-copy-into-folder-09 a file link at the lock of a kit copied into a folder stops the setup before any write, and the file it leads to stays as it was', async (t) => {
+  const project = mergedExcluding(intoSpec(intoKit()), LOCK);
+  const outsideFile = join(tempFolder('copied-into-outside-'), 'lock.json');
+  writeFileSync(outsideFile, KEEP);
+  if (!fileLink(outsideFile, join(project.repo, LOCK))) return t.skip(NO_LINK);
+
+  await assertStopsWith(project, fileLinkLine(LOCK));
+
+  assert.equal(readFileSync(outsideFile, 'utf8'), KEEP);
 });

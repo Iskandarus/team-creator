@@ -73,16 +73,27 @@ export function modesAt(source, commit) {
 
 const foldersOn = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
 
-/** Stops before any read or write when a folder of the project at `root` on the way to `into.to`, or from there to a file of `files`, is a link, or so is a path of `written` the copy writes a file to, through which a copy would write elsewhere. */
+/** The first link of the project at `root` among `steps`, a path and the folders on the way to it, shortest first; none past a step that is absent or no folder. */
+function firstLink(root, steps) {
+  for (const step of steps) {
+    const entry = lstatSync(join(root, step), { throwIfNoEntry: false });
+    if (entry?.isSymbolicLink()) return step;
+    if (entry === undefined || !entry.isDirectory()) return undefined;
+  }
+  return undefined;
+}
+
+/** Stops before any read or write when a folder of the project at `root` on the way to `into.to`, or from there to a file of `files`, is a link, or so is a path of `written` the copy writes a file to or a folder on the way to it, through which a copy would write elsewhere. */
 export function refuseLinks(root, into, files, written) {
-  const isLink = (path) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isSymbolicLink() === true;
   if (into !== undefined) {
-    const folders = [...new Set([into.to, ...[...files.keys()].filter((path) => path.startsWith(into.to))].flatMap(foldersOn))].sort((a, b) => a.length - b.length);
-    const link = folders.find(isLink);
+    const link = [into.to, ...[...files.keys()].filter((path) => path.startsWith(into.to))].map((path) => firstLink(root, foldersOn(path))).find((found) => found !== undefined);
     if (link !== undefined) throw new SetupError(`the project has a link at ${link}, on the way to ${into.to} where the kit is copied, and nothing was written; the owner removes the link and runs the setup again`);
   }
-  const file = written.find(isLink);
-  if (file !== undefined) throw new SetupError(`the project has a link at ${file}, where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
+  for (const path of written) {
+    const link = firstLink(root, [...foldersOn(path), path]);
+    if (link === path) throw new SetupError(`the project has a link at ${path}, where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
+    if (link !== undefined) throw new SetupError(`the project has a link at ${link}, on the way to ${path} where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
+  }
 }
 
 /** Stops before any write when the project at `root` has a path of `files` with other bytes, or something other than a file there. */

@@ -12,7 +12,7 @@ const MAIN_SERVERS = '{"mcpServers":{}}\n';
 const SERVERS = '{"mcpServers":{"kit":{"command":"kit-mcp"}}}\n';
 const NOTES = '# Notes\n';
 const ALSO_WROTE = 'The installer also wrote';
-const REMOVED = '; the branch creator/setup-kit was removed, and a second run installs the kit again';
+const REMOVED = '; the branch creator/setup-kit was removed, and a second run stops the same way until the installer or the flag changes';
 
 /** The stop at an installer that changed tracked files the clone marks for git to take as unchanged, `paths` sorted, with the note of the undo. */
 const FLAGGED = (paths) => `the kit's installer ${RUN} changed ${[...paths].sort().join(', ')}, which this clone marks for git to take as unchanged (skip-worktree or assume-unchanged); the setup put back what the project had there and takes no such file${REMOVED}`;

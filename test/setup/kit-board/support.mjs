@@ -1,6 +1,7 @@
 // The kits of the board cases: the loop kit and the fork whose own configuration keeps the board number, or that keep a board their own way, and the reads of the board the stand-in gh holds.
 
 import { git } from '../../support.mjs';
+import { configKit } from '../../build/config-file/support.mjs';
 import { forkSpec, specOn } from '../../build/described-kit/support.mjs';
 import { KEYS } from '../kit-profile/support.mjs';
 import { BRANCH } from '../named-kit/support.mjs';
@@ -21,6 +22,20 @@ const value = (key, answer = key) => ({ key, answer });
 
 /** The configuration of the loop kit, kept in `KIT_FILE` with `values`, held by loop.sh. */
 export const loopConfig = (values = [value('project.name'), value('board.number')]) => ({ files: ['loop.sh'], file: { path: KIT_FILE, format: 'toml', values } });
+
+/** The starting texts of the board kit, each holding the board number 1, by format. */
+export const STARTING_TEXTS = {
+  toml: { path: KIT_FILE, from: 'templates/config.toml', text: 'name = "my project"\n\n[board]\nnumber = 1\n' },
+  json: { path: 'loop/config.json', from: 'templates/config.json', text: '{"name": "my project", "board": {"number": 1}}\n' },
+};
+
+/** A loop kit whose starting text in `format` holds the board number 1, and the board spec on it with the board number `number` when given. */
+export function startingTextTeam(format = 'toml', number) {
+  const { path, from, text } = STARTING_TEXTS[format];
+  const kit = configKit({ [from]: text });
+  const spec = boardSpec(kit, { config: { files: ['loop.sh'], file: { path, format, from, values: [value('name', 'project.name'), value('board.number')] } } });
+  return { kit, path, spec: number === undefined ? spec : { ...spec, project: { ...spec.project, board: { ...spec.project.board, number } } } };
+}
 
 /** The board of the loop kit, held by loop.sh, with the words Todo, Doing and Done. */
 export const LOOP_BOARD = { files: ['loop.sh'], words: WORDS };

@@ -14,11 +14,13 @@ import { addProjectLines } from '../../build/render/add-project.mjs';
 import { configOf } from '../../build/render/config.mjs';
 import { SpecError } from '../../build/spec/fields.mjs';
 import { validSpec } from '../../build/spec/validate.mjs';
+import { stepsOf } from '../install/steps.mjs';
 import { SetupError, setupState } from '../state.mjs';
 import { ownerSteps, projectName, registrationBlock } from './block.mjs';
 import { checkRegistration } from './health.mjs';
 
 export const REGISTER = fileURLToPath(import.meta.url);
+const OWN_ASK = 'The kit of this team asks the owner its own way: there is nothing to register in the autopilot service.';
 const checkHeading = (spec) => `The check, with ${spec.service.tokenVariable}:`;
 
 function teamSpec(common) {
@@ -36,12 +38,16 @@ function teamSpec(common) {
   }
 }
 
-/** Hands the owner the block and the steps of the project at `root`, checks its registration and answers the exit code of the check. */
+/** Hands the owner the block and the steps of the project at `root`, checks its registration and answers the exit code of the check; a team in the chat, or on a kit that asks the owner its own way, has nothing to register. */
 export async function register(root, { env = process.env, say = console.log } = {}) {
   const common = gitCommonDir(root);
   const spec = teamSpec(common);
   if (spec.owner.channel !== 'bot') {
     say(addProjectLines(spec)[0]);
+    return 0;
+  }
+  if (!stepsOf(spec).asks) {
+    say(OWN_ASK);
     return 0;
   }
   const board = setupState(common).state.board?.number;

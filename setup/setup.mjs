@@ -131,7 +131,7 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
   try {
     restore = waitOutRateLimits({ say, sleep });
     const { board, guide } = boardOf(steps, { root, raw, spec, record, say, sleep });
-    const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board?.number) : [];
+    const registration = spec.owner.channel === 'bot' && steps.asks ? registrationBlock(spec, board?.number) : [];
     const { remove, ...installed } = kit;
     const list = steps.entry === null || spec.firstTasks.length === 0 ? null : { ...steps.entry, tasks: spec.firstTasks };
     proposeKit({ root, base, raw, target: { ...installed, board, list, loaded: config !== null, updates: steps.updates, quiet: quiet.on }, record, guide, registration, say });

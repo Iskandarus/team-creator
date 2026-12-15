@@ -30,3 +30,7 @@ The Lead settled how the first tasks reach a kit that keeps its tasks in a file 
 - **The file.** A file that does not end its last line gets a line end first, and a file with Windows line ends gets them on the new lines too. A title whose line the file holds already is not appended again; when every one is there, no commit is made and the setup says `The first tasks are in <file> already: the setup appended none.`
 - **The lock.** The task file is a kit file, and the lock keeps its hash as the kit shipped it, so an update that compares the kit files with the lock sees the appended lines as a change made in the project. The kit's pull request says so: ``The first tasks of the team are appended to `<file>` in a commit of their own, so it differs from its hash in the lock by those lines.``
 - **A second run** with the branch, the pull request or the kit on `main` appends nothing, since the record of the setup holds the file.
+
+## The registration
+
+A team with the bot channel on a kit that asks the owner by something other than the default `ask` step has nothing to register in the autopilot service: `setup/register/register.mjs` says `The kit of this team asks the owner its own way: there is nothing to register in the autopilot service.` with exit 0, calls no service and no gh, and the kit's pull request carries no registration block.

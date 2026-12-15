@@ -13,8 +13,8 @@ const DEFAULT_LOADER = 'scripts/autopilot/config/load.mjs';
 const KEY_PART = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/;
 const MOST_PARTS = 5;
 
-/** The first folders of a project another tool or the team reads, where a kit's configuration may not go. */
-const NOT_THE_KITS = ['.claude', '.github', '.githooks', '.husky', '.vscode', '.idea', '.cursor', '.devcontainer', '.cargo', '.config', 'node_modules', 'docs'];
+/** The folders another tool or the team reads, at any depth of a project, where a kit's configuration may not go. */
+const NOT_THE_KITS = ['.claude', '.github', '.githooks', '.husky', '.vscode', '.idea', '.cursor', '.devcontainer', '.cargo', '.config', '.codex', '.gemini', '.gitlab', '.circleci', '.zed', '.kiro', '.continue', '.windsurf', 'node_modules', 'docs'];
 
 const FIELD = 'capabilities.config.file';
 
@@ -26,7 +26,7 @@ function isKitsPath(path, format) {
   const read = readItem(path);
   if (read.problem || read.kind !== 'file' || !path.endsWith(`.${format}`)) return false;
   const parts = path.split('/');
-  return parts.length > 1 && !NOT_THE_KITS.includes(parts[0].toLowerCase());
+  return parts.length > 1 && !parts.slice(0, -1).some((folder) => NOT_THE_KITS.includes(folder.toLowerCase()));
 }
 
 function from(value, refuse) {

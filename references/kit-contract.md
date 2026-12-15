@@ -81,7 +81,7 @@ A kit with a JSON or a TOML configuration of its own names it under `capabilitie
 | --- | --- |
 | `file` beside the default loader | `capabilities.config.file is not for the loader of the default kit, which reads autopilot.config.json.` |
 | Another format | `capabilities.config.file.format must be one of json, toml.` |
-| `path` at the root, outside the project, with a first part `.claude`, `.github`, `.githooks`, `.husky`, `.vscode`, `.idea`, `.cursor`, `.devcontainer`, `.cargo`, `.config`, `node_modules` or `docs` in any case of letters, or not ending with the format's extension | `capabilities.config.file.path must be a .json or .toml file in a folder of the kit's own.` |
+| `path` at the root, outside the project, with a folder at any depth named `.claude`, `.github`, `.githooks`, `.husky`, `.vscode`, `.idea`, `.cursor`, `.devcontainer`, `.cargo`, `.config`, `.codex`, `.gemini`, `.gitlab`, `.circleci`, `.zed`, `.kiro`, `.continue`, `.windsurf`, `node_modules` or `docs` in any case of letters, or not ending with the format's extension | `capabilities.config.file.path must be a .json or .toml file in a folder of the kit's own.` |
 | A malformed key | `capabilities.config.file.values[0].key is not a dotted name.` |
 | Another answer | `capabilities.config.file.values[0].answer is not an answer the creator has.` |
 | A key that repeats one before it or lies under it or over it | `capabilities.config.file.values[1].key repeats or lies under another key.` |

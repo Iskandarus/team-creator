@@ -73,3 +73,11 @@ test('a profile whose configuration file fits is read, and the kit that holds it
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.ok(JSON.parse(run.stdout).has.includes('config'));
 });
+
+const OTHER_TOOLS = ['.codex/config.toml', '.gemini/settings.json', '.gitlab/x.json', '.circleci/x.json', '.zed/x.json', '.kiro/x.json', '.continue/x.json', '.windsurf/x.json', 'loop/.claude/config.json', 'loop/.github/x.json'];
+
+for (const path of OTHER_TOOLS) {
+  test(`TC-kit-config-file-08 a configuration file in a folder another tool reads is refused before anything is fetched: ${path}`, () => {
+    assertRefused(shippedWith({ path, format: path.endsWith('.toml') ? 'toml' : 'json' }), PATH);
+  });
+}

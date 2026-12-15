@@ -83,7 +83,7 @@ export function refuseMovedCopy(record, kit) {
   const [recorded, named] = [intoOf(record.spec?.kit), intoOf(kit)];
   if (JSON.stringify(recorded) === JSON.stringify(named)) return;
   const sameTo = recorded !== null && named !== null && typeof recorded.to === 'string' && recorded.to === named.to;
-  const [was, now] = sameTo ? [`from ${folderOf(recorded.from)} ${placeOf(recorded)}`, `from ${named.from}`] : [placeOf(recorded), placeOf(named)];
+  const [was, now] = sameTo ? [`from ${folderOf(recorded.from)} ${placeOf(recorded)}`, `from ${folderOf(named.from)}`] : [placeOf(recorded), placeOf(named)];
   throw new SpecError(`the kit of the team on main is copied ${was}, and an edit does not copy it ${now}; nothing was written`);
 }
 

@@ -1,7 +1,9 @@
-import { KIT_TOML, configKit, configSpec } from './support.mjs';
+import { KIT_TOML, configKit, configProfile, configSpec, noKit } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { buildOn, commitFiles, mergedTeam, proposeOn } from '../described-kit/support.mjs';
+import { buildOn, commitFiles, loopOf, mergedTeam, proposeOn } from '../described-kit/support.mjs';
+import { editCommits } from '../../../build/render/kit/commits.mjs';
+import { validProfile } from '../../../setup/kit-check/profile/format.mjs';
 import { EDIT_BRANCH, editSpec, recordAt, sectionText, shown } from '../../edit/support.mjs';
 import { git, removeTempFolders } from '../../support.mjs';
 
@@ -50,4 +52,14 @@ test('TC-kit-config-file-03 an edit keeps the configuration the project changed,
   assert.ok(kept.includes(`- \`${FILE}\` (its bytes on main are not what the creator wrote): kept whole. The fields the creator would set:\n  - \`limits.lines\`: \`300\``), pull.body);
   assert.deepEqual(kept.split('\n').filter((line) => /^\s+- `model`/.test(line)), []);
   assert.equal(recordAt(repo, EDIT_BRANCH).spec.project.board.number, 17);
+});
+
+test('the commit of an edit removes the earlier configuration of a corrected profile, whatever other group there is', () => {
+  const profile = (file) => validProfile(configProfile(noKit(), file));
+  const groupOf = (commits, path) => commits.find(({ paths }) => paths.includes(path));
+  const moved = editCommits(profile({ path: 'kit/config.toml' }), [FILE], ['kit/config.toml', FILE]);
+  const removed = editCommits(validProfile(loopOf(noKit())), [FILE], [FILE]);
+
+  assert.deepEqual([groupOf(moved, FILE).paths, groupOf(moved, FILE).message.split('\n')[0]], [['kit/config.toml', FILE], 'Move the configuration of the kit']);
+  assert.deepEqual([groupOf(removed, FILE).paths, groupOf(removed, FILE).message.split('\n')[0]], [[FILE], 'Remove the configuration of the kit']);
 });

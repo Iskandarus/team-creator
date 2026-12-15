@@ -54,6 +54,17 @@ export function copiedFiles({ source, profile }, commit) {
   }
 }
 
+/** Whether each regular file of the tree of `commit` of `source` runs, by its path, read from a bare its source's branches and tags fill. */
+export function modesAt(source, commit) {
+  const folder = mkdtempSync(join(tmpdir(), 'creator-modes-'));
+  try {
+    const tree = treeOf(heldSource(source, commit, folder), commit);
+    return new Map([...tree].filter(([, { mode }]) => REGULAR.includes(mode)).map(([path, { mode }]) => [path, mode === '100755']));
+  } finally {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
 /** Stops before any write when the project at `root` has a path of `files` with other bytes, or something other than a file there. */
 export function refuseOtherBytes(root, files, { source, commit }) {
   const differing = [...files].filter(([path, { bytes }]) => {

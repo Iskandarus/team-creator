@@ -15,7 +15,7 @@ A team the creator builds runs on the autopilot kit its project installs, and th
 
 ## The profile
 
-A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The files of a team are rendered from a profile ([its documents](#the-documents-of-a-team) and [the rest](#the-files-outside-the-templates)), and so are the texts of [its proposal](#the-proposal-of-a-team). A team spec gives the profile of its kit [inline](#a-described-kit-in-a-team-spec); a kit it names without one is checked against [the contract](#the-contract) with `check.mjs`, and the setup installs a described kit of the way `manifest` or `copy` ([below](#the-setup-of-a-described-kit)).
+A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The files of a team are rendered from a profile ([its documents](#the-documents-of-a-team) and [the rest](#the-files-outside-the-templates)), and so are the texts of [its proposal](#the-proposal-of-a-team). A team spec gives the profile of its kit [inline](#a-described-kit-in-a-team-spec); a kit it names without one is checked against [the contract](#the-contract) with `check.mjs`, and the setup installs a described kit by its way ([its own page](setup/described-kit.md)).
 
 | Outcome | Exit | The line |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | --- | --- |
 | `source` | A git address by the rules of the spec's `kit.source`: `https`, `ssh`, `git` or `file`, or `user@host:path`, with no password, no https user name and none of the characters a shell or a web address reads as more (a backtick, `$`, `(`, `)`, `;`, `&`, `<`, `>`, `"`, `'`, `\`, `?`, `#` and the pipe); and none of the characters a text may not hold |
 | `pin` | Exactly one of `tag` and `commit`, the commit as 40 lowercase hex digits; a tag must give a commit, and one the source lists that gives none or cannot be fetched answers `the tag T cannot be read from S` |
-| `install` | `way` is `manifest` (the pinned installer reads `autopilot-kit.json`, which takes a tag), `copy` (the paths in `files` are copied, each to the same path of the project, so `files` names at least one) or `command` (the kit's own installer, named in `run`, a field of this way alone); `files` and `seeds` are optional lists of items |
+| `install` | `way` is `manifest` (the pinned installer reads `autopilot-kit.json`, which takes a tag), `copy` (the paths in `files` are copied, each to the same path of the project, so `files` names at least one) or `command` (the kit's own installer, named in `run`, a field of this way alone, which takes a tag and names it as a word, with or without its `v`); `files` and `seeds` are optional lists of items, and `outside` an optional list of texts, the steps outside the project the owner runs by hand |
 | `capabilities` | Every key of the table below, each the word `"lacks"` or an object with `commands`, `files` and `words`, at least one command or file among them |
 | `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |
 | `capabilities.<key>.files` | A list of items |
@@ -112,7 +112,7 @@ The `kit` of a team spec takes a profile beside its source, with a tag or with a
 - **The spec may leave out `service`** for a profile that names neither the default loader nor the default `ask`, and `worktrees` for one that does not name the default loader and lacks worktrees. The pinned loader then checks the other answers with stand-ins that reach no file. Only a field that is absent is left out: a null is refused on every kit with a line that says the field must be an object.
 - **`testers` on a kit without testers** are taken, left out of the team and named in the description.
 - **What the project holds** is looked at before the fetch too: `git tracks files in <folder>, which the profile names as the kit's state; nothing was written`, and an answer the pinned loader refuses stops there.
-- **The setup installs it** as [below](#the-setup-of-a-described-kit).
+- **The setup installs it** as [its own page](setup/described-kit.md) says.
 
 | Fault | Line after `team spec: ` |
 | --- | --- |
@@ -140,15 +140,11 @@ With `install.way` `command` the kit's own installer may put its files anywhere,
 
 ### The setup of a described kit
 
-The setup installs the kit of the spec's profile and takes only the steps that kit has a use for (`setup/install/`); a kit described with the default kit's source and `install.way` `manifest`, such as the shipped profile given inline, is set up as the default kit is.
+The setup installs the kit of the spec's profile by its way, `manifest`, `copy` or `command`, and takes only the steps that kit has a use for: [setup/described-kit.md](setup/described-kit.md).
 
-- **`manifest`**: the static check of [the profile](#the-profile) gives the commit, and the pinned installer installs it from the local snapshot of that commit, as for a fork named without a profile; the default loader checks `autopilot.config.json` only when the profile names it.
-- **`copy`**: before anything is fetched by its hash, the branches and the tags of the source are fetched, and a commit none of them holds stops the setup with `the kit at <commit> of <source> is on no branch and no tag of its source, and nothing was written`, since a host serves a commit pushed only to a fork. The files `install.files` names at that commit, a folder by every regular file under it, are copied each to the same path, and the lock `autopilot-kit.lock.json` takes the default shape, with `tag` null for a commit pin, so the edit and a second run read it as they read the default kit's. A file to copy the project has with other bytes stops it before any write: `the project already has <paths> with other bytes than the kit at <commit> of <source>, and nothing was written; ...`; equal bytes pass. The kit commit runs no hook (`core.hooksPath` pointed at an empty temp folder), so a file it copies into the project's hooks folder never runs during the setup. The pull request, `Install the kit of the team`, and its commit name the source and the commit, and neither the default kit, its `kit.mjs update` nor its loader.
-- **`command`** stops the setup before any change: `The kit of the team is installed by its own command, which the setup does not run yet: ...`.
-- **The board** of the default kit is made only when the profile names the default `status` step and the default loader, and only then does the title of the kit's pull request end with ` and point it at the board`; a kit without a board gets `The kit has no board: the setup makes none.`, and a board of its own a line that the owner sets it up.
-- **The first tasks** go where the kit keeps them: issues when its word for a task is `issue`, each in Todo only on the default board, and otherwise a list for the owner in order, `The kit keeps its tasks in <files>: the owner adds these first tasks there, in this order:` and one numbered title per line. A kit without a roadmap gets `The kit has no roadmap: the setup adds no roadmap row.`, and roadmap rows go only to the default kit's roadmap.
+### The edit of a described kit
 
-**An edit** of a team on a described kit (`edit/`):
+An edit of a team on a described kit (`edit/`):
 
 - **It does not move the team to another kit**, since the files of the old one would stay in the project with nobody to remove them. When the kit on `main` or the one of the new spec has a profile and their sources differ, it stops with `the team on main runs on the kit <source>, and an edit does not move it to another one; nothing was written`. The three spellings of the default kit are one source. A newer pin or a corrected profile of the same source is taken. A record with no spec names no kit, the default one either, so an edit on a described kit stops there with `a kit whose source its record does not give` in place of `the kit <source>`.
 - **The read step** takes the roles and the testers from the spec of the record when the profile does not name the default loader, and whenever that spec gives a profile and the project has no `autopilot.config.json`, also when the profile no longer fits its reader.

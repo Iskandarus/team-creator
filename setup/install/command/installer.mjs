@@ -1,0 +1,105 @@
+// The kit of a profile installed by its own installer: the program `install.run` names, run once in the project with its input closed after the owner's go, and the files it wrote taken from what changed there.
+
+import { chmodSync, lstatSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { LOCK_FILE, lockBytes } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
+import { gitCommonDir, ignoredNames, trackedFiles } from '../../../build/git.mjs';
+import { hides } from '../../kit-check/profile/state.mjs';
+import { SetupError, lastLine } from '../../state.mjs';
+import { ignoredStop } from '../texts.mjs';
+import { gitFolderBack, keepGitFolder } from './git-folder.mjs';
+import { programOf, spawnProgram } from './program.mjs';
+import { differences, filesUnder, keepIgnored } from './project-files.mjs';
+import { indexChanged, refsMoved } from './refs.mjs';
+import { settingsChanged } from './settings.mjs';
+
+export const OUTSIDE_LINE = 'Steps outside the project, for the owner to run by hand; the setup runs none of them:';
+
+/** The lines that name the steps `outside` the project for the owner, none for none. */
+export const outsideLines = (outside) => (outside.length === 0 ? [] : [OUTSIDE_LINE, ...outside.map((step) => `- ${step}`)]);
+
+/** The stop of a run without the owner's go on a kit its own installer `run` installs. */
+export const noGo = ({ run, tag, source }) => `The kit is installed by its own installer, which the setup runs only after the owner's go: ${run}, at ${tag} of ${source}. Run the setup again with --run-installer once the owner says go; nothing was changed.`;
+
+const failure = (run, problem) => new SetupError(`the kit's installer ${run} ${problem}`);
+
+/** Whether `path` lies in a state folder of the kit, as git reads that line of the project's .gitignore. */
+const inState = (path, state) => state.some((folder) => hides(folder, path));
+
+function hashOf(root, path) {
+  const file = join(root, path);
+  return sha256(lstatSync(file).isSymbolicLink() ? Buffer.from(readlinkSync(file)) : readFileSync(file));
+}
+
+/** The paths the installer wrote that the kit commit takes: what it created and git does not ignore, and the tracked files it changed; a lock of its own, an ignored file of the project it changed or an ignored path it created outside the kit's state folders stops the setup. */
+function written(root, run, { created, changed }, { tracked, state }) {
+  if (created.includes(LOCK_FILE) || changed.includes(LOCK_FILE)) throw failure(run, `wrote ${LOCK_FILE}, where the setup keeps the lock of the kit`);
+  const owners = changed.filter((path) => !tracked.has(path));
+  const ignored = new Set(ignoredNames(root, [...created, ...owners]));
+  const refused = (paths) => paths.filter((path) => ignored.has(path) && !inState(path, state));
+  const had = refused(owners);
+  if (had.length > 0) throw failure(run, `changed ${had.join(', ')}, which the project ignores and had before it ran; the setup put back what the project had there and takes no such file`);
+  const shipped = refused(created);
+  if (shipped.length > 0) throw new SetupError(ignoredStop(shipped));
+  return { files: created.filter((path) => !ignored.has(path)), changed: changed.filter((path) => tracked.has(path)) };
+}
+
+/** The stop at what the installer changed in the git folder `kept` holds that the setup does not take: a local setting but the hooks, info/exclude and core.hooksPath, which it reads first, a commit or a ref, and the index; answers the local settings that stay. */
+function mustLeaveGitFolder(root, run, kept) {
+  const { barred, named } = settingsChanged(root, kept.settings);
+  if (barred.length > 0) throw failure(run, `changed local git settings the setup does not take: ${barred.join(', ')}; the owner makes such a setting by hand`);
+  const { moved, commit } = refsMoved(root, kept);
+  if (commit) throw failure(run, 'made a commit of its own, which the setup does not take');
+  if (moved.length > 0) throw failure(run, `made, moved or deleted ${moved.join(', ')}, which the setup does not take`);
+  if (indexChanged(root, kept)) throw failure(run, 'staged changes of its own, which the setup does not take');
+  return named;
+}
+
+/** Gives the plain files of `files` in `root` the mode they take, on disk too: running, by the mode the kit's tree `modes()` gives them or since a command of the profile runs them (`runs`), and `still`, those the tree holds as files that do not run. */
+function modesOn(root, files, { modes: modesOf = () => new Map(), runs = [] }) {
+  const modes = modesOf();
+  const plain = files.filter((path) => lstatSync(join(root, path)).isFile());
+  const running = plain.filter((path) => runs.includes(path) || modes.get(path) === true);
+  const still = plain.filter((path) => modes.get(path) === false && !running.includes(path));
+  for (const path of running) chmodSync(join(root, path), lstatSync(join(root, path)).mode | 0o111);
+  for (const path of still) chmodSync(join(root, path), lstatSync(join(root, path)).mode & ~0o111 & 0o7777);
+  return { running, still };
+}
+
+/** The lines that say what the installer did besides the files of the kit: the tracked files it `changed`, and the `local` git settings no pull request carries. */
+function besides(changed, local) {
+  const out = [];
+  if (changed.length > 0) out.push(`The installer also changed ${changed.join(', ')}, which the project tracks; the kit's pull request holds them.`);
+  if (local.length > 0) out.push(`The installer also changed ${local.join(', ')}, local git settings of this clone that the kit's pull request does not carry; the setup ran no hook after the installer.`);
+  return out;
+}
+
+/** Runs the kit's own installer of `target` in the project at `root` and writes the lock of what it created; `undo` gets what an undo removes and puts back, and `target.quiet` turns hooks off for every git call after the installer started. Answers the lines to say and the paths of the kit commit. */
+export function installByCommand(root, target, undo, say) {
+  const { run, source, tag, commit, state = [], quiet = () => {} } = target;
+  const [name, ...args] = run.trim().split(/\s+/);
+  const program = programOf(name, root);
+  if (program === undefined) throw failure(run, `could not start: ${name} is not a program ${/[\\/]/.test(name) ? 'in the project' : 'on PATH'}`);
+  const tracked = new Set(trackedFiles(root));
+  const gitFolder = keepGitFolder(root);
+  const before = filesUnder(root);
+  const kept = keepIgnored(root, gitCommonDir(root));
+  undo.discard = kept.discard;
+  undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
+  undo.putBack = () => kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`);
+  say(`Running the kit's own installer in the project: ${run}`);
+  const result = spawnProgram(program, args, root);
+  quiet();
+  const found = differences(before, filesUnder(root));
+  undo.fresh = found.created;
+  for (const line of String(result.stdout ?? '').split(/\r?\n/).filter(Boolean)) say(line);
+  for (const line of String(result.stderr ?? '').split(/\r?\n/).filter(Boolean)) console.error(line);
+  if (result.error) throw failure(run, `could not start: ${result.error.message}`);
+  if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${lastLine(String(result.stderr ?? ''))}`);
+  const local = mustLeaveGitFolder(root, run, gitFolder);
+  const { files, changed } = written(root, run, found, { tracked, state });
+  writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
+  const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(changed, local)];
+  return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOn(root, files, target) };
+}

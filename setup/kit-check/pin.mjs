@@ -7,7 +7,7 @@ import { Refusal, git, lines, mustGit, refuse } from '../../.kit/kit/scripts/aut
 import { readTag } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
 
 const GIT_FAILED = /^git \S+ failed: /;
-const REGULAR_FILE = /^100(?:644|755) blob ([0-9a-f]+)$/;
+const REGULAR_FILE = /^100(644|755) blob ([0-9a-f]+)$/;
 
 const noSource = (source) => `the source ${source} does not exist or cannot be read`;
 const noTag = (tag, source) => `the tag ${tag} cannot be read from ${source}`;
@@ -33,8 +33,8 @@ function regularFiles(bare, commit) {
   const files = new Map();
   for (const line of lines(mustGit(['ls-tree', '-r', '-z', '--full-tree', commit], { cwd: bare }), '\0')) {
     const tab = line.indexOf('\t');
-    const [, object] = REGULAR_FILE.exec(line.slice(0, tab)) ?? [];
-    if (object) files.set(line.slice(tab + 1), { object });
+    const [, mode, object] = REGULAR_FILE.exec(line.slice(0, tab)) ?? [];
+    if (object) files.set(line.slice(tab + 1), { object, runs: mode === '755' });
   }
   return files;
 }
@@ -55,7 +55,7 @@ function readInstalled(source, { tag }, folder) {
   return { commit, kit: new Map([...kit, ...seeds]), seeds };
 }
 
-/** The kit of `profile` at its pin as `{commit, kit, seeds}`, two maps of path to entry with the bytes of `paths`: what the manifest installs, else every regular file of the source; or `{reason}` when it cannot be read. */
+/** The kit of `profile` at its pin as `{commit, kit, seeds}`, two maps of path to entry, whether it runs when its source holds it, with the bytes of `paths`: what the manifest installs, else every regular file of the source; or `{reason}` when it cannot be read. */
 export function readPinned({ source, pin, install }, paths) {
   const folder = mkdtempSync(join(tmpdir(), 'kit-profile-'));
   try {

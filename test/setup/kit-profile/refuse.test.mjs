@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { git, removeTempFolders, tempFolder } from '../../support.mjs';
-import { forkKit } from '../kit-check/named-kit.mjs';
+import { git, projectWithOrigin, removeTempFolders, tempFolder } from '../../support.mjs';
+import { buildOn, loopSpec } from '../../build/described-kit/support.mjs';
+import { RUN, commandProfile } from '../command-kit/support.mjs';
+import { forkKit, hasCreatorFolder, statusOf } from '../kit-check/named-kit.mjs';
 
 after(removeTempFolders);
 
@@ -204,4 +206,33 @@ test('a path with a space and a hyphen inside a name, and a text with a whole pa
   const profile = withBoard({ files: ['my docs/a-b - c.md'], words: { done: 'Done \u{1f600}' } })();
 
   assertUnreadable(profile, `the source ${profile.source} does not exist or cannot be read`);
+});
+
+const commandWith = (install, pin = { tag: 'v3' }) => () => ({ ...commandProfile({ url: noSuchSource() }), pin, install: { way: 'command', run: RUN, ...install } });
+
+const FAULTY_INSTALLS = [
+  ['an installer that does not name the version of its tag', commandWith({ run: 'kit-install --yes hunter2' }), 'install.run does not name the version of pin.'],
+  ['an installer pinned by a commit', commandWith({ run: 'kit-install v3 --yes hunter2' }, { commit: NO_COMMIT }), 'pin must name a tag, since install.way is command.'],
+  ['a step outside the project with a backtick', commandWith({ outside: ['a`b hunter2'] }), `install.outside[0] ${ONE_LINE}`],
+  ['an install field that is not known', commandWith({ global: 'hunter2' }), 'install.global is not a field.'],
+];
+
+for (const [name, profileOf, line] of FAULTY_INSTALLS) {
+  test(`TC-kit-installer-setup-05 a faulty install is refused by the check and by the build with nothing fetched and no value printed: ${name}`, () => {
+    const profile = profileOf();
+    const { repo } = projectWithOrigin();
+
+    assertRefused(describeProfile(profile), line);
+    const built = buildOn(repo, loopSpec({ source: profile.source, ...(profile.pin.tag === undefined ? { commit: profile.pin.commit } : { ref: profile.pin.tag }), profile }));
+    assert.deepEqual([built.status, built.stdout, built.stderr, built.left], [1, '', `kit profile: ${line}\n`, []]);
+    assert.deepEqual([statusOf(repo), hasCreatorFolder(repo)], ['', false]);
+  });
+}
+
+test('an installer names the version of its tag with or without its v, after an at or an equals sign', () => {
+  for (const run of ['kit-install 3 --yes', 'npx kit@v3', 'uvx kit==3', 'kit-install --version="v3"']) {
+    const profile = commandWith({ run })();
+
+    assertUnreadable(profile, `the source ${profile.source} does not exist or cannot be read`);
+  }
 });

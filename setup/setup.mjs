@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sets a project up for the autopilot after the owner merged its team: the board, the kit the team spec or --from names on a pull request of its own, and the first roadmap, each when the kit has a use for it. A second run does only what is missing.
-//   node setup/setup.mjs [--target <project folder>] [--from <kit source>] [--ref <tag>] [--base main]
+//   node setup/setup.mjs [--target <project folder>] [--from <kit source>] [--ref <tag>] [--base main] [--run-installer]
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -17,6 +17,9 @@ import { waitOutRateLimits } from './github/rate-limits.mjs';
 import { KIT_SOURCE, checkTag, checkedCommit, newestTag } from './kit-tag.mjs';
 import { proposeKit, setupBranchExists } from './kit-branch.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
+import { quietGit } from './install/command/git-folder.mjs';
+import { noGo, outsideLines } from './install/command/installer.mjs';
+import { dropKeptCopies } from './install/command/project-files.mjs';
 import { describedKit } from './install/described.mjs';
 import { refuseOtherBytes } from './install/copy.mjs';
 import { NO_BOARD, OWN_BOARD, stepsOf } from './install/steps.mjs';
@@ -31,8 +34,6 @@ function readJson(path) {
     return null;
   }
 }
-
-const COMMAND_KIT = "The kit of the team is installed by its own command, which the setup does not run yet: the owner installs it by the kit's own instructions. Nothing was changed.";
 
 function validated(raw) {
   try {
@@ -56,7 +57,6 @@ function teamOf(root, base, common) {
   if (raw === null) throw new SetupError("No team was built here: run the build and the propose steps, and merge the team's pull request first.");
   const spec = validated(raw);
   const steps = stepsOf(spec);
-  if (steps.way === 'command') throw new SetupError(COMMAND_KIT);
   const file = steps.config ? CONFIG_FILE : TEAM_RECORD;
   if (!tracked.includes(file)) throw new SetupError(`${file} is not on ${base}: merge the team's pull request first.`);
   if (!steps.config) return { spec, steps, raw: null };
@@ -75,13 +75,21 @@ function namedKit(kit, { from, ref }) {
 
 const NOTHING_FETCHED = { commit: undefined, remove: () => {} };
 
+const NOT_INSTALLED = { ...NOTHING_FETCHED, installs: false };
+
 /** Whether `kit`, the spec's, is checked against its profile rather than taken as the default kit is: every described kit but the default kit's source installed by its manifest. */
 const checksProfile = (kit) => kit?.profile !== undefined && !(isOwnersKit(kit.source) && kit.profile.install.way === 'manifest');
 
-/** The kit the setup installs, checked with `config` unless the record or main holds it; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first. */
-function kitToInstall(root, state, kit, config) {
+/** The kit the setup installs, checked with `config` unless the record or main holds it; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first. Before an install the steps outside the project are said, and a kit its own installer installs stops there without the owner's `go`. */
+function kitToInstall(root, state, kit, { config, go, say }) {
   const target = chosenKit(root, state, kit, config);
+  if (target.installs === false) return target;
   if (target.files !== undefined) refuseOtherBytes(root, target.files, target);
+  for (const line of outsideLines(kit.profile?.install.outside ?? [])) say(line);
+  if (target.way === 'command' && !go) {
+    target.remove();
+    throw new SetupError(noGo(target));
+  }
   return target;
 }
 
@@ -89,12 +97,12 @@ function chosenKit(root, state, kit, config) {
   if (state.kit) {
     const { source: recorded, tag, commit, way } = state.kit;
     const installsAgain = !state.kit.pr && !trackedFiles(root).includes(LOCK_FILE) && !setupBranchExists(root);
-    if (!installsAgain) return { source: recorded, tag, way, ...NOTHING_FETCHED, commit };
+    if (!installsAgain) return { source: recorded, tag, way, ...NOT_INSTALLED, commit };
     if (checksProfile(kit) && kit.source === recorded) return describedKit(kit, config, commit);
     if (isOwnersKit(recorded)) return { source: recorded, tag, ...NOTHING_FETCHED, commit };
     return { source: recorded, tag, ...checkTag(recorded, tag, config, commit ?? checkedCommit(recorded, tag)) };
   }
-  if (trackedFiles(root).includes(LOCK_FILE)) return { source: kit.source, tag: null, ...NOTHING_FETCHED };
+  if (trackedFiles(root).includes(LOCK_FILE)) return { source: kit.source, tag: null, ...NOT_INSTALLED };
   if (checksProfile(kit)) return describedKit(kit, config);
   const tag = kit.ref ?? newestTag(kit.source);
   return { source: kit.source, tag, ...checkTag(kit.source, tag, config, checkedCommit(kit.source, tag)) };
@@ -107,26 +115,29 @@ function boardOf(steps, step) {
   return { board: null, guide: [] };
 }
 
-/** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`. */
-export async function setUp(root, { base = 'main', source: from, ref: givenRef, say = console.log, sleep } = {}) {
+/** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`, and `runInstaller` is the owner's go for a kit its own installer installs. */
+export async function setUp(root, { base = 'main', source: from, ref: givenRef, runInstaller = false, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
+  dropKeptCopies(common, root);
   const { spec, steps, raw } = teamOf(root, base, common);
   const named = namedKit(spec.kit, { from, ref: givenRef });
   const record = setupState(common);
   const { state } = record;
   process.env.GH_REPO = spec.project.repository;
   const config = raw === null ? null : withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME);
-  const kit = kitToInstall(root, state, named, config);
+  const kit = kitToInstall(root, state, named, { config, go: runInstaller, say });
   let restore = () => {};
+  const quiet = quietGit();
   try {
     restore = waitOutRateLimits({ say, sleep });
     const { board, guide } = boardOf(steps, { root, raw, spec, record, say, sleep });
     const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board?.number) : [];
     const { remove, ...installed } = kit;
-    proposeKit({ root, base, raw, target: { ...installed, board, loaded: config !== null, updates: steps.updates }, record, guide, registration, say });
+    proposeKit({ root, base, raw, target: { ...installed, board, loaded: config !== null, updates: steps.updates, quiet: quiet.on }, record, guide, registration, say });
     await fileRoadmap({ root, spec, record, say, steps });
   } finally {
     restore();
+    quiet.off();
     kit.remove();
   }
 }
@@ -143,7 +154,7 @@ async function main(args) {
     return 1;
   }
   try {
-    await setUp(root, { base: option(args, '--base', 'main'), source: option(args, '--from'), ref: option(args, '--ref') });
+    await setUp(root, { base: option(args, '--base', 'main'), source: option(args, '--from'), ref: option(args, '--ref'), runInstaller: args.includes('--run-installer') });
     return 0;
   } catch (error) {
     await new Promise(setImmediate);

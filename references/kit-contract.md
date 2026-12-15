@@ -30,7 +30,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | --- | --- |
 | `source` | A git address by the rules of the spec's `kit.source`: `https`, `ssh`, `git` or `file`, or `user@host:path`, with no password, no https user name and none of the characters a shell or a web address reads as more (a backtick, `$`, `(`, `)`, `;`, `&`, `<`, `>`, `"`, `'`, `\`, `?`, `#` and the pipe); and none of the characters a text may not hold |
 | `pin` | Exactly one of `tag` and `commit`, the commit as 40 lowercase hex digits; a tag must give a commit, and one the source lists that gives none or cannot be fetched answers `the tag T cannot be read from S` |
-| `install` | `way` is `manifest` (the pinned installer reads `autopilot-kit.json`, which takes a tag), `copy` (the paths in `files` are copied, each to the same path of the project, so `files` names at least one) or `command` (the kit's own installer, named in `run`, a field of this way alone, which takes a tag and names it as a word, with or without its `v`); `files` and `seeds` are optional lists of items, and `outside` an optional list of texts, the steps outside the project the owner runs by hand |
+| `install` | `way` is `manifest` (the pinned installer reads `autopilot-kit.json`, which takes a tag), `copy` (the paths in `files` are copied, each to the same path of the project or, with `into`, [into another folder](#a-kit-copied-into-another-folder), so `files` names at least one) or `command` (the kit's own installer, named in `run`, a field of this way alone, which takes a tag and names it as a word, with or without its `v`); `files` and `seeds` are optional lists of items, and `outside` an optional list of texts, the steps outside the project the owner runs by hand |
 | `capabilities` | Every key of the table below, each the word `"lacks"` or an object with `commands`, `files` and `words`, at least one command or file among them |
 | `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |
 | `capabilities.<key>.files` | A list of items |
@@ -52,9 +52,28 @@ Git must not hold the state of a kit's runs, so the build adds each folder of `s
 
 - **One or two folder names, each with a slash after it** (`.loop/`, `var/kit/`). A name has letters of A to Z, digits, dots, dashes and underscores, starts with none of the marks git reads as something else, such as `!`, `#` or `*`, and is not git's own folder.
 - **No folder the team keeps its files in**, nor one inside it, in any case of letters: `.claude/agents/`, `.github/`, `docs/workflow/`, `docs/ops/`, `docs/cases/` and what holds them. Git matches a line of one name at any depth, so `workflow/` hides `docs/workflow/` and is refused too; a line of two names counts from the root alone.
-- **No folder that holds a file the profile names** under `tasks.files` or `roadmap.files`, since git must hold the task list and the roadmap.
+- **No folder that holds a file the profile names** under `tasks.files` or `roadmap.files`, at its path in the project, since git must hold the task list and the roadmap.
 
 The folder is not looked for in the kit: a run creates it.
+
+### A kit copied into another folder
+
+A kit whose files sit in one folder of its repository but work from another folder of the project, such as a skill kept under `skill/<name>/` that Claude Code loads from `.claude/skills/<name>/`, names `install.into`, `{"from": "<kit folder>/", "to": "<project folder>/"}`, a field of `install.way` `copy` alone (`setup/kit-check/profile/project/`):
+
+- **Every item of `install.files` lies in `from`**, and each copied file lands at `to` followed by its path after `from`: `skill/loop/SKILL.md` lands at `.claude/skills/loop/SKILL.md`. `install.seeds` and `capabilities.config.file` keep their own paths.
+- **Items keep the kit's paths**: those of `install.files`, `capabilities` and `beyond` are checked in the kit's tree, as any other. A `run` names the path in the project, `bash .claude/skills/loop/check.sh`, and the build reads every item at its path in the project: the lines the settings allow, the files the team's documents name, the state folders and the task file the setup appends the first tasks to. A `run` that names the kit's path is not allowed by the settings.
+- **`from` and `to` are plain folders**, with a slash at the end: parts of letters, digits, dots, dashes and underscores, none `.` or `..`, none ending in a dot, none git's own folder or a device name of Windows. `to` lies inside the project and never at, in or over a place the team keeps its files in, compared case-folded: `.claude/agents/`, `.github/`, `docs/workflow/`, `docs/ops/`, `docs/cases/`, and the files `.claude/settings.json`, `.claude/CLAUDE.md`, the creator's record, `.mcp.json`, `CLAUDE.md`, `autopilot.config.json`, the kit's lock and `.gitignore`. `.claude/skills/<name>/` and `tools/<name>/` are taken; `.claude/` and `docs/` are not, since they hold places of the team.
+
+| Fault | Line |
+| --- | --- |
+| `into` on another way | `kit profile: install.into is only for install.way copy.` |
+| No `from` or no `to`, or another key | `kit profile: install.into.<key> is missing.`, `kit profile: install.into.<key> is not a field.` |
+| `from` no plain folder | `kit profile: install.into.from must be a plain folder inside the kit.` |
+| `to` no plain folder, such as `../outside/`, `C:/kit/`, `.claude/skills/loop` or `.git/hooks/` | `kit profile: install.into.to must be a plain folder inside the project.` |
+| `to` at, in or over a place of the team | `kit profile: install.into.to lies where the team keeps its own files.` |
+| An item of `install.files` outside `from` | `kit profile: install.files[<n>] does not lie in install.into.from.` |
+
+An edit that changes `install.into` stops, as [below](#the-edit-of-a-described-kit) says.
 
 ### The configuration file of a kit
 
@@ -110,6 +129,7 @@ The setup installs the kit of the spec's profile by its way, `manifest`, `copy` 
 An edit of a team on a described kit (`edit/`):
 
 - **It does not move the team to another kit**, since the files of the old one would stay in the project with nobody to remove them. When the kit on `main` or the one of the new spec has a profile and their sources differ, it stops with `the team on main runs on the kit <source>, and an edit does not move it to another one; nothing was written`. The three spellings of the default kit are one source. A newer pin or a corrected profile of the same source is taken. A record with no spec names no kit, the default one either, so an edit on a described kit stops there with `a kit whose source its record does not give` in place of `the kit <source>`.
+- **It does not copy the kit into another folder.** When `install.into` of the new profile differs from the one of the spec on `main`, it stops with `the kit of the team on main is copied into <to>, and an edit does not copy it into <to>; nothing was written`, with `to its own paths` for a profile without `into`, since the files the setup copied would stay where they are while the documents name the new folder.
 - **The read step** takes the roles and the testers from the spec of the record when the profile does not name the default loader, and whenever that spec gives a profile and the project has no `autopilot.config.json`, also when the profile no longer fits its reader.
 - **It writes no `.gitignore`**, so a state folder the project does not ignore stands in the answer as `stateNotIgnored` and in the description, for the owner to add.
 - **The board stays** at the number the key mapped to `board.number` holds in the kit's own configuration on `main`, as it does at `project.number` of `autopilot.config.json` for the default kit.
@@ -243,7 +263,7 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 - **The words are plain**: split at single spaces, each has only letters, digits and `_ . / = @ , + -`. That leaves out wildcards, quotes, variables, substitutions, pipes, redirections, a second command and a placeholder.
 - **The program is the kit's own proven file**: `./` and the path of `held`, or `node`, `python`, `python3`, `bash` or `sh` with exactly that path as the next word, so no option such as `-e` or `--import` stands before it. The path without `./` counts only when it holds a `/` and no `=`: a shell looks a bare name up among the installed programs, so a kit with a file named `gh` would get the real one, and it reads `A=b/c` as a variable before another command. After `bash` or `sh` the path must hold a `/` too: a shell given a bare name that is not in the current folder looks it up in `PATH`, so `bash npx -y <package>` in a kit that names a file `npx` would start the installed one. `node` and `python` look nothing up in `PATH`. `node inspect` and `node debug` start a debugger on the next word, whatever file has that name.
 - **No word is `merge`, `push` or `force`**, in any case, also after dashes, a dot or a slash, and also as the start of a longer word at a sign, such as `--force-with-lease` or `--push=all`.
-- **The kit is installed by `manifest` or `copy`**, where the path of `held` is the project's. Its own installer may put the file anywhere.
+- **The kit is installed by `manifest` or `copy`**, where the path of `held` is the project's, under `into.to` for a kit [copied into another folder](#a-kit-copied-into-another-folder). Its own installer may put the file anywhere.
 - **A command that does not pass is left out**, which is no refusal of the kit: Claude Code asks the owner when an agent runs it, and the team's pull request names it.
 - **The deny list is the same for every kit**, and no field of a profile adds to it or removes from it.
 

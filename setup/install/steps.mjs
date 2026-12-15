@@ -1,5 +1,6 @@
 // The steps of the setup the kit of a team has a use for: its install, the default board, the roadmap rows and where its first tasks go, read from the profile of the kit.
 
+import { configFileOf } from '../../build/render/kit/config/file.mjs';
 import { kitOf } from '../../build/render/kit/value.mjs';
 import { LACKS } from '../kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../kit-check/profile/shipped.mjs';
@@ -21,16 +22,33 @@ function entryOf({ files, entry }) {
   return { path: files.find(({ kind }) => kind === 'file').path, entry };
 }
 
-/** What the setup does for the kit of `spec`, as `validSpec` read it: `way` of its install, whether the team has `autopilot.config.json` (`config`), `board` and `roadmap` each `default`, `own` or `none`, `tasks` in `issues` or else the place the owner adds them, `entry` the file and the line of a task the setup appends the first tasks to, or null, and whether the kit has the default `update` and `ask`. */
+/** The key the kit's own configuration file of `profile` keeps the board number at, or undefined. */
+export const boardKeyOf = (profile) => configFileOf(profile)?.values.find(({ answer }) => answer === 'board.number')?.key;
+
+/** What the setup does with the board of the kit of `profile`: `default` for the default kit's, `mapped` for a board whose number the kit's own configuration file keeps, `own` for one the owner sets up by the kit's instructions, `none` for a kit without a board. */
+export function boardKind(profile, kit = kitOf(profile)) {
+  if (kit.lacks.board) return 'none';
+  if (kit.own.status && kit.own.config) return 'default';
+  return boardKeyOf(profile) === undefined ? 'own' : 'mapped';
+}
+
+/** The board of a `mapped` kit: the path, the format and the key of the file that keeps its number, and the words of its states in their order. */
+function mappedBoard(profile) {
+  const { path, format } = configFileOf(profile);
+  return { path, format, key: boardKeyOf(profile), words: Object.values(profile.capabilities.board.words) };
+}
+
+/** What the setup does for the kit of `spec`, as `validSpec` read it: `way` of its install, whether the team has `autopilot.config.json` (`config`), `board` as `boardKind` answers it and `kitBoard` the board of a `mapped` one (else null), `roadmap` `default`, `own` or `none`, `tasks` in `issues` or else the place the owner adds them, `entry` the file and the line of a task the setup appends the first tasks to, or null, and whether the kit has the default `update` and `ask`. */
 export function stepsOf(spec) {
   const profile = spec.kit?.profile ?? shippedProfile();
   const kit = kitOf(profile);
-  const board = kit.lacks.board ? 'none' : kit.own.status && kit.own.config ? 'default' : 'own';
+  const board = boardKind(profile, kit);
   const roadmap = kit.lacks.roadmap ? 'none' : kit.own.queue && board === 'default' ? 'default' : 'own';
   return {
     way: profile.install.way,
     config: kit.own.config,
     board,
+    kitBoard: board === 'mapped' ? mappedBoard(profile) : null,
     roadmap,
     tasks: kit.inIssues ? 'issues' : taskPlace(profile.capabilities.tasks),
     entry: kit.inIssues ? null : entryOf(profile.capabilities.tasks),

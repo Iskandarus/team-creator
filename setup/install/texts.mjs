@@ -20,6 +20,17 @@ const originOf = (board) => (board.existing ? 'existing' : 'created');
 
 export const boardCommit = (board) => `Point the autopilot at the board, project ${board.number}\n\n${BOARD_ORIGIN[originOf(board)]} The creator's\nrecord holds the new hash of the configuration, so an edit of the\nteam does not take it for the project's.`;
 
+const KIT_BOARD_ORIGIN = {
+  created: "The setup created the GitHub Project of the team and linked it to the\nrepository;",
+  existing: "The board the kit's configuration names was the project's already\nand is linked to the repository;",
+};
+
+/** The message of the commit that writes the number of `board` into `path`, the kit's own configuration. */
+export const kitBoardCommit = (board, path) => `Point the kit at the board, project ${board.number}\n\n${KIT_BOARD_ORIGIN[originOf(board)]} the kit finds it by its number in\n${path}. The creator's record holds the new hash of that file, so an\nedit of the team does not take it for the project's.`;
+
+/** The sentence of the kit's pull request on `board`, whose number `path` keeps, none without a board. */
+const kitBoardLines = (board, path) => (board == null ? [] : ['', board.existing ? `The board of the team, project ${board.number}, was the project's already and is linked to this repository; \`${path}\` holds its number, so the kit finds it.` : `The setup created the board of the team, project ${board.number}, and linked it to this repository; \`${path}\` holds its number, so the kit finds it.`]);
+
 const manifestCommit = (tag) => `Install the autopilot kit at ${tag} with its lock\n\nThe kit's scripts, form check, hooks and skills; the lock holds the\nsource, the commit and the hash of every kit file, so an update\nrefuses a kit file edited in the project.`;
 
 const copiedCommit = ({ tag, commit }) => `Install the kit at ${tag ?? commit.slice(0, 12)} with its lock\n\nThe files the profile of the kit copies, each at its own path, from\nthe commit ${commit}.\nThe lock holds the source, the commit and the hash of every file\ncopied.`;
@@ -49,8 +60,8 @@ const nextLines = (guide, registration) => [
   '',
 ];
 
-function manifestBody({ tag, source, commit, board, summary, tasks, guide, registration, loaded = true, updates = true }) {
-  const boardPart = board === null ? '' : `, and the number of the project's board, ${board.number}, in \`${CONFIG_FILE}\``;
+function manifestBody({ tag, source, commit, board, boardFile = CONFIG_FILE, summary, tasks, guide, registration, loaded = true, updates = true }) {
+  const boardPart = board === null ? '' : `, and the number of the project's board, ${board.number}, in \`${boardFile}\``;
   return [
     '## What changed',
     '',
@@ -71,12 +82,13 @@ function manifestBody({ tag, source, commit, board, summary, tasks, guide, regis
   ].join('\n');
 }
 
-function copiedBody({ tag, source, commit, files, tasks, guide, registration }) {
+function copiedBody({ tag, source, commit, files, board, boardFile, tasks, guide, registration }) {
   const pin = tag === null ? `the commit \`${commit}\`` : `\`${tag}\`, the commit \`${commit}\``;
   return [
     '## What changed',
     '',
     `The kit of the team from \`${source}\` at ${pin}: the files its profile copies, ${files.map((path) => `\`${path}\``).join(', ')}, each at its own path, and the lock \`${LOCK_FILE}\` with the hash of each. The team's files are kept as they are.`,
+    ...kitBoardLines(board, boardFile),
     ...tasksLines(tasks),
     '',
     '## Why',
@@ -94,13 +106,14 @@ function copiedBody({ tag, source, commit, files, tasks, guide, registration }) 
 
 const listed = (paths) => paths.map((path) => `\`${path}\``).join(', ');
 
-function commandBody({ tag, source, commit, run, files, changed = [], local = [], tasks, guide, registration }) {
+function commandBody({ tag, source, commit, run, files, changed = [], local = [], board, boardFile, tasks, guide, registration }) {
   const alsoChanged = changed.length === 0 ? " The team's files are kept as they are." : ` It also changed ${listed(changed)}, which the project tracked before: read those changes before the merge.`;
   const settings = local.length === 0 ? '' : ` It changed as well ${listed(local)}, local git settings of the clone it ran in, which this pull request does not carry; the setup ran no hook after the installer.`;
   return [
     '## What changed',
     '',
     `The kit of the team from \`${source}\` at \`${tag}\`, the commit \`${commit}\`, as its own installer \`${run}\` put it into the project: ${files.length === 0 ? 'no file' : listed(files)}, and the lock \`${LOCK_FILE}\` with the hash of each.${alsoChanged}${settings}`,
+    ...kitBoardLines(board, boardFile),
     ...tasksLines(tasks),
     '',
     '## Why',

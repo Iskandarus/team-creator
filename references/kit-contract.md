@@ -215,7 +215,7 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 | In the profile | What the team gets |
 | --- | --- |
 | `config` lacked or of another kit | No `autopilot.config.json`. The answers of the spec are still checked by the pinned loader, since the documents and the settings are made from them, and a refusal names the field of the spec and not the file. With `config.file`, [that file](#the-configuration-file-of-a-kit) |
-| `commitHooks` without `.githooks/` | No `hooksPath` in the configuration, and `withHooksFolder` gives `.githooks/` to no role |
+| `commitHooks` without `.githooks/`, read at its path in the project | No `hooksPath` in the configuration, and `withHooksFolder` gives `.githooks/` to no role |
 | `formCheck` lacked or of another kit, with the default loader | The loader takes no configuration without a form check: the kit's own first line the settings may allow, else the default one |
 | `testers` lacked | No `testers`, no tester among `agents`, no `qa` and no `testCases.desktopPaths` |
 | `roadmap` or `ownerQuestions` not own | No `.mcp.json`: its one server is the autopilot service's |

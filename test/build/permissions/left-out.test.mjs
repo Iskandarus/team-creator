@@ -58,12 +58,11 @@ test('TC-checks-not-allowed-03 a spec whose checks are all allowed keeps every b
     for (const [kit] of KITS) {
       const plain = linesOf({ spec: base, ...kit }).join('\n');
 
-      assert.equal(linesOf({ spec: allowed, ...kit }).includes(SECTION), false);
+      assert.equal(linesOf({ spec: allowed, ...kit }).join('\n'), plain);
       assert.equal(linesOf({ spec: noChecks, ...kit }).join('\n'), plain);
       assert.equal(linesOf({ spec: undefined, ...kit }).includes(SECTION), false);
     }
   }
-  assert.equal(proposalLines({ spec: allowed }).join('\n'), proposalLines({ spec: base }).join('\n'));
 });
 
 const SAFE_CASES = [
@@ -88,11 +87,22 @@ for (const [run, span] of SAFE_CASES) {
 }
 
 const LEFT_OUT = [
-  ['bash', '-c', 'go vet ./... && go test ./...'], ['bash', '-lc', 'make'], ['node', '-e', '1'], ['python', '-c', '1'], ['pwsh', '-Command', 'ls'], ['cmd', '/c', 'make'],
-  ['env', 'CI=1', 'bash', '-c', 'make'], ['git', '-c', 'core.pager=x', 'diff'], ['bash'], ['node', '-'], ['bash', 'scripts/*.sh'], ['CI=1', 'npm', 'test'], ['PATH+=:tools', 'npm', 'test'],
+  ['bash', '-c', 'go vet ./... && go test ./...'], ['bash', '-lc', 'make'], ['bash', '-eu', '-c', 'make'], ['sh', '-c', 'make'], ['zsh', '-c', 'make'],
+  ['node', '-e', '1'], ['node', '-p', '1'], ['node', '--eval=1'], ['node', '--input-type=module', '-e', '1'], ['node', '--test', '-e', '1'],
+  ['C:/tools/node.exe', '-e', '1'], ['python', '-c', '1'], ['python3.12', '-c', '1'], ['py', '-3', '-c', '1'], ['deno', 'eval', '1'], ['bun', '-e', '1'],
+  ['ruby', '-e', '1'], ['perl', '-ne', 'print'], ['php', '-r', '1'], ['pwsh', '-Command', 'ls'], ['powershell', '-NoProfile', '-c', 'ls'], ['cmd', '/c', 'make'],
+  ['npx', '-c', 'eslint'], ['npx', 'node', '-e', '1'], ['env', 'CI=1', 'bash', '-c', 'make'], ['git', '-c', 'core.pager=x', 'diff'], ['python', '-m', 'timeit', '1'],
+  ['uv', 'run', 'python', '-c', '1'], ['npx', 'concurrently', 'bash -c make'], ['bash'], ['bash', '-s'], ['node', '-'], ['bash', 'npx', '-y', 'pkg'],
+  ['A=1', 'bash', 'x.sh'], ['NODE_ENV=test', 'node', 'x.mjs'], ['CI=1', 'npm', 'test'], ['nodejs', '-e', '1'], ['pypy3', '-c', '1'], ['python', '-m', 'cProfile', 'x.py'],
+  ['hatch', 'run', 'python', '-c', '1'], ['mise', 'exec', '--', 'bash', '-c', 'make'], ['make', '--eval=all:'],
 ];
 const KEPT = [
-  ['npm', 'exec', '--', 'eslint', '.'], ['cargo', 'run'], ['yarn'], ['npx', '-y', 'eslint', '.'], ['bash', 'scripts/check.sh', 'form'], ['node', '--test'], ['rye', 'run', 'pytest'], ['cargo', '+nightly', 'test'],
+  ['python', '-m', 'pytest', '-q'], ['npx', 'eslint', 'src/**/*.ts'], ['dart', 'run', 'build_runner', 'build'], ['go', 'run', './cmd/check'], ['uv', 'run', 'pytest'],
+  ['npm', 'exec', '--', 'eslint', '.'], ['uv', 'run', 'python', 'tools/check.py'], ['npx', 'tsx', 'scripts/check.ts'],
+  ['pwsh', '-NoProfile', '-File', 'scripts/check.ps1'], ['powershell', 'scripts/check.ps1'], ['env', 'CI=1', 'npm', 'test'], ['php', 'artisan', 'test'],
+  ['npm', '--prefix', 'app', 'test'], ['bash', 'scripts/check.sh', 'form'], ['node', 'scripts/check.mjs', '-e', 'prod'], ['python', 'tools/check.py'],
+  ['deno', 'test', '-A'], ['make'], ['hatch', 'run', 'pytest'], ['composer', 'exec', 'phpunit'], ['pypy3', '-m', 'pytest'], ['yarn', 'workspace', 'app', 'test'],
+  ['devbox', 'run', 'lint'], ['tox', '-e', 'lint'], ['pytest', '-c', 'ci.ini'],
 ];
 
 for (const [group, named] of [[LEFT_OUT, true], [KEPT, false]]) {

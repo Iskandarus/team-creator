@@ -17,6 +17,7 @@ import { indexChanged, refsMoved } from './refs.mjs';
 import { INSTALLER_LIMIT, runWithin } from './run/run.mjs';
 import { STOP_WAIT_SECONDS } from './run/tree.mjs';
 import { settingsChanged } from './settings.mjs';
+import { flaggedBack, holdFlagged, mustLeaveFlagged } from './tracked/flagged.mjs';
 
 export const OUTSIDE_LINE = 'Steps outside the project, for the owner to run by hand; the setup runs none of them:';
 
@@ -102,11 +103,12 @@ export async function installByCommand(root, target, undo, say) {
   const gitFolder = keepGitFolder(root);
   const before = filesUnder(root);
   const held = holdFiles(root, before);
+  const flagged = holdFlagged(root);
   let paths = [...held.bytes.keys()];
   const kept = keepIgnored(root, gitCommonDir(root));
   undo.discard = kept.discard;
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
-  undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...heldBack(root, held, paths)];
+  undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...heldBack(root, held, paths), ...flaggedBack(root, flagged)];
   say(`Running the kit's own installer in the project: ${run}`);
   let result;
   let found;
@@ -123,7 +125,9 @@ export async function installByCommand(root, target, undo, say) {
   if (result.stopped) throw failure(run, `ran longer than ${limit} seconds and was stopped: ${result.last}${result.ended ? '' : `; ${LINGERING}`}`);
   if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${result.last}`);
   const local = mustLeaveGitFolder(root, run, gitFolder);
-  const { files, changed } = written(root, run, mustLeaveHeld(root, run, held, paths, found), { tracked, state });
+  const unheld = mustLeaveHeld(root, run, held, paths, found);
+  mustLeaveFlagged(root, run, flagged);
+  const { files, changed } = written(root, run, unheld, { tracked, state });
   writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
   const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(files, changed, local)];
   return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOn(root, files, target) };

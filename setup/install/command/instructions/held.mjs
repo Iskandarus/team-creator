@@ -35,7 +35,7 @@ function recordPaths(root) {
 }
 
 /** What lies at `path` in `root`: the bytes of a file, the target of a link, 'folder', or null for nothing. */
-function contentAt(root, path) {
+export function contentAt(root, path) {
   const file = join(root, path);
   let stat;
   try {
@@ -48,7 +48,7 @@ function contentAt(root, path) {
   return stat.isFile() ? readFileSync(file) : 'folder';
 }
 
-const sameContent = (a, b) => a === b || (Buffer.isBuffer(a) && Buffer.isBuffer(b) && a.equals(b));
+export const sameContent = (a, b) => a === b || (Buffer.isBuffer(a) && Buffer.isBuffer(b) && a.equals(b));
 
 /** What lies before the installer runs at the files of `root` it may not change: `record`, the paths of the creator's record with the record itself, and `bytes`, each of those and of `files` on disk in the team's or the local places with what lies there. */
 export function holdFiles(root, files) {

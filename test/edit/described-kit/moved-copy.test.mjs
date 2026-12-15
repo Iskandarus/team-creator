@@ -10,17 +10,21 @@ import { removeTempFolders } from '../../support.mjs';
 
 after(removeTempFolders);
 
-const moved = (place) => `the kit of the team on main is copied into ${TO}, and an edit does not copy it ${place}; nothing was written`;
+const EXAMPLES = [
+  [{ from: FROM, to: 'tools/loop/' }, `the kit of the team on main is copied into ${TO}, and an edit does not copy it into tools/loop/; nothing was written`],
+  [undefined, `the kit of the team on main is copied into ${TO}, and an edit does not copy it to its own paths; nothing was written`],
+  [{ from: 'skill/', to: TO }, `the kit of the team on main is copied from ${FROM} into ${TO}, and an edit does not copy it from skill/; nothing was written`],
+];
 
-test('an edit does not move a kit copied into a folder to another folder or to its own paths, and keeps one copied into the same folder', () => {
+test('TC-copy-into-folder-07 an edit that changes install.into stops before any write, and one that keeps it passes', () => {
   const kit = intoKit();
   const { repo } = mergedTeam(intoSpec(kit));
   const before = [git(['rev-parse', 'main'], repo), readFileSync(join(repo, TEAM_RECORD), 'utf8')];
 
-  for (const [into, place] of [[{ from: FROM, to: 'tools/loop/' }, 'into tools/loop/'], [undefined, 'to its own paths']]) {
+  for (const [into, line] of EXAMPLES) {
     const run = buildOn(repo, intoSpec(kit, intoAt(into)));
 
-    assert.deepEqual([run.status, run.stdout, run.stderr], [1, '', `${moved(place)}\n`]);
+    assert.deepEqual([run.status, run.stdout, run.stderr], [1, '', `${line}\n`]);
     assert.deepEqual([git(['rev-parse', 'main'], repo), readFileSync(join(repo, TEAM_RECORD), 'utf8'), statusOf(repo), run.left], [...before, '', []]);
   }
 

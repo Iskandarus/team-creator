@@ -74,13 +74,17 @@ const intoOf = (kit) => {
   return into === undefined ? null : { from: into?.from, to: into?.to };
 };
 
-const placeOf = (into) => (into === null ? 'to its own paths' : `into ${typeof into.to === 'string' ? into.to : 'a folder its record does not give'}`);
+const folderOf = (folder) => (typeof folder === 'string' ? folder : 'a folder its record does not give');
 
-/** Refuses an edit whose kit, as read, is copied into another folder of the project than the kit of the `record`, which would leave the copied files where the setup put them. */
+const placeOf = (into) => (into === null ? 'to its own paths' : `into ${folderOf(into.to)}`);
+
+/** Refuses an edit whose kit, as read, is copied into another folder of the project than the kit of the `record`, or from another folder of the kit into the same one, which would leave the copied files where the setup put them. */
 export function refuseMovedCopy(record, kit) {
   const [recorded, named] = [intoOf(record.spec?.kit), intoOf(kit)];
   if (JSON.stringify(recorded) === JSON.stringify(named)) return;
-  throw new SpecError(`the kit of the team on main is copied ${placeOf(recorded)}, and an edit does not copy it ${placeOf(named)}; nothing was written`);
+  const sameTo = recorded !== null && named !== null && typeof recorded.to === 'string' && recorded.to === named.to;
+  const [was, now] = sameTo ? [`from ${folderOf(recorded.from)} ${placeOf(recorded)}`, `from ${named.from}`] : [placeOf(recorded), placeOf(named)];
+  throw new SpecError(`the kit of the team on main is copied ${was}, and an edit does not copy it ${now}; nothing was written`);
 }
 
 /** The creator's branches that still exist in the project, whose pull requests are not settled yet. */

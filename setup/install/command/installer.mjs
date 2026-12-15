@@ -6,6 +6,7 @@ import { delimiter, join } from 'node:path';
 import { LOCK_FILE, lockBytes } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { ignoredNames, trackedFiles, tryGit } from '../../../build/git.mjs';
+import { hides } from '../../kit-check/profile/state.mjs';
 import { SetupError, lastLine } from '../../state.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
 import { ignoredStop } from '../texts.mjs';
@@ -64,8 +65,8 @@ function refsBack(root, refs, gitOk) {
   return failed;
 }
 
-/** Whether `path` lies in a state folder of the kit: one of a single name at any depth, as git reads that line, and one of two names from the root. */
-const inState = (path, state) => state.some((folder) => (folder.split('/').filter(Boolean).length === 1 ? `/${path}`.includes(`/${folder}`) : path.startsWith(folder)));
+/** Whether `path` lies in a state folder of the kit, as git reads that line of the project's .gitignore. */
+const inState = (path, state) => state.some((folder) => hides(folder, path));
 
 function hashOf(root, path) {
   const file = join(root, path);

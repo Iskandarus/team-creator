@@ -69,8 +69,8 @@ function shim(folder, name, text) {
   chmodSync(join(folder, name), 0o755);
 }
 
-/** The source of the kit: bin/kit.sh and tasks.md in one commit tagged v3, as a bare and its file URL. */
-export function commandKit() {
+/** The source of the kit: bin/kit.sh and tasks.md in one commit tagged v3, those of `running` with the mode of a file that runs, as a bare and its file URL. */
+export function commandKit({ running = [] } = {}) {
   const folder = tempFolder('command-kit-');
   const work = join(folder, 'work');
   const bare = join(folder, 'kit.git');
@@ -80,6 +80,7 @@ export function commandKit() {
     writeFileSync(join(work, path), INSTALLED[path]);
   }
   git(['-c', 'core.autocrlf=false', 'add', '-A'], work);
+  if (running.length > 0) git(['update-index', '--chmod=+x', '--', ...running], work);
   git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'kit'], work);
   git(['tag', 'v3'], work);
   git(['clone', '-q', '--bare', '--no-local', pathToFileURL(work).href, bare], folder);

@@ -180,10 +180,11 @@ function installed(root, target, before, undo, say) {
 function install(root, raw, target, before, undo, say) {
   if (target.board !== null) commitBoard(root, raw, target.board);
   const done = installed(root, target, before, undo, say);
-  const { paths, running } = done;
+  const { paths, running, still = [] } = done;
   mustNotBeIgnored(root, paths);
   stage(root, paths);
   if (running.length > 0) git(['update-index', '--chmod=+x', '--', ...running], root);
+  if (still.length > 0) git(['update-index', '--chmod=-x', '--', ...still], root);
   const commit = ['commit', '-q', '-m', kitCommit(target)];
   if (target.way === 'copy' || target.way === 'command') withHooksOff((off) => git([...off, ...commit], root));
   else git(commit, root);

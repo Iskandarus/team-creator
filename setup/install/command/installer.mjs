@@ -49,6 +49,12 @@ function mustLeaveRefs(run, { branches, others }) {
   if (others.length > 0) throw failure(run, `made, moved or deleted ${others.join(', ')}, which the setup does not take`);
 }
 
+/** The files of `files` that run, by the mode the kit's tree `modes` gives them or since a command of the profile runs them (`runs`), and `still`, those the tree holds as files that do not run. */
+function modesOf(files, { modes = new Map(), runs = [] }) {
+  const running = files.filter((path) => runs.includes(path) || modes.get(path) === true);
+  return { running, still: files.filter((path) => modes.get(path) === false && !running.includes(path)) };
+}
+
 /** The lines that say what the installer did besides the files of the kit: the tracked files it `changed`, and the `local` git settings no pull request carries. */
 function besides(changed, local) {
   const out = [];
@@ -84,5 +90,5 @@ export function installByCommand(root, target, undo, say) {
   const { files, changed } = written(root, run, found, { tracked, state });
   writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
   const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(changed, local)];
-  return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local };
+  return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOf(files, target) };
 }

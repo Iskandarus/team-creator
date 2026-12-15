@@ -64,3 +64,16 @@ test('TC-kit-installer-setup-03 the steps outside the project are printed before
   assert.ok(at < said.indexOf(RUNNING_LINE), run.stdout);
   assert.deepEqual(shimCalls(fake.shimLog).filter(({ name }) => name === 'uv'), []);
 });
+
+test("a file the installer created takes the mode of the kit's tree, and one a command of the profile runs is executable, with core.fileMode false", async () => {
+  const project = mergedWithEnv(commandSpec(commandKit({ running: ['tasks.md'] })));
+  git(['config', 'core.fileMode', 'false'], project.repo);
+  const fake = commandSetup();
+
+  const run = await runSetup(project.repo, fake.env, GO);
+
+  assert.equal(run.status, 0, run.stderr);
+  git(['switch', '-q', BRANCH], project.repo);
+  const modeOf = (path) => git(['ls-files', '-s', '--', path], project.repo).split(' ')[0];
+  assert.deepEqual(['bin/kit.sh', 'tasks.md', '.claude/skills/kit/SKILL.md'].map(modeOf), ['100755', '100755', '100644']);
+});

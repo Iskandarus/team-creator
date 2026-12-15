@@ -4,7 +4,8 @@ import { inspectProfile } from '../kit-check/describe.mjs';
 import { describedStop } from '../kit-check/named.mjs';
 import { checkTag } from '../kit-tag.mjs';
 import { SetupError } from '../state.mjs';
-import { copiedFiles } from './copy.mjs';
+import { LACKS } from '../kit-check/profile/capabilities.mjs';
+import { copiedFiles, modesAt } from './copy.mjs';
 
 /** The commit the static check of `profile` read; a kit that is not as its profile describes it stops with the build's line. */
 function checkedProfile(profile) {
@@ -25,10 +26,21 @@ function copiedKit(kit, recorded) {
   return { commit: pinned, files };
 }
 
+/** The files of the project the commands of `profile` run by their path: the first word of each run that names a path, `./` dropped. */
+const ranFiles = ({ capabilities, beyond }) => [...Object.values(capabilities).filter((capability) => capability !== LACKS).flatMap(({ commands }) => commands), ...beyond]
+  .map(({ run }) => run.trim().split(/\s+/)[0].replace(/^["']|["']$/g, ''))
+  .filter((word) => word.includes('/'))
+  .map((word) => word.replace(/^(\.\/)+/, ''));
+
+/** The kit of `kit` its own installer installs, at `commit`: with the mode of each file of the kit's tree and the files the commands of its profile run. */
+function commandKit({ source, ref, profile }, commit) {
+  return { source, tag: ref, way: 'command', commit, run: profile.install.run, state: profile.state, modes: modesAt(source, commit), runs: ranFiles(profile), remove: () => {} };
+}
+
 /** The described kit `kit` of a spec to install, as `kitToInstall` answers it; `recorded` is the commit of a kit the record holds and installs again, which is not checked afresh. */
 export function describedKit(kit, config, recorded) {
   const { source, ref, profile } = kit;
   if (profile.install.way === 'copy') return { source, tag: ref ?? null, way: 'copy', ...copiedKit(kit, recorded), remove: () => {} };
-  if (profile.install.way === 'command') return { source, tag: ref, way: 'command', commit: recorded ?? checkedProfile(profile), run: profile.install.run, state: profile.state, remove: () => {} };
+  if (profile.install.way === 'command') return commandKit(kit, recorded ?? checkedProfile(profile));
   return { source, tag: ref, way: 'manifest', ...checkTag(source, ref, config, recorded ?? checkedProfile(profile)) };
 }

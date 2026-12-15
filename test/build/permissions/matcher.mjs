@@ -63,20 +63,14 @@ function stripped(part) {
 
 const literal = (text) => text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 
-/** The source of the expression for `pattern`, each `*` of it any text. */
-export const wild = (pattern) => pattern.split('*').map(literal).join('.*');
-
-/** Whether the `pattern` a rule holds in its parentheses matches the whole of `command`, read with the expression's `flags`. */
-export function fits(pattern, command, flags = 's') {
-  const written = pattern.replace(/:\*$/, ' *');
-  const bare = /^[^*]* \*$/.test(written);
-  return new RegExp(`^${wild(bare ? written.slice(0, -2) : written)}${bare ? '(?: .*)?' : ''}$`, flags).test(command);
-}
-
 /** Whether `entry` is a Bash rule that matches the whole of `command`, one part of a line. */
 export function matches(entry, command) {
-  const rule = /^Bash\((.*)\)$/s.exec(entry);
-  return rule !== null && fits(rule[1], command);
+  const rule = /^Bash\((.*)\)$/s.exec(entry)?.[1];
+  if (rule === undefined) return false;
+  const pattern = rule.replace(/:\*$/, ' *');
+  const bare = /^[^*]* \*$/.test(pattern);
+  const source = (bare ? pattern.slice(0, -2) : pattern).split('*').map(literal).join('.*');
+  return new RegExp(`^${source}${bare ? '(?: .*)?' : ''}$`, 's').test(command);
 }
 
 /** The entries of `deny` that stop `line`, each part read with and without what stands before its program. */

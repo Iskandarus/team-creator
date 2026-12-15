@@ -2,12 +2,56 @@ import { VARIANTS, profileWith, teamOn } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { shippedProfile } from '../../../../setup/kit-check/profile/shipped.mjs';
-import { DENIED } from '../../permissions/support.mjs';
 import { loop, otherKit, profileOf } from '../own-words/support.mjs';
 
 const READS = ['git status *', 'git diff *', 'git log *', 'git show *', 'git rev-parse *', 'git merge-base *', 'git branch --show-current', 'git fetch *', 'git add *', 'git commit *'].map((command) => `Bash(${command})`);
 const DEFAULT_CHECKS = ['Bash(node scripts/form/check-commit-messages.mjs *)', 'Bash(node scripts/check-repo-form.mjs *)'];
 const TOOLS = ['Bash(gofmt -l *)', 'Bash(go vet *)', 'Bash(go test *)'];
+const DENIED = [
+  'Bash(gh pr merge*)',
+  'Bash(git push * main)',
+  'Bash(git push * main *)',
+  'Bash(git push *:main)',
+  'Bash(git push *--force)',
+  'Bash(git push *--force *)',
+  'Bash(git push -f*)',
+  'Bash(git reset --hard*)',
+  'Bash(git clean *)',
+  'Bash(git stash*)',
+  'Bash(git branch -D *)',
+  'Bash(rm -rf *)',
+  'Bash(git push *:main *)',
+  'Bash(git push *heads/main)',
+  'Bash(git push *heads/main *)',
+  'Bash(git push* -f*)',
+  'Bash(git push* -uf*)',
+  'Bash(git push * +*)',
+  'Bash(git push* --m*)',
+  'Bash(git push* --al*)',
+  'Bash(git push* --b*)',
+  'Bash(git -* push * main)',
+  'Bash(git -* push * main *)',
+  'Bash(git -* push *:main)',
+  'Bash(git -* push *:main *)',
+  'Bash(git -* push *heads/main)',
+  'Bash(git -* push *heads/main *)',
+  'Bash(git -* push *--force)',
+  'Bash(git -* push *--force *)',
+  'Bash(git -* push* -f*)',
+  'Bash(git -* push* -uf*)',
+  'Bash(git -* push * +*)',
+  'Bash(git -* push* --m*)',
+  'Bash(git -* push* --al*)',
+  'Bash(git -* push* --b*)',
+  'Bash(gh pr -* merge*)',
+  'Bash(gh -* pr merge*)',
+  'Bash(gh api */pulls/*/merge*)',
+  'Bash(gh api *mergePullRequest*)',
+  'Bash(gh api *enablePullRequestAutoMerge*)',
+  'Bash(gh api *enqueuePullRequest*)',
+  'mcp__github__merge_pull_request',
+  'mcp__*__merge_pull_request',
+];
 
 const permissionsOn = (profile) => JSON.parse(teamOn(VARIANTS.bot, profile).get('.claude/settings.json')).permissions;
 const formCheck = (run, held = 'kit') => ({ formCheck: { commands: [{ run, held }] } });

@@ -10,13 +10,13 @@ const OTHERS = ['mcp__github__pull_request_read', 'mcp__github__create_pull_requ
 const { deny } = permissionsFor(VARIANTS.bot);
 
 for (const name of MERGES) {
-  test(`TC-deny-other-tools-05 the merge tool of a GitHub MCP server is denied under any server name: ${name}`, () => {
+  test(`TC-deny-other-tools-03 the merge tool of a GitHub MCP server is denied under any server name: ${name}`, () => {
     assert.notDeepEqual(denyingTool(deny, name), []);
   });
 }
 
 for (const name of OTHERS) {
-  test(`TC-deny-other-tools-05 another tool of the server is not denied: ${name}`, () => {
+  test(`TC-deny-other-tools-03 another tool of the server is not denied: ${name}`, () => {
     assert.deepEqual(denyingTool(deny, name), []);
   });
 }

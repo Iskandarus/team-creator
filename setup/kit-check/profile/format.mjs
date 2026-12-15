@@ -2,7 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { commitHash, gitAddress, tagName } from '../../../build/spec/kit/address.mjs';
-import { CAPABILITIES, CORE, LACKS } from './capabilities.mjs';
+import { CAPABILITIES, CORE, LACKS, isIssue } from './capabilities.mjs';
 import { configFile } from './config-file.mjs';
 import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
 import { stateProblem } from './state.mjs';
@@ -111,17 +111,32 @@ function words(value, field) {
   return Object.fromEntries(plainNames(value, field).map((name) => [name, line(value[name], `${field}.${name}`)]));
 }
 
+const ENTRY = 'capabilities.tasks.entry';
+const TITLE = '{title}';
+
+/** The line of a task in the kit's own task list, `value`, for a task list `read` names in a plain file. */
+function entry(value, { files, words: named }) {
+  line(value, ENTRY);
+  if (!value.includes(TITLE)) refuse(ENTRY, `must hold ${TITLE}`);
+  if (isIssue(named.task ?? '')) refuse(ENTRY, 'is for a task list in a file, and words.task is issue');
+  if (!files.some(({ kind }) => kind === 'file')) refuse(ENTRY, 'needs a plain file under capabilities.tasks.files');
+  return value;
+}
+
+const OPTIONAL = { config: ['file'], tasks: ['entry'] };
+
 function capability(value, key) {
   const field = `capabilities.${key}`;
   if (value === LACKS && CORE.includes(key)) refuse(field, 'is part of the core and cannot be lacked');
   if (value === LACKS) return LACKS;
   if (typeof value !== 'object' || value === null || Array.isArray(value)) refuse(field, `must be the word ${LACKS} or an object`);
-  object(value, field, [], ['commands', 'files', 'words', ...(key === 'config' ? ['file'] : [])]);
+  object(value, field, [], ['commands', 'files', 'words', ...(OPTIONAL[key] ?? [])]);
   const commands = list(value.commands, `${field}.commands`, teamCommand);
   const files = list(value.files, `${field}.files`, item);
   if (commands.length + files.length === 0) refuse(field, 'must name a command or a file');
   if (key === 'start' && commands.length === 0) refuse(`${field}.commands`, 'is missing');
   const read = { commands, files, words: words(value.words, `${field}.words`) };
+  if (Object.hasOwn(value, 'entry')) return { ...read, entry: entry(value.entry, read) };
   if (!Object.hasOwn(value, 'file')) return read;
   return { ...read, file: configFile(value.file, [...files, ...commands.map(({ held }) => held)], { refuse, object }) };
 }

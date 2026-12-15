@@ -1,11 +1,10 @@
 // What a kit that is not the default one has under names of its own, as the templates write it: its commands and files, and the words it has for a task, its end and its states.
 
-import { LACKS } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { LACKS, isIssue } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { codes, spoken } from '../context.mjs';
 
 const TASK = 'task';
-const ISSUE = /^issue$/i;
 const PLAIN_WORDS = /^(?=.{1,30}$)[A-Za-z]+(?:[ -][A-Za-z]+)?$/;
 
 const entriesOf = ({ commands, files }) => [...commands.map(({ run, held }) => ({ text: run, item: held.item })), ...files.map(({ path, item }) => ({ text: path, item }))];
@@ -52,7 +51,7 @@ export function taskWords(tasks, others) {
   const marked = others === '' && words.done === undefined ? '' : `marked ${mark}${listed}`;
   return {
     task,
-    inIssues: ISSUE.test(task),
+    inIssues: isIssue(task),
     mark,
     marked,
     markedAfter: inFile ? '' : marked,

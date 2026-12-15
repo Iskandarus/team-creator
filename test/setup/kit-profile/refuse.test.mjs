@@ -236,3 +236,34 @@ test('an installer names the version of its tag with or without its v, after an 
     assertUnreadable(profile, `the source ${profile.source} does not exist or cannot be read`);
   }
 });
+
+const ENTRY = '- [ ] {title}';
+const NEEDS_FILE = 'capabilities.tasks.entry needs a plain file under capabilities.tasks.files.';
+
+/** The loop profile of a kit that is not there, with `tasks` and `roadmap` as its capabilities. */
+function listedIn(tasks, roadmap = 'lacks') {
+  const profile = loopProfile({ url: noSuchSource(), commit: NO_COMMIT });
+  return { ...profile, capabilities: { ...profile.capabilities, tasks, roadmap } };
+}
+
+const FAULTY_ENTRIES = [
+  ['an entry with no title in it', { files: ['tasks.md'], entry: 'hunter2' }, 'capabilities.tasks.entry must hold {title}.'],
+  ['a task list in a folder', { files: ['lists/'], entry: ENTRY }, NEEDS_FILE],
+  ['a task list in a text of a file', { files: ['tasks.md: text hunter2'], entry: ENTRY }, NEEDS_FILE],
+  ['a task list read by a command alone', { commands: [{ run: './loop.sh next', held: 'loop.sh' }], entry: ENTRY }, NEEDS_FILE],
+  ['an entry of two lines', { files: ['tasks.md'], entry: '- {title}\nhunter2' }, `capabilities.tasks.entry ${ONE_LINE}`],
+  ['an entry of the roadmap', { files: ['tasks.md'] }, 'capabilities.roadmap.entry is not a field.', { files: ['tasks.md'], entry: '- {title}' }],
+  ['an entry where a task is an issue', { files: ['tasks.md'], words: { task: 'issue' }, entry: ENTRY }, 'capabilities.tasks.entry is for a task list in a file, and words.task is issue.'],
+];
+
+for (const [name, tasks, line, roadmap] of FAULTY_ENTRIES) {
+  test(`TC-kit-task-list-setup-02 an entry line that does not fit is refused by the check and by the build with nothing fetched and no value printed: ${name}`, () => {
+    const profile = listedIn(tasks, roadmap);
+    const { repo } = projectWithOrigin();
+
+    assertRefused(describeProfile(profile), line);
+    const built = buildOn(repo, loopSpec({ source: profile.source, commit: profile.pin.commit, profile }));
+    assert.deepEqual([built.status, built.stdout, built.stderr, built.left], [1, '', `kit profile: ${line}\n`, []]);
+    assert.deepEqual([statusOf(repo), hasCreatorFolder(repo), git(['branch', '--list', '--format=%(refname:short)'], repo)], ['', false, 'main']);
+  });
+}

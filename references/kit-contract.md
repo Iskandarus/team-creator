@@ -35,6 +35,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |
 | `capabilities.<key>.files` | A list of items |
 | `capabilities.<key>.words` | The kit's own words by a plain name, for example `{"done": "Done"}`; not checked against the kit. The documents of a team read `task` and `done` of `tasks` and every word of `board` ([below](#the-words-of-a-kit)) |
+| `capabilities.tasks.entry` | Optional: the line of a task in the kit's own task list, holding `{title}`, which the setup appends once per first task to the first plain file of `tasks.files` ([how](setup/described-kit.md#the-first-tasks-in-the-kits-own-file)); a text by the rules below, and refused without `{title}`, with no plain file in `tasks.files`, with `words.task` `issue`, and under any other capability |
 | `capabilities.config.file` | Optional: [the configuration file of the kit's own](#the-configuration-file-of-a-kit) the team gets, filled from the owner's answers |
 | `beyond` | Optional: what the kit has beyond the capabilities, a list of `name`, `sentence`, `run` and `held` |
 | `state` | Optional: [the folders](#the-state-folders-of-a-kit) of the project in which the kit keeps the state of its runs; none when it is absent |

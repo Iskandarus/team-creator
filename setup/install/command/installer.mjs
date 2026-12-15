@@ -4,12 +4,13 @@ import { chmodSync, lstatSync, readFileSync, readlinkSync, writeFileSync } from 
 import { join } from 'node:path';
 import { LOCK_FILE, lockBytes } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
-import { gitCommonDir, ignoredNames, trackedFiles } from '../../../build/git.mjs';
+import { gitCommonDir, ignoredNames, trackedFiles, tryGit } from '../../../build/git.mjs';
 import { hides } from '../../kit-check/profile/state.mjs';
 import { SetupError } from '../../state.mjs';
 import { ignoredStop } from '../texts.mjs';
 import { gitFolderBack, keepGitFolder } from './git-folder.mjs';
 import { heldBack, heldPaths, holdFiles, mustLeaveHeld } from './instructions/held.mjs';
+import { sharedWritten } from './instructions/places.mjs';
 import { programOf } from './program.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
 import { indexChanged, refsMoved } from './refs.mjs';
@@ -38,7 +39,14 @@ function hashOf(root, path) {
   return sha256(lstatSync(file).isSymbolicLink() ? Buffer.from(readlinkSync(file)) : readFileSync(file));
 }
 
-/** The paths the installer wrote that the kit commit takes: what it created and git does not ignore, and the tracked files it changed; a lock of its own, an ignored file of the project it changed or an ignored path it created outside the kit's state folders stops the setup. */
+/** The tracked files of `root` whose content git sees differ from HEAD, a stat alone no change. */
+function differingFromHead(root) {
+  const status = tryGit(['status', '--porcelain=v1', '-z', '--untracked-files=no', '--no-renames'], root);
+  if (!status.ok) throw new Error(`git status failed: ${status.stderr}`);
+  return new Set(status.raw.split('\0').filter(Boolean).map((entry) => entry.slice(3)));
+}
+
+/** The paths the installer wrote that the kit commit takes: what it created and git does not ignore, and the tracked files whose content it changed; a lock of its own, an ignored file of the project it changed or an ignored path it created outside the kit's state folders stops the setup. */
 function written(root, run, { created, changed }, { tracked, state }) {
   if (created.includes(LOCK_FILE) || changed.includes(LOCK_FILE)) throw failure(run, `wrote ${LOCK_FILE}, where the setup keeps the lock of the kit`);
   const owners = changed.filter((path) => !tracked.has(path));
@@ -48,7 +56,8 @@ function written(root, run, { created, changed }, { tracked, state }) {
   if (had.length > 0) throw failure(run, `changed ${had.join(', ')}, which the project ignores and had before it ran; the setup put back what the project had there and takes no such file`);
   const shipped = refused(created);
   if (shipped.length > 0) throw new SetupError(ignoredStop(shipped));
-  return { files: created.filter((path) => !ignored.has(path)), changed: changed.filter((path) => tracked.has(path)) };
+  const differing = differingFromHead(root);
+  return { files: created.filter((path) => !ignored.has(path)), changed: changed.filter((path) => tracked.has(path) && differing.has(path)) };
 }
 
 /** The stop at what the installer changed in the git folder `kept` holds that the setup does not take: a local setting but the hooks, info/exclude and core.hooksPath, which it reads first, a commit or a ref, and the index; answers the local settings that stay. */
@@ -73,11 +82,13 @@ function modesOn(root, files, { modes: modesOf = () => new Map(), runs = [] }) {
   return { running, still };
 }
 
-/** The lines that say what the installer did besides the files of the kit: the tracked files it `changed`, and the `local` git settings no pull request carries. */
-function besides(changed, local) {
+/** The lines that say what the installer did besides the files of the kit: the tracked files it `changed`, the `local` git settings no pull request carries, and the shared files every agent reads among those and the `files` it created. */
+function besides(files, changed, local) {
   const out = [];
   if (changed.length > 0) out.push(`The installer also changed ${changed.join(', ')}, which the project tracks; the kit's pull request holds them.`);
   if (local.length > 0) out.push(`The installer also changed ${local.join(', ')}, local git settings of this clone that the kit's pull request does not carry; the setup ran no hook after the installer.`);
+  const shared = sharedWritten(files, changed);
+  if (shared.length > 0) out.push(`The installer also wrote ${shared.join(', ')}, which every agent of the team reads; read them before the merge.`);
   return out;
 }
 
@@ -114,6 +125,6 @@ export async function installByCommand(root, target, undo, say) {
   const local = mustLeaveGitFolder(root, run, gitFolder);
   const { files, changed } = written(root, run, mustLeaveHeld(root, run, held, paths, found), { tracked, state });
   writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
-  const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(changed, local)];
+  const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(files, changed, local)];
   return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOn(root, files, target) };
 }

@@ -3,6 +3,7 @@
 import { FORM_CHECK } from './config.mjs';
 import { entryOf } from './permissions/check-entry.mjs';
 import { DENIED } from './permissions/denied.mjs';
+import { checksInOrder } from './permissions/left-out.mjs';
 
 const COMMIT_CHECK = { run: ['node', 'scripts/form/check-commit-messages.mjs'] };
 
@@ -18,8 +19,7 @@ function kitEntries({ own, inProject, formChecks }) {
 
 /** The settings for the project's checks in `config` and the `kit` of its team, one `kitOf` gives. */
 export function settingsOf(config, kit) {
-  const checks = [...config.checks.always, ...config.checks.areas.flatMap((area) => area.checks), ...config.dependencies];
-  const allow = [...READS.map((command) => `Bash(${command})`), ...kitEntries(kit), ...allowOf(checks)];
+  const allow = [...READS.map((command) => `Bash(${command})`), ...kitEntries(kit), ...allowOf(checksInOrder(config))];
   return {
     includeCoAuthoredBy: false,
     attribution: { commit: '', pr: '', commitTrailers: false },

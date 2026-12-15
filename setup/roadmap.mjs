@@ -1,4 +1,4 @@
-// The first roadmap: one issue per first task in the owner's order, each with its one type label, on the board in Todo, and with the bot channel, once the service knows the token as the project's own, a roadmap row at its position.
+// The first roadmap: one issue per first task in the owner's order, each with its one type label, on the board in Todo, and with the bot channel, once the service knows the token as the project's own, a roadmap row at its position; for a kit that keeps its tasks elsewhere, the list the owner adds there.
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,6 +10,7 @@ import { issueBody, taskTemplate } from './issue-body.mjs';
 import { projectName } from './register/block.mjs';
 import { checkRegistration } from './register/health.mjs';
 import { REGISTER } from './register/register.mjs';
+import { NO_ROADMAP, OWN_ROADMAP, taskListLines } from './install/steps.mjs';
 import { SetupError, mustGh } from './state.mjs';
 
 const LABELS = {
@@ -89,11 +90,10 @@ async function addRows(root, spec, board, { tasks, recorded, save, say }) {
   }
 }
 
-/** Files what the record does not hold yet, puts each issue on the board in Todo and, with the bot channel, adds its roadmap row. */
-export async function fileRoadmap({ root, spec, record, say }) {
+/** Files each first task the record does not hold yet as an issue and puts it on the default board in Todo, when the kit has that board; answers how to find the recorded issue of a task. */
+function fileIssues({ root, spec, record, say, steps }) {
   const { state, save } = record;
   const tasks = spec.firstTasks;
-  if (tasks.length === 0) say('The spec names no first task: the roadmap starts empty.');
   const recorded = (task) => state.issues.find((issue) => issue.title === task.title);
   if (tasks.some((task) => !recorded(task))) adoptFiled(root, tasks.filter((task) => !recorded(task)), record);
   const missing = tasks.filter((task) => !recorded(task));
@@ -107,13 +107,24 @@ export async function fileRoadmap({ root, spec, record, say }) {
       save();
       say(`Filed issue ${issue.number}: ${task.title} (${task.type}).`);
     }
-    if (!issue.card) {
+    if (!issue.card && steps.board === 'default') {
       setStatus(root, issue.url, STATUS.todo);
       issue.card = true;
       save();
       say(`Issue ${issue.number} is on the board in ${STATUS.todo}.`);
     }
   }
-  if (spec.owner.channel === 'bot') await addRows(root, spec, state.board.number, { tasks, recorded, save, say });
-  else say(addProjectLines(spec)[0]);
+  return recorded;
+}
+
+/** Files the first tasks where the kit keeps them: issues, each on the default board in Todo, or a list the owner adds to the kit's own place; then, with the bot channel and the default roadmap, the roadmap rows. `steps` are those of `stepsOf`. */
+export async function fileRoadmap({ root, spec, record, say, steps }) {
+  const tasks = spec.firstTasks;
+  if (tasks.length === 0) say('The spec names no first task: the roadmap starts empty.');
+  const recorded = steps.tasks === 'issues' ? fileIssues({ root, spec, record, say, steps }) : null;
+  if (recorded === null && tasks.length > 0) for (const line of taskListLines(steps.tasks, tasks)) say(line);
+  if (steps.roadmap === 'none') say(NO_ROADMAP);
+  else if (steps.roadmap === 'own' || recorded === null) say(OWN_ROADMAP);
+  else if (spec.owner.channel === 'bot') await addRows(root, spec, record.state.board.number, { tasks, recorded, save: record.save, say });
+  else if (steps.asks) say(addProjectLines(spec)[0]);
 }

@@ -73,7 +73,7 @@ function snapshotOf(folder, tag, commit) {
   return bare;
 }
 
-/** Loads `config` with the loader of the kit at `tag`, refusing a commit other than `checked` when given, and refuses, naming the field, when it does not load; answers the tag's commit, with `checked` the local `snapshot` that holds exactly that commit at the tag, and `remove`, which takes what it fetched away. */
+/** Loads `config`, unless null for a kit without the default loader, with the loader of the kit at `tag`, refusing a commit other than `checked` when given, and refuses, naming the field, when it does not load; answers the tag's commit, with `checked` the local `snapshot` that holds exactly that commit at the tag, and `remove`, which takes what it fetched away. */
 export function checkTag(source, tag, config, checked) {
   const folder = mkdtempSync(join(tmpdir(), 'creator-kit-'));
   const remove = () => rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
@@ -81,6 +81,7 @@ export function checkTag(source, tag, config, checked) {
     const fetched = fetchKit(source, tag, folder);
     if (checked !== undefined && fetched.commit !== checked) throw new SetupError(`${movedKit(source, tag, checked, fetched.commit)}, and nothing was written`);
     const snapshot = checked === undefined ? undefined : snapshotOf(folder, tag, fetched.commit);
+    if (config === null) return { commit: fetched.commit, snapshot, remove };
     const kit = join(folder, 'kit');
     for (const [path, entry] of fetched.kit) {
       mkdirSync(dirname(join(kit, path)), { recursive: true });

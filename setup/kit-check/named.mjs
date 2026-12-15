@@ -19,7 +19,7 @@ export function kitStop({ source, ref, missing, reason }) {
 }
 
 /** The line the build and the edit stop with when the kit is not as the profile of the spec describes it. */
-function describedStop({ source, pin, missing, reason }) {
+export function describedStop({ source, pin, missing, reason }) {
   if (reason !== undefined) return kitStop({ source, ref: pin.tag ?? pin.commit, reason });
   return [`the kit at ${pin.tag ?? pin.commit} of ${source} is not as its profile describes it, and nothing was written; it does not hold:`, ...missing.map((item) => `- ${item}`)].join('\n');
 }

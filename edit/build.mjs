@@ -12,7 +12,7 @@ import { configFileOf, kitFieldsToSet } from '../build/render/kit/config/file.mj
 import { valuesIn } from '../build/render/kit/config/values.mjs';
 import { pinnedSeed } from '../build/render/kit/seeds.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
-import { profileIn, readableProfile } from '../build/spec/kit/kit.mjs';
+import { profileIn } from '../build/spec/kit/kit.mjs';
 import { refuseBeforeFetch } from '../build/spec/project/described-kit.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { kitSeeds } from '../setup/kit-check/named.mjs';
@@ -34,18 +34,22 @@ function parsed(text) {
 
 const textOnMain = (root, path) => headBytes(root, path)?.toString('utf8') ?? '';
 
-/** The number on main at the key the kit's own configuration `file` maps to the board, or undefined when it maps none. */
-function kitBoard(root, file) {
+const valueOf = (text, file, key) => valuesIn(text, file.format, [key])?.get(key)?.value;
+
+/** The number on main at the key the kit's own configuration `file` maps to the board, undefined when it maps none or holds there what a build whose recorded spec gave no board number left from the kit's starting text. */
+function kitBoard(root, file, record, earlier) {
   const key = file.values.find(({ answer }) => answer === 'board.number')?.key;
-  return key === undefined ? undefined : valuesIn(textOnMain(root, file.path), file.format, [key])?.get(key)?.value;
+  if (key === undefined) return undefined;
+  const number = valueOf(textOnMain(root, file.path), file, key);
+  const leftByBuild = record.spec?.project?.board?.number === undefined && valueOf(earlier?.get(file.path) ?? '', file, key) === number;
+  return leftByBuild ? undefined : number;
 }
 
-/** The board of the team on main: in the kit's own configuration the raw spec's profile names, else in the default kit's; null for none. */
-function boardOnMain(root, raw) {
-  const profile = readableProfile(raw);
-  const file = profile === null ? null : configFileOf(profile);
-  const number = file === null ? parsed(textOnMain(root, CONFIG_FILE))?.project?.number : kitBoard(root, file);
-  return Number.isInteger(number) ? number : null;
+/** The board of the team on main, a whole number above 0: in the kit's own configuration `profile` names, else in the default kit's; null for none. */
+function boardOnMain(root, profile, record, earlier) {
+  const file = configFileOf(profile);
+  const number = file === null ? parsed(textOnMain(root, CONFIG_FILE))?.project?.number : kitBoard(root, file, record, earlier);
+  return Number.isInteger(number) && number > 0 ? number : null;
 }
 
 const withBoardOnMain = (raw, number) => (number === null || !plainObject(raw?.project?.board) ? raw : { ...raw, project: { ...raw.project, board: { ...raw.project.board, number } } });
@@ -95,8 +99,7 @@ function notApplied({ root, path, text, reason, hash, earlier, proposed, kitFile
 }
 
 /** What the edit writes, keeps, removes and deletes, with the diffs of the edited files, decided before any file of the project changes. */
-function planEdit({ root, record, files, states, proposed, seed, kitFile }) {
-  const earlier = earlierFiles(record, seed);
+function planEdit({ root, record, files, states, proposed, earlier, kitFile }) {
   const done = { written: [], kept: [], removed: [], deleted: [], edited: [], hashes: {}, recorded: {} };
   for (const [path, text] of files) {
     const { state, reason } = states.get(path);
@@ -136,11 +139,13 @@ function applyEdit(root, files, { written, deleted }) {
 export function buildEdit({ raw, root, record, previous }) {
   const open = openBranches(root);
   if (open.length > 0) throw new SpecError(openMessage(open));
-  const built = withBoardOnMain(raw, boardOnMain(root, raw));
+  const answered = validSpec(raw);
+  refuseAnotherKit(record, answered.kit);
+  refuseBeforeFetch(answered, root);
+  const { seed, profile, commit } = kitSeeds(answered.kit);
+  const earlier = earlierFiles(record, seed);
+  const built = withBoardOnMain(raw, boardOnMain(root, profile, record, earlier));
   const spec = validSpec(built);
-  refuseAnotherKit(record, spec.kit);
-  refuseBeforeFetch(spec, root);
-  const { seed, profile, commit } = kitSeeds(spec.kit);
   const files = teamFiles(spec, { aside: keepsOwnClaude(root, record), seed, profile });
   const states = teamState(root, record.files, [...new Set([...files.keys(), ...Object.keys(record.files)])], previous);
   const writes = [...files.keys()].filter((path) => ['new', 'unchanged'].includes(states.get(path).state));
@@ -151,7 +156,7 @@ export function buildEdit({ raw, root, record, previous }) {
   const proposed = mkdtempSync(join(tmpdir(), 'creator-edit-'));
   let done;
   try {
-    done = planEdit({ root, record, files, states, proposed, seed, kitFile: configFileOf(profile) });
+    done = planEdit({ root, record, files, states, proposed, earlier, kitFile: configFileOf(profile) });
   } finally {
     rmSync(proposed, { recursive: true, force: true, maxRetries: 3 });
   }

@@ -63,3 +63,41 @@ test('the commit of an edit removes the earlier configuration of a corrected pro
   assert.deepEqual([groupOf(moved, FILE).paths, groupOf(moved, FILE).message.split('\n')[0]], [['kit/config.toml', FILE], 'Move the configuration of the kit']);
   assert.deepEqual([groupOf(removed, FILE).paths, groupOf(removed, FILE).message.split('\n')[0]], [[FILE], 'Remove the configuration of the kit']);
 });
+
+/** `spec` with the board number `number`. */
+const onBoard = (spec, number) => ({ ...spec, project: { ...spec.project, board: { ...spec.project.board, number } } });
+
+/** A team built and merged on a kit whose starting text holds `board = <placeholder>` under `[tracker]`, from a spec with no board number. */
+function placeholderTeam(placeholder) {
+  const kit = configKit({ 'templates/config.toml': `${KIT_TOML}\n[tracker]\nboard = ${placeholder}\n` });
+  const spec = configSpec(kit, FROM);
+  return { spec, repo: mergedTeam(spec).repo };
+}
+
+test('TC-kit-config-file-07 the placeholder board 0 of the starting text is no board, and the owner answer sets one', () => {
+  const none = placeholderTeam(0);
+  const given = placeholderTeam(0);
+
+  edited(none.repo, newAnswers(none.spec));
+  edited(given.repo, onBoard(newAnswers(given.spec), 17));
+
+  assert.deepEqual([textAt(none.repo, EDIT_BRANCH).includes('\n[tracker]\nboard = 0\n'), recordAt(none.repo, EDIT_BRANCH).spec.project.board.number], [true, undefined]);
+  assert.deepEqual([textAt(given.repo, EDIT_BRANCH).includes('\n[tracker]\nboard = 17\n'), recordAt(given.repo, EDIT_BRANCH).spec.project.board.number], [true, 17]);
+});
+
+test('TC-kit-config-file-07 the placeholder board 1 of the starting text gives way to the owner answer', () => {
+  const { spec, repo } = placeholderTeam(1);
+
+  edited(repo, onBoard(newAnswers(spec), 17));
+
+  assert.deepEqual([textAt(repo, EDIT_BRANCH).includes('\n[tracker]\nboard = 17\n'), recordAt(repo, EDIT_BRANCH).spec.project.board.number], [true, 17]);
+});
+
+test('TC-kit-config-file-07 a board number the project wrote after the build is the board of the team', () => {
+  const { spec, repo } = placeholderTeam(1);
+  commitFiles(repo, { [FILE]: textAt(repo, 'main').replace('board = 1', 'board = 23') }, 'Run the loop on board 23');
+
+  edited(repo, newAnswers(spec));
+
+  assert.equal(recordAt(repo, EDIT_BRANCH).spec.project.board.number, 23);
+});

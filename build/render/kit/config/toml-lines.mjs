@@ -77,43 +77,56 @@ function keyParts(text) {
   }
 }
 
-/** How many brackets stay open after `text`, starting from `depth`, strings and a comment left out; a string that does not close on the line leaves -1. */
-function depthAfter(text, depth) {
-  let open = depth;
+const LONG_QUOTES = ['"""', "'''"];
+
+/** The offset just past the multi-line string that opens at `at` in `text`, or -1 when it does not close. */
+function pastLongString(text, at) {
+  const quote = text.slice(at, at + 3);
+  for (let next = at + 3; next < text.length; next += 1) {
+    if (quote === '"""' && text[next] === '\\') next += 1;
+    else if (text.startsWith(quote, next)) {
+      let past = next + 3;
+      while (text[past] === quote[0] && past < next + 5) past += 1;
+      return past;
+    }
+  }
+  return -1;
+}
+
+/** The offset just past the value that opens `text` with a bracket or a multi-line string, its strings and comments followed over lines; -1 when the text ends first or a one-line string in it does not close. */
+function endOfValue(text) {
+  let depth = 0;
   for (let at = 0; at < text.length; at += 1) {
     const character = text[at];
-    if (character === '#') break;
-    if (character === '"' || character === "'") {
+    if (LONG_QUOTES.some((quote) => text.startsWith(quote, at))) {
+      const past = pastLongString(text, at);
+      if (past === -1) return -1;
+      at = past - 1;
+    } else if (character === '"' || character === "'") {
       const read = stringAt(text.slice(at));
       if (read === null) return -1;
       at += read.length - 1;
-    } else if (character === '[' || character === '{') open += 1;
-    else if (character === ']' || character === '}') open -= 1;
+    } else if (character === '#') {
+      at = text.indexOf('\n', at);
+      if (at === -1) return -1;
+    } else if (character === '[' || character === '{') depth += 1;
+    else if (character === ']' || character === '}') depth -= 1;
+    if (depth === 0) return at + 1;
   }
-  return open;
+  return -1;
 }
 
-/** The index of the last line of a value that starts on line `index` after `=` as `text`, past the lines a multi-line value runs over. */
+/** The index of the last line of a value that starts on line `index` after `=` as `text`, past the lines a multi-line value runs over; null when the reader cannot follow it to its end. */
 function lastLineOf(lines, index, text) {
-  const quote = ['"""', "'''"].find((mark) => text.startsWith(mark));
-  if (quote !== undefined) {
-    if (text.indexOf(quote, 3) !== -1) return index;
-    const end = lines.findIndex((line, at) => at > index && line.includes(quote));
-    return end === -1 ? lines.length - 1 : end;
-  }
-  if (!text.startsWith('[') && !text.startsWith('{')) return index;
-  let depth = depthAfter(text, 0);
-  let at = index;
-  while (depth > 0 && at < lines.length - 1) {
-    at += 1;
-    depth = depthAfter(lines[at], depth);
-  }
-  return at;
+  if (!['[', '{', ...LONG_QUOTES].some((mark) => text.startsWith(mark))) return index;
+  const rest = [text, ...lines.slice(index + 1)].join('\n');
+  const end = endOfValue(rest);
+  return end === -1 ? null : index + (rest.slice(0, end).match(/\n/g)?.length ?? 0);
 }
 
 const HEADER = /^\s*(\[\[?)(.*?)(\]\]?)\s*(?:#.*)?$/;
 
-/** The lines of `text` with what the creator reads of them: `tables` by dotted name with the line of their header and of their last entry, `entries` by dotted key with their line and the span of the value, `others` the keys and tables of any other shape, and `firstHeader`. */
+/** The lines of `text` with what the creator reads of them: `tables` by dotted name with the line of their header and of their last entry, `entries` by dotted key with their line and the span of the value, `others` the keys and tables of any other shape (an empty one when the text cannot be followed to its end), and `firstHeader`. */
 export function tomlLines(text) {
   const lines = text.replace(/\r\n/g, '\n').split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
@@ -143,7 +156,9 @@ export function tomlLines(text) {
     const start = equals + 1 + (line.slice(equals + 1).length - line.slice(equals + 1).trimStart().length);
     const parts = [...table.parts, ...key.parts];
     const value = valueAt(line.slice(start));
-    const last = value === null ? lastLineOf(lines, index, line.slice(start)) : index;
+    const end = value === null ? lastLineOf(lines, index, line.slice(start)) : index;
+    if (end === null) others.push([]);
+    const last = end ?? lines.length - 1;
     if (table.readable) tables.get(table.parts.join('.')).last = last;
     if (table.readable && !key.quoted && key.parts.length === 1 && value !== null) entries.set(parts.join('.'), { line: index, start, end: start + value.length, value: value.value });
     else others.push(parts);

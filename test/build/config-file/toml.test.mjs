@@ -39,3 +39,18 @@ test('the lines after a list over several lines are not read as keys', () => {
 
   assert.equal(set(text, [{ key: 'name', value: 'y' }, { key: 'b', value: 2 }]), 'paths = [\n  "a",\n  "b = c",\n]\nname = "y"\nb = 2\n');
 });
+
+for (const quote of ['"""', "'''"]) {
+  test(`the lines of a ${quote} string inside a list over several lines are not read as keys or tables`, () => {
+    const text = `paths = [\n  ${quote}\nb = 1\n[limits]\nlines = 1\n${quote},\n]\nname = "x"\n`;
+
+    assert.equal(set(text, [{ key: 'name', value: 'y' }, { key: 'limits.lines', value: 2 }]), `paths = [\n  ${quote}\nb = 1\n[limits]\nlines = 1\n${quote},\n]\nname = "y"\n\n[limits]\nlines = 2\n`);
+  });
+}
+
+test('a list the reader cannot follow to its end stops every key', () => {
+  const text = 'paths = [\n  """\nb = 1\n\n[limits]\nlines = 1\n';
+
+  assert.throws(() => set(text, [{ key: 'limits.lines', value: 2 }]), unread('limits.lines'));
+  assert.deepEqual([...valuesIn(text, 'toml', ['name', 'limits.lines'])], [['name', { unread: true }], ['limits.lines', { unread: true }]]);
+});

@@ -62,7 +62,7 @@ function widened(repo) {
   return `${JSON.stringify({ ...settings, permissions }, null, 2)}\n`;
 }
 
-const installing = (extra) => commandSetup(Object.fromEntries(Object.entries(extra).map(([name, value]) => [name, JSON.stringify(value)])));
+const installing = (extra) => commandSetup(Object.fromEntries(Object.entries(extra).map(([name, value]) => [name, typeof value === 'string' ? value : JSON.stringify(value)])));
 
 const changedOnBranch = (repo) => git(['diff', '--name-only', 'main', BRANCH], repo).split('\n').filter(Boolean).sort();
 
@@ -155,14 +155,22 @@ function emptiedSameSize(repo) {
   return `${text}${' '.repeat(Buffer.byteLength(old) - Buffer.byteLength(text) - 1)}\n`;
 }
 
-test('TC-installer-team-files-07 an installer that rewrites the settings with other bytes of the same size and sets their time back stops the setup, and the settings hold the bytes of main again', async () => {
-  const { repo } = mergedWithEnv(commandSpec(commandKit()));
-  const before = projectState(repo);
-  const emptied = emptiedSameSize(repo);
-  assert.equal(Buffer.byteLength(emptied), lstatSync(join(repo, SETTINGS)).size);
-  assert.notEqual(emptied, textAt(repo, SETTINGS));
-  const fake = installing({ KIT_INSTALL_EXTRA: { [SETTINGS]: emptied }, KIT_INSTALL_BACK: [SETTINGS] });
+const FAILED = `the kit's installer ${RUN} exited with 1: kit-install: broke; the branch creator/setup-kit was removed, and a second run installs the kit again`;
 
-  assertUndone(await runSetup(repo, fake.env, GO), STOP(SETTINGS), repo, before, fake);
-  assert.equal(readFileSync(join(repo, SETTINGS)).toString('base64'), before.team[SETTINGS]);
+test('TC-installer-team-files-07 an installer that rewrites the settings with other bytes of the same size and sets their time back stops the setup, or fails, and the settings hold the bytes of main again', async () => {
+  const { repo } = mergedWithEnv(commandSpec(commandKit()));
+  const cases = [
+    ['the team stop', {}, STOP(SETTINGS)],
+    ['an installer that then exits 1', { KIT_INSTALL_MODE: 'fail', KIT_INSTALL_CODE: '1', KIT_INSTALL_ERROR: 'kit-install: broke' }, FAILED],
+  ];
+  for (const [name, extra, line] of cases) {
+    const before = projectState(repo);
+    const emptied = emptiedSameSize(repo);
+    assert.equal(Buffer.byteLength(emptied), lstatSync(join(repo, SETTINGS)).size, name);
+    assert.notEqual(emptied, textAt(repo, SETTINGS), name);
+    const fake = installing({ ...extra, KIT_INSTALL_EXTRA: { [SETTINGS]: emptied }, KIT_INSTALL_BACK: [SETTINGS] });
+
+    assertUndone(await runSetup(repo, fake.env, GO), line, repo, before, fake, name);
+    assert.equal(readFileSync(join(repo, SETTINGS)).toString('base64'), before.team[SETTINGS], name);
+  }
 });

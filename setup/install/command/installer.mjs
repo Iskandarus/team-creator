@@ -76,9 +76,11 @@ function teamBack(root, team, paths) {
   const failed = [];
   for (const path of paths) {
     const held = team.get(path) ?? null;
-    if (held === 'folder' || sameContent(held, contentAt(root, path))) continue;
+    if (held === 'folder') continue;
     const file = join(root, path);
     try {
+      const now = contentAt(root, path);
+      if (sameContent(held, now)) continue;
       rmSync(file, { recursive: true, force: true });
       if (held === null) continue;
       mkdirSync(dirname(file), { recursive: true });
@@ -91,13 +93,13 @@ function teamBack(root, team, paths) {
   return failed;
 }
 
-/** Stops at the team's files `team` the installer changed, removed or created, and at any path of `files` on disk after it where a kit never writes that it created, with `undo.putBack` putting them back too; the same bytes are no change, so the paths `found` changed answer without the team's. */
-function mustLeaveTeam(root, run, { team, undo }, files, found) {
-  const paths = [...new Set([...team.keys(), ...[...files.keys()].filter(teamPlace)])];
+/** The team's paths `team` holds with those of `files` on disk where a kit never writes. */
+const teamPaths = (team, files) => [...new Set([...team.keys(), ...[...files.keys()].filter(teamPlace)])];
+
+/** Stops at the team's `paths` the installer changed, removed or created against `team`; the same bytes are no change, so the paths `found` changed answer without the team's. */
+function mustLeaveTeam(root, run, team, paths, found) {
   const changed = paths.filter((path) => !sameContent(team.get(path) ?? null, contentAt(root, path))).sort();
   if (changed.length === 0) return { ...found, changed: found.changed.filter((path) => !team.has(path)) };
-  const putBack = undo.putBack;
-  undo.putBack = () => [...putBack(), ...teamBack(root, team, paths)];
   throw new TeamFilesChanged(`the kit's installer ${run} changed ${changed.join(', ')}, files of the team, which change only through the creator's edit`);
 }
 
@@ -162,14 +164,16 @@ export function installByCommand(root, target, undo, say) {
   const gitFolder = keepGitFolder(root);
   const before = filesUnder(root);
   const team = teamFiles(root, before);
+  let paths = [...team.keys()];
   const kept = keepIgnored(root, gitCommonDir(root));
   undo.discard = kept.discard;
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
-  undo.putBack = () => kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`);
+  undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...teamBack(root, team, paths)];
   say(`Running the kit's own installer in the project: ${run}`);
   const result = spawnProgram(program, args, root);
   quiet();
   const after = filesUnder(root);
+  paths = teamPaths(team, after);
   const found = differences(before, after);
   undo.fresh = found.created;
   for (const line of String(result.stdout ?? '').split(/\r?\n/).filter(Boolean)) say(line);
@@ -177,7 +181,7 @@ export function installByCommand(root, target, undo, say) {
   if (result.error) throw failure(run, `could not start: ${result.error.message}`);
   if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${lastLine(String(result.stderr ?? ''))}`);
   const local = mustLeaveGitFolder(root, run, gitFolder);
-  const besideTeam = mustLeaveTeam(root, run, { team, undo }, after, found);
+  const besideTeam = mustLeaveTeam(root, run, team, paths, found);
   const { files, changed } = written(root, run, besideTeam, { tracked, state });
   writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
   const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(changed, local)];

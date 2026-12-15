@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { hasCreatorFolder, statusOf } from '../../setup/kit-check/named-kit.mjs';
 import { projectWithOrigin, removeTempFolders, specOf } from '../../support.mjs';
+import { NOT_COPIED, SEEDS_LEFT_OUT } from '../../setup/copied-kit/support.mjs';
 
 after(removeTempFolders);
 
@@ -81,7 +82,7 @@ const TAKEN = [
   ['TC-described-kit-14 a folder of hooks is taken when a file inside it is copied', hooksFrom({ files: ['.githooks/'] }, ['.githooks/pre-push'])],
   ['TC-described-kit-03 a character past the strict limit is taken when the spec loosens that limit', () => ({ ...withProfile({ capabilities: { tasks: { files: ['tasks.md'], words: { done: '\u2713' } } } })(), form: { maxCodePoint: 1114111 } })],
   ['TC-described-kit-08 a state folder over a named file is taken when the installer of the kit puts its files in place', withProfile({ state: ['bin/'], install: { way: 'command', run: './install.sh' }, capabilities: started('bin/loop.sh') })],
-  ['TC-described-kit-08 a form check in a copied folder is taken', withProfile({ install: copying(['tools/']), capabilities: checkedBy('tools/form.sh') })],
+  ['TC-described-kit-08 a form check in a copied folder is taken', withProfile({ install: copying(['loop.sh', 'tasks.md', 'tools/']), capabilities: checkedBy('tools/form.sh') })],
 ];
 
 const unreadable = ({ kit }) => `the kit at ${NO_COMMIT} of ${kit.source} cannot be read, and nothing was written: the source ${kit.source} does not exist or cannot be read`;
@@ -121,7 +122,7 @@ test('an answer the kit has a use for is asked for after what the kit itself hol
   const worktrees = { commands: [{ run: './loop.sh --tree', held: 'loop.sh' }] };
 
   assertStops(specOn(kit, { capabilities: { worktrees } }), 'team spec: worktrees is missing.');
-  assertStops({ ...loopSpec({ source: kit.url, commit: kit.commit, profile: loopOf(kit, { install: copying(['loop.sh', FORM]), capabilities: { config: { files: [LOADER] }, formCheck: { commands: [{ run: `node ${FORM}`, held: FORM }] } } }) }) }, 'team spec: service is missing.');
+  assertStops({ ...loopSpec({ source: kit.url, commit: kit.commit, profile: loopOf(kit, { install: copying(['loop.sh', 'tasks.md', LOADER, FORM]), capabilities: { config: { files: [LOADER] }, formCheck: { commands: [{ run: `node ${FORM}`, held: FORM }] } } }) }) }, 'team spec: service is missing.');
 });
 
 const WORKTREES = { worktrees: { commands: [{ run: './loop.sh --tree', held: 'loop.sh' }] } };
@@ -142,5 +143,15 @@ test('TC-described-kit-11 an answer left out is missing for the default kit and 
   const spec = specOn(absentKit());
 
   assertStops(without, 'team spec: worktrees is missing.');
+  assertStops(spec, unreadable(spec));
+});
+
+for (const [name, changes, line] of NOT_COPIED) {
+  test(`TC-copied-kit-setup-05 a copy profile that does not copy what it names is refused before anything is fetched or written: ${name}`, () => assertStops(specOn(absentKit(), changes), line));
+}
+
+test('TC-copied-kit-setup-05 the seeds and the starting text of the configuration need not be copied', () => {
+  const spec = specOn(absentKit(), SEEDS_LEFT_OUT);
+
   assertStops(spec, unreadable(spec));
 });

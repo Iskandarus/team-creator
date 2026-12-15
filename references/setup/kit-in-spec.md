@@ -38,5 +38,6 @@ The `kit` of a team spec takes a profile beside its source, with a tag or with a
 | `install.way` `copy`, and an item of a capability, under `commands` or `files`, that `install.files` does not copy: neither the item, nor a folder that holds it, nor for a folder a file inside it; `install.seeds` and `config.file.from` need not be copied | `kit.profile.capabilities.<key> is held by a file kit.profile.install.files does not copy.` |
 | `install.way` `copy`, and the `held` of an entry of `beyond` that `install.files` does not copy | `kit.profile.beyond[<n>].held is a file kit.profile.install.files does not copy.` |
 | `service` or `worktrees` left out on a kit with a use for it | `service is missing.`, `worktrees is missing.` |
+| The default loader, `board` lacked, checked last, since the loader reads the number of a board the setup would not make | `kit.profile.capabilities.config names the loader of the default kit, which reads the number of its board, and the kit has no board.` |
 
 With `install.way` `command` the kit's own installer may put its files anywhere, so neither of the two rows on `install` applies.

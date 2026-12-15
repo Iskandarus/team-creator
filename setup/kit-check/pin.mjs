@@ -57,7 +57,7 @@ function readInstalled(source, { tag }, folder) {
   return { commit, kit: new Map([...kit, ...seeds]), seeds };
 }
 
-/** The kit of `profile` at its pin as `{commit, kit, seeds, skipped}` (`skipped` the paths of a source that are not regular files), two maps of path to entry, whether it runs when its source holds it, with the bytes of `paths`: what the manifest installs, else every regular file of the source; or `{reason}` when it cannot be read. */
+/** The kit of `profile` at its pin as `{commit, kit, seeds, skipped}` (`skipped`, read without a manifest, the paths that are not regular files), two maps of path to entry, whether it runs when its source holds it, with the bytes of `paths`: what the manifest installs, else every regular file of the source; or `{reason}` when it cannot be read. */
 export function readPinned({ source, pin, install }, paths) {
   const folder = mkdtempSync(join(tmpdir(), 'kit-profile-'));
   try {

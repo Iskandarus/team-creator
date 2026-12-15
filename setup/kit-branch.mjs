@@ -260,7 +260,7 @@ export function proposeKit({ root, base, raw, target, record, guide, registratio
   if (!pushed.ok) throw new SetupError(`git push of ${SETUP_BRANCH} failed: ${pushed.stderr.split('\n').slice(-2).join(' ')}; the branch is kept, and a second run pushes it again.`);
   state.kit.pushed = true;
   save();
-  state.kit.pr = openPullRequest(root, base, titleOf(state.kit.way), bodyOf({ ...state.kit, board: target.board, loaded: target.loaded, updates: target.updates, guide, registration }));
+  state.kit.pr = openPullRequest(root, base, titleOf({ way: state.kit.way, board: target.board }), bodyOf({ ...state.kit, board: target.board, loaded: target.loaded, updates: target.updates, guide, registration }));
   save();
   say(`Opened the kit's pull request: ${state.kit.pr}`);
 }

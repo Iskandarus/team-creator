@@ -4,8 +4,9 @@ import { CONFIG_FILE } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE } from '../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { isOwnersKit } from '../kit-check/named.mjs';
 
-const TITLE = 'Install the autopilot kit and point it at the board';
+const TITLE = 'Install the autopilot kit';
 const COPIED_TITLE = 'Install the kit of the team';
+const BOARD_TITLE = ' and point it at the board';
 
 const BOARD_ORIGIN = {
   created: "The setup created the GitHub Project of the team and linked it to the\nrepository; the kit's steps find it by this number.",
@@ -26,8 +27,8 @@ const copiedCommit = ({ tag, commit }) => `Install the kit at ${tag ?? commit.sl
 /** The message of the commit that installs the kit of `target`. */
 export const kitCommit = (target) => (target.way === 'copy' ? copiedCommit(target) : manifestCommit(target.tag));
 
-/** The title of the kit's pull request for the kit installed by `way`. */
-export const titleOf = (way) => (way === 'copy' ? COPIED_TITLE : TITLE);
+/** The title of the kit's pull request for the kit installed by `way`, naming the board only when the setup points the kit at `board`. */
+export const titleOf = ({ way, board }) => `${way === 'copy' ? COPIED_TITLE : TITLE}${board == null ? '' : BOARD_TITLE}`;
 
 const nextLines = (guide, registration) => [
   '## Next',

@@ -44,4 +44,6 @@ The Lead settled how the setup makes the board of a kit that keeps its number in
 
 ## The registration
 
+With the bot channel, the block of a kit whose board the setup makes names that board's number, as for the default kit. For a kit that keeps its board its own way, `GITHUB_PROJECT` stays empty and the block says `` `GITHUB_PROJECT` stays empty: the kit of this team keeps its board in its own way, so the service is given none. ``, in the team's pull request, in the kit's and in the registration step, which then needs no board and says `Register <name> in the autopilot service:`; a kit without a board says the same of having none. No text promises a board the setup does not make.
+
 A team with the bot channel on a kit that asks the owner by something other than the default `ask` step has nothing to register in the autopilot service: `setup/register/register.mjs` says `The kit of this team asks the owner its own way: there is nothing to register in the autopilot service.` with exit 0, calls no service and no gh, and the kit's pull request carries no registration block.

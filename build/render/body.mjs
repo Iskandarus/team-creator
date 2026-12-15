@@ -1,5 +1,6 @@
 // The description of the pull request that proposes a team, from its spec and what the build did.
 
+import { boardKind } from '../../setup/install/steps.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { regressionBullet } from '../spec/regression.mjs';
 import { addProjectLines } from './add-project.mjs';
@@ -17,8 +18,13 @@ export function roleLines(spec, kit) {
 }
 
 const PREVIEW = "Not to paste yet: after the merge the creator's setup takes or creates the board, and its registration step hands this block again with the board's number, the one to paste. This one shows what the registration will ask.";
+const PREVIEW_NO_BOARD = "Not to paste yet: after the merge and the creator's setup, its registration step hands this block again, the one to paste. This one shows what the registration will ask.";
 
-const registration = (spec) => (spec.owner?.channel === 'bot' ? [PREVIEW, '', ...addProjectLines(spec)] : addProjectLines(spec));
+/** The section on the registration of `spec` for a kit whose board is of the `board` kind of `boardKind`. */
+function registration(spec, board) {
+  if (spec.owner?.channel !== 'bot') return addProjectLines(spec, board);
+  return [board === 'default' || board === 'mapped' ? PREVIEW : PREVIEW_NO_BOARD, '', ...addProjectLines(spec, board)];
+}
 
 const SEE_TEAM = "The project's `.gitignore` ignores `.claude/*`; the lines for `.claude/` let git see the team's files there.";
 const IGNORE_STATE = "`.autopilot/` keeps the autopilot's state, such as the relay's lock, out of git, so the main folder stays clean for the kit's checks.";
@@ -61,7 +67,7 @@ export function proposalBody({ spec, build, form, profile = shippedProfile() }) 
     ...section("The team's language rules beside the project's CLAUDE.md", (build?.written ?? []).includes('.claude/CLAUDE.md') ? [asideSentence(spec)] : []),
     ...section('Lines added to `.gitignore`', gitignoreLines(build?.gitignoreAdded ?? [], kit)),
     ...(build?.readme === 'body' && spec?.readme ? section('Suggested README additions', [spec.readme]) : []),
-    ...(spec && kit.own.ask ? section('Registering the project in the autopilot service', registration(spec)) : []),
+    ...(spec && kit.own.ask ? section('Registering the project in the autopilot service', registration(spec, boardKind(profile, kit))) : []),
     '',
     '## Why',
     '',

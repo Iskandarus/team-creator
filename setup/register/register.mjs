@@ -38,7 +38,7 @@ function teamSpec(common) {
   }
 }
 
-/** Hands the owner the block and the steps of the project at `root`, checks its registration and answers the exit code of the check; a team in the chat, or on a kit that asks the owner its own way, has nothing to register. */
+/** Hands the owner the block and the steps of the project at `root`, on the board the setup made unless the kit keeps its board its own way or has none, checks its registration and answers the exit code of the check; a team in the chat, or on a kit that asks the owner its own way, has nothing to register. */
 export async function register(root, { env = process.env, say = console.log } = {}) {
   const common = gitCommonDir(root);
   const spec = teamSpec(common);
@@ -46,15 +46,17 @@ export async function register(root, { env = process.env, say = console.log } = 
     say(addProjectLines(spec)[0]);
     return 0;
   }
-  if (!stepsOf(spec).asks) {
+  const steps = stepsOf(spec);
+  if (!steps.asks) {
     say(OWN_ASK);
     return 0;
   }
-  const board = setupState(common).state.board?.number;
-  if (!board) throw new SetupError('The board does not exist yet: run the setup first, since the block names its number.');
+  const madeBoard = steps.board === 'default' || steps.board === 'mapped';
+  const board = madeBoard ? setupState(common).state.board?.number : undefined;
+  if (madeBoard && !board) throw new SetupError('The board does not exist yet: run the setup first, since the block names its number.');
   const name = projectName(spec);
   useConfig(configOf(spec).config);
-  for (const line of [`Register ${name} in the autopilot service, on board ${board}:`, '', ...registrationBlock(spec, board), '', "The owner's steps:", ...ownerSteps(spec), '', checkHeading(spec)]) say(line);
+  for (const line of [`Register ${name} in the autopilot service${board ? `, on board ${board}` : ''}:`, '', ...registrationBlock(spec, board), '', "The owner's steps:", ...ownerSteps(spec), '', checkHeading(spec)]) say(line);
   const { code, lines } = await checkRegistration({ name, board, settings: settingsFromEnvironment(env) });
   for (const line of lines) say(line);
   return code;

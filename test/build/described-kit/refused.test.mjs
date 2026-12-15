@@ -29,6 +29,11 @@ const withOwner = (owner) => () => {
   return { ...spec, owner: { ...spec.owner, ...owner } };
 };
 const copying = (files) => ({ way: 'copy', files });
+/** The loop spec at the tag v3 of a kit that is not there, its profile changed by `changes`. */
+const atTag = (changes) => () => {
+  const kit = absentKit();
+  return loopSpec({ source: kit.url, ref: 'v3', profile: loopOf(kit, { pin: { tag: 'v3' }, ...changes }) });
+};
 const started = (held) => ({ start: { commands: [{ run: './loop.sh', held }] } });
 const checkedBy = (held) => ({ formCheck: { commands: [{ run: `./${held}`, held }] } });
 const coreFolders = (folders, changes) => () => {
@@ -81,11 +86,11 @@ const TAKEN = [
   ['TC-described-kit-14 a form check and hooks in copied folders are taken', defaultParts(['scripts/', '.githooks/'])],
   ['TC-described-kit-14 a folder of hooks is taken when a file inside it is copied', hooksFrom({ files: ['.githooks/'] }, ['.githooks/pre-push'])],
   ['TC-described-kit-03 a character past the strict limit is taken when the spec loosens that limit', () => ({ ...withProfile({ capabilities: { tasks: { files: ['tasks.md'], words: { done: '\u2713' } } } })(), form: { maxCodePoint: 1114111 } })],
-  ['TC-described-kit-08 a state folder over a named file is taken when the installer of the kit puts its files in place', withProfile({ state: ['bin/'], install: { way: 'command', run: './install.sh' }, capabilities: started('bin/loop.sh') })],
+  ['TC-described-kit-08 a state folder over a named file is taken when the installer of the kit puts its files in place', atTag({ state: ['bin/'], install: { way: 'command', run: './install.sh v3' }, capabilities: started('bin/loop.sh') })],
   ['TC-described-kit-08 a form check in a copied folder is taken', withProfile({ install: copying(['loop.sh', 'tasks.md', 'tools/']), capabilities: checkedBy('tools/form.sh') })],
 ];
 
-const unreadable = ({ kit }) => `the kit at ${NO_COMMIT} of ${kit.source} cannot be read, and nothing was written: the source ${kit.source} does not exist or cannot be read`;
+const unreadable = ({ kit }) => `the kit at ${kit.ref ?? NO_COMMIT} of ${kit.source} cannot be read, and nothing was written: the source ${kit.source} does not exist or cannot be read`;
 
 function assertStops(spec, line) {
   const { repo } = projectWithOrigin();

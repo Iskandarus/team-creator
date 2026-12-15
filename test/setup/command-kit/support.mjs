@@ -1,0 +1,123 @@
+// The kit of the setup's tests that its own installer installs: its source tagged v3, the stand-in installer and uv on PATH logging each call, and the project built and merged on it.
+
+import { git, tempFolder } from '../../support.mjs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { commitFiles, goProject, loopSpec, mergedTeam } from '../../build/described-kit/support.mjs';
+import { KEYS } from '../kit-profile/support.mjs';
+import { namedSetup } from '../named-kit/support.mjs';
+
+export const RUN = 'kit-install v3 --yes';
+export const OUTSIDE = 'uv tool install kit-tool==3.0.0';
+export const ENV_LOCAL = '.env.local';
+export const ENV_TEXT = 'TOKEN_NAME=from-before\n';
+export const OUTSIDE_LINE = 'Steps outside the project, for the owner to run by hand; the setup runs none of them:';
+export const RUNNING_LINE = `Running the kit's own installer in the project: ${RUN}`;
+export const INSTALLER_LINE = 'kit-install: the kit is in place';
+
+/** What the stand-in installer writes into its folder, by path. */
+export const INSTALLED = { 'bin/kit.sh': '#!/bin/sh\necho kit\n', 'tasks.md': '- [ ] one\n', '.claude/skills/kit/SKILL.md': '# The kit\n' };
+
+const INSTALLER = `import { execFileSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install', argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
+const write = (path, text) => {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+};
+const files = ${JSON.stringify(INSTALLED)};
+const mode = process.env.KIT_INSTALL_MODE ?? 'install';
+write('bin/kit.sh', files['bin/kit.sh']);
+if (mode === 'fail') {
+  console.error(process.env.KIT_INSTALL_ERROR);
+  process.exit(Number(process.env.KIT_INSTALL_CODE));
+}
+if (mode === 'ask') {
+  let answer = '';
+  for await (const chunk of process.stdin) answer += chunk;
+  if (answer.trim() === '') {
+    console.error('kit-install: no answer');
+    process.exit(1);
+  }
+}
+for (const path of ['tasks.md', '.claude/skills/kit/SKILL.md']) write(path, files[path]);
+for (const [path, text] of Object.entries(JSON.parse(process.env.KIT_INSTALL_EXTRA ?? '{}'))) write(path, text);
+if (mode === 'commit') {
+  execFileSync('git', ['add', '-A']);
+  execFileSync('git', ['-c', 'user.name=k', '-c', 'user.email=k@k', 'commit', '-q', '-m', 'kit']);
+}
+console.log(${JSON.stringify(INSTALLER_LINE)});
+`;
+
+const UV = `import { appendFileSync } from 'node:fs';
+appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'uv', argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
+`;
+
+/** Puts the node script `text` on `folder` as the program `name`. */
+function shim(folder, name, text) {
+  writeFileSync(join(folder, `${name}.mjs`), text);
+  if (process.platform === 'win32') {
+    writeFileSync(join(folder, `${name}.cmd`), `@"${process.execPath}" "%~dp0${name}.mjs" %*\r\n`);
+    return;
+  }
+  writeFileSync(join(folder, name), `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/${name}.mjs" "$@"\n`);
+  chmodSync(join(folder, name), 0o755);
+}
+
+/** The source of the kit: bin/kit.sh and tasks.md in one commit tagged v3, as a bare and its file URL. */
+export function commandKit() {
+  const folder = tempFolder('command-kit-');
+  const work = join(folder, 'work');
+  const bare = join(folder, 'kit.git');
+  git(['init', '-q', '-b', 'main', work], folder);
+  for (const path of ['bin/kit.sh', 'tasks.md']) {
+    mkdirSync(join(work, path, '..'), { recursive: true });
+    writeFileSync(join(work, path), INSTALLED[path]);
+  }
+  git(['-c', 'core.autocrlf=false', 'add', '-A'], work);
+  git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'kit'], work);
+  git(['tag', 'v3'], work);
+  git(['clone', '-q', '--bare', '--no-local', pathToFileURL(work).href, bare], folder);
+  return { bare, url: pathToFileURL(bare).href, commit: git(['rev-parse', 'v3^{commit}'], bare) };
+}
+
+/** The profile of the command kit `kit` at v3, with `changes` over its fields. */
+export const commandProfile = (kit, changes = {}) => ({
+  source: kit.url,
+  pin: { tag: 'v3' },
+  install: { way: 'command', run: RUN, outside: [OUTSIDE] },
+  capabilities: {
+    ...Object.fromEntries(KEYS.map((key) => [key, 'lacks'])),
+    start: { commands: [{ run: './bin/kit.sh', held: 'bin/kit.sh' }] },
+    tasks: { files: ['tasks.md'] },
+  },
+  ...changes,
+});
+
+/** The loop spec on the command kit `kit` at v3, its profile changed by `changes`. */
+export const commandSpec = (kit, changes) => loopSpec({ source: kit.url, ref: 'v3', profile: commandProfile(kit, changes) });
+
+/** The project after the build of `spec` and the owner's merge, with an ignored .env.local from before. */
+export function mergedWithEnv(spec) {
+  const project = goProject();
+  commitFiles(project.repo, { '.gitignore': `${ENV_LOCAL}\n` }, 'Ignore the local settings');
+  const merged = mergedTeam(spec, project);
+  writeFileSync(join(merged.repo, ENV_LOCAL), ENV_TEXT);
+  return merged;
+}
+
+/** The stand-in gh of the setup with the installer and uv before it on PATH, unless `withoutShims`, logging to `shimLog`, and `extra` beside them. */
+export function commandSetup(extra = {}, { withoutShims = false } = {}) {
+  const folder = tempFolder('command-shims-');
+  const shimLog = join(folder, 'calls.log');
+  shim(folder, 'kit-install', INSTALLER);
+  shim(folder, 'uv', UV);
+  const fake = namedSetup({}, { SHIM_LOG: shimLog, ...extra });
+  if (!withoutShims) fake.env.PATH = `${folder}${delimiter}${fake.env.PATH}`;
+  return { ...fake, shimLog };
+}
+
+/** The calls the shims logged, each as `{name, argv, cwd}`. */
+export const shimCalls = (log) => (existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)) : []);

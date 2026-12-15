@@ -9,6 +9,7 @@ import { stateProblem } from './state.mjs';
 
 const WAYS = ['manifest', 'copy', 'command'];
 const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,29}$/;
+const VERSION_APART = /[\s"'=@]+/;
 
 export class ProfileError extends Error {}
 
@@ -75,10 +76,22 @@ function pin(value) {
   return { commit: commitHash(value.commit, 'pin.commit', refuse) };
 }
 
+/** Whether `run` names `tag` as a word, with or without its leading v, between spaces, quotes, equals or at signs or the ends of the line. */
+const namesVersion = (run, tag) => {
+  const bare = tag.replace(/^v/, '');
+  return run.split(VERSION_APART).some((word) => word === bare || word === `v${bare}`);
+};
+
+function pinnedRun(value, tag) {
+  const run = line(value.run, 'install.run');
+  if (!namesVersion(run, tag)) refuse('install.run', 'does not name the version of pin');
+  return run;
+}
+
 function install(value, { tag }) {
-  object(value, 'install', ['way'], ['run', 'files', 'seeds']);
+  object(value, 'install', ['way'], ['run', 'files', 'seeds', 'outside']);
   if (!WAYS.includes(value.way)) refuse('install.way', `must be one of ${WAYS.join(', ')}`);
-  if (value.way === 'manifest' && tag === undefined) refuse('pin', 'must name a tag, since install.way is manifest');
+  if (value.way !== 'copy' && tag === undefined) refuse('pin', `must name a tag, since install.way is ${value.way}`);
   const hasRun = Object.hasOwn(value, 'run');
   if (value.way === 'command' && !hasRun) refuse('install.run', 'is missing');
   if (value.way !== 'command' && hasRun) refuse('install.run', 'is only for install.way command');
@@ -86,9 +99,10 @@ function install(value, { tag }) {
   if (value.way === 'copy' && files.length === 0) refuse('install.files', 'must name a file for install.way copy');
   return {
     way: value.way,
-    ...(hasRun ? { run: line(value.run, 'install.run') } : {}),
+    ...(hasRun ? { run: pinnedRun(value, tag) } : {}),
     files,
     seeds: list(value.seeds, 'install.seeds', item),
+    outside: list(value.outside, 'install.outside', line),
   };
 }
 

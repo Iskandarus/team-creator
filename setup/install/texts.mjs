@@ -89,12 +89,13 @@ function copiedBody({ tag, source, commit, files, guide, registration }) {
 
 const listed = (paths) => paths.map((path) => `\`${path}\``).join(', ');
 
-function commandBody({ tag, source, commit, run, files, changed = [], guide, registration }) {
+function commandBody({ tag, source, commit, run, files, changed = [], local = [], guide, registration }) {
   const alsoChanged = changed.length === 0 ? " The team's files are kept as they are." : ` It also changed ${listed(changed)}, which the project tracked before: read those changes before the merge.`;
+  const settings = local.length === 0 ? '' : ` It changed as well ${listed(local)}, local git settings of the clone it ran in, which this pull request does not carry; the setup ran no hook after the installer.`;
   return [
     '## What changed',
     '',
-    `The kit of the team from \`${source}\` at \`${tag}\`, the commit \`${commit}\`, as its own installer \`${run}\` put it into the project: ${files.length === 0 ? 'no file' : listed(files)}, and the lock \`${LOCK_FILE}\` with the hash of each.${alsoChanged}`,
+    `The kit of the team from \`${source}\` at \`${tag}\`, the commit \`${commit}\`, as its own installer \`${run}\` put it into the project: ${files.length === 0 ? 'no file' : listed(files)}, and the lock \`${LOCK_FILE}\` with the hash of each.${alsoChanged}${settings}`,
     '',
     '## Why',
     '',

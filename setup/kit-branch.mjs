@@ -96,11 +96,11 @@ function withHooksOff(work) {
   }
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, after the branches `undo.refsBack` puts back, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, after the refs and the local git settings `undo.gitBack` puts back, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args) => tryGit([...off, ...args], root).ok));
 
-function undoSteps(root, base, { fresh: written, refsBack = () => [], putBack = () => [] }, before, gitOk) {
-  const failed = refsBack(gitOk);
+function undoSteps(root, base, { fresh: written, gitBack = () => [], putBack = () => [] }, before, gitOk) {
+  const failed = gitBack(gitOk);
   const step = (args, what) => {
     if (!gitOk(args)) failed.push(what);
   };
@@ -212,10 +212,10 @@ function stopAfterUndo(error, branchRemoved, failed, doubtful) {
   return [error instanceof SetupError ? error.message : `The setup stopped: ${detailLines(error.message)}`, ...notes].join('; ');
 }
 
-/** What the record keeps of a kit installed otherwise than by its manifest: its way, and the files it copied or its installer wrote. */
-function recordedWay(target, { files, changed }) {
+/** What the record keeps of a kit installed otherwise than by its manifest: its way, and the files it copied or its installer wrote, with the local git settings that installer changed. */
+function recordedWay(target, { files, changed, local }) {
   if (target.way === 'copy') return { way: 'copy', files: [...target.files.keys()] };
-  if (target.way === 'command') return { way: 'command', run: target.run, files, changed };
+  if (target.way === 'command') return { way: 'command', run: target.run, files, changed, local };
   return {};
 }
 
@@ -260,13 +260,14 @@ function mustHoldRecordedKit(root, { source, tag, commit }) {
   throw new SetupError(`The branch ${SETUP_BRANCH} does not hold the kit this setup recorded (${recorded}): nothing was pushed; the owner deletes the branch with git branch -D ${SETUP_BRANCH}, and runs the setup again`);
 }
 
-/** Commits the board number and the kit on creator/setup-kit, pushes it and opens its pull request, unless the record or main already holds them. */
+/** Commits the board number and the kit on creator/setup-kit, pushes it and opens its pull request, unless the record or main already holds them; once a kit's own installer ran, in this run or before, `target.quiet` runs every git call with no hook and no file system monitor. */
 export function proposeKit({ root, base, raw, target, record, guide, registration = [], say }) {
+  const { state, save } = record;
+  if (state.kit?.way === 'command') target.quiet?.();
   if (trackedFiles(root).includes(LOCK_FILE)) {
     say(`The kit is on ${base} already: ${LOCK_FILE} is committed there.`);
     return;
   }
-  const { state, save } = record;
   if (state.kit?.pr) {
     say(`The kit's pull request is open: ${state.kit.pr}`);
     return;

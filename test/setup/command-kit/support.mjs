@@ -20,17 +20,20 @@ export const INSTALLER_LINE = 'kit-install: the kit is in place';
 export const INSTALLED = { 'bin/kit.sh': '#!/bin/sh\necho kit\n', 'tasks.md': '- [ ] one\n', '.claude/skills/kit/SKILL.md': '# The kit\n' };
 
 const INSTALLER = `import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install', argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
 const write = (path, text) => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
+  if (path.includes('/hooks/')) chmodSync(path, 0o755);
 };
 const files = ${JSON.stringify(INSTALLED)};
 const mode = process.env.KIT_INSTALL_MODE ?? 'install';
 write('bin/kit.sh', files['bin/kit.sh']);
 if (process.env.KIT_INSTALL_SEE) appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install-saw', entries: readdirSync(process.env.KIT_INSTALL_SEE) }) + '\\n');
+for (const [path, text] of Object.entries(JSON.parse(process.env.KIT_INSTALL_EXTRA ?? '{}'))) write(path, text);
+for (const args of JSON.parse(process.env.KIT_INSTALL_GIT ?? '[]')) execFileSync('git', args);
 if (mode === 'fail') {
   console.error(process.env.KIT_INSTALL_ERROR);
   process.exit(Number(process.env.KIT_INSTALL_CODE));
@@ -44,7 +47,6 @@ if (mode === 'ask') {
   }
 }
 for (const path of ['tasks.md', '.claude/skills/kit/SKILL.md']) write(path, files[path]);
-for (const [path, text] of Object.entries(JSON.parse(process.env.KIT_INSTALL_EXTRA ?? '{}'))) write(path, text);
 if (mode === 'commit') {
   execFileSync('git', ['add', '-A']);
   execFileSync('git', ['-c', 'user.name=k', '-c', 'user.email=k@k', 'commit', '-q', '-m', 'kit']);

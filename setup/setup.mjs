@@ -17,6 +17,7 @@ import { waitOutRateLimits } from './github/rate-limits.mjs';
 import { KIT_SOURCE, checkTag, checkedCommit, newestTag } from './kit-tag.mjs';
 import { proposeKit, setupBranchExists } from './kit-branch.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
+import { quietGit } from './install/command/git-folder.mjs';
 import { noGo, outsideLines } from './install/command/installer.mjs';
 import { dropKeptCopies } from './install/command/project-files.mjs';
 import { describedKit } from './install/described.mjs';
@@ -126,15 +127,17 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
   const config = raw === null ? null : withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME);
   const kit = kitToInstall(root, state, named, { config, go: runInstaller, say });
   let restore = () => {};
+  const quiet = quietGit();
   try {
     restore = waitOutRateLimits({ say, sleep });
     const { board, guide } = boardOf(steps, { root, raw, spec, record, say, sleep });
     const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board?.number) : [];
     const { remove, ...installed } = kit;
-    proposeKit({ root, base, raw, target: { ...installed, board, loaded: config !== null, updates: steps.updates }, record, guide, registration, say });
+    proposeKit({ root, base, raw, target: { ...installed, board, loaded: config !== null, updates: steps.updates, quiet: quiet.on }, record, guide, registration, say });
     await fileRoadmap({ root, spec, record, say, steps });
   } finally {
     restore();
+    quiet.off();
     kit.remove();
   }
 }

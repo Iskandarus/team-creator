@@ -1,6 +1,6 @@
-// The kit of a profile installed by copied files: the files `install.files` names at a commit a branch or a tag of its source holds, each copied to the same path, and the lock of what was copied.
+// The kit of a profile installed by copied files: the files `install.files` names at a commit a branch or a tag of its source holds, each copied to the same path or, for a profile with `install.into`, to its place under `into.to`, and the lock of what was copied.
 
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { lines, mustGit } from '../../.kit/kit/scripts/autopilot/kit/git.mjs';
@@ -8,6 +8,7 @@ import { pathProblem } from '../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
 import { lockBytes, onDisk, sameContent } from '../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { sha256 } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { isGitFolder } from '../kit-check/profile/items.mjs';
+import { projectPath } from '../kit-check/profile/project/into.mjs';
 import { SetupError } from '../state.mjs';
 import { heldSource } from './held.mjs';
 
@@ -29,18 +30,23 @@ function treeOf(bare, commit) {
 
 const covers = (item, path) => (item.kind === 'folder' ? path.startsWith(item.path) : path === item.path);
 
-/** The files `items` name in `tree`, a folder by every file under it, each with its bytes and whether it runs; a path that is no plain file stops the setup. */
-function filesOf(bare, tree, items, stop) {
+/** The files `install` copies out of `tree`, a folder by every file under it, each by its path in the project with its bytes and whether it runs; a path that is no plain file, or two that land on one file where case is ignored, stop the setup. */
+function filesOf(bare, tree, { files: items, into }, stop) {
   const files = new Map();
+  const landed = new Map();
   for (const [path, { mode, object }] of tree) {
     if (!items.some((item) => covers(item, path))) continue;
     if (!REGULAR.includes(mode) || !isPlainPath(path)) stop(`it holds ${path} among the files its profile copies, which is not a plain file of a project`);
-    files.set(path, { bytes: mustGit(['cat-file', 'blob', object], { cwd: bare }), runs: mode === '100755' });
+    const placed = projectPath(into, path);
+    const folded = placed.toLowerCase();
+    if (landed.has(folded)) stop(`${landed.get(folded)} and ${path} land on one file of the project on a file system that ignores case`);
+    landed.set(folded, path);
+    files.set(placed, { bytes: mustGit(['cat-file', 'blob', object], { cwd: bare }), runs: mode === '100755' });
   }
   return new Map([...files].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-/** The files the profile of `kit` copies at `commit`, read from a bare its source's branches and tags fill; stops when none of them holds that commit. */
+/** The files the profile of `kit` copies at `commit`, by their paths in the project, read from a bare its source's branches and tags fill; stops when none of them holds that commit. */
 export function copiedFiles({ source, profile }, commit) {
   const folder = mkdtempSync(join(tmpdir(), 'creator-copy-'));
   const stop = (problem) => {
@@ -48,7 +54,7 @@ export function copiedFiles({ source, profile }, commit) {
   };
   try {
     const bare = heldSource(source, commit, folder);
-    return filesOf(bare, treeOf(bare, commit), profile.install.files, stop);
+    return filesOf(bare, treeOf(bare, commit), profile.install, stop);
   } finally {
     rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   }
@@ -63,6 +69,16 @@ export function modesAt(source, commit) {
   } finally {
     rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   }
+}
+
+const foldersOn = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
+
+/** Stops before any write when a folder of the project at `root` on the way to `into.to`, or from there to a file of `files`, is a link, through which a copy would write elsewhere. */
+export function refuseLinks(root, into, files) {
+  if (into === undefined) return;
+  const folders = [...new Set([into.to, ...[...files.keys()].filter((path) => path.startsWith(into.to))].flatMap(foldersOn))].sort((a, b) => a.length - b.length);
+  const link = folders.find((folder) => lstatSync(join(root, folder), { throwIfNoEntry: false })?.isSymbolicLink());
+  if (link !== undefined) throw new SetupError(`the project has a link at ${link}, on the way to ${into.to} where the kit is copied, and nothing was written; the owner removes the link and runs the setup again`);
 }
 
 /** Stops before any write when the project at `root` has a path of `files` with other bytes, or something other than a file there. */

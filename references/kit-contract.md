@@ -35,6 +35,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |
 | `capabilities.<key>.files` | A list of items |
 | `capabilities.<key>.words` | The kit's own words by a plain name, for example `{"done": "Done"}`; not checked against the kit. The documents of a team read `task` and `done` of `tasks` and every word of `board` ([below](#the-words-of-a-kit)) |
+| `capabilities.config.file` | Optional: [the configuration file of the kit's own](#the-configuration-file-of-a-kit) the team gets, filled from the owner's answers |
 | `beyond` | Optional: what the kit has beyond the capabilities, a list of `name`, `sentence`, `run` and `held` |
 | `state` | Optional: [the folders](#the-state-folders-of-a-kit) of the project in which the kit keeps the state of its runs; none when it is absent |
 
@@ -53,6 +54,46 @@ Git must not hold the state of a kit's runs, so the build adds each folder of `s
 - **No folder that holds a file the profile names** under `tasks.files` or `roadmap.files`, since git must hold the task list and the roadmap.
 
 The folder is not looked for in the kit: a run creates it.
+
+### The configuration file of a kit
+
+A kit with a JSON or a TOML configuration of its own names it under `capabilities.config.file`, and the team gets that file filled from the owner's answers, with the kit's other values as the kit has them (`setup/kit-check/profile/config-file.mjs` reads it, `build/render/kit/config/` writes and reads the file):
+
+```json
+"config": {
+  "files": ["templates/config.toml"],
+  "file": {
+    "path": "loop/config.toml",
+    "format": "toml",
+    "from": "templates/config.toml",
+    "values": [ { "key": "limits.lines", "answer": "form.maxFileLines" } ]
+  }
+}
+```
+
+- **`path`** is where the file is in the project: in a folder, and in none another tool or the team reads.
+- **`format`** is `json` or `toml`, the two the kits of [kits.md](kits.md) use; YAML and the rest have no reader here, so such a profile leaves `file` out.
+- **`from`**, optional, is a plain file of the kit at its pin whose text the build starts from, so the kit's other values stay. The check looks it up as an item of the place `config`: `"missing":["config: <from>"]` when the kit does not hold it.
+- **`answer`** is one of `project.name`, `project.repository`, `owner.language`, `board.owner`, `board.number`, `form.maxCodePoint`, `form.maxFileLines`, `form.maxFilesPerFolder`, `worktrees.folder`, `roles` (the names) and `checks` (the command lines of `checks.always`, then of the areas whose `folder` is `.`). An answer the spec does not give, such as a board number before the board exists, leaves its key out, or as `from` has it.
+- **`key`** is 1 to 5 dotted parts, each `[A-Za-z][A-Za-z0-9_-]{0,39}`, read with `Object.hasOwn`, so `constructor` reads nothing inherited.
+
+| Fault | Line after `kit profile: ` |
+| --- | --- |
+| `file` beside the default loader | `capabilities.config.file is not for the loader of the default kit, which reads autopilot.config.json.` |
+| Another format | `capabilities.config.file.format must be one of json, toml.` |
+| `path` at the root, outside the project, with a first part `.claude`, `.github`, `.githooks`, `.husky`, `.vscode`, `.idea`, `.cursor`, `.devcontainer`, `.cargo`, `.config`, `node_modules` or `docs` in any case of letters, or not ending with the format's extension | `capabilities.config.file.path must be a .json or .toml file in a folder of the kit's own.` |
+| A malformed key | `capabilities.config.file.values[0].key is not a dotted name.` |
+| Another answer | `capabilities.config.file.values[0].answer is not an answer the creator has.` |
+| A key that repeats one before it or lies under it or over it | `capabilities.config.file.values[1].key repeats or lies under another key.` |
+
+How the file is written and read:
+
+- **JSON** is written with two spaces and a final line break; with `from`, its values and their order are kept, and a missing key goes to the end of its object.
+- **TOML** without `from` holds the top-level keys, then one table per prefix in the order of the profile. With `from` the text is kept line by line: only the value of a mapped key changes and a comment after it stays, a missing key goes to the end of its table and a missing table to the end of the file. The creator reads tables `[a.b]` and one-line values (a string, a whole number, true or false, a list of strings) under a plain key. A mapped key in any other shape (a list over several lines, an inline table, a dotted key, a quoted name, an array of tables, a value under it or a table over it) stops the build before any write with `the kit's configuration <from> writes <key> in a way the creator does not read, and nothing was written`, and a JSON `from` that is not valid with `the kit's configuration <from> is not valid JSON, and nothing was written`.
+- **Ownership does not change.** A file the project already has is the owner's: it is kept, it stands under "Files the project already had, kept as they are", and the proposal lists under `### Settings the kit needs` each mapped key whose value there is not the team's, `- \`<key>\`: \`<value>\``, the value as JSON. This is how a kit already installed keeps its other values.
+- **It has a commit of its own**, `Add the configuration of the kit`, and in an edit `Update the configuration of the kit`; an edit whose corrected profile names another path or none removes the earlier file in that commit, headed `Move the configuration of the kit` or `Remove the configuration of the kit`.
+- **The edit treats it as it treats `autopilot.config.json`**: it is rewritten while it is as the creator wrote it, and else kept with the mapped keys whose value the creator would set. The number at the key mapped to `board.number` on `main` is the board of the edit's spec.
+- **`setValues`** of `build/render/kit/config/values.mjs` sets values in such a text and is the one way to write into it, a board number included.
 
 ### A described kit in a team spec
 
@@ -83,6 +124,8 @@ The `kit` of a team spec takes a profile beside its source, with a tag or with a
 | Another source, another pin | `kit.profile.source is not kit.source.`, `kit.profile.pin is not the ref or the commit of kit.` |
 | A text of the profile past `form.maxCodePoint`, whether or not the kit has a form check, since the record takes the profile into git | `kit.profile.<field> holds a character past form.maxCodePoint: ...` |
 | A state folder that hides a role's folder or lies in one | `kit.profile.state[<n>] covers a folder of roles.<name>, whose work would stay out of git.` |
+| `capabilities.config.file.path` in a folder of a role | `kit.profile.capabilities.config.file.path lies in a folder of roles.<name>, and the configuration of the kit is the team's and not a role's.` |
+| A state folder that hides that file | `kit.profile.state[<n>] hides a file the profile names, which git must hold.` |
 | `testers` with the default `test-take`, `worktrees` lacked | `kit.profile.capabilities.testers names a step that works in the worktree of a task, and the kit has no worktrees.` |
 | Only one of the default loader and the default form check | `kit.profile.capabilities.config and formCheck go together in the default kit: ...` |
 | `start` with `skill.mjs`, `config` without the default loader | `kit.profile.capabilities.start names the steps of the default kit, ...` |
@@ -99,6 +142,7 @@ With `install.way` `command` the kit's own installer may put its files anywhere,
 - **It does not move the team to another kit**, since the files of the old one would stay in the project with nobody to remove them. When the kit on `main` or the one of the new spec has a profile and their sources differ, it stops with `the team on main runs on the kit <source>, and an edit does not move it to another one; nothing was written`. The three spellings of the default kit are one source. A newer pin or a corrected profile of the same source is taken. A record with no spec names no kit, the default one either, so an edit on a described kit stops there with `a kit whose source its record does not give` in place of `the kit <source>`.
 - **The read step** takes the roles and the testers from the spec of the record when the profile does not name the default loader, and whenever that spec gives a profile and the project has no `autopilot.config.json`, also when the profile no longer fits its reader.
 - **It writes no `.gitignore`**, so a state folder the project does not ignore stands in the answer as `stateNotIgnored` and in the description, for the owner to add.
+- **The board stays** at the number the key mapped to `board.number` holds in the kit's own configuration on `main`, as it does at `project.number` of `autopilot.config.json` for the default kit.
 
 ### The capabilities
 
@@ -180,7 +224,7 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 
 | In the profile | What the team gets |
 | --- | --- |
-| `config` lacked or of another kit | No `autopilot.config.json`. The answers of the spec are still checked by the pinned loader, since the documents and the settings are made from them, and a refusal names the field of the spec and not the file |
+| `config` lacked or of another kit | No `autopilot.config.json`. The answers of the spec are still checked by the pinned loader, since the documents and the settings are made from them, and a refusal names the field of the spec and not the file. With `config.file`, [that file](#the-configuration-file-of-a-kit) |
 | `commitHooks` without `.githooks/` | No `hooksPath` in the configuration, and `withHooksFolder` gives `.githooks/` to no role |
 | `formCheck` lacked or of another kit, with the default loader | The loader takes no configuration without a form check: the kit's own first line the settings may allow, else the default one |
 | `testers` lacked | No `testers`, no tester among `agents`, no `qa` and no `testCases.desktopPaths` |
@@ -201,12 +245,13 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 | Place | For a kit that is not the default one |
 | --- | --- |
 | What changed | The files that are written, and no other |
-| The kit, a section of its own | The source and the pin, with the commit the check read for a tag; each form check command the settings do not allow, also one that starts the default check by another line than `node scripts/check-repo-form.mjs` and plain words after it, so one that starts a second command is named; the testers of the spec a kit without testers leaves out; the configuration files of the kit, which nobody writes |
+| The kit, a section of its own | The source and the pin, with the commit the check read for a tag; each form check command the settings do not allow, also one that starts the default check by another line than `node scripts/check-repo-form.mjs` and plain words after it, so one that starts a second command is named; the testers of the spec a kit without testers leaves out; the configuration files of the kit, which nobody writes, or with `config.file` that file, written from the answers or the project's and kept |
 | The roles | No tester the kit cannot serve |
 | Registering in the service, the Telegram bot | Only with the default `ask` |
 | The form line | With the default form check, as in a fork, `The creator's own copy of the form check on this branch: ...`, since nothing of that kit was run. With no form check, or one of the kit's own, that no tool checked the form rules on the branch |
 | Next | The kit is installed, and the team takes its first task from its task list |
-| Commit messages | Nothing of the default kit; the message of `.gitignore` names the state folders |
+| Commit messages | Nothing of the default kit; the message of `.gitignore` names the state folders, and the kit's own configuration has a commit of its own |
+| Settings the kit needs | With `config.file` and a file the project already has there, each mapped key whose value in it is not the team's |
 
 - **A form check that is not the default kit's is never run by the creator**, even when the project has the file: the proposal runs on the owner's machine before anyone there has read that code.
 - **An edit keeps its commit for the configuration files** on a kit that has none, since it may remove those a corrected profile no longer names. The heading follows what went, and what else changed in the commit: `Remove the autopilot kit configuration`, or `Remove the autopilot kit configuration and update the roadmap server`.

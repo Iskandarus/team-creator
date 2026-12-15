@@ -12,3 +12,7 @@ test('every file the build writes lies at or in a place of the team, so no kit i
   for (const path of [...new Set([...written, LOCK_FILE, TEAM_RECORD, GITIGNORE])]) assert.ok(onTeamPlace(`${path}/`), path);
   assert.ok(written.includes('.mcp.json') && written.includes('docs/ops/service.md') && written.includes('.claude/CLAUDE.md'));
 });
+
+test("the owner's local settings and notes are places of the team, compared case-folded", () => {
+  for (const to of ['.claude/settings.local.json/', 'CLAUDE.local.md/', '.Claude/Settings.Local.json/x/', 'claude.LOCAL.md/']) assert.ok(onTeamPlace(to), to);
+});

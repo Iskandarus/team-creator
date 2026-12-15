@@ -8,6 +8,7 @@ import { statusOf } from '../../kit-check/named-kit.mjs';
 import { BRANCH, LOCK } from '../../named-kit/support.mjs';
 import { lines, runSetup, setupRecord } from '../../support.mjs';
 import { ENV_LOCAL, ENV_TEXT, INSTALLER_LINE, RUN, RUNNING_LINE, commandKit, commandSpec, mergedWithEnv } from '../support.mjs';
+import { lineStream } from '../../../../setup/install/command/run/lines.mjs';
 
 after(removeTempFolders);
 
@@ -79,3 +80,15 @@ for (const [name, extra] of FLOODS) {
     }
   });
 }
+
+test('the last stderr line kept for the stop and the exit lines is cut to 300 characters, its whole self still handed on', () => {
+  const said = [];
+  const stream = lineStream((line) => said.push(line));
+  const long = `kit-install: ${'x'.repeat(2000)}`;
+
+  stream.push(`${long}\n`);
+
+  assert.deepEqual(said, [long]);
+  assert.equal(stream.last(), `${long.slice(0, 297)}...`);
+  assert.equal(stream.last().length, 300);
+});

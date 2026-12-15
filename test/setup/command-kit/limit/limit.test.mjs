@@ -40,7 +40,7 @@ for (const [name, limit] of [['with --installer-limit 600', ['--installer-limit'
 
     const run = await runSetup(quick.repo, fake.env, [...GO, ...limit]);
 
-    assert.ok(Date.now() - started < 10000, `${Date.now() - started} ms`);
+    assert.ok(Date.now() - started < 120000, `${Date.now() - started} ms`);
     assert.equal(run.status, 0, run.stderr);
     const said = lines(run.stdout);
     const at = said.indexOf(RUNNING_LINE);

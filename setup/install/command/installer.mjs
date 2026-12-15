@@ -18,6 +18,7 @@ import { INSTALLER_LIMIT, runWithin } from './run/run.mjs';
 import { STOP_WAIT_SECONDS } from './run/tree.mjs';
 import { settingsChanged } from './settings.mjs';
 import { flaggedBack, holdFlagged, mustLeaveFlagged } from './tracked/flagged.mjs';
+import { addedFlagsOff, clearedFlagsOn } from './tracked/flags.mjs';
 
 export const OUTSIDE_LINE = 'Steps outside the project, for the owner to run by hand; the setup runs none of them:';
 
@@ -108,6 +109,8 @@ export async function installByCommand(root, target, undo, say) {
   const kept = keepIgnored(root, gitCommonDir(root));
   undo.discard = kept.discard;
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
+  undo.flagsOff = (gitOk) => addedFlagsOff(root, gitFolder, gitOk);
+  undo.flagsOn = (gitOk) => clearedFlagsOn(root, gitFolder, gitOk);
   undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...heldBack(root, held, paths), ...flaggedBack(root, flagged)];
   say(`Running the kit's own installer in the project: ${run}`);
   let result;

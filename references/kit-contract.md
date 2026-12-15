@@ -122,7 +122,7 @@ The `kit` of a team spec takes a profile inline beside its source, with a tag or
 
 ### The setup of a described kit
 
-The setup installs the kit of the spec's profile by its way, `manifest`, `copy` or `command`, and takes only the steps that kit has a use for: [setup/described-kit.md](setup/described-kit.md).
+The setup installs the kit of the spec's profile by its way, `manifest`, `copy` or `command`, and takes only the steps that kit has a use for: [setup/described-kit.md](setup/described-kit.md). A `copy` stops before any write at a link in the project at any path it writes a file to, the lock's included, or at a folder link on the way to any of them, with or without `into`.
 
 ### The edit of a described kit
 

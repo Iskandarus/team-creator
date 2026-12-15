@@ -85,15 +85,18 @@ function removeWithEmptyParents(root, path, before) {
   } catch {}
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
-function undoBranch(root, base, written, before) {
+/** Runs `work` with the git options that turn every hook off: an empty folder as core.hooksPath. */
+function withHooksOff(work) {
   const noHooks = mkdtempSync(join(tmpdir(), 'creator-no-hooks-'));
   try {
-    return undoSteps(root, base, written, before, (args) => tryGit(['-c', `core.hooksPath=${noHooks}`, ...args], root).ok);
+    return work(['-c', `core.hooksPath=${noHooks}`]);
   } finally {
     rmSync(noHooks, { recursive: true, force: true });
   }
 }
+
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
+const undoBranch = (root, base, written, before) => withHooksOff((off) => undoSteps(root, base, written, before, (args) => tryGit([...off, ...args], root).ok));
 
 function undoSteps(root, base, written, before, gitOk) {
   const failed = [];
@@ -171,7 +174,9 @@ function install(root, raw, target, before, undo) {
   mustNotBeIgnored(root, paths);
   stage(root, paths);
   if (running.length > 0) git(['update-index', '--chmod=+x', '--', ...running], root);
-  git(['commit', '-q', '-m', kitCommit(target)], root);
+  const commit = ['commit', '-q', '-m', kitCommit(target)];
+  if (target.way === 'copy') withHooksOff((off) => git([...off, ...commit], root));
+  else git(commit, root);
   return out;
 }
 

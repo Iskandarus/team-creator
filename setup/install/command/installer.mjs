@@ -1,6 +1,6 @@
 // The kit of a profile installed by its own installer: the program `install.run` names, run once in the project with its input closed after the owner's go, and the files it wrote taken from what changed there.
 
-import { lstatSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LOCK_FILE, lockBytes } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
@@ -49,10 +49,14 @@ function mustLeaveRefs(run, { branches, others }) {
   if (others.length > 0) throw failure(run, `made, moved or deleted ${others.join(', ')}, which the setup does not take`);
 }
 
-/** The files of `files` that run, by the mode the kit's tree `modes` gives them or since a command of the profile runs them (`runs`), and `still`, those the tree holds as files that do not run. */
-function modesOf(files, { modes = new Map(), runs = [] }) {
-  const running = files.filter((path) => runs.includes(path) || modes.get(path) === true);
-  return { running, still: files.filter((path) => modes.get(path) === false && !running.includes(path)) };
+/** Gives the plain files of `files` in `root` the mode they take, on disk too: running, by the mode the kit's tree `modes` gives them or since a command of the profile runs them (`runs`), and `still`, those the tree holds as files that do not run. */
+function modesOn(root, files, { modes = new Map(), runs = [] }) {
+  const plain = files.filter((path) => lstatSync(join(root, path)).isFile());
+  const running = plain.filter((path) => runs.includes(path) || modes.get(path) === true);
+  const still = plain.filter((path) => modes.get(path) === false && !running.includes(path));
+  for (const path of running) chmodSync(join(root, path), lstatSync(join(root, path)).mode | 0o111);
+  for (const path of still) chmodSync(join(root, path), lstatSync(join(root, path)).mode & ~0o111 & 0o7777);
+  return { running, still };
 }
 
 /** The lines that say what the installer did besides the files of the kit: the tracked files it `changed`, and the `local` git settings no pull request carries. */
@@ -90,5 +94,5 @@ export function installByCommand(root, target, undo, say) {
   const { files, changed } = written(root, run, found, { tracked, state });
   writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
   const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(changed, local)];
-  return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOf(files, target) };
+  return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOn(root, files, target) };
 }

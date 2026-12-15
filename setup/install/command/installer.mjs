@@ -73,13 +73,16 @@ function hashOf(root, path) {
   return sha256(lstatSync(file).isSymbolicLink() ? Buffer.from(readlinkSync(file)) : readFileSync(file));
 }
 
-/** The paths the installer wrote that the kit commit takes: what it created and git does not ignore, and the tracked files it changed; a lock of its own or an ignored path it wrote outside the kit's state folders stops the setup. */
+/** The paths the installer wrote that the kit commit takes: what it created and git does not ignore, and the tracked files it changed; a lock of its own, an ignored file of the project it changed or an ignored path it created outside the kit's state folders stops the setup. */
 function written(root, run, { created, changed }, { tracked, state }) {
   if (created.includes(LOCK_FILE) || changed.includes(LOCK_FILE)) throw failure(run, `wrote ${LOCK_FILE}, where the setup keeps the lock of the kit`);
   const owners = changed.filter((path) => !tracked.has(path));
   const ignored = new Set(ignoredNames(root, [...created, ...owners]));
-  const refused = [...created, ...owners].filter((path) => ignored.has(path) && !inState(path, state));
-  if (refused.length > 0) throw new SetupError(ignoredStop(refused));
+  const refused = (paths) => paths.filter((path) => ignored.has(path) && !inState(path, state));
+  const had = refused(owners);
+  if (had.length > 0) throw failure(run, `changed ${had.join(', ')}, which the project ignores and had before it ran; the setup put back what the project had there and takes no such file`);
+  const shipped = refused(created);
+  if (shipped.length > 0) throw new SetupError(ignoredStop(shipped));
   return { files: created.filter((path) => !ignored.has(path)), changed: changed.filter((path) => tracked.has(path)) };
 }
 

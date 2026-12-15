@@ -47,7 +47,7 @@ test("the installer's files in a state folder stay out of git, and a tracked fil
 });
 
 const UNDONE = [
-  ['an ignored file of the project it changed', { KIT_INSTALL_EXTRA: JSON.stringify({ [ENV_LOCAL]: 'TOKEN_NAME=from-the-kit\n' }) }, `The kit ships files this project's ignore rules ignore: ${ENV_LOCAL}; nothing of the kit was committed, and the owner stops ignoring them on main and runs the setup again${REMOVED}`],
+  ['an ignored file of the project it changed', { KIT_INSTALL_EXTRA: JSON.stringify({ [ENV_LOCAL]: 'TOKEN_NAME=from-the-kit\n' }) }, `the kit's installer ${RUN} changed ${ENV_LOCAL}, which the project ignores and had before it ran; the setup put back what the project had there and takes no such file${REMOVED}`],
   ['a commit of its own', { KIT_INSTALL_MODE: 'commit' }, `the kit's installer ${RUN} made a commit of its own, which the setup does not take${REMOVED}`],
   ['a lock of its own', { KIT_INSTALL_EXTRA: JSON.stringify({ [LOCK]: '{}\n' }) }, `the kit's installer ${RUN} wrote ${LOCK}, where the setup keeps the lock of the kit${REMOVED}`],
 ];

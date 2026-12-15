@@ -7,7 +7,7 @@ const CONTROL = { '\b': '\\b', '\t': '\\t', '\n': '\\n', '\f': '\\f', '\r': '\\r
 const quoted = (text) => `"${text.replace(/["\\\x00-\x1f\x7f]/g, (character) => CONTROL[character] ?? `\\u${character.codePointAt(0).toString(16).padStart(4, '0')}`)}"`;
 
 /** `value`, a string, a whole number, true or false or a list of strings, as TOML writes it. */
-export const tomlValue = (value) => (Array.isArray(value) ? `[${value.map(tomlValue).join(', ')}]` : typeof value === 'string' ? quoted(value) : String(value));
+const tomlValue = (value) => (Array.isArray(value) ? `[${value.map(tomlValue).join(', ')}]` : typeof value === 'string' ? quoted(value) : String(value));
 
 const startsWith = (parts, prefix) => prefix.every((part, index) => parts[index] === part);
 

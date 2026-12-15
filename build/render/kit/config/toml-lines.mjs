@@ -48,7 +48,7 @@ function tokenAt(text) {
 }
 
 /** The one-line value at the start of `text` as `{value, length}`, when only spaces and a comment follow it; else null. */
-export function valueAt(text) {
+function valueAt(text) {
   const read = tokenAt(text);
   return read !== null && REST.test(text.slice(read.length)) ? read : null;
 }

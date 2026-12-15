@@ -3,12 +3,12 @@
 import { readItem } from './items.mjs';
 
 /** The answers of a team spec a key of a kit's configuration may take. */
-export const ANSWERS = ['project.name', 'project.repository', 'owner.language', 'board.owner', 'board.number', 'form.maxCodePoint', 'form.maxFileLines', 'form.maxFilesPerFolder', 'worktrees.folder', 'roles', 'checks'];
+const ANSWERS = ['project.name', 'project.repository', 'owner.language', 'board.owner', 'board.number', 'form.maxCodePoint', 'form.maxFileLines', 'form.maxFilesPerFolder', 'worktrees.folder', 'roles', 'checks'];
 
-export const FORMATS = ['json', 'toml'];
+const FORMATS = ['json', 'toml'];
 
 /** The loader of the default kit, which reads `autopilot.config.json` and no file of another kit. */
-export const DEFAULT_LOADER = 'scripts/autopilot/config/load.mjs';
+const DEFAULT_LOADER = 'scripts/autopilot/config/load.mjs';
 
 const KEY_PART = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/;
 const MOST_PARTS = 5;

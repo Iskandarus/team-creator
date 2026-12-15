@@ -27,7 +27,7 @@ function answersOf(spec, config) {
 }
 
 /** The keys of `file`, as a profile names it, with the value of the spec each takes, in the order of the profile; a key whose answer the spec does not give is left out. */
-export function pairsOf(file, spec, config) {
+function pairsOf(file, spec, config) {
   const answers = answersOf(spec, config);
   return file.values.filter(({ answer }) => answers[answer] !== undefined).map(({ key, answer }) => ({ key, value: answers[answer] }));
 }

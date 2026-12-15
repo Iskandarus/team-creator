@@ -17,7 +17,7 @@ import { refuseBeforeFetch } from '../build/spec/project/described-kit.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { kitSeeds } from '../setup/kit-check/named.mjs';
 import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
-import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, openBranches, openMessage, recordText, refuseAnotherKit, sameRecord } from './record.mjs';
+import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, openBranches, openMessage, recordText, refuseAnotherKit, refuseMovedCopy, sameRecord } from './record.mjs';
 import { EDIT_REASONS, teamState } from './state.mjs';
 
 const plainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -141,6 +141,7 @@ export function buildEdit({ raw, root, record, previous }) {
   if (open.length > 0) throw new SpecError(openMessage(open));
   const answered = validSpec(raw);
   refuseAnotherKit(record, answered.kit);
+  refuseMovedCopy(record, answered.kit);
   refuseBeforeFetch(answered, root);
   const { seed, profile, commit } = kitSeeds(answered.kit);
   const earlier = earlierFiles(record, seed);

@@ -1,13 +1,12 @@
 // Reads a kit profile, the description of a kit by what it has and lacks (references/kit-contract.md), and refuses one that does not fit with a line that names the field and never a value.
 
 import { readFileSync } from 'node:fs';
-import { gitAddress, tagName } from '../../../build/spec/kit.mjs';
+import { commitHash, gitAddress, tagName } from '../../../build/spec/kit/address.mjs';
 import { CAPABILITIES, CORE, LACKS } from './capabilities.mjs';
 import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
 import { stateProblem } from './state.mjs';
 
 const WAYS = ['manifest', 'copy', 'command'];
-const COMMIT = /^[0-9a-f]{40}$/;
 const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,29}$/;
 
 export class ProfileError extends Error {}
@@ -72,8 +71,7 @@ function pin(value) {
   object(value, 'pin', [], ['tag', 'commit']);
   if (Object.keys(value).length !== 1) refuse('pin', 'must name a tag or a commit, and only one of them');
   if (Object.hasOwn(value, 'tag')) return { tag: tagName(value.tag, 'pin.tag', refuse) };
-  if (typeof value.commit !== 'string' || !COMMIT.test(value.commit)) refuse('pin.commit', 'is not a commit: 40 hex digits');
-  return { commit: value.commit };
+  return { commit: commitHash(value.commit, 'pin.commit', refuse) };
 }
 
 function install(value, { tag }) {

@@ -13,6 +13,9 @@ export const withBoard = (raw, number) => ({ ...raw, project: { ...raw.project, 
 
 export const FORM_CHECK = { name: 'check-repo-form', run: ['node', 'scripts/check-repo-form.mjs'] };
 
+/** What the loader is given for the answers a spec leaves out since its kit has no use for them; no file of the team holds it. */
+const STAND_INS = { service: { urlVariable: 'SERVICE_URL', tokenVariable: 'SERVICE_TOKEN' }, worktrees: { folder: '../worktrees' } };
+
 const KIT_EXEMPTIONS = [
   { rules: ['folder-size'], path: '.claude/agents/', reason: 'Claude Code reads the subagents of a project only from this one folder' },
   { rules: ['non-ascii'], path: 'scripts/autopilot/strings.ru.json', reason: 'the texts the autopilot kit sends the owner, kept in one data file so that none is typed into code' },
@@ -60,7 +63,7 @@ export function configOf(spec, kit = kitOf(shippedProfile())) {
   const raw = {
     repository: spec.project.repository,
     project: spec.project.board,
-    service: spec.service,
+    service: spec.service ?? STAND_INS.service,
     secretVariables: spec.secretVariables,
     ...(spec.secretFiles.length === 0 ? {} : { secretFiles: spec.secretFiles }),
     roles: Object.fromEntries(spec.roles.map((role) => [role.name, { folders: role.folders, description: role.description, model: role.model, review: role.review }])),
@@ -73,7 +76,7 @@ export function configOf(spec, kit = kitOf(shippedProfile())) {
     dependencies: spec.dependencies,
     testCases: testCasesOf(spec, kit),
     deviceCheck: spec.deviceCheck,
-    worktrees: spec.worktrees,
+    worktrees: spec.worktrees === undefined ? STAND_INS.worktrees : spec.worktrees,
     ...(spec.qa === undefined || kit.lacks.testers ? {} : { qa: spec.qa }),
     form: {
       maxCodePoint: spec.form.maxCodePoint,

@@ -69,7 +69,7 @@ function matchesIn(raw) {
 }
 
 /** The folders of `state` no .gitignore git tracks in the project ignores; info/exclude and the excludes file do not count, whatever their name. */
-function notIgnored(root, state) {
+export function notIgnored(root, state) {
   if (state.length === 0) return [];
   const result = tryGit(['check-ignore', '--no-index', '-v', '-z', '--stdin'], root, state.map(probeIn).join('\0'));
   if (result.status === 1) return state;

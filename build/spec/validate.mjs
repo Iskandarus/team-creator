@@ -4,7 +4,8 @@ import { NAME, list, object, oneOf, refuse, text, texts, variable } from './fiel
 import { refuseForeignAreaPaths } from './refuse/areas.mjs';
 import { refuseForeignDevices } from './refuse/devices.mjs';
 import { firstTasks } from './first-tasks.mjs';
-import { specKit } from './kit.mjs';
+import { BY_KIT, refuseMisfit } from './kit/fit.mjs';
+import { isDescribed, specKit } from './kit/kit.mjs';
 import { regression } from './regression.mjs';
 import { refuseSecrets } from './refuse/secrets.mjs';
 import { refuseTaskReferences } from './refuse/task-references.mjs';
@@ -103,19 +104,20 @@ const choice = (value, field) => {
 export function validSpec(raw) {
   refuseSecrets(raw);
   refuseTaskReferences(raw);
-  object(raw, '', TOP, REQUIRED);
+  const described = isDescribed(raw?.kit) ? specKit(raw.kit) : null;
+  object(raw, '', TOP, described === null ? REQUIRED : REQUIRED.filter((field) => !BY_KIT.includes(field)));
   if (raw.spec !== undefined && raw.spec !== 1) refuse('spec', 'must be 1');
   const files = decisionFiles(raw.decisionFiles);
   const device = deviceCheck(raw.deviceCheck);
   refuseForeignDevices(raw, device);
-  const service = object(raw.service, 'service', ['urlVariable', 'tokenVariable'], ['urlVariable', 'tokenVariable']);
+  const service = raw.service === undefined ? null : object(raw.service, 'service', ['urlVariable', 'tokenVariable'], ['urlVariable', 'tokenVariable']);
   const form = object(raw.form ?? {}, 'form', ['exemptions', 'owners', ...Object.keys(FORM_LIMITS)]);
   const team = roles(raw.roles, files);
   refuseForeignAreaPaths(raw.checks, team);
-  return {
+  const spec = {
     project: project(raw.project),
     owner: owner(raw.owner),
-    service: { urlVariable: variable(service.urlVariable, 'service.urlVariable'), tokenVariable: variable(service.tokenVariable, 'service.tokenVariable') },
+    service: service === null ? null : { urlVariable: variable(service.urlVariable, 'service.urlVariable'), tokenVariable: variable(service.tokenVariable, 'service.tokenVariable') },
     secretVariables: list(raw.secretVariables ?? [], 'secretVariables', variable, { empty: true }),
     secretFiles: list(raw.secretFiles ?? [], 'secretFiles', (item, at) => text(item, at), { empty: true }),
     roles: team,
@@ -135,6 +137,8 @@ export function validSpec(raw) {
     ...(raw.regression === undefined ? {} : { regression: regression(raw.regression) }),
     form: { ...formLimits(form), exemptions: form.exemptions ?? [], owners: form.owners ?? [] },
     readme: raw.readme === undefined ? null : text(raw.readme, 'readme'),
-    kit: specKit(raw.kit),
+    kit: described ?? specKit(raw.kit),
   };
+  if (described !== null) refuseMisfit(described.profile, raw.kit.profile, spec);
+  return spec;
 }

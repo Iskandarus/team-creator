@@ -1,0 +1,70 @@
+// Refuses a profile that contradicts the rest of its spec or itself, by the field and never with a value, before its kit is fetched (references/kit-contract.md).
+
+import { CAPABILITIES, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { covers, hides } from '../../../setup/kit-check/profile/state.mjs';
+import { standsInProject } from '../../render/kit/form-check.mjs';
+import { kitOf } from '../../render/kit/value.mjs';
+import { refuse } from '../fields.mjs';
+import { textsOf } from '../refuse/task-references.mjs';
+
+const SKILL = 'scripts/autopilot/skill.mjs';
+const BOT = /\b(?:bot|telegram)\b/i;
+
+/** The fields of a spec only some described kits have a use for. */
+export const BY_KIT = ['service', 'worktrees'];
+
+function refuseCharacters(raw, { maxCodePoint }) {
+  for (const { text, field } of textsOf(raw, 'kit.profile')) {
+    if ([...text].some((character) => character.codePointAt(0) > maxCodePoint)) refuse(field, 'holds a character past form.maxCodePoint: write it with keyboard characters, leave it out, or loosen the limit');
+  }
+}
+
+function refuseStateOfRoles(state, roles) {
+  for (const [index, folder] of state.entries()) {
+    const role = roles.find(({ folders }) => folders.some((owned) => covers(folder, owned)));
+    if (role) refuse(`kit.profile.state[${index}]`, `covers a folder of roles.${role.name}, whose work would stay out of git`);
+  }
+}
+
+function refuseParts({ capabilities }, { own, lacks }) {
+  if (own.testTake && lacks.worktrees) refuse('kit.profile.capabilities.testers', 'names a step that works in the worktree of a task, and the kit has no worktrees');
+  if (own.config !== own.form) refuse('kit.profile.capabilities.config', 'and formCheck go together in the default kit: its loader needs the form check, and the form check reads what the loader loads');
+  if (!own.config && itemsOf(capabilities.start).some(({ path }) => path === SKILL)) refuse('kit.profile.capabilities.start', 'names the steps of the default kit, which read the file of its loader, and config does not name that loader');
+}
+
+function refuseBot({ channel, merges }) {
+  if (channel === 'bot') refuse('owner.channel', 'is bot, and the kit of the team cannot ask the owner outside the chat: say chat');
+  if (BOT.test(merges)) refuse('owner.merges', 'names a bot, which the kit of the team does not have: say how the owner merges without it, as "The owner merges every pull request, squash only"');
+}
+
+function refuseHiddenFiles(state, { capabilities, beyond, install }) {
+  const named = [...CAPABILITIES.flatMap((key) => itemsOf(capabilities[key])), ...beyond.map(({ held }) => held), ...install.files, ...install.seeds];
+  const index = state.findIndex((folder) => named.some(({ path }) => hides(folder, path)));
+  if (index !== -1) refuse(`kit.profile.state[${index}]`, 'hides a file the profile names, which git must hold');
+}
+
+const liesIn = ({ path }, folder) => folder.kind === 'folder' && path.startsWith(folder.path);
+
+function refuseNotCopied({ capabilities, install }) {
+  const isCopied = (held) => install.files.some((item) => held.path === item.path || liesIn(held, item) || liesIn(item, held));
+  const key = ['formCheck', 'commitHooks'].find((name) => !itemsOf(capabilities[name]).every(isCopied));
+  if (key !== undefined) refuse(`kit.profile.capabilities.${key}`, 'is held by a file kit.profile.install.files does not copy');
+}
+
+function refuseMissing({ own, has }, { service, worktrees }) {
+  if (service === null && (own.config || own.ask)) refuse('service', 'is missing');
+  if (worktrees === undefined && (own.config || has.worktrees)) refuse('worktrees', 'is missing');
+}
+
+/** Refuses the first contradiction between `profile`, read from `raw`, and its `spec` as read, or between two parts of it, and then a field of `BY_KIT` the spec leaves out although the kit has a use for it. */
+export function refuseMisfit(profile, raw, spec) {
+  const kit = kitOf(profile);
+  const state = raw.state ?? [];
+  refuseCharacters(raw, spec.form);
+  refuseStateOfRoles(state, spec.roles);
+  refuseParts(profile, kit);
+  if (kit.lacks.ownerQuestions) refuseBot(spec.owner);
+  if (standsInProject(profile.install)) refuseHiddenFiles(state, profile);
+  if (profile.install.way === 'copy') refuseNotCopied(profile);
+  refuseMissing(kit, spec);
+}

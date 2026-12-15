@@ -4,7 +4,9 @@ import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { spoken } from '../context.mjs';
 import { proposedKit } from './proposal.mjs';
 
-const CONFIG_PATHS = ['autopilot.config.json', '.mcp.json'];
+/** The files at the root that hold the configuration, and what each is. */
+const CONFIG_PARTS = { 'autopilot.config.json': 'the autopilot kit configuration', '.mcp.json': 'the roadmap server' };
+const CONFIG_PATHS = Object.keys(CONFIG_PARTS);
 const DOC_PATHS = ['docs/workflow/', 'docs/ops/'];
 
 const SEE_TEAM = "Let git see the team's files under .claude/\n\nThe project's .gitignore ignores .claude/*, so the agents, the settings\nand the creator's record are made visible to git by name; nothing else\nof .claude/ is.";
@@ -13,6 +15,7 @@ const ALSO_STATE = "It also ignores .autopilot/, where the relay keeps its lock,
 
 const OTHER_DOCS = 'The team, its stages and the test case rules, as CLAUDE.md and the\nagents link to them.';
 const PULL_REQUESTS = 'Every pull request of the team follows it.';
+const ISSUE_TEMPLATES = '.github/ISSUE_TEMPLATE/';
 
 const ignoreFolders = (folders) => (folders.length === 1
   ? `Ignore the kit's state folder ${folders[0]}\n\nThe kit keeps the state of its runs there, and git must not hold it.`
@@ -30,7 +33,7 @@ function gitignoreMessage(added, { isDefault, state }) {
 }
 
 /** What the kit reads of the files at `CONFIG_PATHS`, as one phrase; empty for neither. */
-const configNames = ({ own, roadmapServer }) => spoken([...(own.config ? ['the autopilot kit configuration'] : []), ...(roadmapServer ? ['the roadmap server'] : [])]);
+const configNames = ({ own, roadmapServer }) => spoken([...(own.config ? [CONFIG_PARTS['autopilot.config.json']] : []), ...(roadmapServer ? [CONFIG_PARTS['.mcp.json']] : [])]);
 
 const SERVER = 'The server of the autopilot service, for the sessions of the team.';
 
@@ -40,7 +43,16 @@ function newConfig(kit) {
   return [{ paths: CONFIG_PATHS, message: `Add ${names}\n\n${kit.own.config ? 'The roles, checks, test case folders and form rules the kit reads.' : SERVER}` }];
 }
 
-function editedConfig(kit) {
+function removedConfig(gone, changed) {
+  const named = (paths) => spoken(paths.map((path) => CONFIG_PARTS[path]));
+  const updated = CONFIG_PATHS.filter((path) => changed.includes(path) && !gone.includes(path));
+  const update = updated.length === 0 ? '' : ` and update ${named(updated)}`;
+  return `Remove ${named(gone)}${update}\n\nThe kit of the team, as the new spec describes it, does not use\n${named(gone)}.`;
+}
+
+function editedConfig(kit, deleted, changed) {
+  const gone = CONFIG_PATHS.filter((path) => deleted.includes(path));
+  if (gone.length > 0) return removedConfig(gone, changed);
   const names = configNames(kit);
   if (names === '') return 'Remove the configuration of the kit before\n\nThe kit of the team does not read it.';
   return `Update ${names}\n\n${kit.own.config ? 'The roles, checks and form rules of the new spec, on the same board.' : SERVER}`;
@@ -60,14 +72,20 @@ export function teamCommits(added, profile = shippedProfile()) {
   ];
 }
 
-/** The commits of an edit of a team on the kit of `profile`; each group stands for every kit, since an edit may remove a file the kit before had. */
-export function editCommits(profile = shippedProfile()) {
+function editedTemplates({ inIssues }, deleted) {
+  if (inIssues) return 'Update the issue and pull request templates\n\nEvery task and every pull request of the team follows them.';
+  if (deleted.some((path) => path.startsWith(ISSUE_TEMPLATES))) return 'Update the pull request template and remove the issue templates\n\nEvery pull request of the team follows the template, and the tasks of\nits kit are not GitHub issues.';
+  return `Update the pull request template\n\n${PULL_REQUESTS}`;
+}
+
+/** The commits of an edit of a team on the kit of `profile` that removed the files `deleted` and changed the files `changed`, the removed ones among them; each group stands for every kit, since an edit may remove a file the kit before had. */
+export function editCommits(profile = shippedProfile(), deleted = [], changed = []) {
   const kit = proposedKit(profile);
   return [
     { paths: ['.claude/'], message: "Update the team's agents, its settings and the creator's record\n\nThe agents of the new spec, and the record of what the creator wrote,\nso the next edit tells the creator's files from the project's." },
     { paths: ['CLAUDE.md'], message: 'Update the rules of the work in CLAUDE.md\n\nThe rules of the new spec, written only where the project left the\nfile as the creator wrote it.' },
     { paths: DOC_PATHS, message: `Update the workflow docs of the team\n\n${kit.isDefault ? 'The roles and testers of the new spec in the docs the kit skills\nlink to.' : OTHER_DOCS}` },
-    { paths: ['.github/'], message: kit.inIssues ? 'Update the issue and pull request templates\n\nEvery task and every pull request of the team follows them.' : `Update the pull request template\n\n${PULL_REQUESTS}` },
-    { paths: CONFIG_PATHS, message: editedConfig(kit) },
+    { paths: ['.github/'], message: editedTemplates(kit, deleted) },
+    { paths: CONFIG_PATHS, message: editedConfig(kit, deleted, changed) },
   ];
 }

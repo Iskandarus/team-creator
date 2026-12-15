@@ -16,6 +16,11 @@ function droppedLines(build) {
   });
 }
 
+function deletedLines({ deleted = [], droppedRoles = [] }) {
+  const explained = droppedRoles.map(({ path }) => path);
+  return deleted.filter((path) => !explained.includes(path)).map((path) => `- ${code(path)}: removed, since the creator wrote it and the new spec gives the team no such file.`);
+}
+
 function fieldLines(fields) {
   if (fields === null) return [' It is not valid JSON, so no field is named; the creator\'s version is below.'];
   if (fields.length === 0) return [' The creator would set no field.'];
@@ -58,10 +63,12 @@ export function editBody({ spec, build, form, profile = shippedProfile() }) {
     '',
     `The autopilot creator's edit of the team of agents of ${name}, from the owner's new answers. The team files the project left as the creator wrote them are rewritten; the files the project edited or removed since then are kept as they are and listed below. The creator's record \`${TEAM_RECORD}\` holds the hash of every file it wrote. Nothing of the product is changed.`,
     ...(spec ? section('The roles', roleLines(spec, kit)) : []),
-    ...kitSection(spec, kit),
+    ...kitSection(spec, kit, build),
     ...section('Roles the new spec drops', droppedLines(build)),
+    ...section('Files of the team the new spec no longer has', deletedLines(build)),
     ...section('Files the project edited, kept as they are', [...edited.flatMap(editedLine), ...diffBlocks(edited)]),
     ...section('Files the project removed, not added again', (build.removed ?? []).map((path) => `- ${code(path)}`)),
+    ...section("State folders of the kit the project's `.gitignore` does not name", (build.stateNotIgnored ?? []).map((folder) => `- ${code(folder)}: the kit keeps the state of its runs there, and an edit writes no \`.gitignore\`; the owner adds this line to it.`)),
     '',
     '## Why',
     '',

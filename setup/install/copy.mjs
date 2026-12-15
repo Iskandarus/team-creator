@@ -1,0 +1,76 @@
+// The kit of a profile installed by copied files: the files `install.files` names at a commit a branch or a tag of its source holds, each copied to the same path, and the lock of what was copied.
+
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { lines, mustGit } from '../../.kit/kit/scripts/autopilot/kit/git.mjs';
+import { pathProblem } from '../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
+import { lockBytes, onDisk, sameContent } from '../../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { sha256 } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
+import { isGitFolder } from '../kit-check/profile/items.mjs';
+import { SetupError } from '../state.mjs';
+import { heldSource } from './held.mjs';
+
+const ENTRY = /^(\d{6}) (\w+) ([0-9a-f]+)$/;
+const REGULAR = ['100644', '100755'];
+
+const isPlainPath = (path) => pathProblem(path) === null && !path.split('/').some(isGitFolder);
+
+/** Every entry of the tree of `commit` in `bare` by its path, as `{mode, object}`. */
+function treeOf(bare, commit) {
+  const entries = new Map();
+  for (const line of lines(mustGit(['ls-tree', '-r', '-z', '--full-tree', commit], { cwd: bare }), '\0')) {
+    const tab = line.indexOf('\t');
+    const [, mode, , object] = ENTRY.exec(line.slice(0, tab)) ?? [];
+    entries.set(line.slice(tab + 1), { mode, object });
+  }
+  return entries;
+}
+
+const covers = (item, path) => (item.kind === 'folder' ? path.startsWith(item.path) : path === item.path);
+
+/** The files `items` name in `tree`, a folder by every file under it, each with its bytes and whether it runs; a path that is no plain file stops the setup. */
+function filesOf(bare, tree, items, stop) {
+  const files = new Map();
+  for (const [path, { mode, object }] of tree) {
+    if (!items.some((item) => covers(item, path))) continue;
+    if (!REGULAR.includes(mode) || !isPlainPath(path)) stop(`it holds ${path} among the files its profile copies, which is not a plain file of a project`);
+    files.set(path, { bytes: mustGit(['cat-file', 'blob', object], { cwd: bare }), runs: mode === '100755' });
+  }
+  return new Map([...files].sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+/** The files the profile of `kit` copies at `commit`, read from a bare its source's branches and tags fill; stops when none of them holds that commit. */
+export function copiedFiles({ source, profile }, commit) {
+  const folder = mkdtempSync(join(tmpdir(), 'creator-copy-'));
+  const stop = (problem) => {
+    throw new SetupError(`the kit at ${commit} of ${source} cannot be copied, and nothing was written: ${problem}`);
+  };
+  try {
+    const bare = heldSource(source, commit, folder);
+    return filesOf(bare, treeOf(bare, commit), profile.install.files, stop);
+  } finally {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
+/** Stops before any write when the project at `root` has a path of `files` with other bytes, or something other than a file there. */
+export function refuseOtherBytes(root, files, { source, commit }) {
+  const differing = [...files].filter(([path, { bytes }]) => {
+    const found = onDisk(root, path);
+    return found.kind === 'other' || (found.kind === 'file' && !sameContent(found.bytes, sha256(bytes)));
+  }).map(([path]) => path);
+  if (differing.length > 0) throw new SetupError(`the project already has ${differing.join(', ')} with other bytes than the kit at ${commit} of ${source}, and nothing was written; the owner moves them aside on main and runs the setup again`);
+}
+
+/** Writes `files` into the project at `root`, each at its own path, with the lock that names `source`, `tag` and `commit`; answers the paths written, the lock last, and those of them that run. */
+export function copyKit(root, files, { source, tag, commit, lock }) {
+  for (const [path, { bytes, runs }] of files) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), bytes);
+    if (runs) chmodSync(join(root, path), 0o755);
+  }
+  const hashes = Object.fromEntries([...files].map(([path, { bytes }]) => [path, sha256(bytes)]));
+  writeFileSync(join(root, lock), lockBytes({ source, tag, commit, files: hashes }));
+  return { written: [...files.keys(), lock], running: [...files].filter(([, { runs }]) => runs).map(([path]) => path) };
+}

@@ -60,10 +60,12 @@ function refuseHiddenFiles(state, { capabilities, beyond, install }) {
 
 const liesIn = ({ path }, folder) => folder.kind === 'folder' && path.startsWith(folder.path);
 
-function refuseNotCopied({ capabilities, install }) {
+function refuseNotCopied({ capabilities, beyond, install }) {
   const isCopied = (held) => install.files.some((item) => held.path === item.path || liesIn(held, item) || liesIn(item, held));
-  const key = ['formCheck', 'commitHooks'].find((name) => !itemsOf(capabilities[name]).every(isCopied));
+  const key = CAPABILITIES.find((name) => !itemsOf(capabilities[name]).every(isCopied));
   if (key !== undefined) refuse(`kit.profile.capabilities.${key}`, 'is held by a file kit.profile.install.files does not copy');
+  const index = beyond.findIndex(({ held }) => !isCopied(held));
+  if (index !== -1) refuse(`kit.profile.beyond[${index}].held`, 'is a file kit.profile.install.files does not copy');
 }
 
 function refuseMissing({ own, has }, { service, worktrees }) {

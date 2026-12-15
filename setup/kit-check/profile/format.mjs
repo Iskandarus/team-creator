@@ -82,10 +82,12 @@ function install(value, { tag }) {
   const hasRun = Object.hasOwn(value, 'run');
   if (value.way === 'command' && !hasRun) refuse('install.run', 'is missing');
   if (value.way !== 'command' && hasRun) refuse('install.run', 'is only for install.way command');
+  const files = list(value.files, 'install.files', item);
+  if (value.way === 'copy' && files.length === 0) refuse('install.files', 'must name a file for install.way copy');
   return {
     way: value.way,
     ...(hasRun ? { run: line(value.run, 'install.run') } : {}),
-    files: list(value.files, 'install.files', item),
+    files,
     seeds: list(value.seeds, 'install.seeds', item),
   };
 }

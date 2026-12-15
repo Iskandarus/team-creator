@@ -1,23 +1,25 @@
 #!/usr/bin/env node
-// Sets a project up for the autopilot after the owner merged its team: the board, the kit the team spec or --from names on a pull request of its own, and the first roadmap. A second run does only what is missing.
+// Sets a project up for the autopilot after the owner merged its team: the board, the kit the team spec or --from names on a pull request of its own, and the first roadmap, each when the kit has a use for it. A second run does only what is missing.
 //   node setup/setup.mjs [--target <project folder>] [--from <kit source>] [--ref <tag>] [--base main]
 
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
-import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { LOCK_FILE, TEAM_RECORD } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { SPEC_COPY } from '../build/build.mjs';
 import { git, gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
-import { givesProfile } from '../build/spec/kit/kit.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
 import { waitOutRateLimits } from './github/rate-limits.mjs';
 import { KIT_SOURCE, checkTag, checkedCommit, newestTag } from './kit-tag.mjs';
 import { proposeKit, setupBranchExists } from './kit-branch.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
+import { describedKit } from './install/described.mjs';
+import { refuseOtherBytes } from './install/copy.mjs';
+import { NO_BOARD, OWN_BOARD, stepsOf } from './install/steps.mjs';
 import { registrationBlock } from './register/block.mjs';
 import { fileRoadmap } from './roadmap.mjs';
 import { SetupError, detailLines, setupState } from './state.mjs';
@@ -30,6 +32,18 @@ function readJson(path) {
   }
 }
 
+const COMMAND_KIT = "The kit of the team is installed by its own command, which the setup does not run yet: the owner installs it by the kit's own instructions. Nothing was changed.";
+
+function validated(raw) {
+  try {
+    return validSpec(raw);
+  } catch (error) {
+    if (error instanceof SpecError) throw new SetupError(error.message);
+    throw error;
+  }
+}
+
+/** The team the owner merged on `base`: its spec, the steps its kit has a use for, and `raw`, the configuration of the default kit's loader, null for a kit without it. */
 function teamOf(root, base, common) {
   const branch = git(['branch', '--show-current'], root);
   if (branch !== base) throw new SetupError(`The project is on ${branch || 'a detached HEAD'}, not ${base}; switch it back to ${base} first.`);
@@ -40,57 +54,77 @@ function teamOf(root, base, common) {
   if (changed.length > 0) throw new SetupError(`Uncommitted changes: ${changed.join(', ')}. Commit or remove them first; nothing was changed.`);
   const raw = readJson(join(common, SPEC_COPY));
   if (raw === null) throw new SetupError("No team was built here: run the build and the propose steps, and merge the team's pull request first.");
-  if (givesProfile(raw.kit)) throw new SetupError("The team runs on a kit described by a profile, which the setup does not install yet: the owner installs it by the kit's own instructions. Nothing was changed.");
-  if (!tracked.includes(CONFIG_FILE)) throw new SetupError(`${CONFIG_FILE} is not on ${base}: merge the team's pull request first.`);
+  const spec = validated(raw);
+  const steps = stepsOf(spec);
+  if (steps.way === 'command') throw new SetupError(COMMAND_KIT);
+  const file = steps.config ? CONFIG_FILE : TEAM_RECORD;
+  if (!tracked.includes(file)) throw new SetupError(`${file} is not on ${base}: merge the team's pull request first.`);
+  if (!steps.config) return { spec, steps, raw: null };
   const config = readJson(join(root, CONFIG_FILE));
   if (config === null) throw new SetupError(`${CONFIG_FILE} on ${base} is not valid JSON.`);
-  try {
-    return { spec: validSpec(raw), raw: config };
-  } catch (error) {
-    if (error instanceof SpecError) throw new SetupError(error.message);
-    throw error;
-  }
+  return { spec, steps, raw: config };
 }
 
 /** The kit to install: the spec's `kit`, which a differing `from` or `ref` contradicts, else `from` (by default the owner's kit) at `ref`. */
 function namedKit(kit, { from, ref }) {
   if (kit === null) return { source: from ?? KIT_SOURCE, ref };
   if (from !== undefined && from !== kit.source) throw new SetupError(`the team spec names the kit ${kit.source}; --from names ${from}`);
-  if (ref !== undefined && ref !== kit.ref) throw new SetupError(`the team spec names the tag ${kit.ref}; --ref names ${ref}`);
+  if (ref !== undefined && ref !== kit.ref) throw new SetupError(`the team spec names ${kit.ref === undefined ? `the commit ${kit.commit}` : `the tag ${kit.ref}`}; --ref names ${ref}`);
   return kit;
 }
 
 const NOTHING_FETCHED = { commit: undefined, remove: () => {} };
 
-/** The kit the setup installs, checked with `config` unless the record or main holds it; a recorded foreign kit installed again is checked afresh against its recorded commit. */
-function kitToInstall(root, state, { source, ref }, config) {
+/** Whether `kit`, the spec's, is checked against its profile rather than taken as the default kit is: every described kit but the default kit's source installed by its manifest. */
+const checksProfile = (kit) => kit?.profile !== undefined && !(isOwnersKit(kit.source) && kit.profile.install.way === 'manifest');
+
+/** The kit the setup installs, checked with `config` unless the record or main holds it; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first. */
+function kitToInstall(root, state, kit, config) {
+  const target = chosenKit(root, state, kit, config);
+  if (target.files !== undefined) refuseOtherBytes(root, target.files, target);
+  return target;
+}
+
+function chosenKit(root, state, kit, config) {
   if (state.kit) {
-    const { source: recorded, tag, commit } = state.kit;
+    const { source: recorded, tag, commit, way } = state.kit;
     const installsAgain = !state.kit.pr && !trackedFiles(root).includes(LOCK_FILE) && !setupBranchExists(root);
-    if (!installsAgain || isOwnersKit(recorded)) return { source: recorded, tag, ...NOTHING_FETCHED, commit };
+    if (!installsAgain) return { source: recorded, tag, way, ...NOTHING_FETCHED, commit };
+    if (checksProfile(kit) && kit.source === recorded) return describedKit(kit, config, commit);
+    if (isOwnersKit(recorded)) return { source: recorded, tag, ...NOTHING_FETCHED, commit };
     return { source: recorded, tag, ...checkTag(recorded, tag, config, commit ?? checkedCommit(recorded, tag)) };
   }
-  if (trackedFiles(root).includes(LOCK_FILE)) return { source, tag: null, ...NOTHING_FETCHED };
-  const tag = ref ?? newestTag(source);
-  return { source, tag, ...checkTag(source, tag, config, checkedCommit(source, tag)) };
+  if (trackedFiles(root).includes(LOCK_FILE)) return { source: kit.source, tag: null, ...NOTHING_FETCHED };
+  if (checksProfile(kit)) return describedKit(kit, config);
+  const tag = kit.ref ?? newestTag(kit.source);
+  return { source: kit.source, tag, ...checkTag(kit.source, tag, config, checkedCommit(kit.source, tag)) };
+}
+
+/** Takes the default board when the kit has a use for it, and else says why the setup makes none. */
+function boardOf(steps, step) {
+  if (steps.board === 'default') return setUpBoard(step);
+  step.say(steps.board === 'none' ? NO_BOARD : OWN_BOARD);
+  return { board: null, guide: [] };
 }
 
 /** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`. */
 export async function setUp(root, { base = 'main', source: from, ref: givenRef, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
-  const { spec, raw } = teamOf(root, base, common);
-  const { source, ref } = namedKit(spec.kit, { from, ref: givenRef });
+  const { spec, steps, raw } = teamOf(root, base, common);
+  const named = namedKit(spec.kit, { from, ref: givenRef });
   const record = setupState(common);
   const { state } = record;
-  process.env.GH_REPO = raw.repository;
-  const kit = kitToInstall(root, state, { source, ref }, withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME));
+  process.env.GH_REPO = spec.project.repository;
+  const config = raw === null ? null : withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME);
+  const kit = kitToInstall(root, state, named, config);
   let restore = () => {};
   try {
     restore = waitOutRateLimits({ say, sleep });
-    const { board, guide } = setUpBoard({ root, raw, spec, record, say, sleep });
-    const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board.number) : [];
-    proposeKit({ root, base, raw, target: { source: kit.source, tag: kit.tag, commit: kit.commit, snapshot: kit.snapshot, board }, record, guide, registration, say });
-    await fileRoadmap({ root, spec, record, say });
+    const { board, guide } = boardOf(steps, { root, raw, spec, record, say, sleep });
+    const registration = spec.owner.channel === 'bot' ? registrationBlock(spec, board?.number) : [];
+    const { remove, ...installed } = kit;
+    proposeKit({ root, base, raw, target: { ...installed, board, loaded: config !== null, updates: steps.updates }, record, guide, registration, say });
+    await fileRoadmap({ root, spec, record, say, steps });
   } finally {
     restore();
     kit.remove();

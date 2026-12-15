@@ -38,8 +38,8 @@ export const noKit = () => ({ url: noSuchSource(), commit: NO_COMMIT });
 /** The `config` of a profile whose file is `loop/config.toml` with the mapping, `file` over its fields. */
 export const configOf = (file = {}) => ({ files: ['templates/config.toml'], file: { path: 'loop/config.toml', format: 'toml', values: MAPPING, ...file } });
 
-/** The loop profile of `kit` with the `config` of `configOf(file)`. */
-export const configProfile = (kit, file) => loopOf(kit, { capabilities: { config: configOf(file) } });
+/** The loop profile of `kit` with the `config` of `configOf(file)`, copying the file that proves it beside the loop. */
+export const configProfile = (kit, file) => loopOf(kit, { install: { way: 'copy', files: ['loop.sh', 'tasks.md', 'templates/config.toml'] }, capabilities: { config: configOf(file) } });
 
 /** The loop spec on `kit` with that profile, and the board number `number` when given. */
 export function configSpec(kit, file, number) {

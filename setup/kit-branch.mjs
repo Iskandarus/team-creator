@@ -1,58 +1,22 @@
-// The kit's pull request: the board number and the kit at its tag, committed on creator/setup-kit, pushed, and proposed into main.
+// The kit's pull request: the board number and the kit, installed at its tag or copied from its commit, committed on creator/setup-kit, pushed, and proposed into main.
 
 import { mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
-import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { LOCK_FILE, onDisk } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { git, ignoredNames, trackedFiles, tryGit } from '../build/git.mjs';
 import { hashOf } from '../build/ownership.mjs';
 import { withBoard } from '../build/render/config.mjs';
 import { TEAM_RECORD, recordText } from '../edit/record.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
+import { copyKit } from './install/copy.mjs';
+import { boardCommit, bodyOf, kitCommit, titleOf } from './install/texts.mjs';
 import { fromSnapshot, movedKit } from './kit-tag.mjs';
 import { SetupError, detailLines, mustGh } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
-const TITLE = 'Install the autopilot kit and point it at the board';
-
-const BOARD_ORIGIN = {
-  created: "The setup created the GitHub Project of the team and linked it to the\nrepository; the kit's steps find it by this number.",
-  existing: "The board the team's configuration names was the project's already\nand is linked to the repository; the kit's steps find it by this\nnumber.",
-};
-const BOARD_WHY = {
-  created: 'The board number points them at the board the setup created and linked to this repository.',
-  existing: "The board number points them at the project's own board, which the team's configuration names and which is linked to this repository.",
-};
-const originOf = (board) => (board.existing ? 'existing' : 'created');
-const boardCommit = (board) => `Point the autopilot at the board, project ${board.number}\n\n${BOARD_ORIGIN[originOf(board)]} The creator's\nrecord holds the new hash of the configuration, so an edit of the\nteam does not take it for the project's.`;
-const kitCommit = (tag) => `Install the autopilot kit at ${tag} with its lock\n\nThe kit's scripts, form check, hooks and skills; the lock holds the\nsource, the commit and the hash of every kit file, so an update\nrefuses a kit file edited in the project.`;
-
-function body({ tag, source, commit, board, summary, guide, registration }) {
-  return [
-    '## What changed',
-    '',
-    `The autopilot kit at \`${tag}\` from \`${source}\` with its lock \`${LOCK_FILE}\`, and the number of the project's board, ${board.number}, in \`${CONFIG_FILE}\`. The kit's own line: \`${summary}\`. The team's files and the templates the project already had are kept as they are.`,
-    '',
-    '## Why',
-    '',
-    `The team runs on the kit: its steps, its form check, its hooks and its skills. ${BOARD_WHY[originOf(board)]}`,
-    '',
-    '## How verified',
-    '',
-    ...(isOwnersKit(source) || commit === undefined ? [] : [`- The creator's static check passed on the kit at \`${commit}\` before any of its code ran, and the lock holds that commit.`]),
-    `- The kit's own loader at \`${tag}\` loaded \`${CONFIG_FILE}\` before the setup wrote anything.`,
-    `- \`node scripts/autopilot/kit/kit.mjs update --ref ${tag}\` answers \`already at ${tag}\` once every kit file matches its hash in the lock.`,
-    '',
-    '## Next',
-    '',
-    '- The owner merges this pull request.',
-    ...guide.map((line) => `- ${line}`),
-    ...(registration.length === 0 ? [] : ['', '### Registering the project in the autopilot service', '', ...registration]),
-    '',
-  ].join('\n');
-}
 
 /** Puts the hash of the configuration into the creator's record when the record lists it, and answers whether it did. */
 function recordConfig(root, text) {
@@ -121,15 +85,18 @@ function removeWithEmptyParents(root, path, before) {
   } catch {}
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
-function undoBranch(root, base, written, before) {
+/** Runs `work` with the git options that turn every hook off: an empty folder as core.hooksPath. */
+function withHooksOff(work) {
   const noHooks = mkdtempSync(join(tmpdir(), 'creator-no-hooks-'));
   try {
-    return undoSteps(root, base, written, before, (args) => tryGit(['-c', `core.hooksPath=${noHooks}`, ...args], root).ok);
+    return work(['-c', `core.hooksPath=${noHooks}`]);
   } finally {
     rmSync(noHooks, { recursive: true, force: true });
   }
 }
+
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, each path in `written` removed, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
+const undoBranch = (root, base, written, before) => withHooksOff((off) => undoSteps(root, base, written, before, (args) => tryGit([...off, ...args], root).ok));
 
 function undoSteps(root, base, written, before, gitOk) {
   const failed = [];
@@ -176,29 +143,49 @@ function stage(root, paths) {
   if (!added.ok) throw new Error(`git add failed: ${added.stderr.split('\n').slice(-3).join(' ')}`);
 }
 
-function install(root, raw, { source, tag, commit, snapshot, board }, before, undo) {
+/** Commits the number of `board` into the configuration `raw`, with its new hash in the creator's record, unless it holds that number already. */
+function commitBoard(root, raw, board) {
   const config = `${JSON.stringify(withBoard(raw, board.number), null, 2)}\n`;
   const recorded = recordConfig(root, config);
   writeFileSync(join(root, CONFIG_FILE), config);
   git(['add', '--', CONFIG_FILE, ...(recorded ? [TEAM_RECORD] : [])], root);
   if (!tryGit(['diff', '--cached', '--quiet'], root).ok) git(['commit', '-q', '-m', boardCommit(board)], root);
+}
+
+/** Runs the pinned installer on the kit of `target`; answers its lines and the paths the kit commit holds. */
+function installByManifest(root, { source, tag, commit, snapshot }, before, undo) {
   const { code, out, err } = runInstaller(root, source, tag, snapshot);
   if (code !== 0) throw new SetupError(err.join(' '));
   Object.assign(undo, installedPaths(root, out, before));
   mustBeChecked(root, { source, tag, commit });
-  const paths = kitPaths(root, out);
+  return { out, paths: kitPaths(root, out), running: [] };
+}
+
+/** Copies the files of the kit of `target` and writes its lock, each path that was not on disk before taken away by an undo. */
+function installByCopy(root, { source, tag, commit, files }, undo) {
+  undo.fresh = [...files.keys(), LOCK_FILE].filter((path) => onDisk(root, path).kind === 'absent');
+  const { written, running } = copyKit(root, files, { source, tag, commit, lock: LOCK_FILE });
+  return { out: [`Copied the kit at ${commit} of ${source}: ${[...files.keys()].join(', ')}, with its lock ${LOCK_FILE}.`], paths: written, running };
+}
+
+function install(root, raw, target, before, undo) {
+  if (target.board !== null) commitBoard(root, raw, target.board);
+  const { out, paths, running } = target.way === 'copy' ? installByCopy(root, target, undo) : installByManifest(root, target, before, undo);
   mustNotBeIgnored(root, paths);
   stage(root, paths);
-  git(['commit', '-q', '-m', kitCommit(tag)], root);
+  if (running.length > 0) git(['update-index', '--chmod=+x', '--', ...running], root);
+  const commit = ['commit', '-q', '-m', kitCommit(target)];
+  if (target.way === 'copy') withHooksOff((off) => git([...off, ...commit], root));
+  else git(commit, root);
   return out;
 }
 
-function openPullRequest(root, base, text) {
+function openPullRequest(root, base, title, text) {
   const folder = mkdtempSync(join(tmpdir(), 'creator-setup-pr-'));
   try {
     const file = join(folder, 'body.md');
     writeFileSync(file, text);
-    return mustGh(['pr', 'create', '--base', base, '--head', SETUP_BRANCH, '--title', TITLE, '--body-file', file], root).split('\n').pop().trim();
+    return mustGh(['pr', 'create', '--base', base, '--head', SETUP_BRANCH, '--title', title, '--body-file', file], root).split('\n').pop().trim();
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -227,7 +214,8 @@ function makeBranch(root, base, raw, target, { state, save }, say) {
     throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful));
   }
   git(['switch', '-q', base], root);
-  state.kit = { tag: target.tag, source: target.source, commit: target.commit, summary: out[0], pushed: false, pr: null };
+  const copied = target.way === 'copy' ? { way: 'copy', files: [...target.files.keys()] } : {};
+  state.kit = { tag: target.tag, source: target.source, commit: target.commit, ...copied, summary: out[0], pushed: false, pr: null };
   save();
   for (const line of out) say(line);
 }
@@ -250,7 +238,7 @@ function lockOnBranch(root) {
 function mustHoldRecordedKit(root, { source, tag, commit }) {
   const lock = lockOnBranch(root);
   if (lock?.source === source && lock?.tag === tag && (commit == null || lock?.commit === commit)) return;
-  const recorded = `${source} at ${tag}${commit == null ? '' : `, commit ${commit}`}`;
+  const recorded = `${source} at ${tag ?? commit}${commit == null || tag === null ? '' : `, commit ${commit}`}`;
   throw new SetupError(`The branch ${SETUP_BRANCH} does not hold the kit this setup recorded (${recorded}): nothing was pushed; the owner deletes the branch with git branch -D ${SETUP_BRANCH}, and runs the setup again`);
 }
 
@@ -277,7 +265,7 @@ export function proposeKit({ root, base, raw, target, record, guide, registratio
   if (!pushed.ok) throw new SetupError(`git push of ${SETUP_BRANCH} failed: ${pushed.stderr.split('\n').slice(-2).join(' ')}; the branch is kept, and a second run pushes it again.`);
   state.kit.pushed = true;
   save();
-  state.kit.pr = openPullRequest(root, base, body({ ...state.kit, board: target.board, guide, registration }));
+  state.kit.pr = openPullRequest(root, base, titleOf({ way: state.kit.way, board: target.board }), bodyOf({ ...state.kit, board: target.board, loaded: target.loaded, updates: target.updates, guide, registration }));
   save();
   say(`Opened the kit's pull request: ${state.kit.pr}`);
 }

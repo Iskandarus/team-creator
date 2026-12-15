@@ -57,6 +57,7 @@ test('TC-kit-config-file-04 a starting text the kit does not hold is named as mi
   const kit = configKit();
   const profile = configProfile(kit, { from: 'templates/config.toml' });
   profile.capabilities.config.files = ['loop.sh'];
+  profile.install.files = ['loop.sh', 'tasks.md'];
 
   const run = describeProfile(profile);
 

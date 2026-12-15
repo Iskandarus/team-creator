@@ -15,7 +15,7 @@ A team the creator builds runs on the autopilot kit its project installs, and th
 
 ## The profile
 
-A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The files of a team are rendered from a profile ([its documents](#the-documents-of-a-team) and [the rest](#the-files-outside-the-templates)), and so are the texts of [its proposal](#the-proposal-of-a-team). A team spec gives the profile of its kit [inline](#a-described-kit-in-a-team-spec); a kit it names without one is checked against [the contract](#the-contract) with `check.mjs`, and the setup installs no described kit yet.
+A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. The files of a team are rendered from a profile ([its documents](#the-documents-of-a-team) and [the rest](#the-files-outside-the-templates)), and so are the texts of [its proposal](#the-proposal-of-a-team). A team spec gives the profile of its kit [inline](#a-described-kit-in-a-team-spec); a kit it names without one is checked against [the contract](#the-contract) with `check.mjs`, and the setup installs a described kit of the way `manifest` or `copy` ([below](#the-setup-of-a-described-kit)).
 
 | Outcome | Exit | The line |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | --- | --- |
 | `source` | A git address by the rules of the spec's `kit.source`: `https`, `ssh`, `git` or `file`, or `user@host:path`, with no password, no https user name and none of the characters a shell or a web address reads as more (a backtick, `$`, `(`, `)`, `;`, `&`, `<`, `>`, `"`, `'`, `\`, `?`, `#` and the pipe); and none of the characters a text may not hold |
 | `pin` | Exactly one of `tag` and `commit`, the commit as 40 lowercase hex digits; a tag must give a commit, and one the source lists that gives none or cannot be fetched answers `the tag T cannot be read from S` |
-| `install` | `way` is `manifest` (the pinned installer reads `autopilot-kit.json`, which takes a tag), `copy` (the paths in `files` are copied) or `command` (the kit's own installer, named in `run`, a field of this way alone); `files` and `seeds` are optional lists of items |
+| `install` | `way` is `manifest` (the pinned installer reads `autopilot-kit.json`, which takes a tag), `copy` (the paths in `files` are copied, each to the same path of the project, so `files` names at least one) or `command` (the kit's own installer, named in `run`, a field of this way alone); `files` and `seeds` are optional lists of items |
 | `capabilities` | Every key of the table below, each the word `"lacks"` or an object with `commands`, `files` and `words`, at least one command or file among them |
 | `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |
 | `capabilities.<key>.files` | A list of items |
@@ -112,7 +112,7 @@ The `kit` of a team spec takes a profile beside its source, with a tag or with a
 - **The spec may leave out `service`** for a profile that names neither the default loader nor the default `ask`, and `worktrees` for one that does not name the default loader and lacks worktrees. The pinned loader then checks the other answers with stand-ins that reach no file. Only a field that is absent is left out: a null is refused on every kit with a line that says the field must be an object.
 - **`testers` on a kit without testers** are taken, left out of the team and named in the description.
 - **What the project holds** is looked at before the fetch too: `git tracks files in <folder>, which the profile names as the kit's state; nothing was written`, and an answer the pinned loader refuses stops there.
-- **The setup does not install a described kit yet**: it stops before its first change and says that the owner installs the kit by the kit's own instructions.
+- **The setup installs it** as [below](#the-setup-of-a-described-kit).
 
 | Fault | Line after `team spec: ` |
 | --- | --- |
@@ -132,10 +132,21 @@ The `kit` of a team spec takes a profile beside its source, with a tag or with a
 | The channel `bot`, `ownerQuestions` lacked | `owner.channel is bot, and the kit of the team cannot ask the owner outside the chat: say chat.` |
 | A merge sentence that names a bot or Telegram, `ownerQuestions` lacked | `owner.merges names a bot, which the kit of the team does not have: ...` |
 | `install.way` `manifest` or `copy`, and a state folder that hides a path the profile names anywhere | `kit.profile.state[<n>] hides a file the profile names, which git must hold.` |
-| `install.way` `copy`, and an item of `formCheck` or `commitHooks`, under `commands` or `files`, that `install.files` does not copy: neither the item, nor a folder that holds it, nor for a folder a file inside it | `kit.profile.capabilities.<formCheck or commitHooks> is held by a file kit.profile.install.files does not copy.` |
+| `install.way` `copy`, and an item of a capability, under `commands` or `files`, that `install.files` does not copy: neither the item, nor a folder that holds it, nor for a folder a file inside it; `install.seeds` and `config.file.from` need not be copied | `kit.profile.capabilities.<key> is held by a file kit.profile.install.files does not copy.` |
+| `install.way` `copy`, and the `held` of an entry of `beyond` that `install.files` does not copy | `kit.profile.beyond[<n>].held is a file kit.profile.install.files does not copy.` |
 | `service` or `worktrees` left out on a kit with a use for it | `service is missing.`, `worktrees is missing.` |
 
 With `install.way` `command` the kit's own installer may put its files anywhere, so neither of the two rows on `install` applies.
+
+### The setup of a described kit
+
+The setup installs the kit of the spec's profile and takes only the steps that kit has a use for (`setup/install/`); a kit described with the default kit's source and `install.way` `manifest`, such as the shipped profile given inline, is set up as the default kit is.
+
+- **`manifest`**: the static check of [the profile](#the-profile) gives the commit, and the pinned installer installs it from the local snapshot of that commit, as for a fork named without a profile; the default loader checks `autopilot.config.json` only when the profile names it.
+- **`copy`**: before anything is fetched by its hash, the branches and the tags of the source are fetched, and a commit none of them holds stops the setup with `the kit at <commit> of <source> is on no branch and no tag of its source, and nothing was written`, since a host serves a commit pushed only to a fork. The files `install.files` names at that commit, a folder by every regular file under it, are copied each to the same path, and the lock `autopilot-kit.lock.json` takes the default shape, with `tag` null for a commit pin, so the edit and a second run read it as they read the default kit's. A file to copy the project has with other bytes stops it before any write: `the project already has <paths> with other bytes than the kit at <commit> of <source>, and nothing was written; ...`; equal bytes pass. The kit commit runs no hook (`core.hooksPath` pointed at an empty temp folder), so a file it copies into the project's hooks folder never runs during the setup. The pull request, `Install the kit of the team`, and its commit name the source and the commit, and neither the default kit, its `kit.mjs update` nor its loader.
+- **`command`** stops the setup before any change: `The kit of the team is installed by its own command, which the setup does not run yet: ...`.
+- **The board** of the default kit is made only when the profile names the default `status` step and the default loader, and only then does the title of the kit's pull request end with ` and point it at the board`; a kit without a board gets `The kit has no board: the setup makes none.`, and a board of its own a line that the owner sets it up.
+- **The first tasks** go where the kit keeps them: issues when its word for a task is `issue`, each in Todo only on the default board, and otherwise a list for the owner in order, `The kit keeps its tasks in <files>: the owner adds these first tasks there, in this order:` and one numbered title per line. A kit without a roadmap gets `The kit has no roadmap: the setup adds no roadmap row.`, and roadmap rows go only to the default kit's roadmap.
 
 **An edit** of a team on a described kit (`edit/`):
 
@@ -275,7 +286,7 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 - **A command that does not pass is left out**, which is no refusal of the kit: Claude Code asks the owner when an agent runs it, and the team's pull request names it.
 - **The deny list is the same for every kit**, and no field of a profile adds to it or removes from it.
 
-**What this cannot stop.** An allowed script of the kit can do anything its author wrote, a merge included: the deny list reads the command line, not what a script does. With `copy`, the spec's reader refuses an item of `formCheck` or `commitHooks` that `install.files` does not copy, whether a command or `files` names it, so every script the settings allow is one of the kit's own files and not a path the project may fill with something else. A folder, such as `.githooks/`, passes with one file inside it copied, since no line of the settings runs a folder. The owner sees the entry in the team's pull request, which names the kit, and merges it or not.
+**What this cannot stop.** An allowed script of the kit can do anything its author wrote, a merge included: the deny list reads the command line, not what a script does. With `copy`, the spec's reader refuses an item of any capability or of `beyond` that `install.files` does not copy, whether a command or `files` names it, so every script the settings allow is one of the kit's own files and not a path the project may fill with something else. A folder, such as `.githooks/`, passes with one file inside it copied, since no line of the settings runs a folder. The owner sees the entry in the team's pull request, which names the kit, and merges it or not.
 
 ## The contract
 
@@ -296,8 +307,8 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 | `scripts/autopilot/config/load.mjs` | `setup/kit-tag.mjs` | `checkTag` loads the project's configuration with it |
 | `scripts/autopilot/config/load.mjs: export validConfig` | `setup/kit-tag.mjs` | `checkTag` imports it |
 | `scripts/autopilot/config/load.mjs: export ConfigError` | `setup/kit-tag.mjs` | `checkTag` tells a refused configuration by this name |
-| `scripts/autopilot/kit/kit.mjs` | `setup/kit-branch.mjs` | The pull request of the kit tells the owner to run it |
-| `scripts/autopilot/kit/kit.mjs: command update` | `setup/kit-branch.mjs` | The pull request body names `kit.mjs update --ref <tag>` |
+| `scripts/autopilot/kit/kit.mjs` | `setup/install/texts.mjs` | The pull request of the kit tells the owner to run it |
+| `scripts/autopilot/kit/kit.mjs: command update` | `setup/install/texts.mjs` | The pull request body names `kit.mjs update --ref <tag>` |
 | `scripts/check-repo-form.mjs` | `build/render/config.mjs` | `FORM_CHECK`, the form check of the built configuration, which the settings allow |
 | `scripts/form/check-commit-messages.mjs` | `templates/agents/reviewer.md`, `build/render/settings.mjs` | The reviewer runs it, and the settings allow it |
 | `.githooks/` | `build/render/config.mjs`, `build/spec/project/hooks-folder.mjs` | `hooksPath` of the configuration, and the role that writes the hooks |

@@ -157,6 +157,10 @@ Never asked of every owner, at either level: the team runs on the default kit, I
 | Ask | It decides |
 | --- | --- |
 | Where does that kit live, and which of its release tags should the team be built on? | `kit.source` and `kit.ref` of the spec: an address with no password, and no user name in an https address, and a tag, never a branch; a kit without tags is named by a `commit` and described by a `profile` ([kit-in-spec.md](setup/kit-in-spec.md)) |
+| With that kit the team's questions reach you only here in the chat, never on your phone: keep that kit, or take the default one, which asks you in the Telegram bot? | Asked only when its profile lacks `ownerQuestions`: `owner.channel` `chat` on that kit, or no `kit` |
+| With that kit there is no board where you see each task and its state, only its list of tasks: keep that kit, or take the default one, which keeps such a board on GitHub? | Asked only when its profile lacks `board`: the task list as the state of the work, or no `kit` |
+
+Everything else that kit lacks is not asked: the summary states it, with what the team does instead ([guide.md](../guide.md#the-kit-at-hand)).
 
 The build checks a kit from any source other than the default one against [kit-contract.md](kit-contract.md) at that tag, reading its files and never running them, before it writes anything, and every edit checks it again. When the kit lacks something, the build stops with `the kit at <ref> of <source> is not fit to build a team, and nothing was written; it lacks:` and one line per missing item: tell the owner, in their language and in plain words at the Client level, what the kit lacks, and build only once they name a tag that has it or choose the default kit. When the kit cannot be fetched at all, the build stops before any write with `the kit at <ref> of <source> cannot be read, and nothing was written: <reason>`: the address or the tag is wrong, or there is no network; tell the owner and ask for the right address or tag.
 

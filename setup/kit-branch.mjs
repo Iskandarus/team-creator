@@ -219,7 +219,7 @@ function recordedWay(target, { files, changed, local }) {
   return {};
 }
 
-/** Switches the project back to `base` after the kit commit, the mode of a file its file system keeps none of (a running one on Windows with core.fileMode true) taken for no change. */
+/** Switches the project back to `base` after the kit commit, a mode on disk that differs from the commit's taken for no change. */
 const switchBack = (root, base) => git(['-c', 'core.fileMode=false', 'switch', '-q', base], root);
 
 async function makeBranch(root, base, raw, target, { state, save }, say) {

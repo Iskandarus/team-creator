@@ -1,6 +1,7 @@
 // The `kit` value the templates read, worked out from the profile of the team's kit.
 
 import { CAPABILITIES, LACKS, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
 import { arePlain, exactLines, standsInProject } from './form-check.mjs';
 import { hasDefaultStates, leadsPart, moreOf, othersOf, statesOf, taskWords } from './named.mjs';
 
@@ -65,8 +66,9 @@ const isOthersFormCheck = ({ held }) => held.item !== OWN.formCheck.form;
 
 const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
 
-/** What a team's files read of the kit of `profile`, one `validProfile` read; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `formChecksAsked` those of its form check the settings leave out, `roadmapServer` whether the team has the server of the default kit's roadmap, `seeds` the paths of the seeds it puts in the project. */
-export function kitOf({ capabilities, beyond, install }) {
+/** What a team's files read of the kit of `profile`, one `validProfile` read, its items at their paths in the project; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `formChecksAsked` those of its form check the settings leave out, `roadmapServer` whether the team has the server of the default kit's roadmap, `seeds` the paths of the seeds it puts in the project. */
+export function kitOf(profile) {
+  const { capabilities, beyond, install } = atProjectPaths(profile);
   const own = ownOf(capabilities);
   const others = Object.fromEntries(CAPABILITIES.map((key) => [key, isOwn(key, own) ? '' : othersOf(capabilities[key])]));
   const more = moreOf(capabilities, CAPABILITIES.filter((key) => isOwn(key, own)));

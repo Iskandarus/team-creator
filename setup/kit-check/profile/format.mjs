@@ -5,6 +5,7 @@ import { commitHash, gitAddress, tagName } from '../../../build/spec/kit/address
 import { CAPABILITIES, CORE, LACKS, isIssue } from './capabilities.mjs';
 import { configFile } from './config-file.mjs';
 import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
+import { atProjectPaths, intoOf } from './project/into.mjs';
 import { stateProblem } from './state.mjs';
 
 const WAYS = ['manifest', 'copy', 'command'];
@@ -89,8 +90,10 @@ function pinnedRun(value, tag) {
 }
 
 function install(value, { tag }) {
-  object(value, 'install', ['way'], ['run', 'files', 'seeds', 'outside']);
+  object(value, 'install', ['way'], ['run', 'files', 'seeds', 'outside', 'into']);
   if (!WAYS.includes(value.way)) refuse('install.way', `must be one of ${WAYS.join(', ')}`);
+  const hasInto = Object.hasOwn(value, 'into');
+  if (hasInto && value.way !== 'copy') refuse('install.into', 'is only for install.way copy');
   if (value.way !== 'copy' && tag === undefined) refuse('pin', `must name a tag, since install.way is ${value.way}`);
   const hasRun = Object.hasOwn(value, 'run');
   if (value.way === 'command' && !hasRun) refuse('install.run', 'is missing');
@@ -103,6 +106,7 @@ function install(value, { tag }) {
     files,
     seeds: list(value.seeds, 'install.seeds', item),
     outside: list(value.outside, 'install.outside', line),
+    ...(hasInto ? { into: intoOf(value.into, files, { refuse, object }) } : {}),
   };
 }
 
@@ -159,13 +163,14 @@ export function validProfile(raw) {
   const pinned = pin(raw.pin);
   const installed = install(raw.install, pinned);
   const read = capabilities(raw.capabilities);
+  const placed = atProjectPaths({ install: installed, capabilities: read }).capabilities;
   return {
     source: address,
     pin: pinned,
     install: installed,
     capabilities: read,
     beyond: list(raw.beyond, 'beyond', beyond),
-    state: [...new Set(list(raw.state, 'state', (value, field) => stateFolder(value, field, read)))],
+    state: [...new Set(list(raw.state, 'state', (value, field) => stateFolder(value, field, placed)))],
   };
 }
 

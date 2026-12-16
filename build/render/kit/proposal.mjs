@@ -2,6 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { LACKS } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { codes, spoken } from '../context.mjs';
 import { askedLine } from '../permissions/left-out.mjs';
@@ -14,7 +15,8 @@ const filesOf = (capability) => (capability === LACKS ? [] : capability.files.ma
 
 /** The `kit` value of `kitOf` with what only a proposal reads: whether it is the default kit as the creator ships it, its source and pin, its state folders, the files of a configuration of its own and the one of them the team gets. */
 export function proposedKit(profile) {
-  const { source, pin, state, capabilities } = profile;
+  const { source, pin, state } = profile;
+  const { capabilities } = atProjectPaths(profile);
   const kit = kitOf(profile);
   return {
     ...kit,

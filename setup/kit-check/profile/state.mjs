@@ -2,11 +2,10 @@
 
 import { LACKS } from './capabilities.mjs';
 import { isGitFolder } from './items.mjs';
+import { TEAM_FOLDERS } from './project/places.mjs';
 
 const PART = String.raw`\.?[A-Za-z0-9_][A-Za-z0-9._-]*`;
 const FOLDER = new RegExp(`^${PART}/(?:${PART}/)?$`);
-
-const TEAM_FOLDERS = ['.claude/agents/', '.github/', '.github/issue_template/', 'docs/workflow/', 'docs/workflow/autopilot/', 'docs/ops/', 'docs/cases/'];
 const LISTS = ['tasks', 'roadmap'];
 
 const FORM = 'must be a folder of letters, digits, dots, dashes and underscores, with a slash at its end';

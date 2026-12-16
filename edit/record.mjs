@@ -69,6 +69,24 @@ export function refuseAnotherKit(record, kit) {
   throw new SpecError(`the team on main runs on ${named}, and an edit does not move it to another one; nothing was written`);
 }
 
+const intoOf = (kit) => {
+  const into = kit?.profile?.install?.into;
+  return into === undefined ? null : { from: into?.from, to: into?.to };
+};
+
+const folderOf = (folder) => (typeof folder === 'string' ? folder : 'a folder its record does not give');
+
+const placeOf = (into) => (into === null ? 'to its own paths' : `into ${folderOf(into.to)}`);
+
+/** Refuses an edit whose kit, as read, is copied into another folder of the project than the kit of the `record`, or from another folder of the kit into the same one, which would leave the copied files where the setup put them. */
+export function refuseMovedCopy(record, kit) {
+  const [recorded, named] = [intoOf(record.spec?.kit), intoOf(kit)];
+  if (JSON.stringify(recorded) === JSON.stringify(named)) return;
+  const sameTo = recorded !== null && named !== null && typeof recorded.to === 'string' && recorded.to === named.to;
+  const [was, now] = sameTo ? [`from ${folderOf(recorded.from)} ${placeOf(recorded)}`, `from ${folderOf(named.from)}`] : [placeOf(recorded), placeOf(named)];
+  throw new SpecError(`the kit of the team on main is copied ${was}, and an edit does not copy it ${now}; nothing was written`);
+}
+
 /** The creator's branches that still exist in the project, whose pull requests are not settled yet. */
 export const openBranches = (root) => CREATOR_BRANCHES.filter((branch) => tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`], root).ok);
 

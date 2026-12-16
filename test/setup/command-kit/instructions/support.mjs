@@ -2,9 +2,10 @@
 
 import { ENV_LOCAL, ENV_TEXT, RUN, commandSetup } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { commonDir, git, repoFiles } from '../../../support.mjs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { commonDir, git, repoFiles, tempFolder } from '../../../support.mjs';
 import { statusOf } from '../../kit-check/named-kit.mjs';
 import { BRANCH, LOCK } from '../../named-kit/support.mjs';
 import { ghCalls, lines, setupRecord } from '../../support.mjs';
@@ -75,3 +76,37 @@ export const changedOnBranch = (repo) => git(['diff', '--name-only', 'main', BRA
 
 /** The files of the kit lock on the setup branch, by path to hash. */
 export const lockOnBranch = (repo) => JSON.parse(git(['show', `${BRANCH}:${LOCK}`], repo)).files;
+
+const number = (n) => String(n).padStart(4, '0');
+
+/** The 2000 tracked files whose paths pass what one command line holds on Windows, in index order, by path to text. */
+export const MANY = new Map(Array.from({ length: 2000 }, (_, n) => [`many/flagged-file-with-a-long-name-${number(n)}.md`, `file ${number(n)}\n`]));
+
+/** Writes `files`, by path to text, into `repo`. */
+export function writeFiles(repo, files) {
+  for (const [path, text] of files) {
+    mkdirSync(dirname(join(repo, path)), { recursive: true });
+    writeFileSync(join(repo, path), text);
+  }
+}
+
+/** A temp repository with one commit holding `files`, by path to text, added with no path on the command line. */
+export function repoHolding(files) {
+  const folder = tempFolder('flags-');
+  const repo = join(folder, 'project');
+  git(['init', '-q', '-b', 'main', repo], folder);
+  git(['config', 'core.autocrlf', 'false'], repo);
+  writeFiles(repo, files);
+  git(['add', '-A'], repo);
+  git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'Add the files'], repo);
+  return repo;
+}
+
+/** Turns `flag` of git update-index on every tracked file under `folder` of `repo` (all of them by default), the paths fed on stdin. */
+export const flagAll = (repo, flag, folder = '.') => execFileSync('git', ['update-index', '-z', flag, '--stdin'], { cwd: repo, input: execFileSync('git', ['ls-files', '-z', '--', folder], { cwd: repo }) });
+
+/** The tag `git ls-files -v` gives each tracked file of `repo`, by path. */
+export const tagsIn = (repo) => new Map(git(['ls-files', '-v', '-z'], repo).split('\0').filter(Boolean).map((entry) => [entry.slice(2), entry[0]]));
+
+/** The index of `repo` as the setup keeps it before an installer runs. */
+export const keptIndex = (repo) => ({ index: execFileSync('git', ['ls-files', '-s', '-v', '-z'], { cwd: repo, encoding: 'utf8' }) });

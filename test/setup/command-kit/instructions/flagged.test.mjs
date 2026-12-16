@@ -1,9 +1,11 @@
-import { GO, KIT_FILES, assertUndone, changedOnBranch, installing, projectState, textAt } from './support.mjs';
+import { GO, KIT_FILES, MANY, assertUndone, changedOnBranch, flagAll, installing, keptIndex, projectState, repoHolding, tagsIn, textAt, writeFiles } from './support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { git, removeTempFolders } from '../../../support.mjs';
+import { tryGit } from '../../../../build/git.mjs';
+import { addedFlagsOff, clearedFlagsOn } from '../../../../setup/install/command/tracked/flags.mjs';
 import { commitFiles } from '../../../build/described-kit/support.mjs';
 import { lines, runSetup } from '../../support.mjs';
 import { RUN, commandKit, commandSpec, mergedWithEnv } from '../support.mjs';
@@ -32,10 +34,10 @@ function trackedProject(path, text) {
   return repo;
 }
 
-/** The merged team with `path` committed on main as `text` and marked by `flag` of git update-index. */
-function flaggedProject(path, text, flag) {
+/** The merged team with `path` committed on main as `text` and marked by each of `flags` of git update-index, one call each. */
+function flaggedProject(path, text, ...flags) {
   const repo = trackedProject(path, text);
-  git(['update-index', flag, '--', path], repo);
+  for (const flag of flags) git(['update-index', flag, '--', path], repo);
   return repo;
 }
 
@@ -102,4 +104,89 @@ test('TC-installer-instruction-files-08 an installer that writes a skip-worktree
   rmSync(join(repo, '.mcp.json'));
 
   await assertFlagBack(repo, { KIT_INSTALL_EXTRA: { '.mcp.json': SERVERS } }, FLAGGED(['.mcp.json']), ['.mcp.json', null, 'S']);
+});
+
+test('TC-index-flags-on-stdin-01 an installer that marks 2000 tracked files skip-worktree through stdin stops at the index, and the undo clears every flag and puts back every byte', async () => {
+  const { repo } = mergedWithEnv(commandSpec(commandKit()));
+  writeFiles(repo, MANY);
+  git(['add', '--', 'many'], repo);
+  git(['commit', '-q', '-m', 'Add many files'], repo);
+  git(['push', '-q', 'origin', 'main'], repo);
+  const rewritten = ['0000', '1000', '1999'].map((number) => `many/flagged-file-with-a-long-name-${number}.md`);
+  const before = projectState(repo);
+  const fake = installing({ KIT_INSTALL_EXTRA: Object.fromEntries(rewritten.map((path) => [path, 'rewritten\n'])), KIT_INSTALL_FLAG_UNDER: [['many', '--skip-worktree']] });
+
+  const run = await runSetup(repo, fake.env, GO);
+
+  assertUndone(run, STAGED, repo, before, fake);
+  assert.equal(run.stderr.includes('; the setup could not'), false, run.stderr.slice(-400));
+  const tags = [...tagsIn(repo)].filter(([path]) => MANY.has(path));
+  assert.equal(tags.length, 2000);
+  assert.deepEqual([...new Set(tags.map(([, tag]) => tag))], ['H']);
+  assert.deepEqual(rewritten.map((path) => textAt(repo, path)), ['file 0000\n', 'file 1000\n', 'file 1999\n']);
+  assert.equal(git(['status', '--porcelain'], repo), '');
+});
+
+const REWRITE = { KIT_INSTALL_EXTRA: { 'docs/notes.md': `${NOTES}More.\n` } };
+
+/** The installer that runs git update-index with `flags` on docs/notes.md, after `extra`. */
+const updating = (flags, extra = {}) => ({ ...extra, KIT_INSTALL_GIT: [['update-index', ...flags, 'docs/notes.md']] });
+
+test('TC-index-flags-on-stdin-02 the undo puts back an assume-unchanged flag the installer set or cleared', async (t) => {
+  await t.test('(a) set on a rewritten file', async () => {
+    await assertFlagBack(trackedProject('docs/notes.md', NOTES), updating(['--assume-unchanged'], REWRITE), STAGED, ['docs/notes.md', NOTES, 'H']);
+  });
+  await t.test('(b) cleared', async () => {
+    await assertFlagBack(flaggedProject('docs/notes.md', NOTES, '--assume-unchanged'), updating(['--no-assume-unchanged']), STAGED, ['docs/notes.md', NOTES, 'h']);
+  });
+});
+
+test('TC-index-flags-on-stdin-03 the undo puts back both flags of a file tagged s, in every mix', async (t) => {
+  const both = () => flaggedProject('docs/notes.md', NOTES, '--skip-worktree', '--assume-unchanged');
+  const cases = [
+    ['(a) both set on a rewritten plain file', () => trackedProject('docs/notes.md', NOTES), updating(['--skip-worktree', '--assume-unchanged'], REWRITE), STAGED, 'H'],
+    ['(b) both cleared', both, updating(['--no-skip-worktree', '--no-assume-unchanged']), STAGED, 's'],
+    ['(c) only skip-worktree cleared', both, updating(['--no-skip-worktree']), STAGED, 's'],
+    ['(d) only rewritten', both, REWRITE, FLAGGED(['docs/notes.md']), 's'],
+  ];
+  for (const [name, project, extra, line, tag] of cases) {
+    await t.test(name, async () => {
+      await assertFlagBack(project(), extra, line, ['docs/notes.md', NOTES, tag]);
+    });
+  }
+});
+
+/** The answer of the undo flag step `step` on `repo`, whose index `kept` held, while an empty index.lock makes every git update-index fail. */
+function lockedStep(repo, step, kept) {
+  writeFileSync(join(repo, '.git', 'index.lock'), '');
+  return step(repo, kept, (args, input) => tryGit(args, repo, input).ok);
+}
+
+/** Files at `paths`, each holding its own path. */
+const filesAt = (...paths) => new Map(paths.map((path) => [path, `${path}\n`]));
+
+/** A temp repository holding `files`, its index kept after `flagsBefore` and its flags then turned by `flagsAfter`, each fed on stdin. */
+function turnedRepo(files, flagsBefore, flagsAfter) {
+  const repo = repoHolding(files);
+  for (const flag of flagsBefore) flagAll(repo, flag);
+  const kept = keptIndex(repo);
+  for (const flag of flagsAfter) flagAll(repo, flag);
+  return { repo, kept };
+}
+
+const FOUR_NAMED = '4 files (a.md, b.md, c.md and 1 more)';
+
+test('TC-index-flags-on-stdin-05 a flag step that fails names 3 paths or fewer, and more as a count with the first 3 in index order', () => {
+  const three = turnedRepo(filesAt('a.md', 'b.md', 'c.md'), [], ['--skip-worktree']);
+  assert.deepEqual(lockedStep(three.repo, addedFlagsOff, three.kept), ['clear the skip-worktree flag of a.md, b.md, c.md']);
+
+  const lost = turnedRepo(filesAt('a.md', 'b.md', 'c.md', 'd.md'), ['--assume-unchanged'], ['--no-assume-unchanged']);
+  assert.deepEqual(lockedStep(lost.repo, clearedFlagsOn, lost.kept), [`set the assume-unchanged flag of ${FOUR_NAMED}`]);
+
+  const gained = turnedRepo(filesAt('a.md', 'b.md', 'c.md', 'd.md'), [], ['--skip-worktree', '--assume-unchanged']);
+  assert.deepEqual(lockedStep(gained.repo, addedFlagsOff, gained.kept), [`clear the skip-worktree flag of ${FOUR_NAMED}`, `clear the assume-unchanged flag of ${FOUR_NAMED}`]);
+
+  const many = turnedRepo(MANY, [], ['--skip-worktree']);
+  const first = [0, 1, 2].map((n) => `many/flagged-file-with-a-long-name-000${n}.md`).join(', ');
+  assert.deepEqual(lockedStep(many.repo, addedFlagsOff, many.kept), [`clear the skip-worktree flag of 2000 files (${first} and 1997 more)`]);
 });

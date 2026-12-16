@@ -83,7 +83,7 @@ function withHooksOff(work) {
 }
 
 /** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and those it cleared set again by `undo.flagsOn` after, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
-const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args) => tryGit([...off, ...args], root).ok));
+const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
 function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn = () => [], putBack = () => [] }, before, gitOk) {
   const failed = gitBack(gitOk);

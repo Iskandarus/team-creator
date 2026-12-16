@@ -2,10 +2,13 @@
 
 import { tryGit } from '../../../../build/git.mjs';
 
-const FLAGS = [
+/** Each flag of the index by its git update-index name, with whether a tag of `git ls-files -v` holds it. */
+export const FLAGS = [
   ['skip-worktree', (tag) => tag === 'S' || tag === 's'],
   ['assume-unchanged', (tag) => tag >= 'a' && tag <= 'z'],
 ];
+
+const NAMED = 3;
 
 /** The tag of each path of an index listed by `git ls-files -s -v -z`. */
 const tagsOf = (listed) => new Map(listed.split('\0').filter(Boolean).map((entry) => [entry.slice(entry.indexOf('\t') + 1), entry[0]]));
@@ -16,7 +19,10 @@ function tagsNow(root) {
   return listed.ok ? tagsOf(listed.raw) : null;
 }
 
-/** Turns each flag to `on` at the paths of the index of `root` where it is `on` in `kept.index` and not now; answers the steps that failed. */
+/** `paths` as a note names them: all of 3 or fewer, more as their count with the first 3. */
+const named = (paths) => (paths.length <= NAMED ? paths.join(', ') : `${paths.length} files (${paths.slice(0, NAMED).join(', ')} and ${paths.length - NAMED} more)`);
+
+/** Turns each flag to `on` at the paths of the index of `root` where it is `on` in `kept.index` and not now, the paths fed on stdin; answers the steps that failed. */
 function flagsTo(root, kept, on, gitOk) {
   const now = tagsNow(root);
   if (now === null) return ['put back the flags of the index'];
@@ -24,7 +30,7 @@ function flagsTo(root, kept, on, gitOk) {
   const failed = [];
   for (const [flag, holds] of FLAGS) {
     const paths = [...now].filter(([path, tag]) => before.has(path) && holds(before.get(path)) === on && holds(tag) !== on).map(([path]) => path);
-    if (paths.length > 0 && !gitOk(['update-index', `--${on ? '' : 'no-'}${flag}`, '--', ...paths])) failed.push(`${on ? 'set' : 'clear'} the ${flag} flag of ${paths.join(', ')}`);
+    if (paths.length > 0 && !gitOk(['update-index', '-z', `--${on ? '' : 'no-'}${flag}`, '--stdin'], paths.join('\0'))) failed.push(`${on ? 'set' : 'clear'} the ${flag} flag of ${named(paths)}`);
   }
   return failed;
 }

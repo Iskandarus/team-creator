@@ -5,6 +5,7 @@ import { commitHash, gitAddress, tagName } from '../../../build/spec/kit/address
 import { CAPABILITIES, CORE, LACKS, isIssue } from './capabilities.mjs';
 import { configFile } from './config-file.mjs';
 import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
+import { refuseTeamPlaces } from './project/files.mjs';
 import { atProjectPaths, intoOf } from './project/into.mjs';
 import { stateProblem } from './state.mjs';
 
@@ -163,6 +164,7 @@ export function validProfile(raw) {
   const pinned = pin(raw.pin);
   const installed = install(raw.install, pinned);
   const read = capabilities(raw.capabilities);
+  refuseTeamPlaces(installed, read, refuse);
   const placed = atProjectPaths({ install: installed, capabilities: read }).capabilities;
   return {
     source: address,

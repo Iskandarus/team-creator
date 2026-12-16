@@ -1,7 +1,8 @@
 // The kit whose files sit in skill/loop/ of its repository and are copied into .claude/skills/loop/ of the project, its profile INTO and the spec of a team on it.
 
 import { git, tempFolder } from '../../support.mjs';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loopSpec } from '../../build/described-kit/support.mjs';
 import { KitTree } from '../kit-check/tree.mjs';
@@ -62,3 +63,36 @@ export const intoSpec = (kit, changes) => loopSpec({ source: kit.url, commit: ki
 
 /** INTO with `into` in place of its install.into. */
 export const intoAt = (into) => ({ install: { into } });
+
+const run = (bare, args, input) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: bare, input, encoding: 'utf8' }).trim();
+
+/** The tree object in `bare` of `folder`, a map of each name to its text or to a map of its own, the paths of `runs` at mode 100755; made by mktree, which takes names Windows reads as other names. */
+function treeObject(bare, folder, runs, prefix = '') {
+  const entries = [...folder].map(([name, value]) => {
+    const path = `${prefix}${name}`;
+    if (value instanceof Map) return `040000 tree ${treeObject(bare, value, runs, `${path}/`)}\t${name}`;
+    return `${runs.includes(path) ? '100755' : '100644'} blob ${run(bare, ['hash-object', '-w', '--stdin'], value)}\t${name}`;
+  });
+  return run(bare, ['mktree'], `${entries.join('\n')}\n`);
+}
+
+/** The folders of `texts`, each path split at its slashes into maps. */
+function foldersOf(texts) {
+  const top = new Map();
+  for (const [path, text] of Object.entries(texts)) {
+    const parts = path.split('/');
+    const folder = parts.slice(0, -1).reduce((at, part) => (at.has(part) ? at : at.set(part, new Map())).get(part), top);
+    folder.set(parts.at(-1), text);
+  }
+  return top;
+}
+
+/** A bare source with no tag whose one commit, the tip of main, holds the texts of `texts` by their paths, those of `runs` at mode 100755 and the rest at 100644, names Windows reads as other names included. */
+export function treeKit(texts, runs = []) {
+  const bare = join(tempFolder('copied-into-tree-'), 'kit.git');
+  git(['init', '-q', '--bare', '-b', 'main', bare], dirname(bare));
+  const commit = run(bare, ['commit-tree', treeObject(bare, foldersOf(texts), runs), '-m', 'kit']);
+  run(bare, ['update-ref', 'refs/heads/main', commit]);
+  git(['config', 'uploadpack.allowAnySHA1InWant', 'true'], bare);
+  return { bare, url: pathToFileURL(bare).href, commit };
+}

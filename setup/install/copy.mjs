@@ -9,13 +9,16 @@ import { lockBytes, onDisk, sameContent } from '../../.kit/kit/scripts/autopilot
 import { sha256 } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { isGitFolder } from '../kit-check/profile/items.mjs';
 import { projectPath } from '../kit-check/profile/project/into.mjs';
+import { byCodePoint, folded, plainParts, sharedPlace } from '../kit-check/profile/project/places.mjs';
 import { SetupError } from '../state.mjs';
+import { recordPaths } from './command/instructions/held.mjs';
 import { heldSource } from './held.mjs';
 
 const ENTRY = /^(\d{6}) (\w+) ([0-9a-f]+)$/;
 const REGULAR = ['100644', '100755'];
 
-const isPlainPath = (path) => pathProblem(path) === null && !path.split('/').some(isGitFolder);
+/** Whether `path` names one file of a project on every file system: no part git's own, and every part plain (see plainParts). */
+const isPlainPath = (path) => pathProblem(path) === null && plainParts(path) && !path.split('/').some(isGitFolder);
 
 /** Every entry of the tree of `commit` in `bare` by its path, as `{mode, object}`. */
 function treeOf(bare, commit) {
@@ -30,7 +33,16 @@ function treeOf(bare, commit) {
 
 const covers = (item, path) => (item.kind === 'folder' ? path.startsWith(item.path) : path === item.path);
 
-/** The files `install` copies out of `tree`, a folder by every file under it, each by its path in the project with its bytes and whether it runs; a path that is no plain file, or two that land on one file where case is ignored, stop the setup. */
+const foldersOn = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
+
+/** Stops at a file of `landed`, the kit's paths by their folded paths in the project, that lands where another lands as a folder; the file is named first. */
+function refuseFileOverFolder(landed, stop) {
+  const folders = new Map();
+  for (const [low, path] of landed) for (const folder of foldersOn(low)) if (!folders.has(folder)) folders.set(folder, path);
+  for (const [low, path] of landed) if (folders.has(low)) stop(`${path} and ${folders.get(low)} land on one path of the project, a file and a folder, on a file system that ignores case`);
+}
+
+/** The files `install` copies out of `tree`, a folder by every file under it, each by its path in the project with its bytes and whether it runs; a path that is no plain file, or two that land on one path where case and a trailing dot or space are ignored, stop the setup. */
 function filesOf(bare, tree, { files: items, into }, stop) {
   const files = new Map();
   const landed = new Map();
@@ -38,11 +50,12 @@ function filesOf(bare, tree, { files: items, into }, stop) {
     if (!items.some((item) => covers(item, path))) continue;
     if (!REGULAR.includes(mode) || !isPlainPath(path)) stop(`it holds ${path} among the files its profile copies, which is not a plain file of a project`);
     const placed = projectPath(into, path);
-    const folded = placed.toLowerCase();
-    if (landed.has(folded)) stop(`${landed.get(folded)} and ${path} land on one file of the project on a file system that ignores case`);
-    landed.set(folded, path);
+    const low = folded(placed);
+    if (landed.has(low)) stop(`${landed.get(low)} and ${path} land on one file of the project on a file system that ignores case`);
+    landed.set(low, path);
     files.set(placed, { bytes: mustGit(['cat-file', 'blob', object], { cwd: bare }), runs: mode === '100755' });
   }
+  refuseFileOverFolder(landed, stop);
   return new Map([...files].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
@@ -71,8 +84,6 @@ export function modesAt(source, commit) {
   }
 }
 
-const foldersOn = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
-
 /** The first link of the project at `root` among `steps`, a path and the folders on the way to it, shortest first; none past a step that is absent or no folder. */
 function firstLink(root, steps) {
   for (const step of steps) {
@@ -95,6 +106,16 @@ export function refuseLinks(root, into, files, written) {
     if (link !== undefined) throw new SetupError(`the project has a link at ${link}, on the way to ${path} where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
   }
 }
+
+/** Stops before any read or write when a file of `files` lands on a path the creator's record of the project at `root` lists, compared folded, whatever its bytes or whether it is on disk. */
+export function refuseRecorded(root, files, { source, commit }) {
+  const recorded = new Set(recordPaths(root).map(folded));
+  const team = [...files.keys()].filter((path) => recorded.has(folded(path))).sort(byCodePoint);
+  if (team.length > 0) throw new SetupError(`the kit at ${commit} of ${source} cannot be copied, and nothing was written: it copies ${team.join(', ')}, files of the team, which change only through the creator's edit`);
+}
+
+/** The shared files every agent reads among `files` the copy writes that are not among the project's `tracked` files yet, in code-point order. */
+export const sharedCopied = (files, tracked) => [...files.keys()].filter((path) => sharedPlace(path) && !tracked.includes(path)).sort(byCodePoint);
 
 /** Stops before any write when the project at `root` has a path of `files` with other bytes, or something other than a file there. */
 export function refuseOtherBytes(root, files, { source, commit }) {

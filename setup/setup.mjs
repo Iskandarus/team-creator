@@ -23,8 +23,9 @@ import { noGo, outsideLines } from './install/command/installer.mjs';
 import { dropKeptCopies } from './install/command/project-files.mjs';
 import { INSTALLER_LIMIT } from './install/command/run/run.mjs';
 import { describedKit } from './install/described.mjs';
-import { refuseLinks, refuseOtherBytes } from './install/copy.mjs';
+import { refuseLinks, refuseOtherBytes, refuseRecorded, sharedCopied } from './install/copy.mjs';
 import { NO_BOARD, OWN_BOARD, stepsOf } from './install/steps.mjs';
+import { copiedSharedLine } from './install/texts.mjs';
 import { registrationBlock } from './register/block.mjs';
 import { fileRoadmap } from './roadmap.mjs';
 import { SetupError, detailLines, setupState } from './state.mjs';
@@ -82,11 +83,12 @@ const NOT_INSTALLED = { ...NOTHING_FETCHED, installs: false };
 /** Whether `kit`, the spec's, is checked against its profile rather than taken as the default kit is: every described kit but the default kit's source installed by its manifest. */
 const checksProfile = (kit) => kit?.profile !== undefined && !(isOwnersKit(kit.source) && kit.profile.install.way === 'manifest');
 
-/** The kit the setup installs, checked with `config` unless the record or main holds it; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first, after the folders on the way to where it is copied and the paths it writes are found to be no links. Before an install the steps outside the project are said, and a kit its own installer installs stops there without the owner's `go`. */
+/** The kit the setup installs, checked with `config` unless the record or main holds it; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first, after none of its files is found on a path the creator's record lists and the folders on the way to where it is copied and the paths it writes are found to be no links. Before an install the steps outside the project are said, and a kit its own installer installs stops there without the owner's `go`. */
 function kitToInstall(root, state, kit, { config, go, say }) {
   const target = chosenKit(root, state, kit, config);
   if (target.installs === false) return target;
   if (target.files !== undefined) {
+    refuseRecorded(root, target.files, target);
     refuseLinks(root, kit.profile?.install.into, target.files, [...target.files.keys(), LOCK_FILE]);
     refuseOtherBytes(root, target.files, target);
   }
@@ -111,6 +113,20 @@ function chosenKit(root, state, kit, config) {
   if (checksProfile(kit)) return describedKit(kit, config);
   const tag = kit.ref ?? newestTag(kit.source);
   return { source: kit.source, tag, ...checkTag(kit.source, tag, config, checkedCommit(kit.source, tag)) };
+}
+
+/** `record` whose save gives the copy of `kit` the setup has just recorded the `shared` files every agent reads that it writes, and says them, so the kit's pull request lists them at its top, a second run's included. */
+function sharedOnRecord(record, kit, shared, say) {
+  if (shared.length === 0) return record;
+  const save = () => {
+    const recorded = record.state.kit;
+    if (recorded?.way === 'copy' && recorded.commit === kit.commit && recorded.shared === undefined) {
+      recorded.shared = shared;
+      say(copiedSharedLine(shared));
+    }
+    record.save();
+  };
+  return { ...record, save };
 }
 
 /** Takes the default board or the one a kit keeps the number of in its own configuration, when the kit has a use for it, and else says why the setup makes none. */
@@ -140,7 +156,8 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
     const registration = spec.owner.channel === 'bot' && steps.asks ? registrationBlock(spec, board?.number) : [];
     const { remove, ...installed } = kit;
     const list = steps.entry === null || spec.firstTasks.length === 0 ? null : { ...steps.entry, tasks: spec.firstTasks };
-    await proposeKit({ root, base, raw, target: { ...installed, board, kitBoard, list, loaded: config !== null, updates: steps.updates, quiet: quiet.on, limit: installerLimit }, record, guide, registration, say });
+    const shared = kit.files === undefined ? [] : sharedCopied(kit.files, trackedFiles(root));
+    await proposeKit({ root, base, raw, target: { ...installed, board, kitBoard, list, loaded: config !== null, updates: steps.updates, quiet: quiet.on, limit: installerLimit }, record: sharedOnRecord(record, kit, shared, say), guide, registration, say });
     await fileRoadmap({ root, spec, record, say, steps });
   } finally {
     restore();

@@ -3,7 +3,7 @@
 import { tryGit } from '../../../../build/git.mjs';
 import { SetupError } from '../../../state.mjs';
 import { contentAt, heldBack, sameContent } from '../instructions/held.mjs';
-import { byCodePoint } from '../instructions/places.mjs';
+import { byCodePoint } from '../../../kit-check/profile/project/places.mjs';
 import { FLAGS } from './flags.mjs';
 
 /** The stop at an installer that changed a flagged file, which a second run with it meets again while the flag holds. */

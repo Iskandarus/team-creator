@@ -6,7 +6,7 @@ import { Refusal } from '../../../../.kit/kit/scripts/autopilot/kit/git.mjs';
 import { pathProblem } from '../../../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
 import { TEAM_RECORD, teamRecordPaths } from '../../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { SetupError } from '../../../state.mjs';
-import { byCodePoint, localPlace, teamPlace } from './places.mjs';
+import { byCodePoint, localPlace, teamPlace } from '../../../kit-check/profile/project/places.mjs';
 
 /** The stop at an installer that changed the team's own files, which a second run with it meets again. */
 class TeamFilesChanged extends SetupError {
@@ -21,7 +21,7 @@ class LocalFilesChanged extends SetupError {
 const guarded = (path) => teamPlace(path) || localPlace(path);
 
 /** The paths of the creator's record on disk with the record itself, refused as a SetupError when the record cannot be read or names a path outside the project. */
-function recordPaths(root) {
+export function recordPaths(root) {
   let paths;
   try {
     paths = teamRecordPaths(root);

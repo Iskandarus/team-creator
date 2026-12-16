@@ -9,6 +9,7 @@ import { LOCK_FILE, onDisk } from '../.kit/kit/scripts/autopilot/kit/project.mjs
 import { git, ignoredNames, trackedFiles, tryGit } from '../build/git.mjs';
 import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
+import { isDevice } from './kit-check/profile/project/places.mjs';
 import { installByCommand } from './install/command/installer.mjs';
 import { copyKit } from './install/copy.mjs';
 import { bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
@@ -31,10 +32,8 @@ function mustBeChecked(root, { source, tag, commit }) {
 /** `path` folded past what any file system folds, so that a file system that ignores case or normalizes Unicode never tells apart two names whose folds differ. */
 const fold = (path) => path.normalize('NFC').toUpperCase().toLowerCase().normalize('NFC');
 
-const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
-
-/** Whether `path` names one file on every file system: plain ASCII, with no segment Windows takes for another name (a trailing dot or space, a short name with `~`, a stream after `:`, a backslash, a device). */
-const plainPath = (path) => /^[ -~]*$/.test(path) && path.split('/').every((segment) => !/[. ]$|[~:\\]/.test(segment) && !DEVICE.test(segment));
+/** Whether `path` names one file on every file system: plain ASCII, with no segment Windows takes for another name (a trailing dot or space, a short name with `~`, a stream after `:`, a backslash, a device; see isDevice). */
+const plainPath = (path) => /^[ -~]*$/.test(path) && path.split('/').every((segment) => !/[. ]$|[~:\\]/.test(segment) && !isDevice(segment));
 
 const parentsOf = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
 

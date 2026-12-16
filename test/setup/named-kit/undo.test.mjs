@@ -221,6 +221,23 @@ test('TC-kit-branch-guards-05 the undo of a failed install keeps and names in th
   assert.equal(git(['rev-parse', 'main'], project.repo), main);
 });
 
+const DEVICES = ['docs/nul .md', 'docs/CONIN$'];
+
+test('TC-windows-device-names-03 the undo of a failed install keeps and names in the stop the kit files that are device names of Windows with spaces before the extension or console devices', async () => {
+  const project = mergedProject(forkSpec(failingCommitKit((tree) => {
+    writeAliased(tree, DEVICES);
+    tree.editManifest((manifest) => ({ ...manifest, files: [...manifest.files, ...DEVICES] }));
+  })));
+  useKitHooks(project.repo);
+
+  const result = await runSetup(project.repo, namedSetup().env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  const kept = lines(result.stderr).at(-1).split('; ').find((note) => note.startsWith('the setup kept ')) ?? '';
+  for (const name of DEVICES) assert.ok(kept.includes(name), result.stderr);
+  for (const name of DEVICES) assert.equal(readFileSync(join(project.repo, name), 'utf8'), NOTE, name);
+});
+
 /** Whether the volume of the temp folder gives 8.3 short names: a probe kit-notebook.md there is also found as KIT-NO~1.MD. */
 function givesShortNames() {
   const folder = tempFolder('named-kit-short-');

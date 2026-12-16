@@ -26,8 +26,9 @@ import { INSTALLER_LIMIT } from './install/command/run/run.mjs';
 import { describedKit } from './install/described.mjs';
 import { refuseLinks, refuseOtherBytes, refuseRecorded, sharedCopied } from './install/copy.mjs';
 import { NO_BOARD, OWN_BOARD, stepsOf } from './install/steps.mjs';
-import { copiedSharedLine, presentLine } from './install/texts.mjs';
+import { copiedSharedLine, presentLine, presentRegistrationLine } from './install/texts.mjs';
 import { registrationBlock } from './register/block.mjs';
+import { REGISTER } from './register/register.mjs';
 import { fileRoadmap } from './roadmap.mjs';
 import { SetupError, detailLines, setupState } from './state.mjs';
 
@@ -139,6 +140,12 @@ function boardOf(steps, step) {
   return { board: null, guide: [] };
 }
 
+/** Says that the kit of `marks` is in the project already and, when the team registers in the autopilot service, that `register` hands the block no kit pull request carries. */
+function sayPresent(marks, register, say) {
+  say(presentLine(marks));
+  if (register !== null) say(presentRegistrationLine(register));
+}
+
 /** Runs every step of the setup on the project at `root`, saying each thing it did with `say`; a pause for a rate limit goes to `sleep`, `runInstaller` is the owner's go for a kit its own installer installs, and `installerLimit` the seconds that installer may run. */
 export async function setUp(root, { base = 'main', source: from, ref: givenRef, runInstaller = false, installerLimit = INSTALLER_LIMIT, say = console.log, sleep } = {}) {
   const common = gitCommonDir(root);
@@ -159,7 +166,7 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
     const { remove, ...installed } = kit;
     const list = steps.entry === null || spec.firstTasks.length === 0 ? null : { ...steps.entry, tasks: spec.firstTasks };
     const shared = kit.files === undefined ? [] : sharedCopied(kit.files, trackedFiles(root));
-    if (kit.present) say(presentLine(kit.present));
+    if (kit.present) sayPresent(kit.present, registration.length > 0 ? `node ${REGISTER} --target ${root}` : null, say);
     else await proposeKit({ root, base, raw, target: { ...installed, board, kitBoard, list, loaded: config !== null, updates: steps.updates, quiet: quiet.on, limit: installerLimit }, record: sharedOnRecord(record, kit, shared, say), guide, registration, say });
     await fileRoadmap({ root, spec, record, say, steps });
   } finally {

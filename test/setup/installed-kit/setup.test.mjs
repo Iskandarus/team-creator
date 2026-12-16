@@ -1,11 +1,13 @@
 import { INSTALLED, SPEC_KIT_SKILL, installerCalls, installerSetup } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { commitFiles, goProject, proposeOn } from '../../build/described-kit/support.mjs';
+import { buildOn, commitFiles, goProject, proposeOn } from '../../build/described-kit/support.mjs';
 import { BRANCH, buildAway, exampleProfile, exampleSpec } from '../../build/example-kits/support.mjs';
 import { exampleKit } from '../../build/example-kits/fixtures.mjs';
 import { branchesOf, git, removeTempFolders } from '../../support.mjs';
-import { ghCalls, lines, runSetup } from '../support.mjs';
+import { forkKit } from '../kit-check/named-kit.mjs';
+import { OWN_BOARD, forkBoardSpec } from '../kit-board/support.mjs';
+import { ghCalls, lines, runRegister, runSetup } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -47,4 +49,37 @@ test('TC-installed-kit-04 a team on spec-kit, which main holds already, is built
   assert.notEqual(at, -1, run.stdout);
   assert.deepEqual(said.slice(at + 1, at + 1 + spec.firstTasks.length), spec.firstTasks.map(({ title }, index) => `${index + 1}. ${title}`));
   assert.deepEqual(fake.left(), []);
+});
+
+const FORK_MARK = 'autopilot-fork/installed.json';
+const NO_KIT_PR = 'No kit pull request carries the project\'s registration in the autopilot service: `node ';
+
+test('a fork that asks by the default step, which main holds already, is set up with a line that names the registration step', async () => {
+  const kit = forkKit();
+  const { repo } = goProject();
+  commitFiles(repo, { [FORK_MARK]: '{}\n' }, 'Install the fork');
+  const spec = forkBoardSpec(kit);
+  const built = buildOn(repo, { ...spec, kit: { ...spec.kit, profile: { ...spec.kit.profile, marks: [FORK_MARK] } } });
+  assert.equal(built.status, 0, built.stderr);
+  const proposed = proposeOn(repo);
+  assert.equal(proposed.status, 0, proposed.stderr);
+  git(['merge', '-q', '--ff-only', BRANCH], repo);
+  git(['branch', '-q', '-D', BRANCH], repo);
+  git(['push', '-q', 'origin', 'main'], repo);
+  const fake = installerSetup();
+
+  const run = await runSetup(repo, fake.env);
+
+  assert.equal(run.status, 0, run.stderr);
+  const said = lines(run.stdout);
+  assert.ok(said.includes(OWN_BOARD), run.stdout);
+  const registration = said.filter((line) => line.startsWith(NO_KIT_PR));
+  assert.equal(registration.length, 1, run.stdout);
+  assert.ok(registration[0].endsWith('` hands the owner its block and checks it.'), registration[0]);
+  assert.ok(registration[0].includes('register.mjs --target '), registration[0]);
+  assert.deepEqual(ghCalls(fake.log).filter((call) => call.startsWith('pr create')), []);
+
+  const registered = await runRegister(repo, fake.env);
+
+  assert.equal(lines(registered.stdout)[0], 'Register csvtidy in the autopilot service:', registered.stdout);
 });

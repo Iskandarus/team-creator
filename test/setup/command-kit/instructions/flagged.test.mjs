@@ -6,6 +6,8 @@ import { after, test } from 'node:test';
 import { git, removeTempFolders } from '../../../support.mjs';
 import { tryGit } from '../../../../build/git.mjs';
 import { addedFlagsOff, clearedFlagsOn } from '../../../../setup/install/command/tracked/flags.mjs';
+import { SETUP_BRANCH, stopAfterUndo, undoSteps } from '../../../../setup/kit-branch.mjs';
+import { SetupError } from '../../../../setup/state.mjs';
 import { commitFiles } from '../../../build/described-kit/support.mjs';
 import { lines, runSetup } from '../../support.mjs';
 import { RUN, commandKit, commandSpec, mergedWithEnv, shimCalls } from '../support.mjs';
@@ -119,7 +121,8 @@ test('TC-index-flags-on-stdin-01 an installer that marks 2000 tracked files skip
 
   const run = await runSetup(repo, fake.env, GO);
 
-  assertUndone(run, STAGED, repo, before, fake);
+  assertUndone(run, `${STAGED}; the setup could not unstage the kit`, repo, before, fake);
+  assert.deepEqual([...new Set(tagsIn(repo).values())], ["H"]);
   assert.equal(run.stderr.includes('; the setup could not'), false, run.stderr.slice(-400));
   const tags = [...tagsIn(repo)].filter(([path]) => MANY.has(path));
   assert.equal(tags.length, 2000);
@@ -185,12 +188,12 @@ function lockedStep(repo, step, kept) {
 /** Files at `paths`, each holding its own path. */
 const filesAt = (...paths) => new Map(paths.map((path) => [path, `${path}\n`]));
 
-/** A temp repository holding `files`, its index kept after `flagsBefore` and its flags then turned by `flagsAfter`, each fed on stdin. */
-function turnedRepo(files, flagsBefore, flagsAfter) {
+/** A temp repository holding `files`, its index kept after `flagsBefore` and its flags then turned by `flagsAfter` on the files `pathspec` matches, each fed on stdin. */
+function turnedRepo(files, flagsBefore, flagsAfter, pathspec = '.') {
   const repo = repoHolding(files);
-  for (const flag of flagsBefore) flagAll(repo, flag);
+  for (const flag of flagsBefore) flagAll(repo, flag, pathspec);
   const kept = keptIndex(repo);
-  for (const flag of flagsAfter) flagAll(repo, flag);
+  for (const flag of flagsAfter) flagAll(repo, flag, pathspec);
   return { repo, kept };
 }
 
@@ -209,4 +212,24 @@ test('TC-index-flags-on-stdin-05 a flag step that fails names 3 paths or fewer, 
   const many = turnedRepo(MANY, [], ['--skip-worktree']);
   const first = [0, 1, 2].map((n) => `many/flagged-file-with-a-long-name-000${n}.md`).join(', ');
   assert.deepEqual(lockedStep(many.repo, addedFlagsOff, many.kept), [`clear the skip-worktree flag of 2000 files (${first} and 1997 more)`]);
+});
+
+test('TC-index-flags-on-stdin-05 in the setup stop each note of a failed flag step follows the setup could not', () => {
+  const files = new Map([...filesAt('a.md', 'b.md', 'c.md', 'd.md'), ['plain.txt', 'plain\n']]);
+  const { repo, kept } = turnedRepo(files, ['--assume-unchanged'], ['--no-assume-unchanged', '--skip-worktree'], '*.md');
+  git(['switch', '-q', '-c', SETUP_BRANCH], repo);
+  const refused = [];
+  const gitOk = (args, input) => {
+    if (args[0] !== 'update-index') return tryGit(args, repo, input).ok;
+    refused.push([args, input]);
+    return false;
+  };
+  const undo = { fresh: [], flagsOff: (ok) => addedFlagsOff(repo, kept, ok), flagsOn: (ok) => clearedFlagsOn(repo, kept, ok) };
+
+  const { failed, branchRemoved } = undoSteps(repo, 'main', undo, {}, gitOk);
+
+  const staged = new SetupError(`the kit's installer ${RUN} staged changes of its own, which the setup does not take`);
+  assert.equal(stopAfterUndo(staged, branchRemoved, failed, []), `${STAGED}; the setup could not clear the skip-worktree flag of ${FOUR_NAMED}, set the assume-unchanged flag of ${FOUR_NAMED}`);
+  const fed = 'a.md\0b.md\0c.md\0d.md';
+  assert.deepEqual(refused, [[['update-index', '-z', '--no-skip-worktree', '--stdin'], fed], [['update-index', '-z', '--assume-unchanged', '--stdin'], fed]]);
 });

@@ -85,7 +85,7 @@ function withHooksOff(work) {
 /** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and those it cleared set again by `undo.flagsOn` after, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
-function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn = () => [], putBack = () => [] }, before, gitOk) {
+export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn = () => [], putBack = () => [] }, before, gitOk) {
   const failed = gitBack(gitOk);
   const step = (args, what) => {
     if (!gitOk(args)) failed.push(what);
@@ -191,7 +191,7 @@ function openPullRequest(root, base, title, text) {
 const secondRun = (error) => error?.secondRun ?? (error instanceof MovedKit ? 'checks the kit again' : 'installs the kit again');
 
 /** The stop of `error` with what the undo left: whether the branch went, the steps that failed and the paths it kept in doubt. */
-function stopAfterUndo(error, branchRemoved, failed, doubtful) {
+export function stopAfterUndo(error, branchRemoved, failed, doubtful) {
   const notes = [branchRemoved ? `the branch ${SETUP_BRANCH} was removed, and a second run ${secondRun(error)}` : `the branch ${SETUP_BRANCH} is kept, and a second run stops at it until the owner deletes it`];
   if (failed.length > 0) notes.push(`the setup could not ${failed.join(', ')}`);
   if (doubtful.length > 0) notes.push(`the setup kept ${doubtful.join(', ')}, which may have been on disk before it ran, and the owner removes those of them the kit wrote before a second run`);

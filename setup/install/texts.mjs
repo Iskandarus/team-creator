@@ -3,7 +3,7 @@
 import { CONFIG_FILE } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE } from '../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { isOwnersKit } from '../kit-check/named.mjs';
-import { sharedWritten } from './command/instructions/places.mjs';
+import { sharedWritten } from '../kit-check/profile/project/places.mjs';
 
 const TITLE = 'Install the autopilot kit';
 const COPIED_TITLE = 'Install the kit of the team';

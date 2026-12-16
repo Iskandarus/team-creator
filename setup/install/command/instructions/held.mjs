@@ -6,7 +6,7 @@ import { Refusal } from '../../../../.kit/kit/scripts/autopilot/kit/git.mjs';
 import { pathProblem } from '../../../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
 import { TEAM_RECORD, teamRecordPaths } from '../../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { SetupError } from '../../../state.mjs';
-import { byCodePoint, localPlace, teamPlace } from './places.mjs';
+import { byCodePoint, localPlace, teamPlace } from '../../../kit-check/profile/project/places.mjs';
 
 /** The stop at an installer that changed the team's own files, which a second run with it meets again. */
 class TeamFilesChanged extends SetupError {

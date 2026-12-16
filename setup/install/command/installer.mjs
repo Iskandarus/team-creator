@@ -10,7 +10,7 @@ import { SetupError } from '../../state.mjs';
 import { ignoredStop } from '../texts.mjs';
 import { gitFolderBack, keepGitFolder } from './git-folder.mjs';
 import { heldBack, heldPaths, holdFiles, mustLeaveHeld } from './instructions/held.mjs';
-import { sharedWritten } from './instructions/places.mjs';
+import { sharedWritten } from '../../kit-check/profile/project/places.mjs';
 import { programOf } from './program.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
 import { indexChanged, refsMoved } from './refs.mjs';

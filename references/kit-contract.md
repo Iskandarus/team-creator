@@ -39,6 +39,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | `capabilities.config.file` | Optional: [the configuration file of the kit's own](#the-configuration-file-of-a-kit) the team gets, filled from the owner's answers |
 | `beyond` | Optional: what the kit has beyond the capabilities, a list of `name`, `sentence`, `run` and `held` |
 | `state` | Optional: [the folders](#the-state-folders-of-a-kit) of the project in which the kit keeps the state of its runs; none when it is absent |
+| `marks` | Optional: paths of the project that show the kit is installed there, at least one, each a plain file or a folder with a slash at its end inside the project; not looked for in the kit ([a kit the project holds already](setup/installed-kit.md)) |
 
 - **An item** is `<path>`, `<folder>/`, or `<path>: <form> <name>`. The form is `step` (a key of `const steps`), `export`, `command` (a whole string literal) or `text` (words found in the file, comments included); the first three are found with comments dropped. Only a regular file counts as held, so a symlink or a submodule does not.
 - **Paths** are the project's for the way `manifest` and the source's own for the other two. With `manifest`, an item of `install.seeds` must be one of the manifest's seeds, and any other item may be a kit file or a seed. A path has printable ASCII only, with no backslash, colon, backtick or `*`, and no part of it starts with `-` or starts or ends with a space; it is not absolute, has no empty, `.` or `..` part, and lies in no `.git` folder.
@@ -123,7 +124,7 @@ The `kit` of a team spec takes a profile inline beside its source, with a tag or
 
 ### The setup of a described kit
 
-The setup installs the kit of the spec's profile by its way, `manifest`, `copy` or `command`, and takes only the steps that kit has a use for: [setup/described-kit.md](setup/described-kit.md). A `copy` stops before any write at a file it copies onto a path the creator's record lists, equal bytes included, at a link in the project at any path it writes a file to, the lock's included, or at a folder link on the way to a file it copies, with or without `into`; the shared files it copies are listed at the top of the kit's pull request.
+The setup installs the kit of the spec's profile by its way, `manifest`, `copy` or `command`, and takes only the steps that kit has a use for: [setup/described-kit.md](setup/described-kit.md). A `copy` stops before any write at a file it copies onto a path the creator's record lists, equal bytes included, at a link in the project at any path it writes a file to, the lock's included, or at a folder link on the way to a file it copies, with or without `into`; the shared files it copies are listed at the top of the kit's pull request. A kit whose marks `main` tracks is installed already, and the setup installs nothing of it ([setup/installed-kit.md](setup/installed-kit.md)).
 
 ### The edit of a described kit
 

@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { commitFiles, goProject } from '../../build/described-kit/support.mjs';
-import { removeTempFolders } from '../../support.mjs';
+import { git, removeTempFolders, tempFolder } from '../../support.mjs';
 
 after(removeTempFolders);
 
@@ -50,6 +50,31 @@ test('TC-installed-kit-02 an untracked .specify/ is no kit', () => {
     mkdirSync(join(repo, path, '..'), { recursive: true });
     writeFileSync(join(repo, path), text);
   }
+
+  assert.deepEqual(readKits(repo).kits, []);
+});
+
+/** Writes the files spec-kit leaves in a project into `repo` and stages them, committing nothing. */
+function stageSpecKit(repo) {
+  for (const [path, text] of Object.entries(INSTALLED['spec-kit'].files)) {
+    mkdirSync(join(repo, path, '..'), { recursive: true });
+    writeFileSync(join(repo, path), text);
+  }
+  git(['add', '--', ...Object.keys(INSTALLED['spec-kit'].files)], repo);
+}
+
+test('TC-installed-kit-02 a .specify/ staged but not committed is no kit', () => {
+  const { repo } = goProject();
+  stageSpecKit(repo);
+
+  assert.deepEqual(readKits(repo).kits, []);
+});
+
+test('TC-installed-kit-02 a repository with no commit and a staged .specify/ has no kit', () => {
+  const repo = join(tempFolder('installed-kit-unborn-'), 'project');
+  mkdirSync(repo);
+  git(['init', '-q', '-b', 'main'], repo);
+  stageSpecKit(repo);
 
   assert.deepEqual(readKits(repo).kits, []);
 });

@@ -33,6 +33,7 @@ export function gitBytes(args, cwd) {
 const IN_C_LOCALE = { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !['LANGUAGE', 'LC_ALL'].includes(key.toUpperCase()))), LC_ALL: 'C' };
 const NO_COMMIT = /^fatal: invalid object name 'HEAD'\.?$/i;
 const NOT_IN_HEAD = /^fatal: path '.*' (does not exist|exists on disk, but not) in 'HEAD'\.?$/i;
+const NO_TREE = /^fatal: not a valid object name:? '?HEAD'?\.?$/i;
 
 const rawGit = (args, cwd) => spawnSync('git', args, { cwd, env: IN_C_LOCALE, windowsHide: true, maxBuffer: 1 << 26 });
 
@@ -45,8 +46,8 @@ const MISSING_REF = 2;
 const failed = (result) => Boolean(result.error) || result.status !== 0;
 
 /** Throws unless HEAD names a branch git holds no ref of. */
-function assertUnbornBranch(root, line) {
-  const stop = (hint) => new Error(`git show failed: ${line}; ${hint}`);
+function assertUnbornBranch(root, line, command = 'show') {
+  const stop = (hint) => new Error(`git ${command} failed: ${line}; ${hint}`);
   const named = rawGit(['symbolic-ref', '-q', 'HEAD'], root);
   if (failed(named)) throw stop(`git symbolic-ref failed: ${lastLine(named)}`);
   const ref = named.stdout.toString('utf8').trim();
@@ -73,6 +74,16 @@ export function headBytes(root, path) {
     if (!lists(listed, path)) return null;
   }
   throw new Error(`git show failed: ${line}`);
+}
+
+/** The paths of the commit HEAD points at, none when there is no commit; any other failure of git throws. */
+export function headPaths(root) {
+  const listed = rawGit(['ls-tree', '-r', '--name-only', '-z', 'HEAD'], root);
+  if (!failed(listed)) return listed.stdout.toString('utf8').split('\0').filter(Boolean);
+  const line = lastLine(listed);
+  if (!NO_TREE.test(line)) throw new Error(`git ls-tree failed: ${line}`);
+  assertUnbornBranch(root, line, 'ls-tree');
+  return [];
 }
 
 export const gh = (args, cwd) => spawn('gh', args, cwd, { shell: onWindows });

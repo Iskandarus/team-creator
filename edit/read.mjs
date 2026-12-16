@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { BUILD_RESULT } from '../build/build.mjs';
-import { gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
+import { gitCommonDir, headPaths, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { isTeamPath } from '../build/render/files.mjs';
 import { kitOf } from '../build/render/kit/value.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
@@ -65,8 +65,8 @@ function membersOf(root, spec) {
   return { roles: rolesIn(config?.roles, foldersIn), testers: Object.values(config?.testers ?? {}).map((tester) => tester?.agent).filter((agent) => typeof agent === 'string') };
 }
 
-/** The example kits whose marks the project tracks, each with its source and marks. */
-const installedKits = (tracked) => exampleProfiles(readProfile).filter(({ profile }) => marksTracked(profile, tracked)).map(({ example, profile }) => ({ example, source: profile.source, marks: profile.marks }));
+/** The example kits whose marks are among the `committed` paths of HEAD, each with its source and marks. */
+const installedKits = (committed) => exampleProfiles(readProfile).filter(({ profile }) => marksTracked(profile, committed)).map(({ example, profile }) => ({ example, source: profile.source, marks: profile.marks }));
 
 function uncovered(tracked, roles, others) {
   const folders = Object.values(roles).flat();
@@ -83,7 +83,7 @@ export function readTeam(root) {
   const states = teamState(root, files, paths, readJson(join(gitCommonDir(root), BUILD_RESULT)));
   const { roles, testers } = membersOf(root, record?.spec);
   const kit = readJson(join(root, LOCK_FILE))?.files ?? {};
-  const kits = installedKits(tracked);
+  const kits = installedKits(headPaths(root));
   const others = new Set([...paths, TEAM_RECORD, LOCK_FILE, ...Object.keys(kit), ...kits.flatMap(({ marks }) => kitFilesOf(marks, tracked))]);
   return {
     mode: record === null ? 'build' : 'edit',

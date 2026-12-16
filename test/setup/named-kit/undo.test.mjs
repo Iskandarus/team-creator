@@ -1,11 +1,11 @@
-import { git, lines, mergedProject, runSetup } from '../support.mjs';
+import { git, lines, linesAbove, mergedProject, runSetup } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { removeTempFolders, tempFolder } from '../../support.mjs';
 import { forkKit } from '../kit-check/named-kit.mjs';
-import { BRANCH, LOCK, addMovedCommit, blockingUndo, failingCommitKit, forkSpec, markerHook, moveTagAfterFetch, namedSetup, useKitHooks, writeHook } from './support.mjs';
+import { BRANCH, LOCK, addMovedCommit, blockingUndo, failingCommitKit, forkSpec, markKit, markerHook, moveTagAfterFetch, namedSetup, useKitHooks, writeHook } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -93,6 +93,25 @@ test('TC-named-kit-setup-10 the undo of a failed install goes on past a path it 
   assert.deepEqual(branchesOf(project.repo), ['main']);
   assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
   assert.equal(statusOf(project.repo), `?? ${stuck}`);
+});
+
+const EXTRA = ['docs/extra/a.md', 'docs/extra/b.md', 'docs/extra/c.md', 'docs/extra/d.md'];
+
+test('TC-setup-path-lists-04 the undo names the kit files it could not remove in one step, 4 of them in short with the full list above, and the branch it could not delete in a step of its own', async () => {
+  const project = mergedProject(forkSpec(failingCommitKit((tree) => markKit(tree, '', { files: Object.fromEntries(EXTRA.map((path) => [path, `${path}\n`])) }))));
+  useKitHooks(project.repo);
+  const fake = namedSetup({}, blockingUndo({}, 'docs/extra/', true));
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  const last = lines(result.stderr).at(-1);
+  assert.ok(last.startsWith('The setup stopped: git commit failed:'), result.stderr);
+  assert.ok(last.endsWith(`; the branch ${BRANCH} is kept, and a second run stops at it until the owner deletes it; the setup could not remove 4 files (docs/extra/a.md, docs/extra/b.md, docs/extra/c.md and 1 more); the setup could not delete the branch ${BRANCH}`), result.stderr);
+  assert.deepEqual(linesAbove(result.stderr, EXTRA.length), EXTRA);
+  for (const path of EXTRA) assert.equal(readFileSync(join(project.repo, path), 'utf8'), `${path}\n`, path);
+  assert.equal(git(['branch', '--show-current'], project.repo), 'main');
+  assert.equal(git(['rev-parse', 'main'], project.repo), project.main);
 });
 
 test('TC-named-kit-setup-12 the undo of a failed install runs no hook, even one the install wrote and the undo cannot remove', async () => {

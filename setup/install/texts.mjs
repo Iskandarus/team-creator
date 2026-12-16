@@ -4,6 +4,7 @@ import { CONFIG_FILE } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE } from '../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { isOwnersKit } from '../kit-check/named.mjs';
 import { sharedWritten } from '../kit-check/profile/project/places.mjs';
+import { SetupError, listedAbove, namedPaths } from '../state.mjs';
 
 const TITLE = 'Install the autopilot kit';
 const COPIED_TITLE = 'Install the kit of the team';
@@ -50,7 +51,7 @@ export const presentLine = (marks) => `The kit is in the project already (${mark
 export const presentRegistrationLine = (command) => `No kit pull request carries the project's registration in the autopilot service: \`${command}\` hands the owner its block and checks it.`;
 
 /** The stop at kit files the project's own ignore rules ignore. */
-export const ignoredStop = (paths) => `The kit ships files this project's ignore rules ignore: ${paths.join(', ')}; nothing of the kit was committed, and the owner stops ignoring them on main and runs the setup again`;
+export const ignoredStop = (paths) => new SetupError(`The kit ships files this project's ignore rules ignore: ${namedPaths(paths)}; nothing of the kit was committed, and the owner stops ignoring them on main and runs the setup again`, listedAbove(paths));
 
 /** The title of the kit's pull request for the kit installed by `way`, naming the board only when the setup points the kit at `board`. */
 export const titleOf = ({ way, board }) => `${way === 'copy' || way === 'command' ? COPIED_TITLE : TITLE}${board == null ? '' : BOARD_TITLE}`;

@@ -1,4 +1,4 @@
-import { TEMP, ghCalls, git, lines, mergedProject, releaseSource, runSetup, setupEnvironment, setupRecord, specOf } from '../support.mjs';
+import { TEMP, ghCalls, git, lines, linesAbove, mergedProject, releaseSource, runSetup, setupEnvironment, setupRecord, specOf } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -119,8 +119,8 @@ test('TC-kit-commit-paths-02 the kit commit holds exactly the lock, the kit file
 
 const ignoredStop = (path) => `The kit ships files this project's ignore rules ignore: ${path}; nothing of the kit was committed, and the owner stops ignoring them on main and runs the setup again; the branch ${BRANCH} was removed, and a second run installs the kit again`;
 
-/** Sets up a project from `kit` whose owner committed the ignore line `rule` and the files `tracked` on main and pushed; asserts the setup stopped naming `path` and left nothing behind. */
-async function assertIgnoredStop({ kit, path, rule, tracked = {} }) {
+/** Sets up a project from `kit` whose owner committed the ignore line `rule` and the files `tracked` on main and pushed; asserts the setup stopped naming `path`, with the kit files `paths` listed above that line when they are more than 3, and left nothing behind. */
+async function assertIgnoredStop({ kit, path, rule, tracked = {}, paths = [path] }) {
   const project = mergedProject(forkSpec(kit));
   const { repo, origin } = project;
   appendFileSync(join(repo, '.gitignore'), `\n${rule}\n`);
@@ -128,19 +128,20 @@ async function assertIgnoredStop({ kit, path, rule, tracked = {} }) {
     mkdirSync(dirname(join(repo, file)), { recursive: true });
     writeFileSync(join(repo, file), text);
   }
-  const main = ownersCommit(repo, ['.gitignore', ...Object.keys(tracked)], `Ignore ${path}`);
+  const main = ownersCommit(repo, ['.gitignore', ...Object.keys(tracked)], `Ignore ${rule}`);
   const fake = namedSetup();
 
   const result = await runSetup(repo, fake.env);
 
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.equal(lines(result.stderr).at(-1), ignoredStop(path));
+  if (paths.length > 3) assert.deepEqual(linesAbove(result.stderr, paths.length), paths);
   assert.deepEqual(branches(repo), ['main']);
   assert.equal(git(['rev-parse', 'main'], repo), main);
   assert.equal(git(['--git-dir', origin, 'rev-parse', 'main'], repo), main);
   assert.equal(git(['--git-dir', origin, 'branch', '--list', BRANCH], repo), '');
   assert.deepEqual(prCreates(fake), []);
-  assert.equal(existsSync(join(repo, path)), false);
+  for (const file of paths) assert.equal(existsSync(join(repo, file)), false, file);
   assert.equal(statusOf(repo), '');
   for (const [file, text] of Object.entries(tracked)) assert.equal(readFileSync(join(repo, file), 'utf8'), text);
   assert.equal('kit' in setupRecord(repo), false);
@@ -160,4 +161,12 @@ test('TC-kit-commit-paths-05 an ignored kit file whose name holds glob character
 
 test('TC-kit-commit-paths-06 an ignored kit file whose name read as a pattern matches a file the project tracks stops the setup with the line naming it, with the branch undone', async () => {
   await assertIgnoredStop({ kit: globNamedKit(), path: GLOB_NAMED, rule: GLOB_NAMED_RULE, tracked: { 'docs/xnotes.md': '# Owner notes\n' } });
+});
+
+const EXTRA = ['docs/extra/a.md', 'docs/extra/b.md', 'docs/extra/c.md', 'docs/extra/d.md'];
+
+test('TC-setup-path-lists-02 (d4) 4 kit files of a manifest kit the ignore rules ignore stop the setup with the line naming them in short and the full list above, with the branch undone', async () => {
+  const kit = forkKit((tree) => markKit(tree, '', { files: Object.fromEntries(EXTRA.map((path) => [path, `${path}\n`])) }));
+
+  await assertIgnoredStop({ kit, path: '4 files (docs/extra/a.md, docs/extra/b.md, docs/extra/c.md and 1 more)', paths: EXTRA, rule: 'docs/extra/' });
 });

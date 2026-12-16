@@ -228,7 +228,7 @@ test('TC-index-flags-on-stdin-05 in the setup stop each note of a failed flag st
   const { failed, branchRemoved } = undoSteps(repo, 'main', undo, {}, gitOk);
 
   const staged = new SetupError(`the kit's installer ${RUN} staged changes of its own, which the setup does not take`);
-  assert.equal(stopAfterUndo(staged, branchRemoved, failed, []), `${STAGED}; the setup could not clear the skip-worktree flag of ${FOUR_NAMED}, set the assume-unchanged flag of ${FOUR_NAMED}`);
+  assert.equal(stopAfterUndo(staged, branchRemoved, failed, []), `${STAGED}; the setup could not clear the skip-worktree flag of ${FOUR_NAMED}; the setup could not set the assume-unchanged flag of ${FOUR_NAMED}`);
   const fed = 'a.md\0b.md\0c.md\0d.md';
   assert.deepEqual(refused, [[['update-index', '-z', '--no-skip-worktree', '--stdin'], fed], [['update-index', '-z', '--assume-unchanged', '--stdin'], fed]]);
 });

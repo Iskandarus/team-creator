@@ -101,6 +101,9 @@ export const setupRecord = (repo) => {
 
 export const lines = (text) => text.split(/\r?\n/).filter(Boolean);
 
+/** The `count` lines of `text` just above its last one. */
+export const linesAbove = (text, count) => lines(text).slice(-1 - count, -1);
+
 export const runNode = (args, cwd) => {
   try {
     return { status: 0, stdout: execFileSync(process.execPath, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), stderr: '' };

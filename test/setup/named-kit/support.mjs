@@ -87,7 +87,7 @@ export function addMovedCommit(kit, marker, options) {
 /** The environment beside the stand-in gh that moves the tag v3 of `kit` to `to` right after fetch number `at` of that tag, in the repository that fetched when `inFetcher`. */
 export const moveTagAfterFetch = (kit, to, at = 1, inFetcher = false) => ({ NODE_OPTIONS: `--import=${MOVE_TAG_HOOK}`, MOVE_TAG_BARE: kit.bare, MOVE_TAG_NAME: 'v3', MOVE_TAG_TO: to, MOVE_TAG_AT: String(at), ...(inFetcher ? { MOVE_TAG_IN: 'fetcher' } : {}) });
 
-/** `env` with the hook beside its NODE_OPTIONS that makes every removal of the project path `path` fail, and every git branch -D too when `branch`. */
+/** `env` with the hook beside its NODE_OPTIONS that makes every removal of the project path `path` fail, or of every path under it when it ends with a slash, and every git branch -D too when `branch`. */
 export const blockingUndo = (env, path, branch = false) => ({ ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${BLOCK_UNDO_HOOK}`.trim(), BLOCK_UNDO_PATH: path, ...(branch ? { BLOCK_UNDO_BRANCH: '1' } : {}) });
 
 /** `env` with the hook beside its NODE_OPTIONS that deletes the setup branch right after the setup first asks whether it exists. */

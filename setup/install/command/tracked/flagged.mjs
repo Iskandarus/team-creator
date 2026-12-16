@@ -1,7 +1,7 @@
 // The tracked files of a project its clone marks for git to take as unchanged, skip-worktree or assume-unchanged, which git status does not see: held before a kit's own installer runs, the stop at one it changed, and the undo that writes back from the bytes held those whose bytes changed.
 
 import { tryGit } from '../../../../build/git.mjs';
-import { SetupError } from '../../../state.mjs';
+import { SetupError, listedAbove, namedPaths } from '../../../state.mjs';
 import { contentAt, heldBack, sameContent } from '../instructions/held.mjs';
 import { byCodePoint } from '../../../kit-check/profile/project/places.mjs';
 import { FLAGS } from './flags.mjs';
@@ -39,7 +39,7 @@ const changedFlagged = (root, flagged) => [...flagged.bytes.keys()].filter((path
 /** Stops at the flagged files `flagged` holds whose bytes the installer changed, removed or put there. */
 export function mustLeaveFlagged(root, run, flagged) {
   const changed = changedFlagged(root, flagged).sort(byCodePoint);
-  if (changed.length > 0) throw new FlaggedFilesChanged(`the kit's installer ${run} changed ${changed.join(', ')}, which this clone marks for git to take as unchanged (skip-worktree or assume-unchanged); the setup put back what the project had there and takes no such file`);
+  if (changed.length > 0) throw new FlaggedFilesChanged(`the kit's installer ${run} changed ${namedPaths(changed)}, which this clone marks for git to take as unchanged (skip-worktree or assume-unchanged); the setup put back what the project had there and takes no such file`, listedAbove(changed));
 }
 
 /** Puts back as `flagged` holds it each flagged file whose bytes changed; answers those it could not put back. */

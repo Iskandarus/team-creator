@@ -30,7 +30,7 @@ import { copiedSharedLine, presentLine, presentRegistrationLine } from './instal
 import { registrationBlock } from './register/block.mjs';
 import { REGISTER } from './register/register.mjs';
 import { fileRoadmap } from './roadmap.mjs';
-import { SetupError, detailLines, setupState } from './state.mjs';
+import { SetupError, detailLines, setupState, stopLines } from './state.mjs';
 
 function readJson(path) {
   try {
@@ -200,7 +200,7 @@ async function main(args) {
     return 0;
   } catch (error) {
     await new Promise(setImmediate);
-    if (error instanceof SetupError) console.error(error.message);
+    if (error instanceof SetupError) console.error(stopLines(error).join('\n'));
     else console.error(`The setup stopped: ${detailLines(error.message)}; what it did is kept, and a second run goes on from there.`);
     return 1;
   }

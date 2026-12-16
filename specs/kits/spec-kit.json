@@ -3,6 +3,7 @@
   "pin": {
     "tag": "v1.5.1"
   },
+  "marks": [".specify/integration.json"],
   "install": {
     "way": "command",
     "run": "uvx --from git+https://github.com/github/spec-kit.git@v1.5.1 specify init --here --force --non-interactive --integration claude",

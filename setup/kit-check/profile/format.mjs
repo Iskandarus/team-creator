@@ -7,6 +7,7 @@ import { configFile } from './config-file.mjs';
 import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
 import { refuseTeamPlaces } from './project/files.mjs';
 import { atProjectPaths, intoOf } from './project/into.mjs';
+import { marksOf } from './project/marks.mjs';
 import { stateProblem } from './state.mjs';
 
 const WAYS = ['manifest', 'copy', 'command'];
@@ -159,7 +160,7 @@ function stateFolder(value, field, read) {
 
 /** The profile `raw` holds, its lists never absent and its items read by `readItem`; stops with a ProfileError at the first field that does not fit. */
 export function validProfile(raw) {
-  object(raw, '', ['source', 'pin', 'install', 'capabilities'], ['beyond', 'state']);
+  object(raw, '', ['source', 'pin', 'install', 'capabilities'], ['beyond', 'state', 'marks']);
   const address = source(raw.source);
   const pinned = pin(raw.pin);
   const installed = install(raw.install, pinned);
@@ -173,6 +174,7 @@ export function validProfile(raw) {
     capabilities: read,
     beyond: list(raw.beyond, 'beyond', beyond),
     state: [...new Set(list(raw.state, 'state', (value, field) => stateFolder(value, field, placed)))],
+    ...(Object.hasOwn(raw, 'marks') ? { marks: marksOf(raw.marks, refuse) } : {}),
   };
 }
 

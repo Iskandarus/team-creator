@@ -3,6 +3,7 @@
   "pin": {
     "tag": "v7.2.1"
   },
+  "marks": ["_bmad/config.toml"],
   "install": {
     "way": "command",
     "run": "npx bmad-method@7.2.1 install -m method -t claude-code -y",

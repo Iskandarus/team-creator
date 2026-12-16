@@ -3,6 +3,7 @@
   "pin": {
     "commit": "0bcfabb516913b6d484f20a8c9e449fae8e0c0ee"
   },
+  "marks": [".claude/skills/ccpm/SKILL.md"],
   "install": {
     "way": "copy",
     "files": [

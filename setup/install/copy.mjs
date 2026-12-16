@@ -9,13 +9,17 @@ import { lockBytes, onDisk, sameContent } from '../../.kit/kit/scripts/autopilot
 import { sha256 } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { isGitFolder } from '../kit-check/profile/items.mjs';
 import { projectPath } from '../kit-check/profile/project/into.mjs';
+import { folded } from '../kit-check/profile/project/places.mjs';
 import { SetupError } from '../state.mjs';
 import { heldSource } from './held.mjs';
 
 const ENTRY = /^(\d{6}) (\w+) ([0-9a-f]+)$/;
 const REGULAR = ['100644', '100755'];
 
-const isPlainPath = (path) => pathProblem(path) === null && !path.split('/').some(isGitFolder);
+const ANOTHER_NAME = /[. ]$|~\d|[:\\]|^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
+
+/** Whether `path` names one file of a project on every file system: no part git's own, and none Windows reads as another name (a trailing dot or space, a short name with `~`, a stream after `:`, a device). */
+const isPlainPath = (path) => pathProblem(path) === null && !path.split('/').some((part) => isGitFolder(part) || ANOTHER_NAME.test(part));
 
 /** Every entry of the tree of `commit` in `bare` by its path, as `{mode, object}`. */
 function treeOf(bare, commit) {
@@ -30,7 +34,16 @@ function treeOf(bare, commit) {
 
 const covers = (item, path) => (item.kind === 'folder' ? path.startsWith(item.path) : path === item.path);
 
-/** The files `install` copies out of `tree`, a folder by every file under it, each by its path in the project with its bytes and whether it runs; a path that is no plain file, or two that land on one file where case is ignored, stop the setup. */
+const foldersOn = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
+
+/** Stops at a file of `landed`, the kit's paths by their folded paths in the project, that lands where another lands as a folder; the file is named first. */
+function refuseFileOverFolder(landed, stop) {
+  const folders = new Map();
+  for (const [low, path] of landed) for (const folder of foldersOn(low)) if (!folders.has(folder)) folders.set(folder, path);
+  for (const [low, path] of landed) if (folders.has(low)) stop(`${path} and ${folders.get(low)} land on one path of the project, a file and a folder, on a file system that ignores case`);
+}
+
+/** The files `install` copies out of `tree`, a folder by every file under it, each by its path in the project with its bytes and whether it runs; a path that is no plain file, or two that land on one path where case and a trailing dot or space are ignored, stop the setup. */
 function filesOf(bare, tree, { files: items, into }, stop) {
   const files = new Map();
   const landed = new Map();
@@ -38,11 +51,12 @@ function filesOf(bare, tree, { files: items, into }, stop) {
     if (!items.some((item) => covers(item, path))) continue;
     if (!REGULAR.includes(mode) || !isPlainPath(path)) stop(`it holds ${path} among the files its profile copies, which is not a plain file of a project`);
     const placed = projectPath(into, path);
-    const folded = placed.toLowerCase();
-    if (landed.has(folded)) stop(`${landed.get(folded)} and ${path} land on one file of the project on a file system that ignores case`);
-    landed.set(folded, path);
+    const low = folded(placed);
+    if (landed.has(low)) stop(`${landed.get(low)} and ${path} land on one file of the project on a file system that ignores case`);
+    landed.set(low, path);
     files.set(placed, { bytes: mustGit(['cat-file', 'blob', object], { cwd: bare }), runs: mode === '100755' });
   }
+  refuseFileOverFolder(landed, stop);
   return new Map([...files].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
@@ -70,8 +84,6 @@ export function modesAt(source, commit) {
     rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   }
 }
-
-const foldersOn = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
 
 /** The first link of the project at `root` among `steps`, a path and the folders on the way to it, shortest first; none past a step that is absent or no folder. */
 function firstLink(root, steps) {

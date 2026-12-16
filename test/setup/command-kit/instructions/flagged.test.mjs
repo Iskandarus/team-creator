@@ -8,7 +8,7 @@ import { tryGit } from '../../../../build/git.mjs';
 import { addedFlagsOff, clearedFlagsOn } from '../../../../setup/install/command/tracked/flags.mjs';
 import { commitFiles } from '../../../build/described-kit/support.mjs';
 import { lines, runSetup } from '../../support.mjs';
-import { RUN, commandKit, commandSpec, mergedWithEnv } from '../support.mjs';
+import { RUN, commandKit, commandSpec, mergedWithEnv, shimCalls } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -83,6 +83,7 @@ async function assertFlagBack(repo, extra, line, [path, had, tag]) {
   assert.equal(existsSync(join(repo, path)) ? textAt(repo, path) : null, had);
   assert.equal(tagOf(repo, path), tag);
   assert.equal(git(['status', '--porcelain'], repo), '');
+  return fake;
 }
 
 test('TC-installer-instruction-files-08 an installer that marks a tracked file skip-worktree and rewrites it stops at the index, and the undo clears the flag and puts back the bytes', async () => {
@@ -152,6 +153,25 @@ test('TC-index-flags-on-stdin-03 the undo puts back both flags of a file tagged 
   for (const [name, project, extra, line, tag] of cases) {
     await t.test(name, async () => {
       await assertFlagBack(project(), extra, line, ['docs/notes.md', NOTES, tag]);
+    });
+  }
+});
+
+/** The installer that runs git update-index on docs/notes.md once for each of `flags`, after `extra`, and logs the tags it left. */
+const updatingEach = (flags, extra = {}) => ({ ...extra, KIT_INSTALL_GIT: flags.map((flag) => ['update-index', flag, 'docs/notes.md']), KIT_INSTALL_TAGS: ['docs/notes.md'] });
+
+/** The lines of `git ls-files -v` the installer of `fake` logged before it ended. */
+const tagsLeft = (fake) => shimCalls(fake.shimLog).filter(({ name }) => name === 'kit-install-tags').map(({ listed }) => listed.trim());
+
+test('TC-index-flags-on-stdin-06 the undo puts back both flags of a file the installer changed one call each', async (t) => {
+  const cases = [
+    ['(a) both set on a rewritten plain file', () => trackedProject('docs/notes.md', NOTES), updatingEach(['--skip-worktree', '--assume-unchanged'], REWRITE), 's', 'H'],
+    ['(b) both cleared', () => flaggedProject('docs/notes.md', NOTES, '--skip-worktree', '--assume-unchanged'), updatingEach(['--no-skip-worktree', '--no-assume-unchanged']), 'H', 's'],
+  ];
+  for (const [name, project, extra, left, tag] of cases) {
+    await t.test(name, async () => {
+      const fake = await assertFlagBack(project(), extra, STAGED, ['docs/notes.md', NOTES, tag]);
+      assert.deepEqual(tagsLeft(fake), [`${left} docs/notes.md`]);
     });
   }
 });

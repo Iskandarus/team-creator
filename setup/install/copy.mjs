@@ -9,7 +9,7 @@ import { lockBytes, onDisk, sameContent } from '../../.kit/kit/scripts/autopilot
 import { sha256 } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { isGitFolder } from '../kit-check/profile/items.mjs';
 import { projectPath } from '../kit-check/profile/project/into.mjs';
-import { byCodePoint, folded } from '../kit-check/profile/project/places.mjs';
+import { byCodePoint, folded, sharedPlace } from '../kit-check/profile/project/places.mjs';
 import { SetupError } from '../state.mjs';
 import { recordPaths } from './command/instructions/held.mjs';
 import { heldSource } from './held.mjs';
@@ -115,6 +115,9 @@ export function refuseRecorded(root, files, { source, commit }) {
   const team = [...files.keys()].filter((path) => recorded.has(folded(path))).sort(byCodePoint);
   if (team.length > 0) throw new SetupError(`the kit at ${commit} of ${source} cannot be copied, and nothing was written: it copies ${team.join(', ')}, files of the team, which change only through the creator's edit`);
 }
+
+/** The shared files every agent reads among `files` the copy writes that are not among the project's `tracked` files yet, in code-point order. */
+export const sharedCopied = (files, tracked) => [...files.keys()].filter((path) => sharedPlace(path) && !tracked.includes(path)).sort(byCodePoint);
 
 /** Stops before any write when the project at `root` has a path of `files` with other bytes, or something other than a file there. */
 export function refuseOtherBytes(root, files, { source, commit }) {

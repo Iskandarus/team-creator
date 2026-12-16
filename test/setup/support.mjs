@@ -10,7 +10,7 @@ import { childEnvironment } from '../../.kit/kit/scripts/autopilot/test/support/
 export { TEMP, ghCalls, git, specOf };
 
 const SETUP = fileURLToPath(new URL('../../setup/setup.mjs', import.meta.url));
-const REGISTER = fileURLToPath(new URL('../../setup/register/register.mjs', import.meta.url));
+export const REGISTER = fileURLToPath(new URL('../../setup/register/register.mjs', import.meta.url));
 const FAKE_GH = readFileSync(new URL('./fake-gh.mjs', import.meta.url), 'utf8');
 const KIT_ROOT = join(KIT, '..');
 const KIT_SOURCE_FILES = ['kit', 'autopilot-kit.json'];

@@ -8,7 +8,7 @@ const ANSWERS = ['project.name', 'project.repository', 'owner.language', 'board.
 const FORMATS = ['json', 'toml'];
 
 /** The loader of the default kit, which reads `autopilot.config.json` and no file of another kit. */
-const DEFAULT_LOADER = 'scripts/autopilot/config/load.mjs';
+export const DEFAULT_LOADER = 'scripts/autopilot/config/load.mjs';
 
 const KEY_PART = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/;
 const MOST_PARTS = 5;

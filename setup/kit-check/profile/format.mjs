@@ -174,7 +174,7 @@ export function validProfile(raw) {
     capabilities: read,
     beyond: list(raw.beyond, 'beyond', beyond),
     state: [...new Set(list(raw.state, 'state', (value, field) => stateFolder(value, field, placed)))],
-    ...(Object.hasOwn(raw, 'marks') ? { marks: marksOf(raw.marks, refuse) } : {}),
+    ...(Object.hasOwn(raw, 'marks') ? { marks: marksOf(raw.marks, refuse, placed) } : {}),
   };
 }
 

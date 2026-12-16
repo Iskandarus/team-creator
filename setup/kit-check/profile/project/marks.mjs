@@ -10,7 +10,7 @@ const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
 const LONGEST = 200;
 const EXAMPLES = fileURLToPath(new URL('../../../../specs/kits/', import.meta.url));
 
-export const MARK_PROBLEM = 'must be a plain path inside the project';
+const MARK_PROBLEM = 'must be a plain path inside the project';
 
 /** Whether `value` names one plain file, or a folder with a slash at its end, inside a project on every file system. */
 const isMark = (value) => typeof value === 'string' && value.length <= LONGEST && PATH.test(value) && !value.split('/').some((part) => isGitFolder(part) || DEVICE.test(part));

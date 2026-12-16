@@ -25,7 +25,7 @@ const mapsBoardNumber = ({ config }) => config !== LACKS && (config.file?.values
 
 const holdsItem = (capability, item) => itemsOf(capability).some((held) => held.item === item);
 
-const wordsOf = (board) => JSON.stringify(Object.values(board.words));
+const wordsOf = (board) => Object.values(board.words).join(', ');
 
 /** Whether `capabilities`, at their project paths, give the board of the default kit, whose number goes into autopilot.config.json. */
 const hasDefaultBoard = ({ board, config }) => board !== LACKS && holdsItem(board, DEFAULT_STATUS) && holdsItem(config, DEFAULT_LOADER) && wordsOf(board) === wordsOf(shippedProfile().capabilities.board);

@@ -2,6 +2,7 @@ import { git, projectWithOrigin, removeTempFolders } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { absentKit, buildOn, loopOf, loopSpec, mergedTeam, specOn } from '../described-kit/support.mjs';
+import { validProfile } from '../../../setup/kit-check/profile/format.mjs';
 import { intoProfile, treeKit } from '../../setup/copied-into/support.mjs';
 import { hasCreatorFolder, statusOf } from '../../setup/kit-check/named-kit.mjs';
 import { describeProfile, lineOf, loopKit } from '../../setup/kit-profile/support.mjs';
@@ -81,4 +82,38 @@ test('TC-copy-team-places-01 an install.files item of a copy apart from the plac
     assert.equal(JSON.parse(described.stdout).ok, true, item);
     assert.deepEqual(described.left, [], item);
   }
+});
+
+const notPlain = (index) => `kit profile: install.files[${index}] is not a plain file of a project.`;
+
+const NOT_PLAIN = ['CLAUDE~1.MD', '.CLAUD~1/agents/x.md', 'docs/notes.md.', 'skill/loop./x.md', 'aux.md', 'skill/com1/x.md'];
+
+for (const item of NOT_PLAIN) {
+  test(`TC-copy-team-places-08 an install.files item of a copy whose path in the project is not plain is refused before anything is fetched: ${item}`, async () => {
+    const kit = absentKit();
+    const profile = copying(kit, item);
+    const refusal = notPlain(2);
+
+    const described = describeProfile(profile);
+    assert.deepEqual([described.status, described.stdout, described.stderr, described.left], [1, lineOf({ ok: false, reason: refusal }), '', []]);
+
+    const build = buildOn(built.repo, loopSpec({ source: kit.url, commit: kit.commit, profile }));
+    assert.deepEqual([build.status, build.stdout, build.stderr], [1, '', `${refusal}\n`]);
+    assert.deepEqual([statusOf(built.repo), hasCreatorFolder(built.repo), build.left], ['', false, []]);
+    assert.deepEqual(git(['branch', '--list', '--format=%(refname:short)'], built.repo).split('\n'), ['main']);
+  });
+}
+
+test('TC-copy-team-places-08 an item that is not plain and lies in a place of the team keeps the line of the places, which are judged first', () => {
+  const kit = absentKit();
+
+  const described = describeProfile(copying(kit, 'CLAUDE.md.'));
+
+  assert.deepEqual([described.status, described.stdout], [1, lineOf({ ok: false, reason: line(2) })]);
+});
+
+test('TC-copy-team-places-08 the taken items of TC-copy-team-places-01 stay taken by the profile reader', () => {
+  const kit = absentKit();
+
+  for (const item of TAKEN) assert.doesNotThrow(() => validProfile(copying(kit, item)), item);
 });

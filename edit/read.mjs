@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Reads the team a project already has, and changes nothing: its roles, testers and rule sections, the folders no role covers, and which team files are as the creator's record holds them.
+// Reads the team a project already has, and changes nothing: its roles, testers and rule sections, the example kits installed in it, the folders no role and no kit covers, and which team files are as the creator's record holds them.
 //   node edit/read.mjs [--target <project folder>]; prints one JSON line
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -13,6 +13,8 @@ import { isTeamPath } from '../build/render/files.mjs';
 import { kitOf } from '../build/render/kit/value.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { givesProfile, readableProfile } from '../build/spec/kit/kit.mjs';
+import { ProfileError, readProfile } from '../setup/kit-check/profile/format.mjs';
+import { exampleProfiles, kitFilesOf, marksTracked } from '../setup/kit-check/profile/project/marks.mjs';
 import { LACKS } from '../setup/kit-check/profile/capabilities.mjs';
 import { TEAM_RECORD, committedRecord, openBranches } from './record.mjs';
 import { pathsIn, teamState } from './state.mjs';
@@ -63,6 +65,9 @@ function membersOf(root, spec) {
   return { roles: rolesIn(config?.roles, foldersIn), testers: Object.values(config?.testers ?? {}).map((tester) => tester?.agent).filter((agent) => typeof agent === 'string') };
 }
 
+/** The example kits whose marks the project tracks, each with its source and marks. */
+const installedKits = (tracked) => exampleProfiles(readProfile).filter(({ profile }) => marksTracked(profile, tracked)).map(({ example, profile }) => ({ example, source: profile.source, marks: profile.marks }));
+
 function uncovered(tracked, roles, others) {
   const folders = Object.values(roles).flat();
   const outside = tracked.filter((path) => path.includes('/') && !others.has(path) && !folders.some((folder) => path.startsWith(folder)));
@@ -78,7 +83,8 @@ export function readTeam(root) {
   const states = teamState(root, files, paths, readJson(join(gitCommonDir(root), BUILD_RESULT)));
   const { roles, testers } = membersOf(root, record?.spec);
   const kit = readJson(join(root, LOCK_FILE))?.files ?? {};
-  const others = new Set([...paths, TEAM_RECORD, LOCK_FILE, ...Object.keys(kit)]);
+  const kits = installedKits(tracked);
+  const others = new Set([...paths, TEAM_RECORD, LOCK_FILE, ...Object.keys(kit), ...kits.flatMap(({ marks }) => kitFilesOf(marks, tracked))]);
   return {
     mode: record === null ? 'build' : 'edit',
     record: record === null ? null : { path: TEAM_RECORD, creator: record.creator },
@@ -86,6 +92,7 @@ export function readTeam(root) {
     roles,
     testers,
     ruleSections: ruleSections(root),
+    kits,
     uncovered: uncovered(tracked, roles, others),
     edited: [...states].filter(([, item]) => item.state === 'edited').map(([path, { reason }]) => ({ path, reason })),
     removed: pathsIn(states, 'removed'),
@@ -104,7 +111,7 @@ function main(args) {
     console.log(JSON.stringify(readTeam(root)));
     return 0;
   } catch (error) {
-    if (!(error instanceof SpecError)) throw error;
+    if (!(error instanceof SpecError) && !(error instanceof ProfileError)) throw error;
     console.error(error.message);
     return 1;
   }

@@ -133,6 +133,13 @@ function stage(root, paths) {
   if (!added.ok) throw new Error(`git add failed: ${added.stderr.split('\n').slice(-3).join(' ')}`);
 }
 
+/** Gives the staged `paths` the mode `flag` of git update-index --chmod names, the paths fed on stdin. */
+function chmodStaged(root, flag, paths) {
+  if (paths.length === 0) return;
+  const changed = tryGit(['update-index', '-z', `--chmod=${flag}`, '--stdin'], root, paths.join('\0'));
+  if (!changed.ok) throw new Error(`git update-index --chmod=${flag} failed: ${changed.stderr.split('\n').slice(-3).join(' ')}`);
+}
+
 /** Runs the pinned installer on the kit of `target`; answers its lines and the paths the kit commit holds. */
 function installByManifest(root, { source, tag, commit, snapshot }, before, undo) {
   const { code, out, err } = runInstaller(root, source, tag, snapshot);
@@ -170,8 +177,8 @@ async function install(root, raw, target, before, undo, say) {
   const { paths, running, still = [] } = done;
   mustNotBeIgnored(root, paths);
   stage(root, paths);
-  if (running.length > 0) git(['update-index', '--chmod=+x', '--', ...running], root);
-  if (still.length > 0) git(['update-index', '--chmod=-x', '--', ...still], root);
+  chmodStaged(root, '+x', running);
+  chmodStaged(root, '-x', still);
   commitKit(root, target, kitCommit(target));
   return { ...done, tasks: target.list ? fileTasks(root, target.list, (paths, message) => commitKit(root, target, message, paths)) : null };
 }

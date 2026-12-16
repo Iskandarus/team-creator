@@ -1,6 +1,7 @@
 // The kit of the setup's tests that its own installer installs: its source tagged v3, the stand-in installer and uv on PATH logging each call, and the project built and merged on it.
 
 import { git, tempFolder } from '../../support.mjs';
+import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,8 +24,8 @@ export const INSTALLED = { 'bin/kit.sh': '#!/bin/sh\necho kit\n', 'tasks.md': '-
 const LONG_MODES = pathToFileURL(join(import.meta.dirname, 'limit', 'modes.mjs')).href;
 
 const INSTALLER = `import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { appendFileSync, chmodSync, cpSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install', argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
 const write = (path, text) => {
   mkdirSync(dirname(path), { recursive: true });
@@ -38,6 +39,14 @@ if (process.env.KIT_INSTALL_SEE) appendFileSync(process.env.SHIM_LOG, JSON.strin
 const back = JSON.parse(process.env.KIT_INSTALL_BACK ?? '[]').map((path) => [path, statSync(path)]);
 for (const path of JSON.parse(process.env.KIT_INSTALL_REMOVE ?? '[]')) rmSync(path, { recursive: true });
 for (const [path, text] of Object.entries(JSON.parse(process.env.KIT_INSTALL_EXTRA ?? '{}'))) write(path, text);
+const copied = process.env.KIT_INSTALL_COPY;
+if (copied) {
+  cpSync(copied, '.', { recursive: true });
+  for (const entry of readdirSync(copied, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())) {
+    const from = join(entry.parentPath, entry.name);
+    chmodSync(relative(copied, from), statSync(from).mode & 0o777);
+  }
+}
 for (const path of JSON.parse(process.env.KIT_INSTALL_LATER ?? '[]')) utimesSync(path, statSync(path).atime, new Date(statSync(path).mtimeMs + 10000));
 for (const [path, stat] of back) utimesSync(path, stat.atime, stat.mtime);
 for (const args of JSON.parse(process.env.KIT_INSTALL_GIT ?? '[]')) execFileSync('git', args);
@@ -80,18 +89,18 @@ function shim(folder, name, text) {
   chmodSync(join(folder, name), 0o755);
 }
 
-/** The source of the kit: bin/kit.sh and tasks.md in one commit tagged v3, those of `running` with the mode of a file that runs, as a bare and its file URL. */
-export function commandKit({ running = [] } = {}) {
+/** The source of the kit: bin/kit.sh, tasks.md and `files` (path to text) in one commit tagged v3, those of `running` with the mode of a file that runs, set through stdin, as a bare and its file URL. */
+export function commandKit({ running = [], files = new Map() } = {}) {
   const folder = tempFolder('command-kit-');
   const work = join(folder, 'work');
   const bare = join(folder, 'kit.git');
   git(['init', '-q', '-b', 'main', work], folder);
-  for (const path of ['bin/kit.sh', 'tasks.md']) {
+  for (const [path, text] of [['bin/kit.sh', INSTALLED['bin/kit.sh']], ['tasks.md', INSTALLED['tasks.md']], ...files]) {
     mkdirSync(join(work, path, '..'), { recursive: true });
-    writeFileSync(join(work, path), INSTALLED[path]);
+    writeFileSync(join(work, path), text);
   }
   git(['-c', 'core.autocrlf=false', 'add', '-A'], work);
-  if (running.length > 0) git(['update-index', '--chmod=+x', '--', ...running], work);
+  if (running.length > 0) execFileSync('git', ['update-index', '-z', '--chmod=+x', '--stdin'], { cwd: work, input: running.join('\0') });
   git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'kit'], work);
   git(['tag', 'v3'], work);
   git(['clone', '-q', '--bare', '--no-local', pathToFileURL(work).href, bare], folder);

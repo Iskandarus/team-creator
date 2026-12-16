@@ -7,10 +7,10 @@ The unit suite of this repository runs in a one-off container on AWS Fargate Spo
 | Check | Mark | Where | Why |
 | --- | --- | --- | --- |
 | `check-repo-form` | none | this computer | the form check is always local, takes seconds and reads the files git knows |
-| `unit suite (this computer only)` | `local` | this computer | it runs the six test files below, which cannot pass in the container or prove their point only on Windows |
+| `unit suite (this computer only)` | `local` | this computer | it runs the seven test files below, which cannot pass in the container or prove their point only on Windows |
 | `unit suite` | none | cloud | the whole suite, `node scripts/test.mjs`, which needs only the committed files and fetches the kit itself |
 
-The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these six files too, where they skip or hold, so every test runs at least once where it can.
+The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these seven files too, where they skip or hold, so every test runs at least once where it can.
 
 | Test file | Why it stays here |
 | --- | --- |
@@ -19,6 +19,7 @@ The container unpacks the archive of one commit on Linux: no `.git` of this repo
 | `test/setup/named-kit/undo.test.mjs` | two tests need Windows: the short name of a file and a file system that ignores case |
 | `test/setup/register/health.test.mjs` | needs the add-project scripts of the service, which only `fetch.mjs --add-project` brings |
 | `test/setup/command-kit/instructions/flags-many.test.mjs` | the undo puts back the index flags of 2003 files, whose paths pass the 32,767 characters Windows allows on one command line; it holds on Linux too, but fails only on Windows when the paths go on the command line |
+| `test/setup/command-kit/modes/many-files.test.mjs` | the setup gives 2002 files the mode of a file that runs and 2000 the mode of one that does not, whose paths pass the 32,767 characters of one Windows command line; it holds on Linux too, but fails only on Windows when the paths go on the command line |
 | `test/setup/copied-into/on-disk/in-the-way.test.mjs` | only Windows reads a path under a file as absent and fails the copy with a raw EEXIST, so the stop at a file in the way proves its point only here; the hard link of an NTFS file and its kept time of change are checked here too, its kept mode in the cloud on Linux |
 
 The tests gated by a variable (`test/rebuild/facts.test.mjs`, `test/runs/facts.test.mjs` and the files under `live/`) skip in both places and are not part of either check.

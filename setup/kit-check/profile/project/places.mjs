@@ -20,7 +20,7 @@ const atOrUnder = (low, file) => low === file || low.startsWith(`${file}/`);
 const inPlace = (low, place) => place.files.some((file) => atOrUnder(low, file)) || place.folders.some((folder) => low.startsWith(folder));
 
 /** Whether the folded `low` is a folder on the way to a folder of `place`, which a file there would block. */
-const onTheWay = (low, place) => place.folders.some((folder) => folder.startsWith(`${low}/`) || folder === `${low}/`);
+const onTheWay = (low, place) => place.folders.some((folder) => folder.startsWith(`${low}/`));
 
 /** What the file a kit writes at `path` is: `team`, `local`, `shared`, `built`, or `none` for a file apart from them all. */
 export function placeOf(path) {

@@ -9,8 +9,9 @@ import { lockBytes, onDisk, sameContent } from '../../.kit/kit/scripts/autopilot
 import { sha256 } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { isGitFolder } from '../kit-check/profile/items.mjs';
 import { projectPath } from '../kit-check/profile/project/into.mjs';
-import { folded } from '../kit-check/profile/project/places.mjs';
+import { byCodePoint, folded } from '../kit-check/profile/project/places.mjs';
 import { SetupError } from '../state.mjs';
+import { recordPaths } from './command/instructions/held.mjs';
 import { heldSource } from './held.mjs';
 
 const ENTRY = /^(\d{6}) (\w+) ([0-9a-f]+)$/;
@@ -106,6 +107,13 @@ export function refuseLinks(root, into, files, written) {
     if (link === path) throw new SetupError(`the project has a link at ${path}, where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
     if (link !== undefined) throw new SetupError(`the project has a link at ${link}, on the way to ${path} where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
   }
+}
+
+/** Stops before any read or write when a file of `files` lands on a path the creator's record of the project at `root` lists, compared folded, whatever its bytes or whether it is on disk. */
+export function refuseRecorded(root, files, { source, commit }) {
+  const recorded = new Set(recordPaths(root).map(folded));
+  const team = [...files.keys()].filter((path) => recorded.has(folded(path))).sort(byCodePoint);
+  if (team.length > 0) throw new SetupError(`the kit at ${commit} of ${source} cannot be copied, and nothing was written: it copies ${team.join(', ')}, files of the team, which change only through the creator's edit`);
 }
 
 /** Stops before any write when the project at `root` has a path of `files` with other bytes, or something other than a file there. */

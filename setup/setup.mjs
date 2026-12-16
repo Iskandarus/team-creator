@@ -23,7 +23,7 @@ import { noGo, outsideLines } from './install/command/installer.mjs';
 import { dropKeptCopies } from './install/command/project-files.mjs';
 import { INSTALLER_LIMIT } from './install/command/run/run.mjs';
 import { describedKit } from './install/described.mjs';
-import { refuseLinks, refuseOtherBytes } from './install/copy.mjs';
+import { refuseLinks, refuseOtherBytes, refuseRecorded } from './install/copy.mjs';
 import { NO_BOARD, OWN_BOARD, stepsOf } from './install/steps.mjs';
 import { registrationBlock } from './register/block.mjs';
 import { fileRoadmap } from './roadmap.mjs';
@@ -82,11 +82,12 @@ const NOT_INSTALLED = { ...NOTHING_FETCHED, installs: false };
 /** Whether `kit`, the spec's, is checked against its profile rather than taken as the default kit is: every described kit but the default kit's source installed by its manifest. */
 const checksProfile = (kit) => kit?.profile !== undefined && !(isOwnersKit(kit.source) && kit.profile.install.way === 'manifest');
 
-/** The kit the setup installs, checked with `config` unless the record or main holds it; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first, after the folders on the way to where it is copied and the paths it writes are found to be no links. Before an install the steps outside the project are said, and a kit its own installer installs stops there without the owner's `go`. */
+/** The kit the setup installs, checked with `config` unless the record or main holds it; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first, after none of its files is found on a path the creator's record lists and the folders on the way to where it is copied and the paths it writes are found to be no links. Before an install the steps outside the project are said, and a kit its own installer installs stops there without the owner's `go`. */
 function kitToInstall(root, state, kit, { config, go, say }) {
   const target = chosenKit(root, state, kit, config);
   if (target.installs === false) return target;
   if (target.files !== undefined) {
+    refuseRecorded(root, target.files, target);
     refuseLinks(root, kit.profile?.install.into, target.files, [...target.files.keys(), LOCK_FILE]);
     refuseOtherBytes(root, target.files, target);
   }

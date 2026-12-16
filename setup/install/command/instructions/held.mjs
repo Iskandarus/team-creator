@@ -21,7 +21,7 @@ class LocalFilesChanged extends SetupError {
 const guarded = (path) => teamPlace(path) || localPlace(path);
 
 /** The paths of the creator's record on disk with the record itself, refused as a SetupError when the record cannot be read or names a path outside the project. */
-function recordPaths(root) {
+export function recordPaths(root) {
   let paths;
   try {
     paths = teamRecordPaths(root);

@@ -94,7 +94,18 @@ function firstLink(root, steps) {
   return undefined;
 }
 
-/** Stops before any read or write when a folder of the project at `root` on the way to `into.to`, or from there to a file of `files`, is a link, or so is a path of `written` the copy writes a file to or a folder on the way to it, through which a copy would write elsewhere. */
+/** Whether the project at `root` has a file with more than one name at `path`; a folder is never judged by its count of names. */
+function hardLinked(root, path) {
+  try {
+    const entry = lstatSync(join(root, path));
+    return entry.isFile() && entry.nlink > 1;
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false;
+    throw error;
+  }
+}
+
+/** Stops before any read or write when a folder of the project at `root` on the way to `into.to`, or from there to a file of `files`, is a link, or so is a path of `written` the copy writes a file to or a folder on the way to it, or that path is a hard link, through which a copy would write elsewhere. */
 export function refuseLinks(root, into, files, written) {
   if (into !== undefined) {
     const link = [into.to, ...[...files.keys()].filter((path) => path.startsWith(into.to))].map((path) => firstLink(root, foldersOn(path))).find((found) => found !== undefined);
@@ -104,6 +115,7 @@ export function refuseLinks(root, into, files, written) {
     const link = firstLink(root, [...foldersOn(path), path]);
     if (link === path) throw new SetupError(`the project has a link at ${path}, where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
     if (link !== undefined) throw new SetupError(`the project has a link at ${link}, on the way to ${path} where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
+    if (hardLinked(root, path)) throw new SetupError(`the project has a hard link at ${path}, where the kit copies a file, and nothing was written; the owner removes the link and runs the setup again`);
   }
 }
 
@@ -117,8 +129,27 @@ export function refuseRecorded(root, files, { source, commit }) {
 /** The shared files every agent reads among `files` the copy writes that are not among the project's `tracked` files yet, in code-point order. */
 export const sharedCopied = (files, tracked) => [...files.keys()].filter((path) => sharedPlace(path) && !tracked.includes(path)).sort(byCodePoint);
 
-/** Stops before any write when the project at `root` has a path of `files` with other bytes, or something other than a file there. */
+/** The first folder on the way to `path` that the project at `root` has as something other than a folder; none past one that is absent. */
+function fileOnTheWay(root, path) {
+  for (const folder of foldersOn(path)) {
+    const entry = lstatSync(join(root, folder), { throwIfNoEntry: false });
+    if (entry === undefined) return undefined;
+    if (!entry.isDirectory()) return folder;
+  }
+  return undefined;
+}
+
+/** Stops before any write when a file of the project at `root` stands where the copy of `files` needs a folder, named by the first path of `files` in code-point order. */
+function refuseFileInTheWay(root, files) {
+  for (const path of [...files.keys()].sort(byCodePoint)) {
+    const file = fileOnTheWay(root, path);
+    if (file !== undefined) throw new SetupError(`the project has a file at ${file}, where the kit needs a folder for ${path}, and nothing was written; the owner moves it aside on main and runs the setup again`);
+  }
+}
+
+/** Stops before any write when a file of the project at `root` stands where `files` need a folder, or the project has a path of `files` with other bytes, or something other than a file there. */
 export function refuseOtherBytes(root, files, { source, commit }) {
+  refuseFileInTheWay(root, files);
   const differing = [...files].filter(([path, { bytes }]) => {
     const found = onDisk(root, path);
     return found.kind === 'other' || (found.kind === 'file' && !sameContent(found.bytes, sha256(bytes)));

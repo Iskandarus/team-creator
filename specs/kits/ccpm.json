@@ -1,0 +1,77 @@
+{
+  "source": "https://github.com/automazeio/ccpm",
+  "pin": {
+    "commit": "0bcfabb516913b6d484f20a8c9e449fae8e0c0ee"
+  },
+  "install": {
+    "way": "copy",
+    "files": [
+      "skill/ccpm/"
+    ],
+    "into": {
+      "from": "skill/ccpm/",
+      "to": ".claude/skills/ccpm/"
+    },
+    "outside": [
+      "Sign gh in to GitHub: gh auth login.",
+      "Optional, for sub-issues: gh extension install yahsan2/gh-sub-issue."
+    ]
+  },
+  "capabilities": {
+    "start": {
+      "commands": [
+        { "run": "start working on issue N", "held": "skill/ccpm/SKILL.md: text start working on issue" }
+      ]
+    },
+    "tasks": {
+      "commands": [
+        { "run": "bash .claude/skills/ccpm/references/scripts/next.sh", "held": "skill/ccpm/references/scripts/next.sh" },
+        { "run": "close issue N", "held": "skill/ccpm/references/sync.md" }
+      ],
+      "words": {
+        "task": "issue"
+      }
+    },
+    "update": "lacks",
+    "config": "lacks",
+    "worktrees": {
+      "files": [
+        "skill/ccpm/references/sync.md: text git worktree add ../epic-<name> -b epic/<name>"
+      ],
+      "commands": [
+        { "run": "sync the <name> epic to GitHub", "held": "skill/ccpm/references/sync.md" }
+      ]
+    },
+    "formCheck": "lacks",
+    "commitHooks": "lacks",
+    "board": "lacks",
+    "roadmap": "lacks",
+    "ownerQuestions": "lacks",
+    "testers": "lacks",
+    "review": "lacks",
+    "journal": {
+      "files": [
+        "skill/ccpm/references/conventions.md: text progress.md"
+      ],
+      "commands": [
+        { "run": "bash .claude/skills/ccpm/references/scripts/standup.sh", "held": "skill/ccpm/references/scripts/standup.sh" }
+      ]
+    },
+    "cloudChecks": "lacks",
+    "longRuns": "lacks"
+  },
+  "beyond": [
+    {
+      "name": "Parallel streams",
+      "sentence": "An issue is split into work streams that run as parallel agents in the worktree of its epic.",
+      "run": "start working on issue N",
+      "held": "skill/ccpm/references/execute.md"
+    },
+    {
+      "name": "Dependencies and conflicts",
+      "sentence": "A task file names the issues it waits for and the ones that touch the same files, so those never run at once.",
+      "run": "bash .claude/skills/ccpm/references/scripts/next.sh",
+      "held": "skill/ccpm/references/conventions.md"
+    }
+  ]
+}

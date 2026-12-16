@@ -1,0 +1,103 @@
+{
+  "source": "https://github.com/bmad-code-org/BMAD-METHOD",
+  "pin": {
+    "tag": "v7.2.1"
+  },
+  "install": {
+    "way": "command",
+    "run": "npx bmad-method@7.2.1 install -m method -t claude-code -y",
+    "outside": [
+      "Install Node 22 or newer with npm, and uv (https://docs.astral.sh/uv/).",
+      "In Claude Code, run /bmad setup: it writes _bmad/config.toml for the team and _bmad/custom/config.user.toml for each person.",
+      "For long runs, install bmad-loop: uv tool install \"bmad-loop[tui] @ git+https://github.com/bmad-code-org/bmad-loop.git\".",
+      "Then, in Claude Code, run /bmad setup bmad-loop and /bmad-loop-setup.",
+      "bmad-loop needs tmux, and on Windows it runs under WSL; its ticket mode is on its main branch and experimental."
+    ]
+  },
+  "capabilities": {
+    "start": {
+      "commands": [
+        { "run": "/bmad-build", "held": "skills/method/bmad-build/SKILL.md" },
+        { "run": "/bmad", "held": "skills/core-tools/bmad/SKILL.md" }
+      ]
+    },
+    "tasks": {
+      "commands": [
+        { "run": "/bmad-agent-po", "held": "skills/method/bmad-agent-po/SKILL.md" },
+        { "run": "uv run _bmad/method/scripts/tickets.py next", "held": "skills/method/bmod-method/scripts/tickets.py" }
+      ],
+      "words": {
+        "task": "ticket",
+        "done": "done"
+      }
+    },
+    "update": {
+      "commands": [
+        { "run": "npx bmad-method update", "held": "skills/core-tools/bmad/references/setup.md" }
+      ]
+    },
+    "config": {
+      "files": [
+        "skills/core-tools/bmad/assets/config.template.toml"
+      ],
+      "commands": [
+        { "run": "/bmad setup", "held": "skills/core-tools/bmad/SKILL.md" }
+      ]
+    },
+    "worktrees": "lacks",
+    "formCheck": "lacks",
+    "commitHooks": "lacks",
+    "board": {
+      "files": [
+        "docs/reference/ticket-tree.md: text Board state"
+      ],
+      "commands": [
+        { "run": "uv run _bmad/method/scripts/tickets.py mark <ref> <status>", "held": "skills/method/bmod-method/scripts/tickets.py" }
+      ],
+      "words": {
+        "planned": "planned",
+        "backlog": "backlog",
+        "progress": "in-progress",
+        "review": "review",
+        "done": "done",
+        "dropped": "dropped"
+      }
+    },
+    "roadmap": {
+      "commands": [
+        { "run": "uv run _bmad/method/scripts/tickets.py status", "held": "skills/method/bmod-method/scripts/tickets.py" }
+      ]
+    },
+    "ownerQuestions": "lacks",
+    "testers": "lacks",
+    "review": {
+      "commands": [
+        { "run": "/bmad-code-review", "held": "skills/method/bmad-code-review/SKILL.md" }
+      ]
+    },
+    "journal": "lacks",
+    "cloudChecks": "lacks",
+    "longRuns": {
+      "files": [
+        "docs/reference/autonomous-loop-contract.md"
+      ],
+      "commands": [
+        { "run": "/bmad-build-auto", "held": "skills/method/bmad-build-auto/SKILL.md" }
+      ]
+    }
+  },
+  "beyond": [
+    {
+      "name": "Outside trackers",
+      "sentence": "The tickets can be published to GitHub Issues, Jira, Linear, Notion or Trello, and the states there mirrored back into the ticket files.",
+      "run": "uv run _bmad/method/scripts/tickets.py mirror",
+      "held": "docs/reference/map-your-tracker.md"
+    },
+    {
+      "name": "Personal settings",
+      "sentence": "Each person keeps settings of their own in _bmad/custom/config.user.toml, which git ignores, over the team's _bmad/config.toml.",
+      "run": "/bmad-customize",
+      "held": "skills/core-tools/bmad-customize/SKILL.md"
+    }
+  ]
+}

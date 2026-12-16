@@ -6,7 +6,7 @@ import { LOCK_FILE, lockBytes } from '../../../.kit/kit/scripts/autopilot/kit/pr
 import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { gitCommonDir, ignoredNames, trackedFiles, tryGit } from '../../../build/git.mjs';
 import { hides } from '../../kit-check/profile/state.mjs';
-import { SetupError } from '../../state.mjs';
+import { SetupError, listedAbove, namedPaths } from '../../state.mjs';
 import { ignoredStop } from '../texts.mjs';
 import { gitFolderBack, keepGitFolder } from './git-folder.mjs';
 import { heldBack, heldPaths, holdFiles, mustLeaveHeld } from './instructions/held.mjs';
@@ -31,7 +31,7 @@ export const noGo = ({ run, tag, source }) => `The kit is installed by its own i
 /** The note of a stop that could not confirm the installer's processes had all ended before the undo. */
 const LINGERING = `some of its processes had not ended within ${STOP_WAIT_SECONDS} s, and the undo ran beside them`;
 
-const failure = (run, problem) => new SetupError(`the kit's installer ${run} ${problem}`);
+const failure = (run, problem, listed = []) => new SetupError(`the kit's installer ${run} ${problem}`, listed);
 
 /** Whether `path` lies in a state folder of the kit, as git reads that line of the project's .gitignore. */
 const inState = (path, state) => state.some((folder) => hides(folder, path));
@@ -55,9 +55,9 @@ function written(root, run, { created, changed }, { tracked, state }) {
   const ignored = new Set(ignoredNames(root, [...created, ...owners]));
   const refused = (paths) => paths.filter((path) => ignored.has(path) && !inState(path, state));
   const had = refused(owners);
-  if (had.length > 0) throw failure(run, `changed ${had.join(', ')}, which the project ignores and had before it ran; the setup put back what the project had there and takes no such file`);
+  if (had.length > 0) throw failure(run, `changed ${namedPaths(had)}, which the project ignores and had before it ran; the setup put back what the project had there and takes no such file`, listedAbove(had));
   const shipped = refused(created);
-  if (shipped.length > 0) throw new SetupError(ignoredStop(shipped));
+  if (shipped.length > 0) throw ignoredStop(shipped);
   const differing = differingFromHead(root);
   return { files: created.filter((path) => !ignored.has(path)), changed: changed.filter((path) => tracked.has(path) && differing.has(path)) };
 }
@@ -109,8 +109,8 @@ export async function installByCommand(root, target, undo, say) {
   const kept = keepIgnored(root, gitCommonDir(root));
   undo.discard = kept.discard;
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
-  undo.flagsOff = (gitOk) => addedFlagsOff(root, gitFolder, gitOk);
-  undo.flagsOn = (gitOk) => clearedFlagsOn(root, gitFolder, gitOk);
+  undo.flagsOff = (gitOk, listed) => addedFlagsOff(root, gitFolder, gitOk, listed);
+  undo.flagsOn = (gitOk, listed) => clearedFlagsOn(root, gitFolder, gitOk, listed);
   undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...heldBack(root, held, paths), ...flaggedBack(root, flagged)];
   say(`Running the kit's own installer in the project: ${run}`);
   let result;

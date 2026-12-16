@@ -14,7 +14,7 @@ import { copyKit } from './install/copy.mjs';
 import { bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
 import { fromSnapshot, movedKit } from './kit-tag.mjs';
 import { fileTasks, filedLine } from './task-list/append.mjs';
-import { SetupError, detailLines, mustGh } from './state.mjs';
+import { SetupError, detailLines, listedAbove, mustGh, namedPaths } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
 
@@ -72,6 +72,16 @@ function removeWithEmptyParents(root, path, before) {
   } catch {}
 }
 
+/** Whether removeWithEmptyParents took `path` away without an error. */
+function removed(root, path, before) {
+  try {
+    removeWithEmptyParents(root, path, before);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Runs `work` with the git options that turn every hook off: an empty folder as core.hooksPath. */
 function withHooksOff(work) {
   const noHooks = mkdtempSync(join(tmpdir(), 'creator-no-hooks-'));
@@ -82,7 +92,7 @@ function withHooksOff(work) {
   }
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and those it cleared set again by `undo.flagsOn` after, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back, the branch switched off and deleted; answers the steps that failed and whether the branch is gone. */
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index and the tracked files back to HEAD, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and those it cleared set again by `undo.flagsOn` after, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back, the branch switched off and deleted; answers the steps that failed, `listed`, the paths those steps name in short, and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
 export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn = () => [], putBack = () => [] }, before, gitOk) {
@@ -91,20 +101,17 @@ export function undoSteps(root, base, { fresh: written, gitBack = () => [], flag
     if (!gitOk(args)) failed.push(what);
   };
   step(['restore', '-q', '--staged', '--', '.'], 'unstage the kit');
-  failed.push(...flagsOff(gitOk));
+  const listed = [];
+  failed.push(...flagsOff(gitOk, listed));
   step(['restore', '-q', '--worktree', '--', '.'], 'put back the tracked files');
-  failed.push(...flagsOn(gitOk));
-  for (const path of written) {
-    try {
-      removeWithEmptyParents(root, path, before);
-    } catch {
-      failed.push(`remove ${path}`);
-    }
-  }
+  failed.push(...flagsOn(gitOk, listed));
+  const stuck = written.filter((path) => !removed(root, path, before));
+  if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
+  listed.push(...listedAbove(stuck));
   failed.push(...putBack());
   step(['switch', '-q', base], `switch back to ${base}`);
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
-  return { failed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
+  return { failed, listed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
 }
 
 /** Runs the pinned installer on the kit at `tag` while the lock names `source`, reading it from `snapshot`; only the owner's kit, which is not checked, installs with none. */
@@ -124,7 +131,7 @@ function kitPaths(root, out) {
 /** Refuses kit paths the project's ignore rules ignore, before git add, which refuses them. */
 function mustNotBeIgnored(root, paths) {
   const ignored = ignoredNames(root, paths);
-  if (ignored.length > 0) throw new SetupError(ignoredStop(ignored));
+  if (ignored.length > 0) throw ignoredStop(ignored);
 }
 
 /** Stages exactly `paths`, each taken as a name and never as a pattern. */
@@ -197,11 +204,11 @@ function openPullRequest(root, base, title, text) {
 /** What a second run does after the undo of an install stopped by `error`, the setup branch removed. */
 const secondRun = (error) => error?.secondRun ?? (error instanceof MovedKit ? 'checks the kit again' : 'installs the kit again');
 
-/** The stop of `error` with what the undo left: whether the branch went, the steps that failed and the paths it kept in doubt. */
+/** The line of the stop of `error` with what the undo left: whether the branch went, each step that failed and the paths it kept in doubt. */
 export function stopAfterUndo(error, branchRemoved, failed, doubtful) {
   const notes = [branchRemoved ? `the branch ${SETUP_BRANCH} was removed, and a second run ${secondRun(error)}` : `the branch ${SETUP_BRANCH} is kept, and a second run stops at it until the owner deletes it`];
-  if (failed.length > 0) notes.push(`the setup could not ${failed.join(', ')}`);
-  if (doubtful.length > 0) notes.push(`the setup kept ${doubtful.join(', ')}, which may have been on disk before it ran, and the owner removes those of them the kit wrote before a second run`);
+  notes.push(...failed.map((step) => `the setup could not ${step}`));
+  if (doubtful.length > 0) notes.push(`the setup kept ${namedPaths(doubtful)}, which may have been on disk before it ran, and the owner removes those of them the kit wrote before a second run`);
   return [error instanceof SetupError ? error.message : `The setup stopped: ${detailLines(error.message)}`, ...notes].join('; ');
 }
 
@@ -223,8 +230,8 @@ async function makeBranch(root, base, raw, target, { state, save }, say) {
   try {
     done = await install(root, raw, target, before, undo, say);
   } catch (error) {
-    const { failed, branchRemoved } = undoBranch(root, base, undo, before);
-    throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful));
+    const { failed, listed, branchRemoved } = undoBranch(root, base, undo, before);
+    throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful), [...(error instanceof SetupError ? error.listed : []), ...listed, ...listedAbove(undo.doubtful)]);
   } finally {
     undo.discard?.();
   }

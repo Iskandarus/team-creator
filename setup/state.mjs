@@ -8,8 +8,24 @@ import { waitingOut } from './github/rate-limits.mjs';
 
 export const SETUP_RESULT = `${CREATOR_FOLDER}/setup-result.json`;
 
-/** A refusal or a failure of the setup, said in one line that names no secret. */
-export class SetupError extends Error {}
+/** A refusal or a failure of the setup, said in one line that names no secret, with `listed`, the paths that line names in short, printed one per line above it. */
+export class SetupError extends Error {
+  constructor(message, listed = []) {
+    super(message);
+    this.listed = listed;
+  }
+}
+
+const NAMED = 3;
+
+/** `paths` as a stop line names them: all of 3 or fewer, more as their count with the first 3. */
+export const namedPaths = (paths) => (paths.length <= NAMED ? paths.join(', ') : `${paths.length} files (${paths.slice(0, NAMED).join(', ')} and ${paths.length - NAMED} more)`);
+
+/** The lines that list `paths` above a stop line that names them: each of more than 3, none of 3 or fewer. */
+export const listedAbove = (paths) => (paths.length <= NAMED ? [] : [...paths]);
+
+/** The lines a stop prints: the paths it lists, then its own line. */
+export const stopLines = (error) => [...error.listed, error.message];
 
 /** The record of the setup in `common` with `save()` to write it back: `board`, `kit` and `issues`. */
 export function setupState(common) {

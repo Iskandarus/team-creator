@@ -43,6 +43,9 @@ const COMMITS = { copy: copiedCommit, command: commandCommit };
 /** The message of the commit that installs the kit of `target`. */
 export const kitCommit = (target) => (COMMITS[target.way] ?? ((kit) => manifestCommit(kit.tag)))(target);
 
+/** The line of a kit the project holds already, by the `marks` of its profile. */
+export const presentLine = (marks) => `The kit is in the project already (${marks.join(', ')}): the setup installs nothing of it, and the owner updates it by the kit's own way.`;
+
 /** The stop at kit files the project's own ignore rules ignore. */
 export const ignoredStop = (paths) => `The kit ships files this project's ignore rules ignore: ${paths.join(', ')}; nothing of the kit was committed, and the owner stops ignoring them on main and runs the setup again`;
 

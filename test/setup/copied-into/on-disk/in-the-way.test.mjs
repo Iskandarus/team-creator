@@ -142,6 +142,18 @@ test('TC-copy-in-the-way-04 a tracked plain file at or on the way to the folder 
   }
 });
 
+test('TC-copy-in-the-way-06 a tracked folder where the kit copies a file stops with the other-bytes line, not the hard-link line, and the folder keeps its file', async () => {
+  const kit = intoKit();
+  const project = mergedTeam(intoSpec(kit));
+  const folder = `${TO}tasks.md`;
+  commitFiles(project.repo, { [`${folder}/x.md`]: OWNERS }, 'Add a folder in the way');
+
+  await assertStopsWith(project, `the project already has ${folder} with other bytes than the kit at ${kit.commit} of ${kit.url}, and nothing was written; the owner moves them aside on main and runs the setup again`);
+
+  assert.ok(statSync(join(project.repo, folder)).isDirectory());
+  assert.equal(readFileSync(join(project.repo, folder, 'x.md'), 'utf8'), OWNERS);
+});
+
 /** The commit of the setup branch of `repo` that wrote the kit's lock. */
 const kitCommitOf = (repo) => git(['log', '-1', '--format=%H', BRANCH, '--', LOCK], repo);
 

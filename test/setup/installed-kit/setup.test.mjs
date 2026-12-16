@@ -7,7 +7,7 @@ import { exampleKit } from '../../build/example-kits/fixtures.mjs';
 import { branchesOf, git, removeTempFolders } from '../../support.mjs';
 import { forkKit } from '../kit-check/named-kit.mjs';
 import { OWN_BOARD, forkBoardSpec } from '../kit-board/support.mjs';
-import { ghCalls, lines, runRegister, runSetup } from '../support.mjs';
+import { REGISTER, ghCalls, lines, runRegister, runSetup } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -52,9 +52,10 @@ test('TC-installed-kit-04 a team on spec-kit, which main holds already, is built
 });
 
 const FORK_MARK = 'autopilot-fork/installed.json';
-const NO_KIT_PR = 'No kit pull request carries the project\'s registration in the autopilot service: `node ';
+const FORK_PRESENT = `The kit is in the project already (${FORK_MARK}): the setup installs nothing of it, and the owner updates it by the kit's own way.`;
+const noKitPr = (root) => `No kit pull request carries the project's registration in the autopilot service: \`node ${REGISTER} --target ${root}\` hands the owner its block and checks it.`;
 
-test('a fork that asks by the default step, which main holds already, is set up with a line that names the registration step', async () => {
+test('TC-installed-kit-07 a fork that asks by the default step, which main holds already, is set up with the registration line right after the present line', async () => {
   const kit = forkKit();
   const { repo } = goProject();
   commitFiles(repo, { [FORK_MARK]: '{}\n' }, 'Install the fork');
@@ -73,10 +74,9 @@ test('a fork that asks by the default step, which main holds already, is set up 
   assert.equal(run.status, 0, run.stderr);
   const said = lines(run.stdout);
   assert.ok(said.includes(OWN_BOARD), run.stdout);
-  const registration = said.filter((line) => line.startsWith(NO_KIT_PR));
-  assert.equal(registration.length, 1, run.stdout);
-  assert.ok(registration[0].endsWith('` hands the owner its block and checks it.'), registration[0]);
-  assert.ok(registration[0].includes('register.mjs --target '), registration[0]);
+  const at = said.indexOf(FORK_PRESENT);
+  assert.notEqual(at, -1, run.stdout);
+  assert.equal(said[at + 1], noKitPr(git(['rev-parse', '--show-toplevel'], repo)), run.stdout);
   assert.deepEqual(ghCalls(fake.log).filter((call) => call.startsWith('pr create')), []);
 
   const registered = await runRegister(repo, fake.env);

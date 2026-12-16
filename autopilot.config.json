@@ -121,7 +121,8 @@
           "test/edit/record.test.mjs",
           "test/edit/faults/git-calls-first.test.mjs",
           "test/setup/named-kit/undo.test.mjs",
-          "test/setup/register/health.test.mjs"
+          "test/setup/register/health.test.mjs",
+          "test/setup/command-kit/instructions/flags-many.test.mjs"
         ],
         "local": true,
         "ownTemp": true

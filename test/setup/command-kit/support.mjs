@@ -41,6 +41,8 @@ for (const [path, text] of Object.entries(JSON.parse(process.env.KIT_INSTALL_EXT
 for (const path of JSON.parse(process.env.KIT_INSTALL_LATER ?? '[]')) utimesSync(path, statSync(path).atime, new Date(statSync(path).mtimeMs + 10000));
 for (const [path, stat] of back) utimesSync(path, stat.atime, stat.mtime);
 for (const args of JSON.parse(process.env.KIT_INSTALL_GIT ?? '[]')) execFileSync('git', args);
+for (const [folder, flag] of JSON.parse(process.env.KIT_INSTALL_FLAG_UNDER ?? '[]')) execFileSync('git', ['update-index', '-z', flag, '--stdin'], { input: execFileSync('git', ['ls-files', '-z', '--', folder]) });
+if (process.env.KIT_INSTALL_TAGS) appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install-tags', listed: execFileSync('git', ['ls-files', '-v', '--', ...JSON.parse(process.env.KIT_INSTALL_TAGS)], { encoding: 'utf8' }) }) + '\\n');
 if (mode === 'fail') {
   console.error(process.env.KIT_INSTALL_ERROR);
   process.exit(Number(process.env.KIT_INSTALL_CODE));

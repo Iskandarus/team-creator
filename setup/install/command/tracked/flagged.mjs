@@ -4,14 +4,15 @@ import { tryGit } from '../../../../build/git.mjs';
 import { SetupError } from '../../../state.mjs';
 import { contentAt, heldBack, sameContent } from '../instructions/held.mjs';
 import { byCodePoint } from '../instructions/places.mjs';
+import { FLAGS } from './flags.mjs';
 
 /** The stop at an installer that changed a flagged file, which a second run with it meets again while the flag holds. */
 class FlaggedFilesChanged extends SetupError {
   secondRun = 'stops the same way until the installer or the flag changes';
 }
 
-/** Whether a tag of `git ls-files -v` marks its file skip-worktree (S) or assume-unchanged (a lower-case letter). */
-const flaggedTag = (tag) => tag === 'S' || (tag >= 'a' && tag <= 'z');
+/** Whether a tag of `git ls-files -v` marks its file skip-worktree or assume-unchanged. */
+const flaggedTag = (tag) => FLAGS.some(([, holds]) => holds(tag));
 
 /** The tracked files of `root` its clone marks skip-worktree or assume-unchanged. */
 function flaggedFiles(root) {

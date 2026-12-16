@@ -1,0 +1,108 @@
+// The files of a project a kit's own installer may not change, held before it runs: the team's, which change only through the creator's edit, and the personal files of Claude Code, which no kit writes; the stops at a change to them, and the undo that writes them back from the bytes held.
+
+import { lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { Refusal } from '../../../../.kit/kit/scripts/autopilot/kit/git.mjs';
+import { pathProblem } from '../../../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
+import { TEAM_RECORD, teamRecordPaths } from '../../../../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { SetupError } from '../../../state.mjs';
+import { byCodePoint, localPlace, teamPlace } from './places.mjs';
+
+/** The stop at an installer that changed the team's own files, which a second run with it meets again. */
+class TeamFilesChanged extends SetupError {
+  secondRun = 'stops the same way until the installer or the team changes';
+}
+
+/** The stop at an installer that wrote the personal files of Claude Code, which a second run with it meets again. */
+class LocalFilesChanged extends SetupError {
+  secondRun = 'stops the same way until the installer changes';
+}
+
+const guarded = (path) => teamPlace(path) || localPlace(path);
+
+/** The paths of the creator's record on disk with the record itself, refused as a SetupError when the record cannot be read or names a path outside the project. */
+function recordPaths(root) {
+  let paths;
+  try {
+    paths = teamRecordPaths(root);
+  } catch (error) {
+    if (error instanceof Refusal) throw new SetupError(`${error.message}; the owner fixes it on main, and runs the setup again.`);
+    throw error;
+  }
+  const unsafe = paths.find((path) => pathProblem(path) !== null);
+  if (unsafe !== undefined) throw new SetupError(`${TEAM_RECORD} names ${unsafe}, which ${pathProblem(unsafe)}; the owner fixes it on main, and runs the setup again.`);
+  return paths;
+}
+
+/** What lies at `path` in `root`: the bytes of a file, the target of a link, 'folder', or null for nothing. */
+export function contentAt(root, path) {
+  const file = join(root, path);
+  let stat;
+  try {
+    stat = lstatSync(file);
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
+    throw error;
+  }
+  if (stat.isSymbolicLink()) return `link ${readlinkSync(file)}`;
+  return stat.isFile() ? readFileSync(file) : 'folder';
+}
+
+export const sameContent = (a, b) => a === b || (Buffer.isBuffer(a) && Buffer.isBuffer(b) && a.equals(b));
+
+/** What lies before the installer runs at the files of `root` it may not change: `record`, the paths of the creator's record with the record itself, and `bytes`, each of those and of `files` on disk in the team's or the local places with what lies there. */
+export function holdFiles(root, files) {
+  const record = new Set(recordPaths(root));
+  const paths = [...new Set([...record, ...[...files.keys()].filter(guarded)])];
+  return { record, bytes: new Map(paths.map((path) => [path, contentAt(root, path)])) };
+}
+
+/** The paths `held` holds with those of `files` on disk in the team's or the local places. */
+export const heldPaths = (held, files) => [...new Set([...held.bytes.keys(), ...[...files.keys()].filter(guarded)])];
+
+/** Whether a folder `path` lies in under `root` is a link, up to the first that is no folder on disk. */
+function linkedParent(root, path) {
+  const parts = path.split('/');
+  for (let count = 1; count < parts.length; count += 1) {
+    const stat = lstatSync(join(root, ...parts.slice(0, count)), { throwIfNoEntry: false });
+    if (stat === undefined) return false;
+    if (stat.isSymbolicLink()) return true;
+    if (!stat.isDirectory()) return false;
+  }
+  return false;
+}
+
+/** Puts each of `paths` in `root` back as `held` holds it, by its bytes rather than by what git sees, and removes a file or link at those it did not hold, never a folder there nor a path under a linked folder; answers those it could not put back. */
+export function heldBack(root, held, paths) {
+  const failed = [];
+  for (const path of paths) {
+    const before = held.bytes.get(path) ?? null;
+    if (before === 'folder') continue;
+    const file = join(root, path);
+    try {
+      if (linkedParent(root, path)) throw new Error(`a folder of ${path} is a link`);
+      const now = contentAt(root, path);
+      if (sameContent(before, now) || (before === null && now === 'folder')) continue;
+      rmSync(file, { recursive: now === 'folder', force: true });
+      if (before === null) continue;
+      mkdirSync(dirname(file), { recursive: true });
+      if (Buffer.isBuffer(before)) writeFileSync(file, before);
+      else symlinkSync(before.slice('link '.length), file);
+    } catch {
+      failed.push(`put back ${path}`);
+    }
+  }
+  return failed;
+}
+
+/** `paths` without one that lies under another of them, joined. */
+const named = (paths) => paths.filter((path) => !paths.some((other) => path.startsWith(`${other}/`))).join(', ');
+
+/** Stops at the held `paths` the installer changed, removed or created against `held`: at the team's first, the record's paths and those in the team's places, else at the personal files of Claude Code; the same bytes are no change, so the paths `found` changed answer without the held ones. */
+export function mustLeaveHeld(root, run, held, paths, found) {
+  const changed = paths.filter((path) => !sameContent(held.bytes.get(path) ?? null, contentAt(root, path))).sort(byCodePoint);
+  const team = changed.filter((path) => held.record.has(path) || teamPlace(path));
+  if (team.length > 0) throw new TeamFilesChanged(`the kit's installer ${run} changed ${named(team)}, files of the team, which change only through the creator's edit`);
+  if (changed.length > 0) throw new LocalFilesChanged(`the kit's installer ${run} changed ${named(changed)}, personal files of Claude Code that no kit writes, which the setup does not take`);
+  return { ...found, changed: found.changed.filter((path) => !held.bytes.has(path)) };
+}

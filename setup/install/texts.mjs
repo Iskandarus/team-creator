@@ -3,6 +3,7 @@
 import { CONFIG_FILE } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE } from '../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { isOwnersKit } from '../kit-check/named.mjs';
+import { sharedWritten } from './command/instructions/places.mjs';
 
 const TITLE = 'Install the autopilot kit';
 const COPIED_TITLE = 'Install the kit of the team';
@@ -106,10 +107,18 @@ function copiedBody({ tag, source, commit, files, board, boardFile, tasks, guide
 
 const listed = (paths) => paths.map((path) => `\`${path}\``).join(', ');
 
+/** The section that opens the kit's pull request with the shared files every agent reads among those the installer created (`files`) or `changed`, none when it wrote none. */
+function readFirst(files, changed) {
+  const shared = sharedWritten(files, changed);
+  if (shared.length === 0) return [];
+  return ['## Read before the merge', '', "The kit's own installer wrote these files, which every agent of the team reads as instructions, rules or MCP servers:", '', ...shared.map((path) => `- \`${path}\``), ''];
+}
+
 function commandBody({ tag, source, commit, run, files, changed = [], local = [], board, boardFile, tasks, guide, registration }) {
   const alsoChanged = changed.length === 0 ? " The team's files are kept as they are." : ` It also changed ${listed(changed)}, which the project tracked before: read those changes before the merge.`;
   const settings = local.length === 0 ? '' : ` It changed as well ${listed(local)}, local git settings of the clone it ran in, which this pull request does not carry; the setup ran no hook after the installer.`;
   return [
+    ...readFirst(files, changed),
     '## What changed',
     '',
     `The kit of the team from \`${source}\` at \`${tag}\`, the commit \`${commit}\`, as its own installer \`${run}\` put it into the project: ${files.length === 0 ? 'no file' : listed(files)}, and the lock \`${LOCK_FILE}\` with the hash of each.${alsoChanged}${settings}`,

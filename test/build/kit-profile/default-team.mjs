@@ -14,8 +14,8 @@ const RECORD = fileURLToPath(new URL('./default-team.json', import.meta.url));
 const namesIn = (folder) => readdirSync(join(CLONE, folder)).sort();
 const isSpec = (path) => readdirSync(join(CLONE, path)).includes('spec.json');
 
-/** The model specs, the JSON files of specs/ and not the example profiles of its folders, and the recorded runs' specs, as paths of the creator. */
-export const SPECS = [...namesIn('specs').filter((name) => name.endsWith('.json')).map((name) => `specs/${name}`),...namesIn('runs').filter((name) => isSpec(`runs/${name}`)).map((name) => `runs/${name}/spec.json`)];
+/** The model specs and the recorded runs' specs, as paths of the creator. */
+export const SPECS = [...namesIn('specs').filter((name) => name.endsWith('.json')).map((name) => `specs/${name}`), ...namesIn('runs').filter((name) => isSpec(`runs/${name}`)).map((name) => `runs/${name}/spec.json`)];
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));

@@ -3,7 +3,9 @@
 import { clearPosted, keep, setHandedOverFrom } from '../service/state.mjs';
 import { issueView } from './issues.mjs';
 import { NO_AGENT, roleOfBranch, trySetAgent } from './agent.mjs';
-import { STATUS, readCard, trySetStatus } from './project.mjs';
+import { openCard, columnOf } from './card/open.mjs';
+import { unarchiveCard } from './card/unarchive.mjs';
+import { STATUS, trySetStatus } from './project.mjs';
 
 export function stepOf(title) {
   return Object.keys(STATUS).find((step) => STATUS[step] === title) ?? null;
@@ -20,42 +22,50 @@ async function tryRow(change) {
 
 const CLEARS_AGENT = ['readytest', 'done', 'cancelled'];
 
-export async function moveTask({ root, service }, number, step) {
+function leftColumn(root, { card }) {
+  try {
+    return card ? columnOf(root, card) : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Moves the card to the column of `step`, opening it unless `handed` is its opened card; an archived card is left as it is unless `unarchive` brings it back first; answers `opened` for the writes that follow. */
+export async function moveTask({ root, service }, number, step, handed, { unarchive = false } = {}) {
   const url = issueView(root, number).url;
-  const card = readCard(root, number);
-  const from = card?.status ?? '';
-  if (card?.archived) return { board: false, row: false, agent: null, archived: true, from };
-  const board = trySetStatus(root, url, STATUS[step]);
+  const opened = handed ? { ...handed, url } : openCard(root, number, url, { archivedByRest: unarchive });
+  const from = leftColumn(root, opened);
+  const archived = opened.card?.archived === true;
+  if (archived && !unarchive) return { board: false, row: false, agent: null, archived: true, from, opened };
+  if (archived) unarchiveCard(root, opened);
+  const board = trySetStatus(root, number, STATUS[step], opened);
   const row = await tryRow(() => service.setRowStatus(number, step));
-  const agent = CLEARS_AGENT.includes(step) ? trySetAgent(root, url, NO_AGENT) : null;
-  return { board, row, agent, from };
+  const agent = CLEARS_AGENT.includes(step) ? trySetAgent(root, number, NO_AGENT, opened) : null;
+  return { board, row, agent, from, opened, ...(archived ? { cardUnarchived: true } : {}) };
 }
 
-export function assignAgent({ root }, number, name) {
-  return trySetAgent(root, issueView(root, number).url, name);
+export function assignAgent({ root }, number, name, opened) {
+  return trySetAgent(root, number, name, opened);
 }
 
-export function assignBranchRole(context, number, branch) {
+export function assignBranchRole(context, number, branch, opened) {
   const role = roleOfBranch(branch);
-  return role ? { role, ...assignAgent(context, number, role) } : null;
+  return role ? { role, ...assignAgent(context, number, role, opened) } : null;
 }
 
+/** Moves the card on the owner's press, bringing an archived one back first (`cardUnarchived: true`); throws when the card did not move. */
 export async function moveTaskOrFail(context, number, step) {
-  const moved = await moveTask(context, number, step);
+  const moved = await moveTask(context, number, step, undefined, { unarchive: true });
   if (!moved.board) throw new Error(`The card of issue ${number} did not move to ${STATUS[step]}.`);
   return moved;
 }
 
-function boardStep(root, number) {
-  const card = readCard(root, number);
-  return card ? stepOf(card.status) : null;
-}
-
 /** Moves the task to the owner, remembering the column it left, with `stateNotKept` when that column could not be kept. */
 export async function handOver(context, number) {
-  const from = boardStep(context.root, number);
+  const opened = openCard(context.root, number);
+  const from = stepOf(leftColumn(context.root, opened));
   const kept = from === 'owner' ? {} : keep(() => setHandedOverFrom(context.stateDir, number, from, context.stateLock));
-  return { ...(await moveTask(context, number, 'owner')), ...kept };
+  return { ...(await moveTask(context, number, 'owner', opened)), ...kept };
 }
 
 function notMovedAfterLostMark(number, again, { posted, stateNotKept, why }) {
@@ -87,12 +97,24 @@ export async function handOverOrRetry(context, number, again, posted, { stateNot
   return { refusal: { ok: false, retry: true, reason: `The card of issue ${number} did not move to ${STATUS.owner}, and the owner has been told already. Call ${again} again; nothing is posted twice.` } };
 }
 
-export async function finishTask({ root, service }, number) {
-  const url = issueView(root, number).url;
-  if (!trySetStatus(root, url, STATUS.done)) throw new Error(`The card of issue ${number} did not move to Done.`);
-  const agent = trySetAgent(root, url, NO_AGENT);
-  await tryRow(() => service.removeRow(number));
-  return { agent };
+/** Moves the card to Done and clears its Agent, with the outcome of that in `agent`; an archived card is written with nothing and answers `archived: true`; throws when the card did not move. */
+export function finishCard({ root }, number) {
+  const opened = openCard(root, number, issueView(root, number).url);
+  if (opened.card?.archived) return { agent: { ok: true }, archived: true };
+  if (!trySetStatus(root, number, STATUS.done, opened)) throw new Error(`The card of issue ${number} did not move to Done.`);
+  return { agent: trySetAgent(root, number, NO_AGENT, opened) };
+}
+
+/** Takes the row of the issue off the roadmap; false when the service refused it. */
+export const dropRow = ({ service }, number) => tryRow(async () => {
+  await service.removeRow(number);
+  return true;
+});
+
+/** Moves the card to Done and takes the row off the roadmap; answers `{agent, row}`. */
+export async function finishTask(context, number) {
+  const finished = finishCard(context, number);
+  return { ...finished, row: await dropRow(context, number) };
 }
 
 export async function syncRows(service, changes, closed) {

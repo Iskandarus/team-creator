@@ -17,7 +17,7 @@ const MINUTE_MS = 60 * 1000;
 const UNTICKED = /^[ \t]*[-*][ \t]+\[ \][ \t]*(.*)$/gm;
 
 export function cleanTree(root) {
-  return git(['status', '--porcelain'], root) === '';
+  return git(['status', '--porcelain', '--untracked-files=normal'], root) === '';
 }
 
 /** The pull request as ready gates it: `{number, open, branch, head, mergeable, paths, body, url}` from its REST read and its file pages. */
@@ -55,7 +55,7 @@ export function untickedItems(body) {
 
 export function containsMain(folder) {
   git(['fetch', 'origin'], folder);
-  return run('git', ['merge-base', '--is-ancestor', 'origin/main', 'HEAD'], { cwd: folder }).ok;
+  return run('git', ['merge-base', '--is-ancestor', 'refs/remotes/origin/main', 'HEAD'], { cwd: folder }).ok;
 }
 
 export function logPath(folder, name) {
@@ -68,7 +68,7 @@ export function shortHead(folder) {
   return git(['rev-parse', '--short', 'HEAD'], folder);
 }
 
-export const checkIn = (cwd, suffix = '') => ({ name, run: [command, ...args], ownTemp, timeoutMinutes, cheap, local }) => ({
+export const checkIn = (cwd, suffix = '') => ({ name, run: [command, ...args], ownTemp, timeoutMinutes, cheap, local, short }) => ({
   name: `${name}${suffix}`,
   command,
   args,
@@ -77,6 +77,7 @@ export const checkIn = (cwd, suffix = '') => ({ name, run: [command, ...args], o
   ...(ownTemp ? { ownTemp } : {}),
   ...(cheap ? { cheap } : {}),
   ...(local ? { local } : {}),
+  ...(short ? { short } : {}),
 });
 
 export const formCheck = (folder) => ({ ...checkIn(folder)(config().checks.form), cheap: true });
@@ -126,14 +127,14 @@ export function checksPass(folder, pr, issue, skip = new Set()) {
   return { ...runGate(checks, log, { skip, history: historyOf(folder), lessons: lessonsOf(folder) }), log };
 }
 
-/** The checks of `ready` for `pr` in `folder` but those named in `skip`, cheap and heavy apart in run order, with the one log they share and the stores of their runs. */
-export function readyPlan(folder, pr, issue, skip = new Set()) {
+/** The checks of `ready` for `pr` in `folder` but those named in `skip`, cheap and heavy apart in run order, with the one log they share and the stores of their runs, the history opened with `runs` as `historyOf` takes them. */
+export function readyPlan(folder, pr, issue, skip = new Set(), runs = {}) {
   const checks = readyChecks(folder, pr.paths).filter(({ name }) => !skip.has(name));
   return {
     cheap: checks.filter(({ cheap }) => cheap),
     heavy: checks.filter(({ cheap }) => !cheap),
     log: logPath(folder, `ready-${issue}-${shortHead(folder)}.log`),
-    history: historyOf(folder),
+    history: historyOf(folder, { commit: pr.head, ...runs }),
     lessons: lessonsOf(folder),
   };
 }

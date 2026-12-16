@@ -3,6 +3,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { ghEnvironment } from './config/active.mjs';
+import { spentNote } from './gh-burst/probe.mjs';
 import { isBurstRefusal, isRepeatable } from './gh-burst/refusal.mjs';
 import { runEndingTree, runEndingTreeAsync } from './process-tree/run.mjs';
 import { startPlan } from './process-tree/start.mjs';
@@ -66,10 +67,24 @@ export function replaceRunner(fake) {
   return replaced;
 }
 
+const wrappers = [];
+
+/** Wraps the command runner as `wrapper(next, command, args, options)`, the first wrapper added outermost; answers `unwrap()`, which removes only this wrapper and is safe to call twice. Supported for tools built on the kit. */
+export function wrapRunner(wrapper) {
+  const entry = { wrapper };
+  wrappers.push(entry);
+  return () => {
+    const at = wrappers.indexOf(entry);
+    if (at >= 0) wrappers.splice(at, 1);
+  };
+}
+
+const wrapped = (base) => wrappers.reduceRight((next, { wrapper }) => (c, a, o) => wrapper(next, c, a, o), base);
+
 const withEnvironment = (command, options) => (command === 'gh' ? { ...options, env: ghEnvironment(options.env) } : options);
 
 const retries = (command, args, options, result, tries) =>
-  command === 'gh' && !exhausted && tries < TRIES && isBurstRefusal(result) && isRepeatable(args, options.input);
+  command === 'gh' && !options.once && !exhausted && tries < TRIES && isBurstRefusal(result) && isRepeatable(args, options.input);
 
 function finished(command, result, tries) {
   if (command !== 'gh' || tries < TRIES || !isBurstRefusal(result)) return result;
@@ -78,19 +93,19 @@ function finished(command, result, tries) {
 }
 
 export function run(command, args, options = {}) {
-  let result = runner(command, args, withEnvironment(command, options));
+  let result = wrapped(runner)(command, args, withEnvironment(command, options));
   let tries = 1;
   while (retries(command, args, options, result, tries)) {
     pauseFunction(false)(PAUSES_MS[tries - 1]);
-    result = runner(command, args, withEnvironment(command, options));
+    result = wrapped(runner)(command, args, withEnvironment(command, options));
     tries += 1;
   }
   return finished(command, result, tries);
 }
 
 async function runOnceAsync(command, args, options) {
-  if (runner !== spawn) return runner(command, args, withEnvironment(command, options));
-  return options.endTree ? runEndingTreeAsync(command, args, options) : spawn(command, args, withEnvironment(command, options));
+  const base = (c, a, o) => (runner !== spawn ? runner(c, a, o) : o.endTree ? runEndingTreeAsync(c, a, o) : spawn(c, a, o));
+  return wrapped(base)(command, args, withEnvironment(command, options));
 }
 
 /** Runs a command as `run` does but without holding the event loop: a fake in place answers it, else one with `endTree` runs under its supervisor as a child process. */
@@ -113,7 +128,9 @@ export function must(command, args, options = {}) {
   if (!result.ok) {
     const detail = (result.stderr || result.stdout).trim().split('\n').slice(-5).join('\n');
     const tried = result.tried ? ` (tried ${result.tried} times)` : '';
-    throw new Error(`${command} ${args.join(' ')} failed${tried}:\n${detail}`);
+    const message = `${command} ${args.join(' ')} failed${tried}:\n${detail}`;
+    const note = spentNote(run, command, args, options, result, Date.now());
+    throw new Error(note ? `${note} ${message.replace(/\s*\n\s*/g, ' ')}` : message);
   }
   return result.stdout.trim();
 }

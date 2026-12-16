@@ -5,8 +5,9 @@ import { config } from '../../config/active.mjs';
 import { baselineChecks, claimMinutes, runChecks, runGate } from '../../gates.mjs';
 import { openQueue } from '../../resources/queue.mjs';
 import { historyOf } from '../history/store.mjs';
-import { cpuPlace, heldByParent, noPlaceFor, placeFields, runWithin, takePlace } from './places.mjs';
+import { cpuPlace, noPlaceFor, parentPlace, placeFields, runFields, runWithin, takePlace } from './places.mjs';
 import { commitChoice, runHeavyChecks } from './remote.mjs';
+import { runShort } from './short.mjs';
 
 const SHORT_SHA = 7;
 
@@ -19,19 +20,34 @@ function localRuns(context, sha, heavy, { log, history }) {
     try {
       const queue = context.queue ?? openQueue();
       const minutes = checks.reduce((sum, each) => sum + claimMinutes(each, { history }), 0);
-      return { place: heldByParent(queue) ? null : await takePlace(queue, cpuPlace(named(sha, what, minutes)), { signal }) };
+      const parent = parentPlace(queue);
+      return parent ? { place: null, parent } : { place: await takePlace(queue, cpuPlace(named(sha, what, minutes)), { signal }) };
     } catch (error) {
       return { refusal: noPlaceFor('baseline', checks[0].name, error.message) };
     }
   };
-  const run = async (check, signal, { fellBack }) => {
-    const runHere = () => runOneAsync(check, log, { history, signal });
+  const shortQueue = (check) => {
+    try {
+      const queue = context.queue ?? openQueue();
+      return { queue: parentPlace(queue) ? null : queue };
+    } catch (error) {
+      return { refusal: noPlaceFor('baseline', check.name, error.message) };
+    }
+  };
+  const run = async (check, signal, { fellBack, log: own = log }) => {
+    const runHere = (place) => runOneAsync(check, own, { history, signal, place });
     if (fellBack) {
       rest ??= await placeFor(heavy.slice(heavy.indexOf(check)), 'the checks the remote run gave no verdict on', signal);
-      return rest.refusal ? rest : runHere();
+      return rest.refusal ? rest : runHere(rest.place ?? rest.parent);
     }
-    const own = await placeFor([check], check.name, signal);
-    return own.refusal ? own : runWithin(own.place, runHere, signal);
+    const exclusive = async () => {
+      const own = await placeFor([check], check.name, signal);
+      return own.refusal ? own : runWithin(own.place, () => runHere(own.place ?? own.parent), signal);
+    };
+    const short = check.short ? shortQueue(check) : { queue: null };
+    if (short.refusal || !short.queue) return short.refusal ? short : exclusive();
+    const minutes = claimMinutes(check, { history });
+    return runShort(short.queue, named(sha, check.name, minutes), check, { log: own, history, signal, exclusive });
   };
   return { run, end: (outcome) => rest?.place?.end(outcome) };
 }
@@ -39,7 +55,7 @@ function localRuns(context, sha, heavy, { log, history }) {
 /** Runs the baseline checks of the main folder into `log`; answers `{ failures, timedOut, remote? }`, those with `stopped` when a signal ended it, or `{ refusal }` when no place was given or the cloud alone was to run a check and gave no verdict. */
 export async function runBaselineChecks(context, sha, log) {
   const { root } = context;
-  const history = historyOf(root);
+  const history = historyOf(root, { dir: context.queue?.dir, commit: sha, fields: runFields('baseline') });
   const checks = baselineChecks(root);
   if (!config().remote) return runGate(checks, log, { history });
   const choice = commitChoice(sha);
@@ -51,7 +67,7 @@ export async function runBaselineChecks(context, sha, log) {
   const cloud = (check) => ({ queue: context.queue, ...placeFields(named(sha, check.name, claimMinutes(check, { history }))) });
   let outcome = 'failed';
   try {
-    const result = await runHeavyChecks(heavy, { choice, root, log, local: local.run, cloud, clock: context.remoteClock });
+    const result = await runHeavyChecks(heavy, { choice, root, log, history, local: local.run, cloud, clock: context.remoteClock });
     if (result.stopped) outcome = 'stopped';
     else if (!result.refusal && result.failures.length === 0) outcome = 'done';
     return result;

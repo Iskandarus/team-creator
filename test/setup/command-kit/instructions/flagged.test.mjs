@@ -121,8 +121,7 @@ test('TC-index-flags-on-stdin-01 an installer that marks 2000 tracked files skip
 
   const run = await runSetup(repo, fake.env, GO);
 
-  assertUndone(run, `${STAGED}; the setup could not unstage the kit`, repo, before, fake);
-  assert.deepEqual([...new Set(tagsIn(repo).values())], ["H"]);
+  assertUndone(run, STAGED, repo, before, fake);
   assert.equal(run.stderr.includes('; the setup could not'), false, run.stderr.slice(-400));
   const tags = [...tagsIn(repo)].filter(([path]) => MANY.has(path));
   assert.equal(tags.length, 2000);

@@ -7,6 +7,8 @@ import { currentJournal, eventsPathOf, markFinished } from './journal.mjs';
 import { limitsData } from './limits.mjs';
 import { markSession } from '../leftovers/marks.mjs';
 import { noteLeftovers } from './handoff/leftovers.mjs';
+import { unaskedGate } from './handoff/unasked.mjs';
+import { questionsWaiting } from '../owner/questions/open.mjs';
 import { rotateJournal } from './rotate.mjs';
 
 export const JUDGMENT_EVENTS = [
@@ -26,6 +28,15 @@ export function logLimits(root, journal = currentJournal(root)) {
   return data !== null;
 }
 
+/** Runs a write of the run's event log; one that fails is one warning, `The <subject> was not written: <error>. <sentence>`, and the step goes on. */
+export function logOwnerEvent(write, subject, sentence) {
+  try {
+    write();
+  } catch (error) {
+    console.warn(`The ${subject} was not written: ${error.message}. ${sentence}`);
+  }
+}
+
 export function logEvent(root, event, data = {}, journal = currentJournal(root), ledgerLock) {
   if (!journal) return false;
   append(journal, event, data);
@@ -38,7 +49,7 @@ export function logEvent(root, event, data = {}, journal = currentJournal(root),
   return true;
 }
 
-export function logStep({ root, stateDir, relay, ledgerLock }, [name, text = '{}']) {
+export function logStep({ root, stateDir, relay, ledgerLock, stateLock }, [name, text = '{}']) {
   if (!JUDGMENT_EVENTS.includes(name)) return { ok: false, reason: `"${name}" is not an event. Events: ${JUDGMENT_EVENTS.join(', ')}.` };
   let data;
   try {
@@ -48,9 +59,11 @@ export function logStep({ root, stateDir, relay, ledgerLock }, [name, text = '{}
   }
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, reason: 'The data must be a JSON object.' };
   const journal = currentJournal(root);
+  const gate = journal ? unaskedGate(journal, name, data) : {};
+  if (gate.refused) return gate.refused;
   const ledger = journal && MARKS_SESSION.includes(name) ? markSession({ lock: ledgerLock }) : null;
   if (!logEvent(root, name, data, journal, ledgerLock)) return { ok: false, reason: 'There is no run journal: run start first.' };
-  if (name !== 'run_finished') return { ok: true, ...(ledger ? { ledger } : {}) };
+  if (name !== 'run_finished') return { ok: true, ...(ledger ? { ledger } : {}), ...(gate.unasked ? { unasked: gate.unasked } : {}), ...(name === 'handoff' ? questionsWaiting({ stateDir, stateLock }) : {}) };
   if (!relay && stateDir) releaseChatLock(stateDir);
   const logs = clearLogs(root, journal);
   return logs.ok ? { ok: true, ledger, logsRemoved: logs.removed.length, busy: logs.busy } : { ok: true, ledger, logsRefused: logs.reason };

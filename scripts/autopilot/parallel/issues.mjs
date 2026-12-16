@@ -3,17 +3,21 @@
 import { createHash } from 'node:crypto';
 import { isNotFound, issuePath, restPages, restRead, restSend, restWrite } from '../gh-rest/rest.mjs';
 import { config } from '../config/active.mjs';
+import { authorOf } from '../issues/authors.mjs';
 import { gh } from '../shell.mjs';
 import { graphql } from './fields/graphql.mjs';
 
 export const HOLD_LABEL = 'on-hold';
 export const REOPENED_LABEL = 'reopened';
 
-/** The issue as `{url, title, open, labels, body}` from one REST read. */
+/** The issue as `{url, title, open, labels, body, author, association, parts}` from one REST read; `parts` is `{total, completed}` of its sub-issues. */
 export function issueRead(root, number) {
   const data = restRead(root, issuePath(number));
-  return { url: data.html_url, title: data.title, open: data.state === 'open', labels: (data.labels ?? []).map((label) => label.name), body: data.body ?? '' };
+  return { url: data.html_url, title: data.title, open: data.state === 'open', labels: (data.labels ?? []).map((label) => label.name), body: data.body ?? '', ...authorOf(data), parts: { total: data.sub_issues_summary?.total ?? 0, completed: data.sub_issues_summary?.completed ?? 0 } };
 }
+
+/** True when the number is a pull request, which GitHub lists among the issues. */
+export const isPullRequest = (root, number) => Boolean(restRead(root, issuePath(number)).pull_request);
 
 export function issueView(root, number) {
   const { url, title } = issueRead(root, number);
@@ -40,9 +44,15 @@ export function commentOnce(root, number, text, mark) {
   return true;
 }
 
-export function questionMark(question) {
-  return `question ${createHash('sha256').update(question).digest('hex').slice(0, 12)}`;
-}
+/** Closes the issue as completed; throws when GitHub refuses. */
+export const closeIssue = (root, number) => restWrite(root, 'PATCH', issuePath(number), { state: 'closed', state_reason: 'completed' });
+
+/** Opens the closed issue again; throws when GitHub refuses. */
+export const reopenIssue = (root, number) => restWrite(root, 'PATCH', issuePath(number), { state: 'open', state_reason: 'reopened' });
+
+export const questionHash = (question) => createHash('sha256').update(question).digest('hex').slice(0, 12);
+
+export const questionMark = (question) => `question ${questionHash(question)}`;
 
 export function addLabel(root, number, label) {
   if (label === REOPENED_LABEL) {
@@ -56,14 +66,26 @@ export function removeLabel(root, number, label) {
   return result.ok || isNotFound(result);
 }
 
-const CLOSING_READ = 'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){headRefName closingIssuesReferences(first:10){nodes{number}}}}}';
+const CLOSING_READ = 'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){headRefName closingIssuesReferences(first:10){nodes{number repository{nameWithOwner}}}}}}';
 
-/** The branch of the pull request and the issues it closes, from one small GraphQL query, since REST lists no closing issues. */
+/** The branch of the pull request and the issues of this repository it closes, from one small GraphQL query, since REST lists no closing issues. */
 export function closingPullRequest(root, pr) {
   const [owner, name] = config().repository.split('/');
   const pull = graphql(root, CLOSING_READ, { owner, name, number: Number(pr) }).data?.repository?.pullRequest;
   if (!pull) throw new Error(`GitHub has no pull request ${pr} in ${config().repository}`);
-  return { branch: pull.headRefName, issues: pull.closingIssuesReferences.nodes.map((issue) => issue.number) };
+  const own = pull.closingIssuesReferences.nodes.filter((issue) => issue.repository.nameWithOwner.toLowerCase() === config().repository.toLowerCase());
+  return { branch: pull.headRefName, issues: own.map((issue) => issue.number) };
+}
+
+const CLOSER_READ = 'query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){timelineItems(itemTypes:[CLOSED_EVENT],last:1){nodes{... on ClosedEvent{closer{__typename ... on PullRequest{number}}}}}}}}';
+
+/** The pull request that closed the issue last, or null when a person or a commit did, from one small GraphQL query, since REST does not name it. */
+export function closingPullOf(root, number) {
+  const [owner, name] = config().repository.split('/');
+  const issue = graphql(root, CLOSER_READ, { owner, name, number: Number(number) }).data?.repository?.issue;
+  if (!issue) throw new Error(`GitHub has no issue ${number} in ${config().repository}`);
+  const closer = issue.timelineItems.nodes.at(-1)?.closer;
+  return closer?.__typename === 'PullRequest' ? closer.number : null;
 }
 
 const blockedByPath = (number) => `repos/{owner}/{repo}/issues/${number}/dependencies/blocked_by`;

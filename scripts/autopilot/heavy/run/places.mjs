@@ -1,6 +1,7 @@
 // The places of a gate in the machine's queue: the fields that name one, and for a local run in the cpu queue whether a parent process holds one already, and one taken, kept alive by a heartbeat and given back, at once after a run made in it.
 
 import { projectName } from '../../config/active.mjs';
+import { SHORT_MINUTES } from '../../resources/kinds.mjs';
 import { HEARTBEAT_MS, PLACE_VARIABLE, keepAlive } from '../../resources/run.mjs';
 
 const MINUTE_MS = 60 * 1000;
@@ -11,21 +12,33 @@ export const placeFields = ({ step, what, minutes }) => ({ holder: process.env.A
 /** The exclusive place on the processor this process asks for a local run. */
 export const cpuPlace = (named) => ({ resource: 'cpu', exclusive: true, ...placeFields(named), pid: process.pid });
 
-/** True when a process above this one holds a cpu place of `queue`, as its parent or as the `resources run` whose key `env` carries, so a place of its own would wait behind it forever. */
-export function heldByParent(queue, env = process.env) {
+/** The short place on the processor for a local run of at most `SHORT_MINUTES`: it starts beside any place but an alone one, one short place at a time. */
+export const shortPlace = (named) => ({ resource: 'cpu', exclusive: false, short: true, ...placeFields({ ...named, minutes: Math.min(named.minutes, SHORT_MINUTES) }), pid: process.pid });
+
+/** The cpu place of `queue` a process above this one holds, as its parent or as the `resources run` whose key `env` carries, so a place of its own would wait behind it forever; null when there is none. */
+export function parentPlace(queue, env = process.env) {
   const key = env[PLACE_VARIABLE];
-  return queue.list().some((row) => row.resource === 'cpu' && row.state === 'holding' && (row.pid === process.ppid || (Boolean(key) && row.key === key)));
+  return queue.list().find((row) => row.resource === 'cpu' && row.state === 'holding' && (row.pid === process.ppid || (Boolean(key) && row.key === key))) ?? null;
 }
+
+/** The fields of the run lines of `step` that say whose run it is, as its places say it. */
+export const runFields = (step) => {
+  const { holder, agent, project } = placeFields({ step });
+  return { holder, agent, project };
+};
 
 /** What `step` answers when the queue gave it no place for `check`, `why` being the reason. */
 export const noPlaceFor = (step, check, why) => `The queue gave ${step} no place for ${check}: ${why}. Call ${step} again.`;
 
-/** Joins the queue with `place` and keeps it alive; answers `{ end(outcome) }` that gives it back as `done`, `failed` or `stopped`. Throws when the queue gives no place or `signal` aborts the wait for it. */
+/** Joins the queue with `place` and keeps it alive; answers `{ resource, key, short, end(outcome) }`, `end` giving it back as `done`, `failed` or `stopped`. Throws when the queue gives no place or `signal` aborts the wait for it. */
 export async function takePlace(queue, place, { signal } = {}) {
   const held = await queue.join(place, { signal });
   const beating = new AbortController();
   const beat = keepAlive(queue, held, { heartbeatMs: Math.min(HEARTBEAT_MS, (place.minutes * MINUTE_MS) / 2), signal: beating.signal });
   return {
+    resource: held.resource,
+    key: held.key,
+    short: held.short === true,
     async end(outcome) {
       beating.abort();
       await beat;

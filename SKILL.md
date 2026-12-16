@@ -42,6 +42,8 @@ When `record` is null and `edited` lists files, the team was made by hand: its f
 
 ## Another kit
 
+How the kit at hand is found, how you write the profile of a kit nobody described, and what the owner is told and asked about it, is in [guide.md](guide.md#the-kit-at-hand).
+
 The team runs on the default kit, Iskandarus/autopilot-kit, unless the owner asks for another one; never ask every owner about the kit. When they do, the spec's `kit` holds its `source`, a git address with no password, and no user name in an https address, and `ref`, a tag ([references/questions.md](references/questions.md#another-kit)). The build checks a kit from any other source statically against [references/kit-contract.md](references/kit-contract.md), never running its code, and takes the pull request and issue templates and the test cases doc from that tag only when it passes, on the first build and on every edit. A kit that fails stops the build before anything is written, exit 1, with `the kit at <ref> of <source> is not fit to build a team, and nothing was written; it lacks:` and one `- <item>` line per missing item: tell the owner what it lacks, in their language, and build again only once they name a fit tag or drop the `kit`. A kit that cannot be fetched stops the same way before any write, with `the kit at <ref> of <source> cannot be read, and nothing was written: <reason>`: a wrong address or tag, or no network; tell the owner and ask for the right address or tag.
 
 When `edit/read.mjs` lists a kit under `kits`, the project holds that example kit already: say so in your first message, and plan the team on it, its spec's `kit` the example's source and pin with the example of `specs/kits/` as its `profile`, never on another kit unless the owner says so. The setup installs nothing of it and says the owner updates it by its own way ([references/setup/installed-kit.md](references/setup/installed-kit.md)). A folder that looks like another kit's, with no entry under `kits`, is asked about in plain words before the plan.
@@ -50,7 +52,7 @@ A kit of another shape, or one without tags, is named with a `profile`, the desc
 
 ## The summary and the go
 
-Show the summary in the shape the guide gives: every role with the reason it is there, the testers, the choices not taken with their reasons, the language, where the questions will reach the owner, who merges, the secrets by name and the first tasks. Then ask in one line whether to build it. Change it and show it again until the owner says go.
+Show the summary in the shape the guide gives: every role with the reason it is there, the testers, the choices not taken with their reasons, the language, where the questions will reach the owner, who merges, the secrets by name and the first tasks, and on a kit other than the default one what it has, what it lacks with what is done instead, and what it has beyond. Then ask in one line whether to build it. Change it and show it again until the owner says go.
 
 ## After the go
 

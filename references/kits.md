@@ -2,6 +2,8 @@
 
 What eight kits of the same kind as the default one have and lack. The survey was made on 2026-12-14 from each kit's own repository and documents, read on the web with nothing downloaded or run. Kits change, so a kit is read again before a team is built on it, and its profile ([kit-contract.md](kit-contract.md#the-profile)) is what the check compares with the kit's files.
 
+Example profiles of three of them, spec-kit, BMAD-METHOD and ccpm, each read at its pin with nothing of it run, are in [specs/kits/](../specs/kits/); [the guide](../guide.md#the-kit-at-hand) says how the creator writes one for a kit it has none for.
+
 The kits are not smaller copies of one another: they differ in shape. What nearly all of them share is small: a way to put files into the project, a list of tasks an agent reads and marks, a command that starts the work, and state on disk. Everything else is there in some and absent in others, which is why the core of a profile is short.
 
 ## What each has and lacks

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { CLONE } from '../../support.mjs';
 import { firstTasks } from '../../../build/spec/first-tasks.mjs';
 import { KINDS } from '../../../build/spec/regression.mjs';
+import { BANNED_AT_CLIENT_LEVEL } from './client-words.mjs';
 
 const read = (path) => readFileSync(new URL(path, `file:///${CLONE.replace(/\\/g, '/')}`), 'utf8');
 
@@ -18,8 +19,6 @@ test('TC-regression-question-06 the guide spec table names every kind and the qu
   const rows = (next === -1 ? client : client.slice(0, next)).split('\n').filter((line) => line.startsWith('|'));
   assert.ok(rows.some((line) => { const cells = line.split('|').slice(1, -1); return cells.length === 2 && cells[1].includes('`regression`'); }), 'no Client row decides regression');
 });
-
-const BANNED_AT_CLIENT_LEVEL = ['database', 'api', 'ci', 'migration', 'repository', 'framework', 'stack', 'deploy', 'lint', 'docker', 'node'];
 
 test('TC-regression-question-06 the guide gives a catalogue task the build takes, and the Client question holds no banned word', () => {
   const row = read('guide.md').split('\n').find((line) => line.startsWith('| `regression`'));

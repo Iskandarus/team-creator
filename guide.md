@@ -14,6 +14,22 @@ How the `/autopilot-creator` skill goes from the first question to the pull requ
 
 A Developer's "decide yourself" gets one line in the next message, naming the topic: the choice, because of what, instead of what, as "**Extra linter:** I chose X because Y, not Z."
 
+## The kit at hand
+
+The team runs on one kit, and the creator knows which before the plan, taking the first of these that holds:
+
+1. A kit installed in the project, which `kits` of `edit/read.mjs` names: an example kit of [specs/kits/](specs/kits/) whose marks the commit `HEAD` holds. The team is planned on it with that example as its profile, and the setup installs nothing of it ([installed-kit.md](references/setup/installed-kit.md)). A folder that looks like a kit's, with no entry under `kits`, is asked about in plain words before the plan.
+2. Else the kit the owner names in their own words, a fork or a kit of other people: its address and its tag, or its commit when it has no tag ([questions.md](references/questions.md#another-kit)).
+3. Else the default kit, Iskandarus/autopilot-kit, and the spec has no `kit`; nobody is asked about it.
+
+**Its profile.** A kit of `specs/kits/` takes its example as its profile, and a fork of the default kit may go without one, checked against [the contract](references/kit-contract.md#the-contract). For any other kit the creator writes the profile from the kit's own files before the summary. `node <this folder>/setup/kit-check/browse.mjs --from <source> --ref <tag>` (`--commit <40 hex>` for a kit with no tag) lists the kit's files, and with `--file <path>` prints one; it reads them as text and runs nothing of the kit, so the kit's code stays unrun while the creator writes its profile, and the check against that profile is static, before anything of the kit is installed. The creator reads its README, its install guide, its commands and its task list, and fills the fields of [the profile](references/kit-contract.md#the-profile): the source and the pin, the way it is installed and the steps outside the project, each capability with the commands and files that prove it, what it has beyond, its state folders and its marks; what the files do not confirm is `lacks`. The draft is a file in the session's scratchpad, never in the project, which stays as it was until the owner's go. `node <this folder>/setup/kit-check/describe.mjs --profile <draft>` reads the kit at the pin the same way and answers what it has, lacks and has beyond, or the items the kit does not hold, which the creator corrects in the draft from the kit's own files until the answer is ok. The spec takes the draft inline as `kit.profile`, and the draft is removed after the build.
+
+**On the strict form** a text of the profile holds only what a keyboard types, since the record takes the profile into git and the spec refuses a character past `form.maxCodePoint`: a mark a keyboard cannot type, such as a check sign that marks a finished task, is written as `[x]`.
+
+**What the team does without.** The documents of the team name nothing the kit lacks and say what is done instead ([the table](references/kit-contract.md#the-documents-of-a-team)). Of what the kit lacks, the owner chooses only about `ownerQuestions` and `board`, since those two change how the owner works: without `ownerQuestions` the team's questions wait in the chat and never reach the owner's phone, so the channel is `chat`, and without `board` there is no board to look at, the task list being the state of the work. Each is one question in plain words ([questions.md](references/questions.md#another-kit)): that kit and that way of working, or the default kit. Everything else it lacks is stated in the summary, never asked. Testers the kit cannot serve, on a kit that lacks `testers`, are left out of the team, the cases proven by the tests the checks run; the creator tells the owner so before the build, in the summary, and the pull request names them. `service` and `worktrees` are left out of the spec on a kit with no use for them, as [kit-in-spec.md](references/setup/kit-in-spec.md) says.
+
+**Its stops.** The build stops before any write on a profile the spec reader refuses or a kit that does not hold what its profile names; the lines and what each means are in [A described kit in a team spec](references/kit-contract.md#a-described-kit-in-a-team-spec). Tell the owner the line in plain words, correct the draft from the kit's own files where it is the profile's fault, and build again.
+
 ## Before the summary: the checklist
 
 - The row of the decision table is chosen, or a combination of rows, and each of its fields (roles, checks, proof, design source, form rules, security paths) is answered or decided.
@@ -37,6 +53,7 @@ One message, in the owner's language, in this order, with these headings:
 6. **Merges**: who merges, and how.
 7. **Secrets**: the names of the variables, and that their values never pass through the chat.
 8. **First tasks**: the first rows of the roadmap, in order, and the regression chosen or that there is none.
+9. **Kit**: only for a kit other than the default one: the kit and its pin, what it has, what it lacks with what is done instead, the testers it cannot serve, and what it has beyond, as `describe.mjs` answered on its profile ([The kit at hand](#the-kit-at-hand)).
 
 Each heading is bold and followed by a colon, `**Questions**: ...`, or stands alone on its line, so the owner finds it at a glance; under **Questions** say "the Telegram bot" or "the chat" in those words.
 

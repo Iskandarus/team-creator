@@ -1,0 +1,63 @@
+{
+  "source": "https://github.com/github/spec-kit",
+  "pin": {
+    "tag": "v1.5.1"
+  },
+  "install": {
+    "way": "command",
+    "run": "uvx --from git+https://github.com/github/spec-kit.git@v1.5.1 specify init --here --force --non-interactive --integration claude",
+    "outside": [
+      "Install uv (https://docs.astral.sh/uv/) with Python 3.11 or newer: the kit's installer runs through uvx."
+    ]
+  },
+  "capabilities": {
+    "start": {
+      "commands": [
+        { "run": "/speckit-implement", "held": "templates/commands/implement.md" }
+      ]
+    },
+    "tasks": {
+      "files": [
+        "templates/tasks-template.md: text - [ ] T001"
+      ],
+      "commands": [
+        { "run": "/speckit-tasks", "held": "templates/commands/tasks.md" }
+      ],
+      "words": {
+        "task": "task",
+        "done": "[X]"
+      }
+    },
+    "update": {
+      "commands": [
+        { "run": "specify integration upgrade claude", "held": "docs/upgrade.md" }
+      ]
+    },
+    "config": "lacks",
+    "worktrees": "lacks",
+    "formCheck": "lacks",
+    "commitHooks": "lacks",
+    "board": "lacks",
+    "roadmap": "lacks",
+    "ownerQuestions": "lacks",
+    "testers": "lacks",
+    "review": "lacks",
+    "journal": "lacks",
+    "cloudChecks": "lacks",
+    "longRuns": "lacks"
+  },
+  "beyond": [
+    {
+      "name": "Clarify",
+      "sentence": "Before the plan, the kit asks up to five questions on the spec of a feature in the chat and writes the answers into the spec.",
+      "run": "/speckit-clarify",
+      "held": "templates/commands/clarify.md"
+    },
+    {
+      "name": "Analyze",
+      "sentence": "Once the tasks are written, the kit checks the spec, the plan and the tasks against one another and changes none of them.",
+      "run": "/speckit-analyze",
+      "held": "templates/commands/analyze.md"
+    }
+  ]
+}

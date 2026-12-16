@@ -62,7 +62,7 @@ The owner's answers name paths, commands, files and parts that the spec must car
 
 ## The team spec
 
-A JSON object; the build refuses a field it does not know and names it. Models of whole specs are in [specs/](specs/): a Go command line tool, a Python data pipeline, a web front end and the first project's team.
+A JSON object; the build refuses a field it does not know and names it. Models of whole specs are in [specs/](specs/): a Go command line tool, a Python data pipeline, a web front end and the first project's team. [specs/kits/](specs/kits/) holds example profiles of three real kits of other people, each read at its pin with `setup/kit-check/browse.mjs` and running nothing of it: `spec-kit.json` (installed by its own command at a tag, and lacking most capabilities), `bmad-method.json` (BMAD-METHOD, with bmad-loop as a step outside the project: a configuration it writes itself, its own words and board states, and parts beyond the default kit) and `ccpm.json` (pinned by a commit and copied into `.claude/skills/ccpm/`). Each is the `profile` of a spec's `kit` (below) on that kit, a model of a profile and not of a spec: the default team and the recorded runs are built from the specs of `specs/` and `runs/` alone.
 
 | Field | What it holds |
 | --- | --- |

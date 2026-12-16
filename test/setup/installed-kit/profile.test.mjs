@@ -1,10 +1,13 @@
 import { INSTALLED } from './support.mjs';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { exampleProfile, storedProfile } from '../../build/example-kits/support.mjs';
-import { exampleKit } from '../../build/example-kits/fixtures.mjs';
+import { FIXTURES, exampleKit } from '../../build/example-kits/fixtures.mjs';
+import { fakeKit } from '../kit-check/support.mjs';
 import { describeProfile, noSuchSource, shippedProfile } from '../kit-profile/support.mjs';
-import { removeTempFolders } from '../../support.mjs';
+import { KIT, removeTempFolders } from '../../support.mjs';
 
 after(removeTempFolders);
 
@@ -38,25 +41,41 @@ test('TC-installed-kit-05 a profile with marks whose configuration file maps boa
   assert.deepEqual(run.left, []);
 });
 
-test('a profile with marks and the board of the default kit is refused before anything is fetched', () => {
-  const profile = shippedProfile({ source: noSuchSource(), marks: ['scripts/autopilot/skill.mjs'] });
+const DEFAULT_REFUSAL = "kit profile: marks cannot go with the board of the default kit, since only an install writes the board's number into autopilot.config.json.";
+const OWN_STATES = { todo: 'Todo', doing: 'Doing', done: 'Done' };
+
+/** `profile` with the board of the default kit, its status step and its loader, and the default states or `words`. */
+function withDefaultBoard(profile, words) {
+  const { board, config } = shippedProfile().capabilities;
+  return { ...profile, capabilities: { ...profile.capabilities, board: { ...board, ...(words === undefined ? {} : { words }) }, config } };
+}
+
+const DEFAULT_BOARD_FILES = ['scripts/autopilot/skill.mjs', 'scripts/autopilot/config/load.mjs'];
+
+/** A kit at the spec-kit tag that holds the spec-kit fixture and the default kit's status step and loader. */
+function specKitWithDefaultBoard() {
+  const board = Object.fromEntries(DEFAULT_BOARD_FILES.map((path) => [path, readFileSync(join(KIT, path), 'utf8')]));
+  return fakeKit(storedProfile('spec-kit').pin.tag, { files: { ...FIXTURES['spec-kit'].texts, ...board } });
+}
+
+test('TC-installed-kit-06 the spec-kit example with its mark and the board of the default kit is refused before anything is fetched', () => {
+  const profile = withDefaultBoard({ ...storedProfile('spec-kit'), source: noSuchSource(), marks: ['.specify/integration.json'] });
 
   const run = describeProfile(profile);
 
   assert.equal(run.status, 1, run.stderr);
-  assert.equal(run.stdout, `${JSON.stringify({ ok: false, reason: "kit profile: marks cannot go with the board of the default kit, since only an install writes the board's number into autopilot.config.json." })}\n`);
+  assert.equal(run.stdout, `${JSON.stringify({ ok: false, reason: DEFAULT_REFUSAL })}\n`);
   assert.deepEqual(run.left, []);
 });
 
-test('a profile with marks and the default kit board with states of its own is read', () => {
-  const shipped = shippedProfile();
-  const board = { ...shipped.capabilities.board, words: { todo: 'Todo', doing: 'Doing', done: 'Done' } };
-  const profile = { ...shipped, source: noSuchSource(), marks: ['scripts/autopilot/skill.mjs'], capabilities: { ...shipped.capabilities, board } };
+test('TC-installed-kit-06 the spec-kit example with its mark, the default status step and states of its own is read', () => {
+  const kit = specKitWithDefaultBoard();
+  const profile = withDefaultBoard({ ...exampleProfile('spec-kit', kit), marks: ['.specify/integration.json'] }, OWN_STATES);
 
   const run = describeProfile(profile);
 
-  assert.equal(run.status, 1, run.stderr);
-  assert.equal(JSON.parse(run.stdout).reason.startsWith('kit profile:'), false, run.stdout);
+  assert.equal(run.status, 0, run.stdout);
+  assert.equal(JSON.parse(run.stdout).ok, true, run.stdout);
 });
 
 test('the static check does not look for the marks of a profile in its kit', () => {

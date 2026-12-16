@@ -9,7 +9,7 @@ import { lockBytes, onDisk, sameContent } from '../../.kit/kit/scripts/autopilot
 import { sha256 } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { isGitFolder } from '../kit-check/profile/items.mjs';
 import { projectPath } from '../kit-check/profile/project/into.mjs';
-import { byCodePoint, folded, sharedPlace } from '../kit-check/profile/project/places.mjs';
+import { byCodePoint, folded, plainParts, sharedPlace } from '../kit-check/profile/project/places.mjs';
 import { SetupError } from '../state.mjs';
 import { recordPaths } from './command/instructions/held.mjs';
 import { heldSource } from './held.mjs';
@@ -17,10 +17,8 @@ import { heldSource } from './held.mjs';
 const ENTRY = /^(\d{6}) (\w+) ([0-9a-f]+)$/;
 const REGULAR = ['100644', '100755'];
 
-const ANOTHER_NAME = /[. ]$|~\d|[:\\]|^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
-
-/** Whether `path` names one file of a project on every file system: no part git's own, and none Windows reads as another name (a trailing dot or space, a short name with `~`, a stream after `:`, a device). */
-const isPlainPath = (path) => pathProblem(path) === null && !path.split('/').some((part) => isGitFolder(part) || ANOTHER_NAME.test(part));
+/** Whether `path` names one file of a project on every file system: no part git's own, and every part plain (see plainParts). */
+const isPlainPath = (path) => pathProblem(path) === null && plainParts(path) && !path.split('/').some(isGitFolder);
 
 /** Every entry of the tree of `commit` in `bare` by its path, as `{mode, object}`. */
 function treeOf(bare, commit) {

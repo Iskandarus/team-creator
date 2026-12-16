@@ -1,4 +1,4 @@
-// The places of a project the team keeps its files in, compared the way Windows folds names: the team's own, where a kit never writes, the personal files of Claude Code, which no kit writes, the shared files every agent reads, which a kit may write, and the places the build writes; judged for a file a kit writes and for a folder a kit is copied into.
+// The places of a project the team keeps its files in, compared the way Windows folds names: the team's own, where a kit never writes, the personal files of Claude Code, which no kit writes, the shared files every agent reads, which a kit may write, and the places the build writes; judged for a file a kit writes and for a folder a kit is copied into, beside the plain names a copy may write.
 
 import { CONFIG_FILE } from '../../../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE, TEAM_RECORD } from '../../../../.kit/kit/scripts/autopilot/kit/project.mjs';
@@ -6,8 +6,13 @@ import { LOCK_FILE, TEAM_RECORD } from '../../../../.kit/kit/scripts/autopilot/k
 /** The folders whose files are the team's, as a state folder of a kit may not hide them. */
 export const TEAM_FOLDERS = ['.claude/agents/', '.github/', '.github/issue_template/', 'docs/workflow/', 'docs/workflow/autopilot/', 'docs/ops/', 'docs/cases/'];
 
-/** `path` as Windows takes it: each part without its trailing dots and spaces, case folded. */
-export const folded = (path) => path.split('/').map((part) => part.replace(/[. ]+$/, '')).join('/').toLowerCase();
+/** `path` as Windows takes it: each part without its trailing dots and spaces, folded past what any file system folds for case and Unicode form. */
+export const folded = (path) => path.normalize('NFC').split('/').map((part) => part.replace(/[. ]+$/, '')).join('/').toUpperCase().toLowerCase().normalize('NFC');
+
+const ANOTHER_NAME = /[^ -~]|[. ]$|~\d|[:\\]|^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
+
+/** Whether every part of `path` names itself on every file system: printable ASCII, and none Windows reads as another name (a trailing dot or space, a short name with `~`, a stream after `:`, a backslash, a device). */
+export const plainParts = (path) => !path.split('/').some((part) => ANOTHER_NAME.test(part));
 
 const TEAM = { files: ['claude.md', CONFIG_FILE.toLowerCase()], folders: ['.claude/agents/'], kept: ['.claude', '.claude/agents'] };
 const LOCAL = { files: ['.claude/settings.local.json', 'claude.local.md'], folders: [] };

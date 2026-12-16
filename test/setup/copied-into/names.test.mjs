@@ -1,9 +1,10 @@
-import { RUNS, TEXTS, intoSpec, treeKit } from './support.mjs';
+import { FROM, RUNS, TEXTS, intoProfile, intoSpec, treeKit } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { loopOf, loopSpec, mergedTeam } from '../../build/described-kit/support.mjs';
 import { git, removeTempFolders } from '../../support.mjs';
-import { assertNothingWritten, namedSetup } from '../named-kit/support.mjs';
+import { bytesAt } from '../copied-kit/support.mjs';
+import { assertNothingWritten, nameKitInSpecCopy, namedSetup } from '../named-kit/support.mjs';
 import { lines, runSetup } from '../support.mjs';
 
 after(removeTempFolders);
@@ -15,9 +16,8 @@ const intoTree = (extra) => treeKit({ ...TEXTS, ...extra }, [RUNS]);
 
 const cannot = (kit, problem) => `the kit at ${kit.commit} of ${kit.url} cannot be copied, and nothing was written: ${problem}`;
 
-/** The merged team on `kit` described by `spec`; runs the setup and holds it to stopping with `problem` last on stderr, having written nothing. */
-async function assertStopsWith(kit, spec, problem) {
-  const project = mergedTeam(spec);
+/** The merged team on `kit` described by `spec`, or `project`; runs the setup and holds it to stopping with `problem` last on stderr, having written nothing. */
+async function assertStopsWith(kit, spec, problem, project = mergedTeam(spec)) {
   const fake = namedSetup();
 
   const run = await runSetup(project.repo, fake.env);
@@ -64,4 +64,38 @@ test('TC-copy-team-places-06 a short name in a same-path kit that copies .claude
   const { kit, spec } = samePath({ '.claude/skills/loop/SKILL.md': '---\nname: loop\n---\n', [path]: 'a short name\n' }, ['.claude/skills/loop/']);
 
   await assertStopsWith(kit, spec, notPlain(path));
+});
+
+for (const path of ['skill/loop/COM\u00b9', 'skill/loop/lpt\u00b3.txt', 'skill/loop/caf\u00e9.md']) {
+  test(`TC-copy-team-places-07 a name with a character outside printable ASCII in a kit copied into .claude/skills/loop/ stops the setup before any write: ${JSON.stringify(path)}`, async () => {
+    const kit = intoTree({ [path]: 'not plain ASCII\n' });
+
+    await assertStopsWith(kit, intoSpec(kit), notPlain(path));
+  });
+}
+
+const SETTINGS = 'tools/loop/settings.toml';
+
+/** The spec on `kit` copying skill/loop/ into tools/loop/, whose own configuration the build writes at SETTINGS. */
+const settingsSpec = (kit) => loopSpec({
+  source: kit.url,
+  commit: kit.commit,
+  profile: intoProfile(kit, {
+    install: { into: { from: FROM, to: 'tools/loop/' } },
+    capabilities: {
+      start: { commands: [{ run: 'bash tools/loop/loop.sh', held: `${FROM}loop.sh` }] },
+      formCheck: { commands: [{ run: 'bash tools/loop/check.sh', held: `${FROM}check.sh` }] },
+      config: { files: [`${FROM}loop.sh`], file: { path: SETTINGS, format: 'toml', values: [{ key: 'name', answer: 'project.name' }] } },
+    },
+  }),
+});
+
+test("TC-copy-team-places-07 a long s that folds onto the kit's recorded configuration, with the build's bytes, stops the setup as a name that is not plain", async () => {
+  const project = mergedTeam(settingsSpec(intoTree({})));
+  const path = `${FROM}\u017fettings.toml`;
+  const kit = intoTree({ [path]: bytesAt(project.repo, 'main', SETTINGS) });
+  const spec = settingsSpec(kit);
+  nameKitInSpecCopy(project.repo, spec.kit);
+
+  await assertStopsWith(kit, spec, notPlain(path), project);
 });

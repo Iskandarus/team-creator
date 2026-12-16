@@ -38,3 +38,7 @@ test('every file the build writes is a place of the team, the build or the share
 test("the owner's local settings and notes are places of the team, compared case-folded", () => {
   for (const to of ['.claude/settings.local.json/', 'CLAUDE.local.md/', '.Claude/Settings.Local.json/x/', 'claude.LOCAL.md/']) assert.ok(onTeamPlace(to), to);
 });
+
+test('TC-copy-team-places-07 the one fold of the places folds a long s as a file system that ignores case may, so .claude/agents spelt with one is the team\'s', () => {
+  assert.equal(placeOf('.claude/agent\u017f/x.md'), 'team');
+});

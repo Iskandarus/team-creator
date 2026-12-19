@@ -2,7 +2,7 @@
 
 import { git } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { specOn } from '../../build/described-kit/support.mjs';
+import { commitFiles, specOn } from '../../build/described-kit/support.mjs';
 import { statusOf } from '../kit-check/named-kit.mjs';
 import { heldState } from '../copied-kit/support.mjs';
 import { BRANCH } from '../named-kit/support.mjs';
@@ -21,6 +21,14 @@ export const entrySpec = (kit, { capabilities = {}, ...changes } = {}) => specOn
 
 /** The subjects of the commits of the setup branch of `repo` over main, the oldest first. */
 export const subjectsOn = (repo) => git(['log', '--reverse', '--format=%s', `main..${BRANCH}`], repo).split('\n').filter(Boolean);
+
+/** Makes `git add` of the kit's task file `path` fail in `repo` once it holds a first task, after the kit commit, by a required filter of the owner. */
+export function refuseFirstTasks(repo, path) {
+  commitFiles(repo, { '.gitattributes': `${path} filter=no-tasks\n` }, 'Filter the task list');
+  git(['config', 'filter.no-tasks.clean', "awk '/Read a CSV/ { exit 1 } { print }'"], repo);
+  git(['config', 'filter.no-tasks.smudge', 'cat'], repo);
+  git(['config', 'filter.no-tasks.required', 'true'], repo);
+}
 
 const LATER_CALLS = ['pr create', 'issue create', 'label', 'project'];
 

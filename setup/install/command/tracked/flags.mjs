@@ -10,7 +10,7 @@ export const FLAGS = [
 ];
 
 /** The tag of each path of an index listed by `git ls-files -s -v -z`. */
-const tagsOf = (listed) => new Map(listed.split('\0').filter(Boolean).map((entry) => [entry.slice(entry.indexOf('\t') + 1), entry[0]]));
+export const tagsOf = (listed) => new Map(listed.split('\0').filter(Boolean).map((entry) => [entry.slice(entry.indexOf('\t') + 1), entry[0]]));
 
 /** The tags of the index of `root` now, or null when git cannot list them. */
 function tagsNow(root) {
@@ -34,7 +34,7 @@ function flagsTo(root, kept, on, gitOk, listed) {
 }
 
 /** Clears the flags the installer set at paths of the index `kept` holds; answers the steps that failed, and adds to `listed` the paths they name in short. */
-export const addedFlagsOff = (root, kept, gitOk, listed = []) => flagsTo(root, kept, false, gitOk, listed);
+export const addedFlagsOff = (root, kept, gitOk, listed) => flagsTo(root, kept, false, gitOk, listed);
 
 /** Sets again the flags the installer cleared at paths of the index `kept` holds; answers the steps that failed, and adds to `listed` the paths they name in short. */
-export const clearedFlagsOn = (root, kept, gitOk, listed = []) => flagsTo(root, kept, true, gitOk, listed);
+export const clearedFlagsOn = (root, kept, gitOk, listed) => flagsTo(root, kept, true, gitOk, listed);

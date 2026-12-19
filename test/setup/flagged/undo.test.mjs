@@ -1,6 +1,6 @@
 import { git, removeTempFolders } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { commitFiles, mergedTeam } from '../../build/described-kit/support.mjs';
@@ -16,33 +16,33 @@ const NOTES = 'docs/notes.md';
 const LOOP = `${TO}loop.sh`;
 const CONFIG = 'autopilot.config.json';
 
-/** The branches of `repo`, its index with every flag, and the bytes of `path` on disk. */
-const ownersState = (repo, path) => ({
+/** The branches of `repo`, its index with every flag, and the bytes and the mode on disk of `paths`. */
+const ownersState = (repo, paths) => ({
   branches: git(['branch', '--format=%(refname:short) %(objectname)'], repo),
   index: git(['ls-files', '-s', '-v'], repo).split('\n'),
-  bytes: readFileSync(join(repo, path), 'utf8'),
+  files: paths.map((path) => [path, readFileSync(join(repo, path), 'utf8'), lstatSync(join(repo, path)).mode]),
 });
 
-/** Runs the setup on `repo` and asserts that it stopped at a step git failed, undone with no step left, with `path`, the branches and the index as the owner had them. */
-async function assertOwnersBack(repo, path) {
-  const before = ownersState(repo, path);
+/** Runs the setup on `repo` and asserts that it stopped at a step git failed, undone with no step left, with `paths`, the branches and the index as the owner had them. */
+async function assertOwnersBack(repo, ...paths) {
+  const before = ownersState(repo, paths);
 
   const run = await runSetup(repo, namedSetup().env);
 
   assert.equal(run.status, 1, run.stdout);
   assert.ok(lines(run.stderr).at(-1).endsWith(REMOVED), run.stderr);
-  assert.deepEqual(ownersState(repo, path), before);
+  assert.deepEqual(ownersState(repo, paths), before);
   assert.equal(git(['status', '--porcelain'], repo), '');
 }
 
-test("a failed setup of a copied kit leaves the owner's bytes of an assume-unchanged file, and the flag of one the kit commit held", async () => {
+test("a failed setup of a copied kit leaves the owner's bytes of an assume-unchanged file, and the mode and the flag of one the kit made running", async () => {
   const { repo } = mergedTeam(intoSpec(intoKit()));
   commitFiles(repo, { [NOTES]: '# Notes\n', [LOOP]: TEXTS[RUNS] }, 'Add the notes and a copy of the loop');
   refuseFirstTasks(repo, `${TO}tasks.md`);
   git(['update-index', '--assume-unchanged', '--', NOTES, LOOP], repo);
   writeFileSync(join(repo, NOTES), '# Mine\n');
 
-  await assertOwnersBack(repo, NOTES);
+  await assertOwnersBack(repo, NOTES, LOOP);
 });
 
 for (const flag of ['--skip-worktree', '--assume-unchanged']) {

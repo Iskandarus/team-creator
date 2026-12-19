@@ -1,4 +1,4 @@
-// The tracked files of a project its clone marks for git to take as unchanged, skip-worktree or assume-unchanged, which git status does not see: held before a kit's own installer runs, the stop at one it changed, and the undo that writes back from the bytes held those whose bytes changed.
+// The tracked files of a project its clone marks for git to take as unchanged, skip-worktree or assume-unchanged, which git status does not see: held before the setup makes its branch and again before a kit's own installer runs, the stop at one that installer changed, and the undo that writes the other tracked files from the index and these from the bytes held.
 
 import { tryGit } from '../../../../build/git.mjs';
 import { SetupError, listedAbove, namedPaths } from '../../../state.mjs';

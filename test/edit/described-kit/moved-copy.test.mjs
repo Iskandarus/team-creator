@@ -10,10 +10,11 @@ import { removeTempFolders } from '../../support.mjs';
 
 after(removeTempFolders);
 
+const BACK = `the owner puts install.into back to {"from":"${FROM}","to":"${TO}"} in the profile and runs the edit again`;
 const EXAMPLES = [
-  [{ from: FROM, to: 'tools/loop/' }, `the kit of the team on main is copied into ${TO}, and an edit does not copy it into tools/loop/; nothing was written`],
-  [undefined, `the kit of the team on main is copied into ${TO}, and an edit does not copy it to its own paths; nothing was written`],
-  [{ from: 'skill/', to: TO }, `the kit of the team on main is copied from ${FROM} into ${TO}, and an edit does not copy it from skill/; nothing was written`],
+  [{ from: FROM, to: 'tools/loop/' }, `the kit of the team on main is copied into ${TO}, and an edit does not copy it into tools/loop/; nothing was written; ${BACK}`],
+  [undefined, `the kit of the team on main is copied into ${TO}, and an edit does not copy it to its own paths; nothing was written; ${BACK}`],
+  [{ from: 'skill/', to: TO }, `the kit of the team on main is copied from ${FROM} into ${TO}, and an edit does not copy it from skill/; nothing was written; ${BACK}`],
 ];
 
 test('TC-copy-into-folder-07 an edit that changes install.into stops before any write, and one that keeps it passes', () => {

@@ -1,7 +1,10 @@
-import { GO, assertUndone, flagAll, installing, projectState, tagsIn, textAt, writeFiles } from './support.mjs';
+import { GO, assertUndone, flagAll, installing, projectState, repoHolding, tagsIn, textAt, writeFiles } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { git, removeTempFolders } from '../../../support.mjs';
+import { tryGit } from '../../../../build/git.mjs';
+import { holdFlagged } from '../../../../setup/install/command/tracked/flagged.mjs';
+import { SETUP_BRANCH, undoSteps } from '../../../../setup/kit-branch.mjs';
 import { commitFiles } from '../../../build/described-kit/support.mjs';
 import { runSetup } from '../../support.mjs';
 import { RUN, commandKit, commandSpec, mergedWithEnv } from '../support.mjs';
@@ -94,4 +97,17 @@ test('a failed installer in a sparse checkout leaves every file outside it off t
 
   assert.deepEqual((await assertAllBack(repo, { ...FAILING, KIT_INSTALL_EXTRA: { 'README.md': 'from the kit\n' } }, BROKE)).sort(), ['H', 'S']);
   assert.equal(git(['status', '--porcelain'], repo), '');
+});
+
+test('an undo in a clone flagged whole still names every step git failed', () => {
+  const repo = repoHolding(new Map([['a.md', 'a\n'], ['b.md', 'b\n']]));
+  git(['switch', '-q', '-c', SETUP_BRANCH], repo);
+  flagAll(repo, '--skip-worktree');
+  const flagged = holdFlagged(repo);
+  writeFiles(repo, [['.git/index.lock', '']]);
+
+  const { failed, branchRemoved } = undoSteps(repo, 'main', { fresh: [], flagged }, {}, (args, input) => tryGit(args, repo, input).ok);
+
+  assert.deepEqual(failed, ['unstage the kit', 'put back the tracked files', 'switch back to main', `delete the branch ${SETUP_BRANCH}`]);
+  assert.equal(branchRemoved, false);
 });

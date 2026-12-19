@@ -1,6 +1,8 @@
 // The steps of the setup the kit of a team has a use for: its install, the default board, the roadmap rows and where its first tasks go, read from the profile of the kit.
 
 import { configFileOf } from '../../build/render/kit/config/file.mjs';
+import { standsInProject } from '../../build/render/kit/form-check.mjs';
+import { nameOf } from '../../build/render/kit/named.mjs';
 import { kitOf } from '../../build/render/kit/value.mjs';
 import { LACKS } from '../kit-check/profile/capabilities.mjs';
 import { atProjectPaths } from '../kit-check/profile/project/into.mjs';
@@ -12,8 +14,9 @@ export const NO_ROADMAP = 'The kit has no roadmap: the setup adds no roadmap row
 export const OWN_ROADMAP = "The kit has a roadmap of its own: the setup adds no roadmap row, and the owner fills it by the kit's own instructions.";
 
 /** Where the first tasks of a kit that keeps them elsewhere than in GitHub issues go: the files of its task list, else its commands. */
-function taskPlace({ commands, files }) {
-  if (files.length > 0) return [...new Set(files.map(({ path }) => path))].join(', ');
+function taskPlace({ commands, files }, install) {
+  const inProject = standsInProject(install);
+  if (files.length > 0) return [...new Set(files.map(({ path }) => (inProject ? path : nameOf({ text: path, isFile: true }, inProject))))].join(', ');
   return `the place its own commands read them from, ${[...new Set(commands.map(({ run }) => `\`${run}\``))].join(', ')}`;
 }
 
@@ -53,7 +56,7 @@ export function stepsOf(spec) {
     board,
     kitBoard: board === 'mapped' ? mappedBoard(profile) : null,
     roadmap,
-    tasks: kit.inIssues ? 'issues' : taskPlace(profile.capabilities.tasks),
+    tasks: kit.inIssues ? 'issues' : taskPlace(profile.capabilities.tasks, profile.install),
     entry: kit.inIssues ? null : entryOf(profile.capabilities.tasks),
     updates: profile.capabilities.update !== LACKS && profile.capabilities.update.commands.some(({ held }) => held.item === 'scripts/autopilot/kit/kit.mjs: command update'),
     asks: kit.own.ask,

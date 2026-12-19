@@ -13,7 +13,7 @@ after(removeTempFolders);
 
 const PRESENT = "The kit is in the project already (.specify/integration.json): the setup installs nothing of it, and the owner updates it by the kit's own way.";
 const GO = "which the setup runs only after the owner's go";
-const TASKS = 'The kit keeps its tasks in templates/tasks-template.md: the owner adds these first tasks there, in this order:';
+const TASKS = "The kit keeps its tasks in `templates/tasks-template.md` in the kit's repository: the owner adds these first tasks there, in this order:";
 
 test('TC-installed-kit-04 a team on spec-kit, which main holds already, is built without its files and set up with nothing of it installed', async () => {
   const kit = exampleKit('spec-kit');
@@ -82,4 +82,26 @@ test('TC-installed-kit-07 a fork that asks by the default step, which main holds
   const registered = await runRegister(repo, fake.env);
 
   assert.equal(lines(registered.stdout)[0], 'Register csvtidy in the autopilot service:', registered.stdout);
+});
+
+test('TC-kit-task-line-05 the setup of a team on spec-kit prints its first tasks under the line that names the task file as a file of the kit\'s repository, and no line names it as a file of the project', async () => {
+  const kit = exampleKit('spec-kit');
+  const { repo } = goProject();
+  commitFiles(repo, { ...INSTALLED['spec-kit'].files, ...SPEC_KIT_SKILL }, 'Install spec-kit');
+  const spec = exampleSpec(exampleProfile('spec-kit', kit));
+  assert.equal(buildAway(repo, spec).status, 0);
+  assert.equal(proposeOn(repo).status, 0);
+  git(['merge', '-q', '--ff-only', BRANCH], repo);
+  git(['branch', '-q', '-D', BRANCH], repo);
+  git(['push', '-q', 'origin', 'main'], repo);
+
+  const run = await runSetup(repo, installerSetup().env);
+
+  assert.equal(run.status, 0, run.stderr);
+  const said = lines(run.stdout);
+  const at = said.indexOf(TASKS);
+  assert.notEqual(at, -1, run.stdout);
+  assert.deepEqual(said.slice(at + 1, at + 1 + spec.firstTasks.length), spec.firstTasks.map(({ title }, index) => `${index + 1}. ${title}`));
+  assert.deepEqual(said.filter((line) => line.includes('templates/tasks-template.md') && !line.includes("in the kit's repository")), []);
+  assert.equal(said.some((line) => line.startsWith('Filed ') && line.includes('first task')), false, run.stdout);
 });

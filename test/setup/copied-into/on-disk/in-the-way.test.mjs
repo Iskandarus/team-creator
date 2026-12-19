@@ -8,7 +8,7 @@ import { bytesAt } from '../../copied-kit/support.mjs';
 import { loopKit } from '../../kit-profile/support.mjs';
 import { BRANCH, LOCK, assertNothingWritten, namedSetup } from '../../named-kit/support.mjs';
 import { lines, runSetup } from '../../support.mjs';
-import { TEXTS, TO, intoKit, intoSpec, treeKit } from '../support.mjs';
+import { TEXTS, TO, intoKit, intoSpec, loopAt, treeKit } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -104,13 +104,6 @@ test('TC-copy-in-the-way-02 a hard link whose other name holds other bytes, or i
 
   assert.deepEqual([kept(docs).bytes, kept(docs).mtime], [LOOP_TEXT, LONG_AGO.toISOString()]);
   assert.deepEqual(kept(docs), held);
-});
-
-/** The loop spec on `kit`, copied at its own paths, with its loop at `loop`. */
-const loopAt = (kit, loop) => specOn(kit, {
-  install: { way: 'copy', files: [loop, 'tasks.md'] },
-  capabilities: { start: { commands: [{ run: `./${loop}`, held: loop }] } },
-  beyond: [{ name: 'stop word', sentence: 'The loop ends at the stop word.', run: `./${loop} --stop`, held: loop }],
 });
 
 test('TC-copy-in-the-way-03 a tracked plain file bin where a kit copied at its own paths needs a folder stops the setup with a line of its own on every system, and bin stays a file', async () => {

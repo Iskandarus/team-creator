@@ -8,7 +8,7 @@ import { bytesAt } from '../../copied-kit/support.mjs';
 import { loopKit } from '../../kit-profile/support.mjs';
 import { BRANCH, LOCK, assertNothingWritten, namedSetup } from '../../named-kit/support.mjs';
 import { lines, runSetup } from '../../support.mjs';
-import { TEXTS, TO, intoKit, intoSpec, treeKit } from '../support.mjs';
+import { TEXTS, TO, intoKit, intoSpec, loopAt, treeKit } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -22,13 +22,6 @@ const BIN_LOOP = 'bin/loop.sh';
 const REST = 'one path on a file system that ignores case, and nothing was written; the owner moves it aside on main and runs the setup again';
 const fileLine = (found, path) => `the project has ${found} where the kit copies ${path}, ${REST}`;
 const folderLine = (found, folder, path) => `the project has ${found} where the kit needs a folder ${folder} for ${path}, ${REST}`;
-
-/** The loop spec on `kit`, copied at its own paths, with its loop at `loop`. */
-const loopAt = (kit, loop) => specOn(kit, {
-  install: { way: 'copy', files: [loop, 'tasks.md'] },
-  capabilities: { start: { commands: [{ run: `./${loop}`, held: loop }] } },
-  beyond: [{ name: 'stop word', sentence: 'The loop ends at the stop word.', run: `./${loop} --stop`, held: loop }],
-});
 
 const loopSpecAt = (loop) => loopAt(loopKit({ paths: { loop } }), loop);
 
@@ -154,7 +147,7 @@ test('TC-copy-case-clash-03 a project that tracks both tasks.md and Tasks.md sto
   assert.equal(readFileSync(join(project.repo, 'Tasks.md'), 'utf8'), OWNERS);
 });
 
-test('a tracked Tasks.md a sparse checkout leaves off the disk stops the setup too, since the kit commit would hold tasks.md beside it', async () => {
+test('TC-copy-case-clash-05 a tracked Tasks.md a sparse checkout leaves off the disk stops the setup too, since the kit commit would hold tasks.md beside it', async () => {
   const project = mergedTeam(specOn(loopKit()));
   commitFiles(project.repo, { 'Tasks.md': OWNERS }, "Add the owner's file");
   git(['update-index', '--skip-worktree', 'Tasks.md'], project.repo);

@@ -19,8 +19,9 @@ export function holdFlagged(root) {
   const listed = tryGit(['ls-files', '-s', '-v', '-z'], root);
   if (!listed.ok) throw new Error(`git ls-files failed: ${listed.stderr}`);
   const paths = [...tagsOf(listed.raw)].filter(([, tag]) => flaggedTag(tag)).map(([path]) => path);
-  const modes = paths.map((path) => [path, modeAt(root, path)]).filter(([, mode]) => mode !== undefined);
-  return { index: listed.raw, bytes: new Map(paths.map((path) => [path, contentAt(root, path)])), modes: new Map(modes) };
+  const bytes = new Map(paths.map((path) => [path, contentAt(root, path)]));
+  const files = paths.filter((path) => Buffer.isBuffer(bytes.get(path)));
+  return { index: listed.raw, bytes, modes: new Map(files.map((path) => [path, modeAt(root, path)])) };
 }
 
 /** Whether what lies at `path` of `root` differs from what `flagged` holds there, one that cannot be read differing. */

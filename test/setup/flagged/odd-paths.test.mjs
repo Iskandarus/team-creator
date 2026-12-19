@@ -1,11 +1,14 @@
 import { git, removeTempFolders } from '../../support.mjs';
+import { COPIED } from '../copied-into/support.mjs';
 import { LOOP, REMOVED, TASKS, branchesOf, flaggedState, headOf, loopProject } from './support.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { commitFiles } from '../../build/described-kit/support.mjs';
+import { flagAll, tagsIn } from '../command-kit/instructions/support.mjs';
 import { refuseFirstTasks } from '../kit-task-list/support.mjs';
-import { namedSetup } from '../named-kit/support.mjs';
+import { BRANCH, LOCK, namedSetup } from '../named-kit/support.mjs';
 import { lines, runSetup } from '../support.mjs';
 
 after(removeTempFolders);
@@ -53,4 +56,24 @@ test('TC-unstage-flagged-index-10 the undo of a failed setup puts back a tracked
 
   await assertCoffeeBack(repo);
   assert.equal(readFileSync(join(repo, '.git', 'coffee'), 'utf8'), COFFEE);
+});
+
+test('TC-unstage-flagged-index-12 a copied kit is set up in a clone whose flagged files lie under a folder that is an ignored plain file on disk', async () => {
+  const repo = loopProject({ 'docs/n.md': '# N\n' });
+  commitFiles(repo, { '.gitignore': `${readFileSync(join(repo, '.gitignore'), 'utf8')}/docs\n` }, 'Ignore a file named docs');
+  flagAll(repo, '--skip-worktree', 'docs');
+  rmSync(join(repo, 'docs'), { recursive: true });
+  writeFileSync(join(repo, 'docs'), 'a plain file\n');
+  assert.equal(git(['status', '--porcelain'], repo), '');
+  const before = flaggedState(repo, [LOOP, 'docs']);
+
+  const run = await runSetup(repo, namedSetup().env);
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(headOf(repo), 'main');
+  assert.deepEqual(git(['diff', '--name-only', 'main', BRANCH], repo).split('\n').sort(), [...COPIED, LOCK].sort());
+  assert.deepEqual(flaggedState(repo, [LOOP, 'docs']), before);
+  assert.equal(tagsIn(repo).get('docs/n.md'), 'S');
+  assert.equal(existsSync(join(repo, 'docs/n.md')), false);
+  assert.equal(git(['status', '--porcelain'], repo), '');
 });

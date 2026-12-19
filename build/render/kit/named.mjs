@@ -30,7 +30,8 @@ const SUBJECTS = {
   longRuns: 'the long runs',
 };
 
-const nameOf = ({ text, isFile }, inProject) => `\`${text}\`${isFile && !inProject ? IN_REPOSITORY : ''}`;
+/** The `text` of an entry in backticks, a file as one of the kit's repository unless it stands `inProject`. */
+export const nameOf = ({ text, isFile }, inProject) => `\`${text}\`${isFile && !inProject ? IN_REPOSITORY : ''}`;
 
 const phraseOf = (entries, inProject) => spoken([...new Set(entries.map((entry) => nameOf(entry, inProject)))]);
 

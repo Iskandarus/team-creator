@@ -4,7 +4,7 @@ import { CONFIG_FILE } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { mcpOf } from '../../.kit/kit/scripts/autopilot/kit/seed/mcp.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { configOf } from './config.mjs';
-import { contextOf } from './context.mjs';
+import { contextOf, spoken } from './context.mjs';
 import { configFileOf, kitConfigText } from './kit/config/file.mjs';
 import { KIT_SEEDS, TEST_CASES, pinnedSeed, seededFiles } from './kit/seeds.mjs';
 import { kitOf } from './kit/value.mjs';
@@ -26,7 +26,7 @@ const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 const AGENTS = '.claude/agents/';
 
-/** Where the team's language rules go when the project keeps its own `CLAUDE.md`. */
+/** Where the team's language rules and its rule on kit files go when the project keeps its own `CLAUDE.md`. */
 export const LANGUAGE_ASIDE = '.claude/CLAUDE.md';
 
 const sectionIn = (text, heading) => {
@@ -38,19 +38,21 @@ const sectionIn = (text, heading) => {
 
 const STRINGS_RULE = /no interface string/i;
 
-function languageAside(spec, claude) {
+function languageAside(spec, claude, kit) {
   const strings = spec.rules.filter((rule) => [rule.title, ...rule.bullets].some((text) => STRINGS_RULE.test(text))).map(({ title, bullets }) => [`## ${title}`, '', ...bullets.map((bullet) => `- ${bullet}`)].join('\n'));
   const bullet = regressionBullet(spec.regression);
   const regression = bullet === null ? [] : [`## Regression\n\n- ${bullet}`];
-  const [title, rules] = bullet === null ? ['The language rules of the team', 'language rules'] : ['The language and regression rules of the team', 'language rules and its regression rule'];
+  const kitFiles = kit.has.update ? [sectionIn(claude, 'Kit files')] : [];
+  const named = [['language', 'language rules'], ...(bullet === null ? [] : [['regression', 'its regression rule']]), ...(kit.has.update ? [['kit file', 'its rule on kit files']] : [])];
+  const [title, rules] = [0, 1].map((index) => spoken(named.map((names) => names[index])));
   const intro = `The project keeps its own \`CLAUDE.md\`, and it stays as it is; Claude Code reads this file beside it, so the team's ${rules} hold here.`;
-  return `${[`# ${title}`, intro, sectionIn(claude, 'Language'), ...strings, ...regression].join('\n\n')}\n`;
+  return `${[`# The ${title} rules of the team`, intro, sectionIn(claude, 'Language'), ...strings, ...kitFiles, ...regression].join('\n\n')}\n`;
 }
 
 /** Whether `path` is where a team keeps one of its files, whatever its spec: an agent, the settings, the rules, a workflow doc, a template or the configuration. */
 export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', LANGUAGE_ASIDE, CONFIG_FILE, TEST_CASES, ...Object.keys(DOCS), ...KIT_SEEDS].includes(path);
 
-/** The team's files, the seeds and the starting text of the kit's own configuration read by `seed`; with `aside` the language rules go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`; `profile`, as `validProfile` gives it, is the kit every file is written for. */
+/** The team's files, the seeds and the starting text of the kit's own configuration read by `seed`; with `aside` the language rules and the rule on kit files go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`; `profile`, as `validProfile` gives it, is the kit every file is written for. */
 export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = shippedProfile() } = {}) {
   const kit = kitOf(profile);
   const { raw, config } = configOf(spec, kit);
@@ -62,7 +64,7 @@ export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = sh
   files.set('.claude/settings.json', json(settingsOf(config, kit)));
   if (kit.roadmapServer) files.set('.mcp.json', json(mcpOf(config)));
   files.set('CLAUDE.md', renderFile('claude.md', context));
-  if (aside) files.set(LANGUAGE_ASIDE, languageAside(spec, files.get('CLAUDE.md')));
+  if (aside) files.set(LANGUAGE_ASIDE, languageAside(spec, files.get('CLAUDE.md'), kit));
   for (const [path, template] of Object.entries(DOCS).filter(([path]) => !kit.unwritten.includes(path))) files.set(path, renderFile(template, context));
   for (const [path, text] of seededFiles(context, seed)) files.set(path, text);
   if (kit.own.config) files.set(CONFIG_FILE, json(raw));

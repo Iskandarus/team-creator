@@ -66,6 +66,14 @@ test('TC-copy-team-places-06 a short name in a same-path kit that copies .claude
   await assertStopsWith(kit, spec, notPlain(path));
 });
 
+for (const path of ['skill/loop/con .txt', 'skill/loop/NUL  .md', 'skill/loop/aux .d/x.md', 'skill/loop/CONIN$', 'skill/loop/conout$.log', 'skill/loop/conin$ .txt']) {
+  test(`TC-windows-device-names-01 a device name of Windows with spaces before its extension, or a console device, in a kit copied into .claude/skills/loop/ stops the setup before any write: "${path}"`, async () => {
+    const kit = intoTree({ [path]: 'a device\n' });
+
+    await assertStopsWith(kit, intoSpec(kit), notPlain(path));
+  });
+}
+
 for (const path of ['skill/loop/COM\u00b9', 'skill/loop/lpt\u00b3.txt', 'skill/loop/caf\u00e9.md']) {
   test(`TC-copy-team-places-07 a name with a character outside printable ASCII in a kit copied into .claude/skills/loop/ stops the setup before any write: ${JSON.stringify(path)}`, async () => {
     const kit = intoTree({ [path]: 'not plain ASCII\n' });

@@ -9,10 +9,14 @@ export const TEAM_FOLDERS = ['.claude/agents/', '.github/', '.github/issue_templ
 /** `path` as Windows takes it: each part without its trailing dots and spaces, folded past what any file system folds for case and Unicode form. */
 export const folded = (path) => path.normalize('NFC').split('/').map((part) => part.replace(/[. ]+$/, '')).join('/').toUpperCase().toLowerCase().normalize('NFC');
 
-const ANOTHER_NAME = /[^ -~]|[. ]$|~\d|[:\\]|^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
+const ANOTHER_NAME = /[^ -~]|[. ]$|~\d|[:\\]/;
+const DEVICE = /^(con|prn|aux|nul|conin\$|conout\$|com\d|lpt\d) *(\..*)?$/i;
+
+/** Whether the path part `part` is a device name of Windows, any case, followed by any spaces and then nothing or a dot and anything, as git for Windows refuses it. */
+export const isDevice = (part) => DEVICE.test(part);
 
 /** Whether every part of `path` names itself on every file system: printable ASCII, and none Windows reads as another name (a trailing dot or space, a short name with `~`, a stream after `:`, a backslash, a device). */
-export const plainParts = (path) => !path.split('/').some((part) => ANOTHER_NAME.test(part));
+export const plainParts = (path) => !path.split('/').some((part) => ANOTHER_NAME.test(part) || isDevice(part));
 
 const TEAM = { files: ['claude.md', CONFIG_FILE.toLowerCase()], folders: ['.claude/agents/'], kept: ['.claude', '.claude/agents'] };
 const LOCAL = { files: ['.claude/settings.local.json', 'claude.local.md'], folders: [] };

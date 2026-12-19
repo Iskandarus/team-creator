@@ -6,10 +6,10 @@ import { LACKS, itemsOf } from '../capabilities.mjs';
 import { DEFAULT_LOADER } from '../config-file.mjs';
 import { isGitFolder } from '../items.mjs';
 import { shippedProfile } from '../shipped.mjs';
+import { isDevice } from './places.mjs';
 
 const PART = String.raw`\.?[A-Za-z0-9_](?:[A-Za-z0-9._-]*[A-Za-z0-9_-])?`;
 const PATH = new RegExp(`^${PART}(?:/${PART})*/?$`);
-const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
 const LONGEST = 200;
 const EXAMPLES = fileURLToPath(new URL('../../../../specs/kits/', import.meta.url));
 
@@ -19,7 +19,7 @@ const MAPPED_BOARD = "cannot go with a configuration file that maps board.number
 const DEFAULT_BOARD = "cannot go with the board of the default kit, since only an install writes the board's number into autopilot.config.json";
 
 /** Whether `value` names one plain file, or a folder with a slash at its end, inside a project on every file system. */
-const isMark = (value) => typeof value === 'string' && value.length <= LONGEST && PATH.test(value) && !value.split('/').some((part) => isGitFolder(part) || DEVICE.test(part));
+const isMark = (value) => typeof value === 'string' && value.length <= LONGEST && PATH.test(value) && !value.split('/').some((part) => isGitFolder(part) || isDevice(part));
 
 const mapsBoardNumber = ({ config }) => config !== LACKS && (config.file?.values ?? []).some(({ answer }) => answer === 'board.number');
 

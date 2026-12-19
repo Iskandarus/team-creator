@@ -124,7 +124,8 @@
           "test/setup/register/health.test.mjs",
           "test/setup/command-kit/instructions/flags-many.test.mjs",
           "test/setup/command-kit/modes/many-files.test.mjs",
-          "test/setup/copied-into/on-disk/in-the-way.test.mjs"
+          "test/setup/copied-into/on-disk/in-the-way.test.mjs",
+          "test/setup/copied-into/on-disk/beside-devices.test.mjs"
         ],
         "local": true,
         "ownTemp": true

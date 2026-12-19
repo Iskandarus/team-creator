@@ -4,7 +4,7 @@ import { git, tempFolder } from '../../support.mjs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loopSpec } from '../../build/described-kit/support.mjs';
+import { loopSpec, specOn } from '../../build/described-kit/support.mjs';
 import { KitTree } from '../kit-check/tree.mjs';
 import { KEYS } from '../kit-profile/support.mjs';
 
@@ -96,3 +96,10 @@ export function treeKit(texts, runs = []) {
   git(['config', 'uploadpack.allowAnySHA1InWant', 'true'], bare);
   return { bare, url: pathToFileURL(bare).href, commit };
 }
+
+/** The loop spec on `kit`, copied at its own paths, with its loop at `loop`. */
+export const loopAt = (kit, loop) => specOn(kit, {
+  install: { way: 'copy', files: [loop, 'tasks.md'] },
+  capabilities: { start: { commands: [{ run: `./${loop}`, held: loop }] } },
+  beyond: [{ name: 'stop word', sentence: 'The loop ends at the stop word.', run: `./${loop} --stop`, held: loop }],
+});

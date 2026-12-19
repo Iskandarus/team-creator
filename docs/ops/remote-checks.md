@@ -7,10 +7,10 @@ The unit suite of this repository runs in a one-off container on AWS Fargate Spo
 | Check | Mark | Where | Why |
 | --- | --- | --- | --- |
 | `check-repo-form` | none | this computer | the form check is always local, takes seconds and reads the files git knows |
-| `unit suite (this computer only)` | `local` | this computer | it runs the ten test files below, which cannot pass in the container or prove their point only on Windows |
+| `unit suite (this computer only)` | `local` | this computer | it runs the eleven test files below, which cannot pass in the container or prove their point only on Windows |
 | `unit suite` | none | cloud | the whole suite, `node scripts/test.mjs`, which needs only the committed files and fetches the kit itself |
 
-The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these ten files too, where they skip or hold, so every test runs at least once where it can.
+The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these eleven files too, where they skip or hold, so every test runs at least once where it can.
 
 | Test file | Why it stays here |
 | --- | --- |
@@ -24,6 +24,7 @@ The container unpacks the archive of one commit on Linux: no `.git` of this repo
 | `test/setup/copied-into/on-disk/in-the-way.test.mjs` | only Windows reads a path under a file as absent and fails the copy with a raw EEXIST, so the stop at a file in the way proves its point only here; the hard link of an NTFS file and its kept time of change are checked here too, its kept mode in the cloud on Linux |
 | `test/setup/copied-into/on-disk/beside-devices.test.mjs` | git for Windows refuses a device name of Windows with spaces before its extension and the console devices, which git on Linux takes, so that a name which only starts with or holds one (`con x.txt`, `conin$x`, `clock$`) still lands in the kit commit proves its point only here |
 | `test/setup/copied-into/on-disk/case-clash.test.mjs` | only on Windows is a project path that differs in case from the kit's the kit's own path, so that the case line comes before the other-bytes, file-in-the-way and link lines and before the silent overwrite of the project's file proves its point only here; the cloud on Linux proves the stop itself, where the kit's file would be written beside the project's, and runs the one example that needs both names on disk |
+| `test/setup/flagged/names.test.mjs` | only on Windows does a flagged file whose name differs in case from the kit's count as the kit's own path, on disk and deleted from it; the cloud on Linux proves that there the two are two files |
 
 The tests gated by a variable (`test/rebuild/facts.test.mjs`, `test/runs/facts.test.mjs` and the files under `live/`) skip in both places and are not part of either check.
 

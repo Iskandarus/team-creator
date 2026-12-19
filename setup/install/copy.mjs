@@ -1,6 +1,6 @@
 // The kit of a profile installed by copied files: the files `install.files` names at a commit a branch or a tag of its source holds, each copied to the same path or, for a profile with `install.into`, to its place under `into.to`, and the lock of what was copied.
 
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { lines, mustGit } from '../../.kit/kit/scripts/autopilot/kit/git.mjs';
@@ -124,6 +124,48 @@ export function refuseRecorded(root, files, { source, commit }) {
   const recorded = new Set(recordPaths(root).map(folded));
   const team = [...files.keys()].filter((path) => recorded.has(folded(path))).sort(byCodePoint);
   if (team.length > 0) throw new SetupError(`the kit at ${commit} of ${source} cannot be copied, and nothing was written: it copies ${team.join(', ')}, files of the team, which change only through the creator's edit`);
+}
+
+/** The paths of the project at `root` in its folder `parent`, '' or with a slash at its end, as they are on disk, grouped by their folded paths; none in a folder that is absent. */
+function onDiskByFold(root, parent) {
+  try {
+    return Map.groupBy(readdirSync(join(root, parent)).sort(byCodePoint).map((name) => `${parent}${name}`), folded);
+  } catch (error) {
+    if (error.code === 'ENOENT') return new Map();
+    throw error;
+  }
+}
+
+const stepsTo = (path) => [...foldersOn(path), path];
+
+/** The first step to `path`, a folder on the way or the path itself, that the project at `root` has by another name of the same folded path, as `{step, found}`; `inFolder` and `inGit` answer the project's paths by their folded ones, and nothing is looked up past a link or a file. */
+function caseClash(root, path, inFolder, inGit) {
+  let parent = '';
+  for (const step of stepsTo(path)) {
+    const low = folded(step);
+    const found = [...(inFolder(parent).get(low) ?? []), ...(inGit.get(low) ?? [])].find((other) => other !== step);
+    if (found !== undefined) return { step, found };
+    const entry = lstatSync(join(root, step), { throwIfNoEntry: false });
+    if (entry !== undefined && !entry.isDirectory()) return undefined;
+    parent = `${step}/`;
+  }
+  return undefined;
+}
+
+/** Stops before any read or write when the project at `root` has, on disk or among its `tracked` files, a path that differs from a file of `written` or a folder on the way to it only as `folded` ignores; names the first path of `written` in code-point order. */
+export function refuseCaseClash(root, written, tracked) {
+  const folders = new Map();
+  const inFolder = (parent) => {
+    if (!folders.has(parent)) folders.set(parent, onDiskByFold(root, parent));
+    return folders.get(parent);
+  };
+  const inGit = Map.groupBy(new Set(tracked.flatMap(stepsTo)), folded);
+  for (const path of [...written].sort(byCodePoint)) {
+    const clash = caseClash(root, path, inFolder, inGit);
+    if (clash === undefined) continue;
+    const place = clash.step === path ? `the kit copies ${path}` : `the kit needs a folder ${clash.step} for ${path}`;
+    throw new SetupError(`the project has ${clash.found} where ${place}, one path on a file system that ignores case, and nothing was written; the owner moves it aside on main and runs the setup again`);
+  }
 }
 
 /** The shared files every agent reads among `files` the copy writes that are not among the project's `tracked` files yet, in code-point order. */

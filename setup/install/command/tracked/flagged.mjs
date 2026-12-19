@@ -1,6 +1,6 @@
 // The tracked files of a project its clone marks for git to take as unchanged, skip-worktree or assume-unchanged, which git status does not see: held before the setup makes its branch and again before a kit's own installer runs, the stop at one that installer changed, and the undo that writes the other tracked files from the index and these from the bytes held.
 
-import { tryGit } from '../../../../build/git.mjs';
+import { gitBytes, tryGit } from '../../../../build/git.mjs';
 import { SetupError, listedAbove, namedPaths } from '../../../state.mjs';
 import { contentAt, heldBack, modeAt, sameContent } from '../instructions/held.mjs';
 import { byCodePoint } from '../../../kit-check/profile/project/places.mjs';
@@ -41,12 +41,12 @@ export function mustLeaveFlagged(root, run, flagged) {
   if (changed.length > 0) throw new FlaggedFilesChanged(`the kit's installer ${run} changed ${namedPaths(changed)}, which this clone marks for git to take as unchanged (skip-worktree or assume-unchanged); the setup put back what the project had there and takes no such file`, listedAbove(changed));
 }
 
-/** Writes the index over every tracked file of `root` but those `flagged` holds, whatever flag an entry has, the paths fed on stdin; answers whether git did. */
+/** Writes the index over every tracked file of `root` but those `flagged` holds, whatever flag an entry has, the paths fed on stdin as the bytes git listed, so a name that is not UTF-8 stays whole; answers whether git did. */
 export function trackedBack(root, flagged, gitOk) {
-  const listed = tryGit(['ls-files', '-z'], root);
-  if (!listed.ok) return false;
-  const paths = listed.raw.split('\0').filter((path) => path !== '' && !flagged.bytes.has(path));
-  return gitOk(['checkout-index', '-q', '-f', '-u', '--ignore-skip-worktree-bits', '-z', '--stdin'], paths.join('\0'));
+  const listed = gitBytes(['ls-files', '-z'], root);
+  if (listed === null) return false;
+  const names = listed.toString('latin1').split('\0').filter((name) => name !== '' && !flagged.bytes.has(Buffer.from(name, 'latin1').toString('utf8')));
+  return gitOk(['checkout-index', '-q', '-f', '-u', '--ignore-skip-worktree-bits', '-z', '--stdin'], Buffer.from(names.join('\0'), 'latin1'));
 }
 
 /** Clears assume-unchanged at the files `flagged` holds whose entry differs between HEAD and `base`, since git refuses to switch over one by its time of change alone while the flag holds; answers the step that failed, its paths added to `listed` when it names them in short. */

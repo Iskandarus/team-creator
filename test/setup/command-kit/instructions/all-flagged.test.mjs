@@ -1,9 +1,12 @@
 import { GO, assertUndone, flagAll, installing, projectState, repoHolding, tagsIn, textAt, writeFiles } from './support.mjs';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { git, removeTempFolders } from '../../../support.mjs';
+import { git, removeTempFolders, repoFiles } from '../../../support.mjs';
 import { tryGit } from '../../../../build/git.mjs';
 import { holdFlagged } from '../../../../setup/install/command/tracked/flagged.mjs';
+import { clearedFlagsOn } from '../../../../setup/install/command/tracked/flags.mjs';
 import { SETUP_BRANCH, undoSteps } from '../../../../setup/kit-branch.mjs';
 import { commitFiles } from '../../../build/described-kit/support.mjs';
 import { runSetup } from '../../support.mjs';
@@ -25,13 +28,18 @@ function notesProject() {
   return repo;
 }
 
-/** Runs the setup with the installer of `extra` on `repo` and asserts it stopped with `line`, every file, entry and flag of the index as before; answers the tags. */
+/** The bytes of every file of the project at `repo`, by path, null for one not on disk. */
+const bytesIn = (repo) => Object.fromEntries(repoFiles(repo).map((path) => [path, existsSync(join(repo, path)) ? readFileSync(join(repo, path)).toString('base64') : null]));
+
+/** Runs the setup with the installer of `extra` on `repo` and asserts it stopped with `line`, the bytes of every file and every entry and flag of the index as before; answers the tags. */
 async function assertAllBack(repo, extra, line, name) {
   const index = git(['ls-files', '-s', '-v'], repo);
   const before = projectState(repo);
+  const bytes = bytesIn(repo);
   const fake = installing(extra);
 
   assertUndone(await runSetup(repo, fake.env, GO), line, repo, before, fake, name);
+  assert.deepEqual(bytesIn(repo), bytes, name);
   assert.equal(git(['ls-files', '-s', '-v'], repo), index, name);
   return [...new Set(tagsIn(repo).values())];
 }
@@ -66,7 +74,7 @@ const OWNERS = [
   ['every file skip-worktree and other bytes the installer staged under the flag', [['--skip-worktree', '.']], { KIT_INSTALL_GIT: [['update-index', '--no-skip-worktree', NOTES], ['update-index', NOTES], ['update-index', '--skip-worktree', NOTES]] }, STAGED, ['S']],
 ];
 
-test("an undo leaves the owner's bytes and flags of every mix of flagged and plain files, and names no step that did not fail", async (t) => {
+test("TC-unstage-flagged-index-04 an undo leaves the owner's bytes and flags of every mix of flagged and plain files, and names no step that did not fail", async (t) => {
   for (const [name, flags, extra, line, tags] of OWNERS) {
     await t.test(name, async () => {
       const repo = notesProject();
@@ -81,7 +89,7 @@ test("an undo leaves the owner's bytes and flags of every mix of flagged and pla
   }
 });
 
-test('an undo puts back the bytes and the index of a plain file the installer staged otherwise and then marked skip-worktree', async () => {
+test('TC-unstage-flagged-index-05 an undo puts back the bytes and the index of a plain file the installer staged otherwise and then marked skip-worktree', async () => {
   const repo = notesProject();
   const extra = { KIT_INSTALL_EXTRA: { [NOTES]: 'from the kit\n' }, KIT_INSTALL_GIT: [['update-index', NOTES], ['update-index', '--skip-worktree', NOTES]] };
 
@@ -90,7 +98,7 @@ test('an undo puts back the bytes and the index of a plain file the installer st
   assert.equal(git(['status', '--porcelain'], repo), '');
 });
 
-test('a failed installer in a sparse checkout leaves every file outside it off the disk and flagged as it was', async () => {
+test('TC-unstage-flagged-index-06 a failed installer in a sparse checkout leaves every file outside it off the disk and flagged as it was', async () => {
   const repo = notesProject();
   git(['sparse-checkout', 'set', '--no-cone', '/*', '!/docs/'], repo);
   assert.equal(tagsIn(repo).get(NOTES), 'S');
@@ -99,14 +107,14 @@ test('a failed installer in a sparse checkout leaves every file outside it off t
   assert.equal(git(['status', '--porcelain'], repo), '');
 });
 
-test('an undo in a clone flagged whole still names every step git failed', () => {
+test('TC-unstage-flagged-index-07 an undo in a clone flagged whole still names every step git failed', () => {
   const repo = repoHolding(new Map([['a.md', 'a\n'], ['b.md', 'b\n']]));
   git(['switch', '-q', '-c', SETUP_BRANCH], repo);
   flagAll(repo, '--skip-worktree');
   const flagged = holdFlagged(repo);
   writeFiles(repo, [['.git/index.lock', '']]);
 
-  const { failed, branchRemoved } = undoSteps(repo, 'main', { fresh: [], flagged }, {}, (args, input) => tryGit(args, repo, input).ok);
+  const { failed, branchRemoved } = undoSteps(repo, 'main', { fresh: [], flagged, flagsOn: (ok, listed) => clearedFlagsOn(repo, flagged, ok, listed) }, {}, (args, input) => tryGit(args, repo, input).ok);
 
   assert.deepEqual(failed, ['unstage the kit', 'put back the tracked files', 'switch back to main', `delete the branch ${SETUP_BRANCH}`]);
   assert.equal(branchRemoved, false);

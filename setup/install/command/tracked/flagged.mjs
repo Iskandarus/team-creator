@@ -2,9 +2,9 @@
 
 import { tryGit } from '../../../../build/git.mjs';
 import { SetupError, listedAbove, namedPaths } from '../../../state.mjs';
-import { contentAt, heldBack, sameContent } from '../instructions/held.mjs';
+import { contentAt, heldBack, modeAt, sameContent } from '../instructions/held.mjs';
 import { byCodePoint } from '../../../kit-check/profile/project/places.mjs';
-import { FLAGS } from './flags.mjs';
+import { FLAGS, tagsOf } from './flags.mjs';
 
 /** The stop at an installer that changed a flagged file, which a second run with it meets again while the flag holds. */
 class FlaggedFilesChanged extends SetupError {
@@ -14,15 +14,14 @@ class FlaggedFilesChanged extends SetupError {
 /** Whether a tag of `git ls-files -v` marks its file skip-worktree or assume-unchanged. */
 const flaggedTag = (tag) => FLAGS.some(([, holds]) => holds(tag));
 
-/** The tracked files of `root` its clone marks skip-worktree or assume-unchanged. */
-function flaggedFiles(root) {
-  const listed = tryGit(['ls-files', '-v', '-z'], root);
+/** The `index` of `root` as `git ls-files -s -v -z` lists it now and what lies at each tracked file its clone marks skip-worktree or assume-unchanged: `bytes`, what contentAt answers, and `modes`, the permission bits of those that are files. */
+export function holdFlagged(root) {
+  const listed = tryGit(['ls-files', '-s', '-v', '-z'], root);
   if (!listed.ok) throw new Error(`git ls-files failed: ${listed.stderr}`);
-  return [...new Set(listed.raw.split('\0').filter((entry) => flaggedTag(entry[0])).map((entry) => entry.slice(2)))];
+  const paths = [...tagsOf(listed.raw)].filter(([, tag]) => flaggedTag(tag)).map(([path]) => path);
+  const modes = paths.map((path) => [path, modeAt(root, path)]).filter(([, mode]) => mode !== undefined);
+  return { index: listed.raw, bytes: new Map(paths.map((path) => [path, contentAt(root, path)])), modes: new Map(modes) };
 }
-
-/** What lies at each flagged tracked file of `root` before the installer runs. */
-export const holdFlagged = (root) => ({ bytes: new Map(flaggedFiles(root).map((path) => [path, contentAt(root, path)])) });
 
 /** Whether what lies at `path` of `root` differs from what `flagged` holds there, one that cannot be read differing. */
 function differs(root, flagged, path) {
@@ -42,5 +41,19 @@ export function mustLeaveFlagged(root, run, flagged) {
   if (changed.length > 0) throw new FlaggedFilesChanged(`the kit's installer ${run} changed ${namedPaths(changed)}, which this clone marks for git to take as unchanged (skip-worktree or assume-unchanged); the setup put back what the project had there and takes no such file`, listedAbove(changed));
 }
 
-/** Puts back as `flagged` holds it each flagged file whose bytes changed; answers those it could not put back. */
-export const flaggedBack = (root, flagged) => heldBack(root, flagged, changedFlagged(root, flagged));
+/** Writes the index over every tracked file of `root` but those `flagged` holds, whatever flag an entry has, the paths fed on stdin; answers whether git did. */
+export function trackedBack(root, flagged, gitOk) {
+  const listed = tryGit(['ls-files', '-z'], root);
+  if (!listed.ok) return false;
+  const paths = listed.raw.split('\0').filter((path) => path !== '' && !flagged.bytes.has(path));
+  return gitOk(['checkout-index', '-q', '-f', '-u', '--ignore-skip-worktree-bits', '-z', '--stdin'], paths.join('\0'));
+}
+
+/** Whether the file at `path` of `root` has other permission bits than `flagged` holds. */
+function modeDiffers(root, flagged, path) {
+  const mode = flagged.modes.get(path);
+  return mode !== undefined && modeAt(root, path) !== mode;
+}
+
+/** Puts back as `flagged` holds it each flagged file whose bytes or permission bits changed; answers those it could not put back. */
+export const flaggedBack = (root, flagged) => heldBack(root, flagged, [...flagged.bytes.keys()].filter((path) => differs(root, flagged, path) || modeDiffers(root, flagged, path)));

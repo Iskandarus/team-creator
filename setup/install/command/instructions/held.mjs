@@ -1,6 +1,6 @@
 // The files of a project a kit's own installer may not change, held before it runs: the team's, which change only through the creator's edit, and the personal files of Claude Code, which no kit writes; the stops at a change to them, and the undo that writes them back from the bytes held.
 
-import { lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Refusal } from '../../../../.kit/kit/scripts/autopilot/kit/git.mjs';
 import { pathProblem } from '../../../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
@@ -72,7 +72,22 @@ function linkedParent(root, path) {
   return false;
 }
 
-/** Puts each of `paths` in `root` back as `held` holds it, by its bytes rather than by what git sees, and removes a file or link at those it did not hold, never a folder there nor a path under a linked folder; answers those it could not put back. */
+/** The permission bits of the file at `path` in `root`, undefined for anything else there. */
+export function modeAt(root, path) {
+  const stat = lstatSync(join(root, path), { throwIfNoEntry: false });
+  return stat?.isFile() ? stat.mode & 0o777 : undefined;
+}
+
+/** Puts `before`, as contentAt answers it, at `file` in place of `now`. */
+function rewrite(file, before, now) {
+  rmSync(file, { recursive: now === 'folder', force: true });
+  if (before === null) return;
+  mkdirSync(dirname(file), { recursive: true });
+  if (Buffer.isBuffer(before)) writeFileSync(file, before);
+  else symlinkSync(before.slice('link '.length), file);
+}
+
+/** Puts each of `paths` in `root` back as `held` holds it, by its bytes rather than by what git sees, with its permission bits where `held.modes` has them, and removes a file or link at those it did not hold, never a folder there nor a path under a linked folder; answers those it could not put back. */
 export function heldBack(root, held, paths) {
   const failed = [];
   for (const path of paths) {
@@ -82,12 +97,10 @@ export function heldBack(root, held, paths) {
     try {
       if (linkedParent(root, path)) throw new Error(`a folder of ${path} is a link`);
       const now = contentAt(root, path);
-      if (sameContent(before, now) || (before === null && now === 'folder')) continue;
-      rmSync(file, { recursive: now === 'folder', force: true });
-      if (before === null) continue;
-      mkdirSync(dirname(file), { recursive: true });
-      if (Buffer.isBuffer(before)) writeFileSync(file, before);
-      else symlinkSync(before.slice('link '.length), file);
+      if (before === null && now === 'folder') continue;
+      if (!sameContent(before, now)) rewrite(file, before, now);
+      const mode = held.modes?.get(path);
+      if (mode !== undefined && modeAt(root, path) !== mode) chmodSync(file, mode);
     } catch {
       failed.push(`put back ${path}`);
     }

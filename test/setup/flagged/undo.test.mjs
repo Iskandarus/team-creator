@@ -1,0 +1,57 @@
+import { git, removeTempFolders } from '../../support.mjs';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { commitFiles, mergedTeam } from '../../build/described-kit/support.mjs';
+import { RUNS, TEXTS, TO, intoKit, intoSpec } from '../copied-into/support.mjs';
+import { refuseFirstTasks } from '../kit-task-list/support.mjs';
+import { failingCommitKit, forkSpec, namedSetup, useKitHooks } from '../named-kit/support.mjs';
+import { lines, mergedProject, runSetup } from '../support.mjs';
+
+after(removeTempFolders);
+
+const REMOVED = '; the branch creator/setup-kit was removed, and a second run installs the kit again';
+const NOTES = 'docs/notes.md';
+const LOOP = `${TO}loop.sh`;
+const CONFIG = 'autopilot.config.json';
+
+/** The branches of `repo`, its index with every flag, and the bytes of `path` on disk. */
+const ownersState = (repo, path) => ({
+  branches: git(['branch', '--format=%(refname:short) %(objectname)'], repo),
+  index: git(['ls-files', '-s', '-v'], repo).split('\n'),
+  bytes: readFileSync(join(repo, path), 'utf8'),
+});
+
+/** Runs the setup on `repo` and asserts that it stopped at a step git failed, undone with no step left, with `path`, the branches and the index as the owner had them. */
+async function assertOwnersBack(repo, path) {
+  const before = ownersState(repo, path);
+
+  const run = await runSetup(repo, namedSetup().env);
+
+  assert.equal(run.status, 1, run.stdout);
+  assert.ok(lines(run.stderr).at(-1).endsWith(REMOVED), run.stderr);
+  assert.deepEqual(ownersState(repo, path), before);
+  assert.equal(git(['status', '--porcelain'], repo), '');
+}
+
+test("a failed setup of a copied kit leaves the owner's bytes of an assume-unchanged file, and the flag of one the kit commit held", async () => {
+  const { repo } = mergedTeam(intoSpec(intoKit()));
+  commitFiles(repo, { [NOTES]: '# Notes\n', [LOOP]: TEXTS[RUNS] }, 'Add the notes and a copy of the loop');
+  refuseFirstTasks(repo, `${TO}tasks.md`);
+  git(['update-index', '--assume-unchanged', '--', NOTES, LOOP], repo);
+  writeFileSync(join(repo, NOTES), '# Mine\n');
+
+  await assertOwnersBack(repo, NOTES);
+});
+
+for (const flag of ['--skip-worktree', '--assume-unchanged']) {
+  test(`a failed setup leaves the owner's bytes of a configuration marked ${flag}, which the board number was written into`, async () => {
+    const { repo } = mergedProject(forkSpec(failingCommitKit()));
+    useKitHooks(repo);
+    git(['update-index', flag, '--', CONFIG], repo);
+    writeFileSync(join(repo, CONFIG), `${readFileSync(join(repo, CONFIG), 'utf8')}\n\n`);
+
+    await assertOwnersBack(repo, CONFIG);
+  });
+}

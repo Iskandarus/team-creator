@@ -10,7 +10,7 @@ export const FLAGS = [
 ];
 
 /** The tag of each path of an index listed by `git ls-files -s -v -z`. */
-const tagsOf = (listed) => new Map(listed.split('\0').filter(Boolean).map((entry) => [entry.slice(entry.indexOf('\t') + 1), entry[0]]));
+export const tagsOf = (listed) => new Map(listed.split('\0').filter(Boolean).map((entry) => [entry.slice(entry.indexOf('\t') + 1), entry[0]]));
 
 /** The tags of the index of `root` now, or null when git cannot list them. */
 function tagsNow(root) {

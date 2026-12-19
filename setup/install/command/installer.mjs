@@ -17,8 +17,8 @@ import { indexChanged, refsMoved } from './refs.mjs';
 import { INSTALLER_LIMIT, runWithin } from './run/run.mjs';
 import { STOP_WAIT_SECONDS } from './run/tree.mjs';
 import { settingsChanged } from './settings.mjs';
-import { flaggedBack, holdFlagged, mustLeaveFlagged } from './tracked/flagged.mjs';
-import { addedFlagsOff, clearedFlagsOn } from './tracked/flags.mjs';
+import { holdFlagged, mustLeaveFlagged } from './tracked/flagged.mjs';
+import { addedFlagsOff } from './tracked/flags.mjs';
 
 export const OUTSIDE_LINE = 'Steps outside the project, for the owner to run by hand; the setup runs none of them:';
 
@@ -110,8 +110,7 @@ export async function installByCommand(root, target, undo, say) {
   undo.discard = kept.discard;
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
   undo.flagsOff = (gitOk, listed) => addedFlagsOff(root, gitFolder, gitOk, listed);
-  undo.flagsOn = (gitOk, listed) => clearedFlagsOn(root, gitFolder, gitOk, listed);
-  undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...heldBack(root, held, paths), ...flaggedBack(root, flagged)];
+  undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...heldBack(root, held, paths)];
   say(`Running the kit's own installer in the project: ${run}`);
   let result;
   let found;

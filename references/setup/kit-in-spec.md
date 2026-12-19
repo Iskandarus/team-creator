@@ -42,3 +42,19 @@ The `kit` of a team spec takes a profile beside its source, with a tag or with a
 | The default loader, `board` lacked, checked last, since the loader reads the number of a board the setup would not make | `kit.profile.capabilities.config names the loader of the default kit, which reads the number of its board, and the kit has no board.` |
 
 With `install.way` `command` the kit's own installer may put its files anywhere, so neither of the two rows on `install` applies.
+
+## The kit in the call
+
+The call's last part `kit: {source: <git address>, ref: <tag>}` (`commit: <40 hex>` in place of `ref` for a kit with no tag) is the spec's `kit` `source` with `ref` or `commit`, read by the rule of [SKILL.md](../../SKILL.md#the-call) and checked by the readers of the spec (`gitAddress`, `tagName`, `commitHash` of `build/spec/kit/address.mjs`). The spelling `kit: {source: <source>, ref: <tag>}` that a program appends to the description is the same form. A part that is not whole is not read as the kit, and the first message names what could not be read and asks for the address and the tag, without the password.
+
+The project's own lock is read by `edit/read.mjs` as `kitLock`, only from a lock git tracks:
+
+| `kitLock` | Meaning | Asked on a first build with no kit in the call |
+| --- | --- | --- |
+| `null` | no tracked lock | no |
+| `{"kind":"default"}` | the source is one of the three spellings of the default kit | no |
+| `{"kind":"other","source","tag"}` | another kit with a usable address and tag | yes, the kit of the lock at its tag recommended |
+| `{"kind":"unusable","source","tag"}` | another kit whose address or tag fails its reader; a field that fails is `null` | yes, nothing recommended |
+| `{"kind":"unreadable"}` | the lock is empty, not JSON, not an object or has no source | yes, nothing recommended |
+
+An address is printed only after `gitAddress` took it, so a password or an https user name of a lock never reaches the chat, and a lock that cannot be read never stops the read step. An edit is never asked, since its record holds the kit.

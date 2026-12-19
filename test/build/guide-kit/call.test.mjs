@@ -1,0 +1,115 @@
+import { DOCUMENTS, deadLinksOf, readDocument, sectionIn } from './support.mjs';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { commitHash, gitAddress, tagName } from '../../../build/spec/kit/address.mjs';
+
+const FORM = 'kit: {source: <git address>, ref: <tag>}';
+const EXAMPLE = 'Client a recipe book kit: {source: https://example.org/other/kit.git, ref: v3}';
+const EMPTY = 'Client kit: {source: https://example.org/other/kit.git, ref: v3}';
+const CONTRACT = 'references/kit-contract.md';
+
+function fail(field, problem) {
+  throw new Error(`${field} ${problem}`);
+}
+
+/** The call read by the rule: the level, the description and the kit part from the last `kit: {` to the closing brace at the end. */
+function readCall(text) {
+  const at = text.lastIndexOf('kit: {');
+  const part = at === -1 || !text.endsWith('}') ? null : text.slice(at);
+  const rest = (part === null ? text : text.slice(0, at)).trim();
+  const [, level, description] = /^(Client|Developer)?\s*([\s\S]*)$/i.exec(rest);
+  if (part === null) return { level, description, kit: null };
+  const fields = Object.fromEntries([...part.slice('kit: {'.length, -1).matchAll(/(\w+): ([^,}]+)/g)].map(([, key, value]) => [key, value.trim()]));
+  return { level, description, kit: fields };
+}
+
+const frontMatter = () => /^argument-hint: "(.*)"$/m.exec(readDocument('SKILL.md'))[1];
+
+test('TC-kit-in-the-call-01 SKILL.md, the kit contract and the argument-hint give the one form of the kit part', () => {
+  assert.ok(sectionIn('SKILL.md', 'The call').includes(FORM), 'SKILL.md "The call"');
+  assert.ok(readDocument(CONTRACT).includes(FORM), CONTRACT);
+  assert.ok(frontMatter().includes(FORM), frontMatter());
+  for (const text of [sectionIn('SKILL.md', 'The call'), readDocument(CONTRACT)]) {
+    assert.ok(text.includes('commit: <40 hex>'), 'the commit form');
+    assert.match(text, /last part of `\$ARGUMENTS`/);
+    assert.match(text, /spec's `kit`/);
+  }
+});
+
+test('TC-kit-in-the-call-01 the documented example is read as level, description and kit', () => {
+  assert.ok(sectionIn('SKILL.md', 'The call').includes(EXAMPLE), EXAMPLE);
+  const call = readCall(EXAMPLE);
+
+  assert.equal(call.level, 'Client');
+  assert.equal(call.description, 'a recipe book');
+  assert.equal(gitAddress(call.kit.source, 'source', fail), 'https://example.org/other/kit.git');
+  assert.equal(tagName(call.kit.ref, 'ref', fail), 'v3');
+  assert.equal(readCall(`Client kit: {source: https://example.org/k.git, commit: ${'a'.repeat(40)}}`).kit.commit, 'a'.repeat(40));
+  assert.equal(commitHash('a'.repeat(40), 'commit', fail), 'a'.repeat(40));
+});
+
+test('TC-kit-in-the-call-01 a call with no description leaves the language to the one question', () => {
+  const call = readCall(EMPTY);
+
+  assert.equal(call.description, '');
+  const section = sectionIn('SKILL.md', 'The call');
+  assert.ok(section.includes(EMPTY), EMPTY);
+  assert.match(section, /not part of the owner's description or of its language/);
+  assert.match(section, /no description[\s\S]{0,200}the one question on (the owner's )?language/i);
+});
+
+test('TC-kit-in-the-call-01 every link of the documents resolves', () => {
+  assert.deepEqual([...DOCUMENTS, CONTRACT, 'references/setup/kit-in-spec.md', 'references/setup/installed-kit.md'].flatMap(deadLinksOf), []);
+});
+
+test('TC-kit-in-the-call-02 a kit part that is not whole is not read as the kit, and a password is never repeated', () => {
+  const texts = [sectionIn('SKILL.md', 'The call'), readDocument(CONTRACT)];
+  const section = texts[0];
+
+  assert.match(section, /not whole/);
+  for (const words of ['not closed', 'no `source`', 'neither `ref` nor `commit`', 'password', 'https user name']) assert.ok(section.includes(words), words);
+  assert.match(section, /is not read as the kit/);
+  assert.match(section, /what you could not read/);
+  assert.match(section, /asks? for the address and the tag|ask for the address and the tag/);
+  assert.match(section, /never repeat a password/);
+  assert.match(texts[1], /not whole[^.]*not read as the kit/);
+});
+
+test('TC-kit-in-the-call-02 the three examples of a part that is not whole are not read as a kit by the rule', () => {
+  assert.equal(readCall('Client kit: {source: https://example.org/k.git, ref: v3').kit, null);
+  assert.equal(readCall('kit: {source: https://example.org/k.git}').kit.ref, undefined);
+  assert.throws(() => gitAddress(readCall('kit: {source: https://user:pw@example.org/k.git, ref: v3}').kit.source, 'source', fail));
+});
+
+test('TC-kit-in-the-call-06 the three documents give the order of the kit at hand', () => {
+  const order = 'the kit of the call, a kit the owner names, an installed example kit, the question of the lock, then the default kit';
+  for (const [path, heading] of [['SKILL.md', 'Another kit'], ['references/questions.md', 'Another kit']]) {
+    const section = sectionIn(path, heading);
+    assert.ok(section.includes(order), `${path}: ${order}`);
+  }
+  const guide = sectionIn('guide.md', 'The kit at hand');
+  const at = ['**The kit of the call**', 'the kit the owner names', 'installed in the project', 'Else the lock', 'Else the default kit'].map((words) => guide.indexOf(words));
+  assert.ok(at.every((index) => index !== -1), `${at}`);
+  assert.deepEqual([...at].sort((a, b) => a - b), at, 'the guide lists the same order');
+});
+
+test('TC-kit-in-the-call-06 the lock question is asked on a first build, before the spec, for three kinds only', () => {
+  for (const [path, heading] of [['SKILL.md', 'Another kit'], ['references/questions.md', 'Another kit'], ['guide.md', 'The kit at hand']]) {
+    const text = sectionIn(path, heading);
+    for (const words of ['`kitLock`', '`other`', '`unusable`', '`unreadable`', 'first round', 'before the spec', 'never asked']) assert.ok(text.includes(words), `${path}: ${words}`);
+    assert.match(text, /`default` and `null`/, path);
+    assert.match(text, /edit/, path);
+  }
+  const text = sectionIn('SKILL.md', 'Another kit');
+  assert.match(text, /for `other` recommend the kit of the lock at its tag/);
+  assert.match(text, /could not be used/);
+});
+
+test('TC-kit-in-the-call-06 a kit in the call wins over the lock, and the first message says so', () => {
+  for (const [path, heading] of [['SKILL.md', 'Another kit'], ['guide.md', 'The kit at hand']]) {
+    const text = sectionIn(path, heading);
+    assert.match(text, /wins over the lock/, path);
+    assert.match(text, /the lock names another kit/, path);
+    assert.match(text, /installs nothing over a tracked lock/, path);
+  }
+});

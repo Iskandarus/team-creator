@@ -7,10 +7,10 @@ The unit suite of this repository runs in a one-off container on AWS Fargate Spo
 | Check | Mark | Where | Why |
 | --- | --- | --- | --- |
 | `check-repo-form` | none | this computer | the form check is always local, takes seconds and reads the files git knows |
-| `unit suite (this computer only)` | `local` | this computer | it runs the nine test files below, which cannot pass in the container or prove their point only on Windows |
+| `unit suite (this computer only)` | `local` | this computer | it runs the ten test files below, which cannot pass in the container or prove their point only on Windows |
 | `unit suite` | none | cloud | the whole suite, `node scripts/test.mjs`, which needs only the committed files and fetches the kit itself |
 
-The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these nine files too, where they skip or hold, so every test runs at least once where it can.
+The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these ten files too, where they skip or hold, so every test runs at least once where it can.
 
 | Test file | Why it stays here |
 | --- | --- |

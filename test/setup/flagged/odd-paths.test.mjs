@@ -1,6 +1,6 @@
 import { git, removeTempFolders } from '../../support.mjs';
 import { COPIED } from '../copied-into/support.mjs';
-import { LOOP, REMOVED, TASKS, branchesOf, flaggedState, headOf, loopProject } from './support.mjs';
+import { LOOP, REMOVED, TASKS, branchesOf, copiedProject, flaggedState, headOf } from './support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,9 +19,9 @@ const COFFEE = 'Coffee\n';
 /** The path in `repo` of the file whose name is caf and the byte E9. */
 const coffeeIn = (repo) => Buffer.concat([Buffer.from(join(repo, 'docs', 'caf')), Buffer.from([0xe9])]);
 
-/** The project of loopProject that tracks the file of coffeeIn and refuses the first tasks of the kit. */
+/** The project of copiedProject that tracks the file of coffeeIn and refuses the first tasks of the kit. */
 function coffeeProject() {
-  const repo = loopProject();
+  const { repo } = copiedProject();
   writeFileSync(coffeeIn(repo), COFFEE);
   git(['add', '-A'], repo);
   git(['commit', '-q', '-m', 'Add the coffee'], repo);
@@ -59,7 +59,7 @@ test('TC-unstage-flagged-index-10 the undo of a failed setup puts back a tracked
 });
 
 test('TC-unstage-flagged-index-12 a copied kit is set up in a clone whose flagged files lie under a folder that is an ignored plain file on disk', async () => {
-  const repo = loopProject({ 'docs/n.md': '# N\n' });
+  const { repo } = copiedProject({ 'docs/n.md': '# N\n' });
   commitFiles(repo, { '.gitignore': `${readFileSync(join(repo, '.gitignore'), 'utf8')}/docs\n` }, 'Ignore a file named docs');
   flagAll(repo, '--skip-worktree', 'docs');
   rmSync(join(repo, 'docs'), { recursive: true });

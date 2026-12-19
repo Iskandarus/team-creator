@@ -11,12 +11,12 @@ import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { isDevice } from './kit-check/profile/project/places.mjs';
 import { installByCommand } from './install/command/installer.mjs';
-import { flaggedBack, freedToSwitch, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
+import { flaggedBack, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
 import { clearedFlagsOn } from './install/command/tracked/flags.mjs';
 import { copyKit } from './install/copy.mjs';
-import { switchTo, switchedBack } from './install/switch-back.mjs';
+import { flaggedAmong, refuseFlagged, refuseFlaggedWritten, writtenPaths } from './install/flagged-paths.mjs';
 import { bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
-import { fromSnapshot, movedKit } from './kit-tag.mjs';
+import { fromSnapshot, movedKit, withShipped } from './kit-tag.mjs';
 import { fileTasks, filedLine } from './task-list/append.mjs';
 import { SetupError, detailLines, listedAbove, mustGh, namedPaths } from './state.mjs';
 
@@ -94,10 +94,14 @@ function withHooksOff(work) {
   }
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, and after the switch where it dropped one, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back by their bytes, the flagged ones the kit commit changed freed for the switch (see freedToSwitch), the branch switched off, a mode on disk taken for no change, every file the clone flagged put back as held, whatever the switch answered, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
+/** The git arguments that switch to `base` from the setup branch, a mode on disk that differs from the commit's taken for no change. */
+const switchTo = (base) => ['-c', 'core.fileMode=false', 'switch', '-q', base];
+
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back by their bytes, the branch switched off, a mode on disk taken for no change, the flagged files `undo.atRisk` names before the first step, those the kit or its installer could have written, put back as held, whatever the switch answered, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
-export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn, putBack = () => [], flagged }, before, gitOk) {
+export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn, putBack = () => [], flagged, atRisk = () => [...flagged.bytes.keys()] }, before, gitOk) {
+  const risked = atRisk();
   const failed = gitBack(gitOk);
   const step = (args, what) => {
     if (!gitOk(args)) failed.push(what);
@@ -106,16 +110,13 @@ export function undoSteps(root, base, { fresh: written, gitBack = () => [], flag
   const listed = [];
   failed.push(...flagsOff(gitOk, listed));
   if (!trackedBack(root, flagged, gitOk)) failed.push('put back the tracked files');
-  const unset = flagsOn(gitOk, listed);
-  failed.push(...unset);
+  failed.push(...flagsOn(gitOk, listed));
   const stuck = written.filter((path) => !removed(root, path, before));
   if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
   listed.push(...listedAbove(stuck));
   failed.push(...putBack());
-  if (unset.length === 0) failed.push(...freedToSwitch(root, flagged, base, gitOk, listed).failed);
   step(switchTo(base), `switch back to ${base}`);
-  failed.push(...flaggedBack(root, flagged));
-  if (unset.length === 0) failed.push(...flagsOn(gitOk, listed));
+  failed.push(...flaggedBack(root, flagged, risked));
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
   return { failed: [...new Set(failed)], listed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
 }
@@ -188,6 +189,7 @@ async function install(root, raw, target, before, undo, say) {
   if (target.board !== null) commitBoard(root, raw, target, (message) => commitKit(root, target, message));
   const done = await installed(root, target, before, undo, say);
   const { paths, running, still = [] } = done;
+  refuseFlaggedWritten(root, paths);
   mustNotBeIgnored(root, paths);
   stage(root, paths);
   chmodStaged(root, '+x', running);
@@ -226,9 +228,11 @@ function recordedWay(target, { files, changed, local }) {
 }
 
 async function makeBranch(root, base, raw, target, { state, save }, say) {
+  const written = writtenPaths(root, target, target.own);
+  refuseFlagged(root, written, 'nothing was written in the project');
   const before = pathsOnDisk(root);
   const flagged = holdFlagged(root);
-  const undo = { fresh: [], doubtful: [], flagged, flagsOn: (gitOk, listed) => clearedFlagsOn(root, flagged, gitOk, listed) };
+  const undo = { fresh: [], doubtful: [], flagged, flagsOn: (gitOk, listed) => clearedFlagsOn(root, flagged, gitOk, listed), atRisk: () => flaggedAmong(root, [...flagged.bytes.keys()], written) };
   git(['switch', '-q', '-c', SETUP_BRANCH], root);
   let done;
   try {
@@ -239,8 +243,8 @@ async function makeBranch(root, base, raw, target, { state, save }, say) {
   } finally {
     undo.discard?.();
   }
-  const { failed, listed } = switchedBack(root, base, flagged);
-  if (failed.length > 0) throw new SetupError(stopAfterUndo(new SetupError(`The kit is committed on ${SETUP_BRANCH}, and nothing was pushed`), false, failed, []), listed);
+  const switched = tryGit(switchTo(base), root);
+  if (!switched.ok) throw new SetupError(stopAfterUndo(new SetupError(`The kit is committed on ${SETUP_BRANCH}, and nothing was pushed`), false, [`switch back to ${base}: ${detailLines(switched.stderr)}`], []));
   state.kit = { tag: target.tag, source: target.source, commit: target.commit, ...recordedWay(target, done), ...(done.tasks ? { tasks: done.tasks } : {}), summary: done.out[0], pushed: false, pr: null };
   save();
   for (const line of done.out) say(line);
@@ -284,7 +288,7 @@ export async function proposeKit({ root, base, raw, target, record, guide, regis
   const exists = setupBranchExists(root);
   if (exists && !state.kit) throw new SetupError(`The branch ${SETUP_BRANCH} already exists and this setup did not make it; delete it or merge its pull request first.`);
   if (exists) mustHoldRecordedKit(root, state.kit);
-  else await makeBranch(root, base, raw, target, record, say);
+  else await makeBranch(root, base, raw, target.installs === false && isOwnersKit(target.source) ? withShipped(target) : target, record, say);
   if (!tryGit(['remote', 'get-url', 'origin'], root).ok) {
     say(`The project has no remote origin: the branch ${SETUP_BRANCH} holds the kit, and the owner pushes it and opens the pull request.`);
     return;

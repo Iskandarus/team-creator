@@ -15,6 +15,7 @@ export const LOCK = 'autopilot-kit.lock.json';
 export const STATIC_CHECK_LINE = "The creator's static check passed on the kit";
 export const MOVE_TAG_HOOK = pathToFileURL(join(import.meta.dirname, 'hooks', 'move-tag-hook.mjs')).href;
 export const BLOCK_UNDO_HOOK = pathToFileURL(join(import.meta.dirname, 'hooks', 'block-undo-hook.mjs')).href;
+const FLAG_AFTER_GH_HOOK = pathToFileURL(join(import.meta.dirname, 'hooks', 'flag-after-gh-hook.mjs')).href;
 export const DROP_BRANCH_HOOK = pathToFileURL(join(import.meta.dirname, 'hooks', 'drop-branch-hook.mjs')).href;
 
 /** The go-cli spec naming `kit`, the spec of the fork when `kit` is the fork at v3. */
@@ -92,6 +93,9 @@ export const blockingUndo = (env, path, branch = false) => ({ ...env, NODE_OPTIO
 
 /** `env` with the hook beside its NODE_OPTIONS that deletes the setup branch right after the setup first asks whether it exists. */
 export const droppingBranch = (env) => ({ ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${DROP_BRANCH_HOOK}`.trim(), DROP_BRANCH_NAME: BRANCH });
+
+/** `env` with the hook beside its NODE_OPTIONS that marks the tracked `path` assume-unchanged and writes `text` there right after the setup's first gh call. */
+export const flaggingAfterGh = (env, path, text) => ({ ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${FLAG_AFTER_GH_HOOK}`.trim(), FLAG_AFTER_GH_PATH: path, FLAG_AFTER_GH_TEXT: text });
 
 /** The fork whose commit-msg hook exits 1, so that its install fails at its commit under core.hooksPath=.githooks, its tree then changed by `change`. */
 export const failingCommitKit = (change = () => {}) =>

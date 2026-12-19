@@ -108,6 +108,7 @@ export async function installByCommand(root, target, undo, say) {
   let paths = [...held.bytes.keys()];
   const kept = keepIgnored(root, gitCommonDir(root));
   undo.discard = kept.discard;
+  undo.atRisk = () => [...flagged.bytes.keys()];
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
   undo.flagsOff = (gitOk, listed) => addedFlagsOff(root, gitFolder, gitOk, listed);
   undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...heldBack(root, held, paths)];
@@ -130,6 +131,7 @@ export async function installByCommand(root, target, undo, say) {
   const unheld = mustLeaveHeld(root, run, held, paths, found);
   mustLeaveFlagged(root, run, flagged);
   const { files, changed } = written(root, run, unheld, { tracked, state });
+  if (!before.has(LOCK_FILE)) undo.fresh = [...found.created, LOCK_FILE];
   writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
   const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(files, changed, local)];
   return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOn(root, files, target) };

@@ -79,7 +79,7 @@ export function kitOf(profile) {
   const isAllowed = (run) => formChecks.includes(run) || (inProject && own.form && isDefaultFormLine(run));
   const kit = {
     ...words,
-    ...leadsPart(words, capabilities, others),
+    ...leadsPart(words, capabilities, others, inProject),
     states: statesOf(capabilities.board),
     parts: [others.longRuns, others.journal, others.cloudChecks].some(Boolean),
     others,

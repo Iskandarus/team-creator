@@ -28,3 +28,19 @@ test('TC-command-kit-paths-05 a command kit names its task file as a file of the
   assert.ok(!text.includes(IN_REPOSITORY));
   assert.ok(!text.includes(INSTALLER));
 });
+
+test('TC-command-kit-paths-06 a command kit names its roadmap file as a file of the kit\'s repository, in the Lead\'s last commit too', () => {
+  const roadmap = 'plan/roadmap.md';
+  const capabilities = { ...commandProfile(KIT).capabilities, roadmap: { files: [roadmap] } };
+  const team = teamOn(VARIANTS.bot, profileOn({ capabilities }));
+
+  const marked = `\`${roadmap}\`${IN_REPOSITORY}`;
+  const commit = `takes the row of the task out of ${marked}`;
+  assert.ok(team.get('CLAUDE.md').includes(commit));
+  assert.ok(team.get('docs/workflow/team.md').includes(commit));
+  for (const [path, text] of documentsOf(team)) {
+    if (path === '.claude/autopilot-team.lock.json') continue;
+    assert.deepEqual([...text.matchAll(new RegExp(`\`${roadmap}\`(.{0,${IN_REPOSITORY.length}})`, 'g'))].filter(([, after]) => after !== IN_REPOSITORY), [], path);
+    if (path.startsWith('.claude/agents/')) assert.ok(!text.includes(IN_REPOSITORY), path);
+  }
+});

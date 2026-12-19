@@ -2,7 +2,7 @@
 
 import { LACKS, isIssue } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
-import { spoken, codes } from '../context.mjs';
+import { spoken } from '../context.mjs';
 
 const TASK = 'task';
 const PLAIN_WORDS = /^(?=.{1,30}$)[A-Za-z]+(?:[ -][A-Za-z]+)?$/;
@@ -64,13 +64,13 @@ export function taskWords(tasks, others) {
 }
 
 /** What the Lead writes itself, and what its last commit on the branch of a task does to a task list and a roadmap kept in files; each one phrase, empty when there is nothing. */
-export function leadsPart({ task, mark, inIssues, inFile }, { tasks, roadmap }, others) {
+export function leadsPart({ task, mark, inIssues, inFile }, { tasks, roadmap }, others, inProject = true) {
   const listed = filesOf(tasks, others.tasks);
   const ordered = filesOf(roadmap, others.roadmap).filter((path) => !listed.includes(path));
   const rows = ordered.length > 0;
   return {
     leadWrites: spoken([...(inIssues ? [] : ['the test cases']), ...(inFile ? ['the marks of the task list'] : []), ...(rows ? ['the rows of the roadmap'] : [])]),
-    lastCommit: spoken([...(inFile ? [`marks the ${task} ${mark} in the task list`] : []), ...(rows ? [`takes the row of the ${task} out of ${spoken(codes(ordered))}`] : [])]),
+    lastCommit: spoken([...(inFile ? [`marks the ${task} ${mark} in the task list`] : []), ...(rows ? [`takes the row of the ${task} out of ${spoken(ordered.map((path) => nameOf({ text: path, isFile: true }, inProject)))}`] : [])]),
   };
 }
 

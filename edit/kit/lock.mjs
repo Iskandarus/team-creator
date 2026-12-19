@@ -1,7 +1,7 @@
 // What the project's kit lock says of its kit, printed only as far as it is safe: an address with no credential and a tag name.
 
-import { gitAddress, tagName } from '../build/spec/kit/address.mjs';
-import { isOwnersKit } from '../setup/kit-check/named.mjs';
+import { gitAddress, tagName } from '../../build/spec/kit/address.mjs';
+import { isOwnersKit } from '../../setup/kit-check/named.mjs';
 
 const refused = () => {
   throw new Error('refused');

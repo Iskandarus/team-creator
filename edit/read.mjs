@@ -10,7 +10,7 @@ import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { BUILD_RESULT } from '../build/build.mjs';
 import { gitCommonDir, headPaths, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { isTeamPath } from '../build/render/files.mjs';
-import { kitLockOf } from './kit-lock.mjs';
+import { kitLockOf } from './kit/lock.mjs';
 import { kitOf } from '../build/render/kit/value.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { givesProfile, readableProfile } from '../build/spec/kit/kit.mjs';

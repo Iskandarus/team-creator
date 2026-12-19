@@ -1,4 +1,4 @@
-import { git, removeTempFolders } from '../../support.mjs';
+import { git, removeTempFolders, tempFolder } from '../../support.mjs';
 import { LOOP, REMOVED, TASKS, branchesOf, flaggedState, headOf, loopModeOnBranch, loopProject } from './support.mjs';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
@@ -57,10 +57,11 @@ test("TC-unstage-flagged-index-13 a setup that succeeds is back on main over an 
   assert.equal(git(['status', '--porcelain'], repo), '');
 });
 
-test("a setup whose switch back git refuses, over an assume-unchanged file with bytes main does not hold, says that the kit's branch is kept and leaves those bytes and the flag", async () => {
+test("a setup whose switch back git refuses, since another worktree holds main too, says that the kit's branch is kept and leaves the bytes and the flag of an assume-unchanged file", async () => {
   const repo = loopProject({ [LOOP]: '#!/bin/sh\n# an older loop\n' });
   git(['update-index', '--assume-unchanged', '--', LOOP], repo);
   writeFileSync(join(repo, LOOP), TEXTS[RUNS]);
+  git(['worktree', 'add', '-q', '--force', join(tempFolder('second-worktree-'), 'project'), 'main'], repo);
 
   const run = await runSetup(repo, namedSetup().env);
 
@@ -68,7 +69,7 @@ test("a setup whose switch back git refuses, over an assume-unchanged file with 
   const stop = 'The kit is committed on creator/setup-kit, and nothing was pushed; the branch creator/setup-kit is kept, and a second run stops at it until the owner deletes it; the setup could not switch back to main: ';
   const last = lines(run.stderr).at(-1);
   assert.ok(last.startsWith(stop), run.stderr);
-  assert.ok(last.slice(stop.length).includes(LOOP), run.stderr);
+  assert.match(last.slice(stop.length), /'main' is already /);
   assert.equal(headOf(repo), BRANCH);
   assert.deepEqual(flaggedState(repo, [LOOP]).files.map(([, text]) => text), [TEXTS[RUNS]]);
   assert.equal(git(['ls-files', '-v', '--', LOOP], repo), `h ${LOOP}`);

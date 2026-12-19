@@ -1,11 +1,11 @@
 import { git, removeTempFolders } from '../../support.mjs';
 import { headOf } from './support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { tryGit } from '../../../build/git.mjs';
-import { holdFlagged } from '../../../setup/install/command/tracked/flagged.mjs';
+import { freedToSwitch, holdFlagged } from '../../../setup/install/command/tracked/flagged.mjs';
 import { clearedFlagsOn } from '../../../setup/install/command/tracked/flags.mjs';
 import { switchedBack } from '../../../setup/install/switch-back.mjs';
 import { SETUP_BRANCH, undoSteps } from '../../../setup/kit-branch.mjs';
@@ -76,4 +76,28 @@ test('a flagged file an undo cannot put back is named once, and the others are b
 
   assertOnMain(repo);
   assert.equal(textAt(repo, NOTES), '# Notes\n');
+});
+
+test('a freed file git cannot write from the index before the switch is a failed step of its own', () => {
+  const { repo, flagged } = committedRepo();
+  const gitOk = (args, input) => args[0] !== 'checkout-index' && tryGit(args, repo, input).ok;
+
+  assert.deepEqual(freedToSwitch(repo, flagged, 'main', gitOk, []), { failed: [`write ${LOOP} from the index before the switch`], freed: [LOOP] });
+});
+
+test('a freed file whose folder became a link is not written through it', () => {
+  const repo = repoHolding(new Map([[NOTES, '# Notes\n']]));
+  flagAll(repo, '--assume-unchanged');
+  const flagged = holdFlagged(repo);
+  git(['switch', '-q', '-c', SETUP_BRANCH], repo);
+  git(['update-index', '--chmod=+x', NOTES], repo);
+  git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'Run the notes'], repo);
+  mkdirSync(join(repo, 'elsewhere'));
+  writeFileSync(join(repo, 'elsewhere', 'notes.md'), 'not of the project\n');
+  rmSync(join(repo, 'docs'), { recursive: true });
+  symlinkSync(join(repo, 'elsewhere'), join(repo, 'docs'), 'junction');
+
+  assert.deepEqual(freedToSwitch(repo, flagged, 'main', (args, input) => tryGit(args, repo, input).ok, []), { failed: [], freed: [NOTES] });
+
+  assert.equal(textAt(repo, 'elsewhere/notes.md'), 'not of the project\n');
 });

@@ -94,7 +94,7 @@ function withHooksOff(work) {
   }
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, and after the switch where it dropped one, each path of `undo.fresh` removed, the files `undo.putBack` keeps and those the clone flagged put back by their bytes, one the kit commit changed freed of its flag for the switch, the branch switched off, a mode on disk taken for no change, the files the clone flagged put back once more, since the switch writes such a one anew, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, and after the switch where it dropped one, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back by their bytes, the flagged ones the kit commit changed freed for the switch (see freedToSwitch), the branch switched off, a mode on disk taken for no change, every file the clone flagged put back as held, whatever the switch answered, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
 export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn, putBack = () => [], flagged }, before, gitOk) {
@@ -112,7 +112,6 @@ export function undoSteps(root, base, { fresh: written, gitBack = () => [], flag
   if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
   listed.push(...listedAbove(stuck));
   failed.push(...putBack());
-  flaggedBack(root, flagged);
   if (unset.length === 0) failed.push(...freedToSwitch(root, flagged, base, gitOk, listed).failed);
   step(switchTo(base), `switch back to ${base}`);
   failed.push(...flaggedBack(root, flagged));

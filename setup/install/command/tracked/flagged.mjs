@@ -2,7 +2,7 @@
 
 import { gitBytes, tryGit } from '../../../../build/git.mjs';
 import { SetupError, listedAbove, namedPaths } from '../../../state.mjs';
-import { contentAt, heldBack, modeAt, sameContent } from '../instructions/held.mjs';
+import { contentAt, heldBack, linkedParent, modeAt, sameContent } from '../instructions/held.mjs';
 import { byCodePoint } from '../../../kit-check/profile/project/places.mjs';
 import { FLAGS, tagsOf } from './flags.mjs';
 
@@ -42,23 +42,28 @@ export function mustLeaveFlagged(root, run, flagged) {
   if (changed.length > 0) throw new FlaggedFilesChanged(`the kit's installer ${run} changed ${namedPaths(changed)}, which this clone marks for git to take as unchanged (skip-worktree or assume-unchanged); the setup put back what the project had there and takes no such file`, listedAbove(changed));
 }
 
+/** The git arguments that write the index over the files fed on stdin, whatever flag an entry has. */
+const FROM_INDEX = ['checkout-index', '-q', '-f', '-u', '--ignore-skip-worktree-bits', '-z', '--stdin'];
+
 /** Writes the index over every tracked file of `root` but those `flagged` holds, whatever flag an entry has, the paths fed on stdin as the bytes git listed, so a name that is not UTF-8 stays whole; answers whether git did. */
 export function trackedBack(root, flagged, gitOk) {
   const listed = gitBytes(['ls-files', '-z'], root);
   if (listed === null) return false;
   const names = listed.toString('latin1').split('\0').filter((name) => name !== '' && !flagged.bytes.has(Buffer.from(name, 'latin1').toString('utf8')));
-  return gitOk(['checkout-index', '-q', '-f', '-u', '--ignore-skip-worktree-bits', '-z', '--stdin'], Buffer.from(names.join('\0'), 'latin1'));
+  return gitOk(FROM_INDEX, Buffer.from(names.join('\0'), 'latin1'));
 }
 
-/** Clears assume-unchanged at the files `flagged` holds whose entry differs between HEAD and `base`, since git refuses to switch over one by its time of change alone while the flag holds; answers `failed`, the step that failed, comparing the two or clearing the flag, its paths added to `listed` when it names them in short, and `freed`, the files whose entry differs, which the switch writes anew. */
+/** Clears assume-unchanged at the files `flagged` holds whose entry differs between HEAD and `base` and writes them from the index, but one under a linked folder, since git refuses to switch over one whose time of change, size or bytes are not those of its entry; answers `failed`, the step that failed, comparing the two, clearing the flag or writing the files, its paths added to `listed` when it names them in short, and `freed`, the files whose entry differs, which the caller puts back after the switch. */
 export function freedToSwitch(root, flagged, base, gitOk, listed) {
   if (flagged.bytes.size === 0) return { failed: [], freed: [] };
   const differing = tryGit(['diff-tree', '-r', '-z', '--name-only', 'HEAD', base, '--'], root);
   if (!differing.ok) return { failed: [`compare the setup branch with ${base}`], freed: [] };
   const freed = differing.raw.split('\0').filter((path) => flagged.bytes.has(path));
-  if (freed.length === 0 || gitOk(['update-index', '-z', '--no-assume-unchanged', '--stdin'], freed.join('\0'))) return { failed: [], freed };
+  if (freed.length === 0) return { failed: [], freed };
+  const cleared = gitOk(['update-index', '-z', '--no-assume-unchanged', '--stdin'], freed.join('\0'));
+  if (cleared && gitOk(FROM_INDEX, freed.filter((path) => !linkedParent(root, path)).join('\0'))) return { failed: [], freed };
   listed.push(...listedAbove(freed));
-  return { failed: [`clear the assume-unchanged flag of ${namedPaths(freed)}`], freed };
+  return { failed: [cleared ? `write ${namedPaths(freed)} from the index before the switch` : `clear the assume-unchanged flag of ${namedPaths(freed)}`], freed };
 }
 
 /** Whether the file at `path` of `root` has other permission bits than `flagged` holds. */

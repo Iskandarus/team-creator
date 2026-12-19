@@ -2,12 +2,14 @@
 
 import { LACKS, isIssue } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
-import { codes, spoken } from '../context.mjs';
+import { spoken, codes } from '../context.mjs';
 
 const TASK = 'task';
 const PLAIN_WORDS = /^(?=.{1,30}$)[A-Za-z]+(?:[ -][A-Za-z]+)?$/;
 
-const entriesOf = ({ commands, files }) => [...commands.map(({ run, held }) => ({ text: run, item: held.item })), ...files.map(({ path, item }) => ({ text: path, item }))];
+export const IN_REPOSITORY = " in the kit's repository";
+
+const entriesOf = ({ commands, files }) => [...commands.map(({ run, held }) => ({ text: run, item: held.item })), ...files.map(({ path, item }) => ({ text: path, item, isFile: true }))];
 
 const held = Object.values(shippedProfile().capabilities).filter((capability) => capability !== LACKS);
 const DEFAULT_ITEMS = new Set(held.flatMap(entriesOf).map(({ item }) => item));
@@ -28,14 +30,16 @@ const SUBJECTS = {
   longRuns: 'the long runs',
 };
 
-const phraseOf = (entries) => spoken(codes([...new Set(entries.map(({ text }) => text))]));
+const nameOf = ({ text, isFile }, inProject) => `\`${text}\`${isFile && !inProject ? IN_REPOSITORY : ''}`;
 
-/** The commands and the files of `capability` as one phrase, for the sentences that stand in place of the default kit's; empty when the kit lacks it. */
-export const othersOf = (capability) => (capability === LACKS ? '' : phraseOf(entriesOf(capability)));
+const phraseOf = (entries, inProject) => spoken([...new Set(entries.map((entry) => nameOf(entry, inProject)))]);
+
+/** The commands and the files of `capability` as one phrase, for the sentences that stand in place of the default kit's; empty when the kit lacks it. A file of a kit that does not stand in the project is named as a file of the kit's repository. */
+export const othersOf = (capability, inProject = true) => (capability === LACKS ? '' : phraseOf(entriesOf(capability), inProject));
 
 /** What a kit has beside the default kit's items under each capability of `keys`, whose sentences stay the default kit's: the subject, the names and whether it `asks` the owner. */
-export const moreOf = (capabilities, keys) => keys
-  .map((key) => ({ subject: SUBJECTS[key], asks: key === 'ownerQuestions', names: phraseOf(entriesOf(capabilities[key]).filter(({ item }) => !DEFAULT_ITEMS.has(item))) }))
+export const moreOf = (capabilities, keys, inProject = true) => keys
+  .map((key) => ({ subject: SUBJECTS[key], asks: key === 'ownerQuestions', names: phraseOf(entriesOf(capabilities[key]).filter(({ item }) => !DEFAULT_ITEMS.has(item)), inProject) }))
   .filter(({ names }) => names !== '');
 
 /** The files another kit names under `capability`, whatever commands stand beside them; none when `others` is empty. */

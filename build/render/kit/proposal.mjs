@@ -5,24 +5,23 @@ import { LACKS } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { codes, spoken } from '../context.mjs';
+import { IN_REPOSITORY } from './named.mjs';
 import { askedLine } from '../permissions/left-out.mjs';
 import { configFileOf } from './config/file.mjs';
 import { kitOf } from './value.mjs';
 
-const namesOf = (texts) => spoken(codes([...new Set(texts)]));
+const namesOf = (texts, suffix = '') => spoken([...new Set(codes(texts).map((text) => `${text}${suffix}`))]);
 
 const filesOf = (capability) => (capability === LACKS ? [] : capability.files.map(({ path }) => path));
 
 /** The `kit` value of `kitOf` with what only a proposal reads: whether it is the default kit as the creator ships it, its source and pin, its state folders, the files of a configuration of its own and the one of them the team gets. */
 export function proposedKit(profile) {
-  const { source, pin, state } = profile;
+  const { state } = profile;
   const { capabilities } = atProjectPaths(profile);
   const kit = kitOf(profile);
   return {
     ...kit,
     isDefault: isDeepStrictEqual(profile, shippedProfile()),
-    source,
-    pin: pin.tag ?? pin.commit,
     state,
     configFiles: kit.own.config ? [] : filesOf(capabilities.config),
     configFile: configFileOf(profile),
@@ -35,8 +34,8 @@ function testersLeftOut(kit, names) {
 }
 
 /** The line on the kit's own configuration: the file the team gets, written or kept by `build`, or the files nobody writes. */
-function configLines({ configFile: file, configFiles }, build) {
-  if (file === null) return configFiles.length === 0 ? [] : [`- The kit's own configuration (${namesOf(configFiles)}) is not written: whoever installs the kit sets it.`];
+function configLines({ configFile: file, configFiles, inProject }, build) {
+  if (file === null) return configFiles.length === 0 ? [] : [`- The kit's own configuration (${namesOf(configFiles, inProject ? '' : IN_REPOSITORY)}) is not written: whoever installs the kit sets it.`];
   const named = `- The kit's own configuration \`${file.path}\``;
   if (!(build?.kept ?? []).includes(file.path)) return [`${named} is written from the owner's answers${file.from === undefined ? '' : `, on the kit's own \`${file.from}\`, whose other values stay`}.`];
   return [`${named} is the project's and stays as it is${(build?.kitSettings ?? []).length === 0 ? '.' : ': the settings the team needs in it are under "Settings the kit needs".'}`];

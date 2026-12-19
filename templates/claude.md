@@ -8,6 +8,9 @@
 - The task list ({{kit.others.tasks}}) - the open and the finished work.
 {{/if}}
 {{#if kit.has.roadmap}}- The roadmap{{#if kit.others.roadmap}} ({{kit.others.roadmap}}){{/if}} - the order of the work, one row per open {{kit.task}}{{#if kit.own.queue}}{{#if owner.bot}}{{#if kit.own.ask}}, kept in the autopilot service ([docs/ops/service.md](docs/ops/service.md)) and read with the `roadmap` MCP server of `.mcp.json`{{/if}}{{/if}}{{/if}}.{{else}}- The order of the work is the order of the task list.{{/if}}{{#if kit.own.status}} The status of every {{kit.task}} is on the GitHub Project board of `{{project.board.owner}}`{{#if kit.own.config}} whose number `project.number` of `autopilot.config.json` holds; the setup after the team's merge takes the board that number names, or creates one and writes its number{{/if}}.{{/if}}{{#if kit.others.board}} The state of every {{kit.task}} is kept by the kit ({{kit.others.board}}).{{/if}}
+{{#if kit.namesRepository}}
+- The kit is installed by its own installer, which puts its files where it chooses: a path named as in the kit's repository is one of `{{kit.source}}` at `{{kit.pin}}`, and this project need not hold it there.
+{{/if}}
 
 This file holds the rules of the work and the traps that are easy to fall into. A new rule is one bullet here; its argument goes to `docs/`.
 

@@ -50,15 +50,15 @@ export function trackedBack(root, flagged, gitOk) {
   return gitOk(['checkout-index', '-q', '-f', '-u', '--ignore-skip-worktree-bits', '-z', '--stdin'], Buffer.from(names.join('\0'), 'latin1'));
 }
 
-/** Clears assume-unchanged at the files `flagged` holds whose entry differs between HEAD and `base`, since git refuses to switch over one by its time of change alone while the flag holds; answers the step that failed, comparing the two or clearing the flag, its paths added to `listed` when it names them in short. */
+/** Clears assume-unchanged at the files `flagged` holds whose entry differs between HEAD and `base`, since git refuses to switch over one by its time of change alone while the flag holds; answers `failed`, the step that failed, comparing the two or clearing the flag, its paths added to `listed` when it names them in short, and `freed`, the files whose entry differs, which the switch writes anew. */
 export function freedToSwitch(root, flagged, base, gitOk, listed) {
-  if (flagged.bytes.size === 0) return [];
+  if (flagged.bytes.size === 0) return { failed: [], freed: [] };
   const differing = tryGit(['diff-tree', '-r', '-z', '--name-only', 'HEAD', base, '--'], root);
-  if (!differing.ok) return [`compare the setup branch with ${base}`];
-  const paths = differing.raw.split('\0').filter((path) => flagged.bytes.has(path));
-  if (paths.length === 0 || gitOk(['update-index', '-z', '--no-assume-unchanged', '--stdin'], paths.join('\0'))) return [];
-  listed.push(...listedAbove(paths));
-  return [`clear the assume-unchanged flag of ${namedPaths(paths)}`];
+  if (!differing.ok) return { failed: [`compare the setup branch with ${base}`], freed: [] };
+  const freed = differing.raw.split('\0').filter((path) => flagged.bytes.has(path));
+  if (freed.length === 0 || gitOk(['update-index', '-z', '--no-assume-unchanged', '--stdin'], freed.join('\0'))) return { failed: [], freed };
+  listed.push(...listedAbove(freed));
+  return { failed: [`clear the assume-unchanged flag of ${namedPaths(freed)}`], freed };
 }
 
 /** Whether the file at `path` of `root` has other permission bits than `flagged` holds. */
@@ -67,5 +67,5 @@ function modeDiffers(root, flagged, path) {
   return mode !== undefined && modeAt(root, path) !== mode;
 }
 
-/** Puts back as `flagged` holds it each flagged file whose bytes or permission bits changed; answers those it could not put back. */
-export const flaggedBack = (root, flagged) => heldBack(root, flagged, [...flagged.bytes.keys()].filter((path) => differs(root, flagged, path) || modeDiffers(root, flagged, path)));
+/** Puts back as `flagged` holds it each flagged file of `paths`, all of them by default, whose bytes or permission bits changed; answers those it could not put back. */
+export const flaggedBack = (root, flagged, paths = [...flagged.bytes.keys()]) => heldBack(root, flagged, paths.filter((path) => differs(root, flagged, path) || modeDiffers(root, flagged, path)));

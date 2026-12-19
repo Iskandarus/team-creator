@@ -1,5 +1,5 @@
 import { git, removeTempFolders } from '../../support.mjs';
-import { LOOP, REMOVED, TASKS, branchesOf, flaggedState, headOf, loopProject } from './support.mjs';
+import { LOOP, REMOVED, TASKS, branchesOf, flaggedState, headOf, loopModeOnBranch, loopProject } from './support.mjs';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,9 +13,6 @@ import { BRANCH, namedSetup } from '../named-kit/support.mjs';
 import { lines, runSetup, setupRecord } from '../support.mjs';
 
 after(removeTempFolders);
-
-/** The mode the setup branch of `repo` holds the loop at. */
-const loopModeOnBranch = (repo) => git(['ls-tree', `refs/heads/${BRANCH}`, '--', LOOP], repo).split(' ')[0];
 
 test('TC-unstage-flagged-index-11 a failure after the kit commit switches back to main in a project with a root file named main, over an assume-unchanged file the kit made running', async () => {
   const repo = loopProject({ main: 'a file named like the branch\n' });
@@ -37,11 +34,11 @@ test('TC-unstage-flagged-index-11 a failure after the kit commit switches back t
 test('a base git cannot compare the setup branch with is a failed step of its own, and none in a clone that flags no file', () => {
   const repo = repoHolding(new Map([['a.md', 'a\n']]));
   const gitOk = (args, input) => tryGit(args, repo, input).ok;
-  assert.deepEqual(freedToSwitch(repo, holdFlagged(repo), 'absent', gitOk, []), []);
+  assert.deepEqual(freedToSwitch(repo, holdFlagged(repo), 'absent', gitOk, []), { failed: [], freed: [] });
 
   git(['update-index', '--assume-unchanged', 'a.md'], repo);
 
-  assert.deepEqual(freedToSwitch(repo, holdFlagged(repo), 'absent', gitOk, []), ['compare the setup branch with absent']);
+  assert.deepEqual(freedToSwitch(repo, holdFlagged(repo), 'absent', gitOk, []), { failed: ['compare the setup branch with absent'], freed: [] });
 });
 
 test("TC-unstage-flagged-index-13 a setup that succeeds is back on main over an assume-unchanged file the kit made running, the owner's bytes and flag as before", async () => {

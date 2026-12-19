@@ -94,7 +94,7 @@ function withHooksOff(work) {
   }
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, and after the switch where it dropped one, each path of `undo.fresh` removed, the files `undo.putBack` keeps and those the clone flagged put back by their bytes, one the kit commit changed freed of its flag for the switch, the branch switched off, a mode on disk taken for no change, and deleted; answers the steps that failed, `listed`, the paths those steps name in short, and whether the branch is gone. */
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, and after the switch where it dropped one, each path of `undo.fresh` removed, the files `undo.putBack` keeps and those the clone flagged put back by their bytes, one the kit commit changed freed of its flag for the switch, the branch switched off, a mode on disk taken for no change, the files the clone flagged put back once more, since the switch writes such a one anew, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
 export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn, putBack = () => [], flagged }, before, gitOk) {
@@ -111,12 +111,14 @@ export function undoSteps(root, base, { fresh: written, gitBack = () => [], flag
   const stuck = written.filter((path) => !removed(root, path, before));
   if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
   listed.push(...listedAbove(stuck));
-  failed.push(...putBack(), ...flaggedBack(root, flagged));
-  if (unset.length === 0) failed.push(...freedToSwitch(root, flagged, base, gitOk, listed));
+  failed.push(...putBack());
+  flaggedBack(root, flagged);
+  if (unset.length === 0) failed.push(...freedToSwitch(root, flagged, base, gitOk, listed).failed);
   step(switchTo(base), `switch back to ${base}`);
+  failed.push(...flaggedBack(root, flagged));
   if (unset.length === 0) failed.push(...flagsOn(gitOk, listed));
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
-  return { failed, listed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
+  return { failed: [...new Set(failed)], listed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
 }
 
 /** Runs the pinned installer on the kit at `tag` while the lock names `source`, reading it from `snapshot`; only the owner's kit, which is not checked, installs with none. */

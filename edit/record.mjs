@@ -84,7 +84,8 @@ export function refuseMovedCopy(record, kit) {
   if (JSON.stringify(recorded) === JSON.stringify(named)) return;
   const sameTo = recorded !== null && named !== null && typeof recorded.to === 'string' && recorded.to === named.to;
   const [was, now] = sameTo ? [`from ${folderOf(recorded.from)} ${placeOf(recorded)}`, `from ${folderOf(named.from)}`] : [placeOf(recorded), placeOf(named)];
-  throw new SpecError(`the kit of the team on main is copied ${was}, and an edit does not copy it ${now}; nothing was written`);
+  const fix = recorded === null ? 'takes install.into out of the profile' : `puts install.into back to ${JSON.stringify(recorded)} in the profile`;
+  throw new SpecError(`the kit of the team on main is copied ${was}, and an edit does not copy it ${now}; nothing was written; the owner ${fix} and runs the edit again`);
 }
 
 /** The creator's branches that still exist in the project, whose pull requests are not settled yet. */

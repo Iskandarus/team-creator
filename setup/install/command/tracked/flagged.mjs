@@ -49,6 +49,15 @@ export function trackedBack(root, flagged, gitOk) {
   return gitOk(['checkout-index', '-q', '-f', '-u', '--ignore-skip-worktree-bits', '-z', '--stdin'], paths.join('\0'));
 }
 
+/** Clears assume-unchanged at the files `flagged` holds whose entry differs between HEAD and `base`, since git refuses to switch over one by its time of change alone while the flag holds; answers the step that failed, its paths added to `listed` when it names them in short. */
+export function freedToSwitch(root, flagged, base, gitOk, listed) {
+  const differing = tryGit(['diff-tree', '-r', '-z', '--name-only', 'HEAD', base], root).raw.split('\0');
+  const paths = differing.filter((path) => flagged.bytes.has(path));
+  if (paths.length === 0 || gitOk(['update-index', '-z', '--no-assume-unchanged', '--stdin'], paths.join('\0'))) return [];
+  listed.push(...listedAbove(paths));
+  return [`clear the assume-unchanged flag of ${namedPaths(paths)}`];
+}
+
 /** Whether the file at `path` of `root` has other permission bits than `flagged` holds. */
 function modeDiffers(root, flagged, path) {
   const mode = flagged.modes.get(path);

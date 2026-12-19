@@ -1,6 +1,6 @@
 import { git, removeTempFolders } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { lstatSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { commitFiles, mergedTeam } from '../../build/described-kit/support.mjs';
@@ -15,6 +15,7 @@ const REMOVED = '; the branch creator/setup-kit was removed, and a second run in
 const NOTES = 'docs/notes.md';
 const LOOP = `${TO}loop.sh`;
 const CONFIG = 'autopilot.config.json';
+const LONG_AGO = new Date('2020-01-01T00:00:00Z');
 
 /** The branches of `repo`, its index with every flag, and the bytes and the mode on disk of `paths`. */
 const ownersState = (repo, paths) => ({
@@ -39,6 +40,8 @@ test("a failed setup of a copied kit leaves the owner's bytes of an assume-uncha
   const { repo } = mergedTeam(intoSpec(intoKit()));
   commitFiles(repo, { [NOTES]: '# Notes\n', [LOOP]: TEXTS[RUNS] }, 'Add the notes and a copy of the loop');
   refuseFirstTasks(repo, `${TO}tasks.md`);
+  utimesSync(join(repo, LOOP), LONG_AGO, LONG_AGO);
+  git(['update-index', '--refresh'], repo);
   git(['update-index', '--assume-unchanged', '--', NOTES, LOOP], repo);
   writeFileSync(join(repo, NOTES), '# Mine\n');
 

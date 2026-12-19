@@ -11,7 +11,7 @@ import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { isDevice } from './kit-check/profile/project/places.mjs';
 import { installByCommand } from './install/command/installer.mjs';
-import { flaggedBack, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
+import { flaggedBack, freedToSwitch, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
 import { clearedFlagsOn } from './install/command/tracked/flags.mjs';
 import { copyKit } from './install/copy.mjs';
 import { bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
@@ -93,7 +93,7 @@ function withHooksOff(work) {
   }
 }
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, and after the switch where it dropped one, each path of `undo.fresh` removed, the files `undo.putBack` keeps and those the clone flagged put back by their bytes, the branch switched off, a mode on disk taken for no change, and deleted; answers the steps that failed, `listed`, the paths those steps name in short, and whether the branch is gone. */
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, and after the switch where it dropped one, each path of `undo.fresh` removed, the files `undo.putBack` keeps and those the clone flagged put back by their bytes, one the kit commit changed freed of its flag for the switch, the branch switched off, a mode on disk taken for no change, and deleted; answers the steps that failed, `listed`, the paths those steps name in short, and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
 /** The git arguments that switch to `base` from the setup branch, a mode on disk that differs from the commit's taken for no change. */
@@ -116,6 +116,7 @@ export function undoSteps(root, base, { fresh: written, gitBack = () => [], flag
   if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
   listed.push(...listedAbove(stuck));
   failed.push(...putBack(), ...flaggedBack(root, flagged));
+  if (unset.length === 0) failed.push(...freedToSwitch(root, flagged, base, gitOk, listed));
   step(switchTo(base), `switch back to ${base}`);
   if (unset.length === 0) failed.push(...flagsOn(gitOk, listed));
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);

@@ -10,6 +10,7 @@ import { LOCK_FILE } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { BUILD_RESULT } from '../build/build.mjs';
 import { gitCommonDir, headPaths, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { isTeamPath } from '../build/render/files.mjs';
+import { kitLockOf } from './kit-lock.mjs';
 import { kitOf } from '../build/render/kit/value.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { givesProfile, readableProfile } from '../build/spec/kit/kit.mjs';
@@ -83,6 +84,7 @@ export function readTeam(root) {
   const states = teamState(root, files, paths, readJson(join(gitCommonDir(root), BUILD_RESULT)));
   const { roles, testers } = membersOf(root, record?.spec);
   const kit = readJson(join(root, LOCK_FILE))?.files ?? {};
+  const kitLock = kitLockOf(tracked.includes(LOCK_FILE) ? readText(join(root, LOCK_FILE)) : null);
   const kits = installedKits(headPaths(root));
   const others = new Set([...paths, TEAM_RECORD, LOCK_FILE, ...Object.keys(kit), ...kits.flatMap(({ marks }) => kitFilesOf(marks, tracked))]);
   return {
@@ -93,6 +95,7 @@ export function readTeam(root) {
     testers,
     ruleSections: ruleSections(root),
     kits,
+    kitLock,
     uncovered: uncovered(tracked, roles, others),
     edited: [...states].filter(([, item]) => item.state === 'edited').map(([path, { reason }]) => ({ path, reason })),
     removed: pathsIn(states, 'removed'),

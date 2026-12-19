@@ -54,6 +54,16 @@ test("the words on the lock are said only of a kit whose update is the default k
   assert.equal(sectionOn(profileWith({ capabilities: { update: 'lacks' }, atStart: update.files })), '');
 });
 
+test('a team on a fork named with no profile sends a kit task to the fork and not to the default kit', () => {
+  const source = 'https://example.com/fork.git';
+
+  const section = sectionOf(teamFiles(validSpec({ ...specOf('go-cli'), kit: { source, ref: 'v3' } })).get('CLAUDE.md'), HEADING);
+
+  assert.ok(section.includes(`a kit task, made in \`${source}\``), section);
+  assert.ok(section.includes(LOCK));
+  assert.ok(!section.includes('Iskandarus'));
+});
+
 test('with a regression rule too, the title and the first line of the aside name all three, and the Regression section stays last', () => {
   const spec = validSpec({ ...specOf('go-cli'), regression: { kind: 'touched-before-merge' } });
 

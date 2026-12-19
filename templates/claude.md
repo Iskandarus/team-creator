@@ -90,9 +90,9 @@ This file holds the rules of the work and the traps that are easy to fall into. 
 
 {{#if kit.locksFiles}}
 - **A file listed in `autopilot-kit.lock.json` is a kit file**: an update of the kit refuses when it differs from the lock.
-- **A change the project needs in a kit file is one of two things**: a kit task, made in `{{kit.source}}`, the same for every project, which reaches the project with a kit tag; or the project's task, which moves the behaviour out of the kit into the project's own files and leaves the kit file as the kit ships it. Editing a kit file in the project is neither.
+- **A change the project needs in a kit file is one of two things**: a kit task, made in `{{kitSource}}`, the same for every project, which reaches the project with a kit tag; or the project's task, which moves the behaviour out of the kit into the project's own files and leaves the kit file as the kit ships it. Editing a kit file in the project is neither.
 {{else}}
-- **A file the kit installs and its update writes again is a kit file.** The kit is `{{kit.source}}`, at `{{kit.pin}}` when this team was built.
+- **A file the kit installs and its update writes again is a kit file.** The kit is `{{kitSource}}`, at `{{kit.pin}}` when this team was built.
 - **A change the project needs in a kit file is one of two things**: a kit task, made in the kit's source, the same for every project, which reaches the project with an update to a version that has it; or the project's task, which moves the behaviour out of the kit into the project's own files and leaves the kit file as the kit ships it. Editing a kit file in the project is neither.
 {{/if}}
 

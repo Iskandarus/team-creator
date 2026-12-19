@@ -97,9 +97,7 @@ function withHooksOff(work) {
 /** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, and after the switch where it dropped one, each path of `undo.fresh` removed, the files `undo.putBack` keeps and those the clone flagged put back by their bytes, one the kit commit changed freed of its flag for the switch, the branch switched off, a mode on disk taken for no change, and deleted; answers the steps that failed, `listed`, the paths those steps name in short, and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
-const NONE_FLAGGED = { bytes: new Map(), modes: new Map() };
-
-export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn = () => [], putBack = () => [], flagged = NONE_FLAGGED }, before, gitOk) {
+export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn, putBack = () => [], flagged }, before, gitOk) {
   const failed = gitBack(gitOk);
   const step = (args, what) => {
     if (!gitOk(args)) failed.push(what);

@@ -25,7 +25,7 @@ test('TC-index-flags-on-stdin-04 each undo flag step puts back the flags of 2003
   flagAll(cleared, '--skip-worktree');
   assertAllTagged(cleared, 'S', 'marked');
 
-  assert.deepEqual(addedFlagsOff(cleared, allPlain, realGit(cleared)), []);
+  assert.deepEqual(addedFlagsOff(cleared, allPlain, realGit(cleared), []), []);
   assertAllTagged(cleared, 'H', 'cleared');
 
   const set = repoHolding(FILES);
@@ -36,6 +36,6 @@ test('TC-index-flags-on-stdin-04 each undo flag step puts back the flags of 2003
   flagAll(set, '--no-assume-unchanged');
   assertAllTagged(set, 'H', 'unmarked');
 
-  assert.deepEqual(clearedFlagsOn(set, allBoth, realGit(set)), []);
+  assert.deepEqual(clearedFlagsOn(set, allBoth, realGit(set), []), []);
   assertAllTagged(set, 's', 'set');
 });

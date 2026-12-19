@@ -6,6 +6,7 @@ import { after, test } from 'node:test';
 import { git, removeTempFolders } from '../../../support.mjs';
 import { tryGit } from '../../../../build/git.mjs';
 import { addedFlagsOff, clearedFlagsOn } from '../../../../setup/install/command/tracked/flags.mjs';
+import { holdFlagged } from '../../../../setup/install/command/tracked/flagged.mjs';
 import { SETUP_BRANCH, stopAfterUndo, undoSteps } from '../../../../setup/kit-branch.mjs';
 import { SetupError } from '../../../../setup/state.mjs';
 import { commitFiles } from '../../../build/described-kit/support.mjs';
@@ -181,19 +182,20 @@ test('TC-index-flags-on-stdin-06 the undo puts back both flags of a file the ins
 /** The answer of the undo flag step `step` on `repo`, whose index `kept` held, while an empty index.lock makes every git update-index fail. */
 function lockedStep(repo, step, kept) {
   writeFileSync(join(repo, '.git', 'index.lock'), '');
-  return step(repo, kept, (args, input) => tryGit(args, repo, input).ok);
+  return step(repo, kept, (args, input) => tryGit(args, repo, input).ok, []);
 }
 
 /** Files at `paths`, each holding its own path. */
 const filesAt = (...paths) => new Map(paths.map((path) => [path, `${path}\n`]));
 
-/** A temp repository holding `files`, its index kept after `flagsBefore` and its flags then turned by `flagsAfter` on the files `pathspec` matches, each fed on stdin. */
+/** A temp repository holding `files`, its index kept and its flagged files held after `flagsBefore` and its flags then turned by `flagsAfter` on the files `pathspec` matches, each fed on stdin. */
 function turnedRepo(files, flagsBefore, flagsAfter, pathspec = '.') {
   const repo = repoHolding(files);
   for (const flag of flagsBefore) flagAll(repo, flag, pathspec);
   const kept = keptIndex(repo);
+  const flagged = holdFlagged(repo);
   for (const flag of flagsAfter) flagAll(repo, flag, pathspec);
-  return { repo, kept };
+  return { repo, kept, flagged };
 }
 
 const FOUR_NAMED = '4 files (a.md, b.md, c.md and 1 more)';
@@ -215,7 +217,7 @@ test('TC-index-flags-on-stdin-05 a flag step that fails names 3 paths or fewer, 
 
 test('TC-index-flags-on-stdin-05 in the setup stop each note of a failed flag step follows the setup could not', () => {
   const files = new Map([...filesAt('a.md', 'b.md', 'c.md', 'd.md'), ['plain.txt', 'plain\n']]);
-  const { repo, kept } = turnedRepo(files, ['--assume-unchanged'], ['--no-assume-unchanged', '--skip-worktree'], '*.md');
+  const { repo, kept, flagged } = turnedRepo(files, ['--assume-unchanged'], ['--no-assume-unchanged', '--skip-worktree'], '*.md');
   git(['switch', '-q', '-c', SETUP_BRANCH], repo);
   const refused = [];
   const gitOk = (args, input) => {
@@ -223,7 +225,7 @@ test('TC-index-flags-on-stdin-05 in the setup stop each note of a failed flag st
     refused.push([args, input]);
     return false;
   };
-  const undo = { fresh: [], flagsOff: (ok) => addedFlagsOff(repo, kept, ok), flagsOn: (ok) => clearedFlagsOn(repo, kept, ok) };
+  const undo = { fresh: [], flagged, flagsOff: (ok, listed) => addedFlagsOff(repo, kept, ok, listed), flagsOn: (ok, listed) => clearedFlagsOn(repo, kept, ok, listed) };
 
   const { failed, branchRemoved } = undoSteps(repo, 'main', undo, {}, gitOk);
 

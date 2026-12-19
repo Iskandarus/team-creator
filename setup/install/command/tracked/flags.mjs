@@ -34,7 +34,7 @@ function flagsTo(root, kept, on, gitOk, listed) {
 }
 
 /** Clears the flags the installer set at paths of the index `kept` holds; answers the steps that failed, and adds to `listed` the paths they name in short. */
-export const addedFlagsOff = (root, kept, gitOk, listed = []) => flagsTo(root, kept, false, gitOk, listed);
+export const addedFlagsOff = (root, kept, gitOk, listed) => flagsTo(root, kept, false, gitOk, listed);
 
 /** Sets again the flags the installer cleared at paths of the index `kept` holds; answers the steps that failed, and adds to `listed` the paths they name in short. */
-export const clearedFlagsOn = (root, kept, gitOk, listed = []) => flagsTo(root, kept, true, gitOk, listed);
+export const clearedFlagsOn = (root, kept, gitOk, listed) => flagsTo(root, kept, true, gitOk, listed);

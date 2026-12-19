@@ -6,6 +6,7 @@ import { after, test } from 'node:test';
 import { git, removeTempFolders } from '../../../support.mjs';
 import { tryGit } from '../../../../build/git.mjs';
 import { addedFlagsOff, clearedFlagsOn } from '../../../../setup/install/command/tracked/flags.mjs';
+import { holdFlagged } from '../../../../setup/install/command/tracked/flagged.mjs';
 import { SETUP_BRANCH, stopAfterUndo, undoSteps } from '../../../../setup/kit-branch.mjs';
 import { SetupError } from '../../../../setup/state.mjs';
 import { commitFiles } from '../../../build/described-kit/support.mjs';
@@ -96,9 +97,10 @@ test('TC-setup-path-lists-03 each failed step of the undo gets its own the setup
   const repo = repoHolding(new Map([...Object.entries(filesAt('a.md', 'b.md', 'c.md', 'd.md')), ['plain.txt', 'plain\n']]));
   git(['switch', '-q', '-c', SETUP_BRANCH], repo);
   const kept = keptIndex(repo);
+  const flagged = holdFlagged(repo);
   flagAll(repo, '--skip-worktree', '*.md');
   const gitOk = (args, input) => !(args[0] === 'update-index' || (args[0] === 'restore' && args.includes('--staged'))) && tryGit(args, repo, input).ok;
-  const undo = { fresh: [], flagsOff: (ok, listed) => addedFlagsOff(repo, kept, ok, listed), flagsOn: (ok, listed) => clearedFlagsOn(repo, kept, ok, listed) };
+  const undo = { fresh: [], flagged, flagsOff: (ok, listed) => addedFlagsOff(repo, kept, ok, listed), flagsOn: (ok, listed) => clearedFlagsOn(repo, kept, ok, listed) };
 
   const { failed, listed, branchRemoved } = undoSteps(repo, 'main', undo, {}, gitOk);
 

@@ -3,6 +3,7 @@
 import { CONFIG_FILE, ConfigError, validConfig } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { SPEC, SpecError } from '../spec/fields.mjs';
+import { asWritten, withCloud } from '../spec/heavy-runs.mjs';
 import { notStandard, withSettings } from '../spec/settings.mjs';
 import { kitOf } from './kit/value.mjs';
 
@@ -58,7 +59,7 @@ function refusal(message, { own }) {
   return `${SPEC}: ${message.startsWith(prefix) ? message.slice(prefix.length) : message}`;
 }
 
-/** The configuration of the default kit's loader for `spec`, as written and as that loader reads it; it names nothing the `kit` lacks but what the loader requires. */
+/** The configuration of the default kit's loader for `spec`, as written and as that loader reads the owner's choice, which is checked before the cloud is switched on; it names nothing the `kit` lacks but what the loader requires. */
 export function configOf(spec, kit = kitOf(shippedProfile())) {
   const inTeam = kit.has.testers ? spec.testers : [];
   const raw = {
@@ -89,9 +90,11 @@ export function configOf(spec, kit = kitOf(shippedProfile())) {
       otherOwner: 'the author of the change',
     },
   };
-  const answered = withSettings(raw, spec.settings);
+  const based = withCloud(raw, spec);
+  const answered = withSettings(based, spec.settings);
   try {
-    return { raw: withSettings(raw, notStandard(spec.settings, spec.kit)), config: validConfig(answered.project.number === undefined ? withBoard(answered, BOARD_TO_COME) : answered) };
+    const config = validConfig(answered.project.number === undefined ? withBoard(answered, BOARD_TO_COME) : answered);
+    return { raw: asWritten(withSettings(based, notStandard(spec.settings, spec.kit)), spec), config };
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     throw new SpecError(refusal(error.message, kit));

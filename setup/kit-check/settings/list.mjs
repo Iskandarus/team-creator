@@ -1,22 +1,25 @@
 #!/usr/bin/env node
-// Tells which of the settings the creator asks about the team's kit has, reading the kit's files as text and never running them; a setting the kit installed in the project lacks is lacked too.
-//   node setup/kit-check/settings/list.mjs [--target <project folder>] [--from <source> --ref <tag> | --profile <file>]
-// Prints one line of JSON: the settings and the ones the kit lacks (exit 0), or why it cannot tell (exit 1).
+// Tells which of the settings the creator asks about the team's kit has and which clouds its heavy checks can run in, reading the kit's files as text and never running them; a setting the kit installed in the project lacks is lacked too.
+//   node setup/kit-check/settings/list.mjs [--target <project folder>] [--from <source> --ref <tag> | --profile <file>] [--account <entry>]
+// Prints one line of JSON: the settings, the ones the kit lacks, the clouds, and with --account whether that entry of this computer's accounts file is whole (exit 0), or why it cannot tell (exit 1).
 
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { repositoryRoot } from '../../../build/git.mjs';
 import { SpecError } from '../../../build/spec/fields.mjs';
 import { specKit } from '../../../build/spec/kit/kit.mjs';
+import { LACKS } from '../profile/capabilities.mjs';
 import { ProfileError, readProfile } from '../profile/format.mjs';
+import { accountAnswer } from './account.mjs';
+import { cloudsIn } from './clouds.mjs';
 import { lackedByInstalled, lackedByKit } from './held.mjs';
 import { SETTING_NAMES } from './table.mjs';
 
-export const USAGE = 'usage: node setup/kit-check/settings/list.mjs [--target <project folder>] [--from <source> --ref <tag> | --profile <file>]';
+export const USAGE = 'usage: node setup/kit-check/settings/list.mjs [--target <project folder>] [--from <source> --ref <tag> | --profile <file>] [--account <entry>]';
 
-const FLAGS = ['--target', '--from', '--ref', '--profile'];
+const FLAGS = ['--target', '--from', '--ref', '--profile', '--account'];
 
-/** The `{target, from, ref, profile}` the arguments name, or null when they do not fit the usage. */
+/** The `{target, from, ref, profile, account}` the arguments name, or null when they do not fit the usage. */
 export function parseArguments(argv) {
   const given = {};
   for (let at = 0; at < argv.length; at += 2) {
@@ -24,9 +27,9 @@ export function parseArguments(argv) {
     if (!FLAGS.includes(flag) || value === undefined || flag in given) return null;
     given[flag] = value;
   }
-  const { '--target': target = '.', '--from': from, '--ref': ref, '--profile': profile } = given;
+  const { '--target': target = '.', '--from': from, '--ref': ref, '--profile': profile, '--account': account } = given;
   if ((from === undefined) !== (ref === undefined) || (from !== undefined && profile !== undefined)) return null;
-  return { target, from, ref, profile };
+  return { target, from, ref, profile, account };
 }
 
 function kitNamed({ from, ref, profile: file }) {
@@ -37,15 +40,22 @@ function kitNamed({ from, ref, profile: file }) {
   return from === undefined ? null : specKit({ source: from, ref });
 }
 
-/** The answer on the kit the arguments name, the pinned one for none, in the project at `target`: the settings it has and lacks, or the reason it cannot tell. */
-export function listSettings({ target, ...named }) {
+/** The answer on the kit the arguments name, the pinned one for none, in the project at `target`: the settings it has and lacks, the clouds it offers and the state of the entry `account` when one is named, or the reason it cannot tell. */
+export function listSettings({ target, account, ...named }) {
   const root = repositoryRoot(resolve(target));
   if (root === null) return { ok: false, reason: 'the target is not a git repository' };
   try {
-    const { lacks, reason } = lackedByKit(SETTING_NAMES, kitNamed(named));
+    const { lacks, profile, files, reason } = lackedByKit(SETTING_NAMES, kitNamed(named));
     if (reason !== undefined) return { ok: false, reason };
     const all = [...lacks, ...lackedByInstalled(SETTING_NAMES, root)];
-    return { ok: true, settings: SETTING_NAMES.filter((name) => !all.includes(name)), lacks: SETTING_NAMES.filter((name) => all.includes(name)) };
+    const inCloud = !all.includes('checks.runOn') && profile.capabilities.cloudChecks !== LACKS;
+    return {
+      ok: true,
+      settings: SETTING_NAMES.filter((name) => !all.includes(name)),
+      lacks: SETTING_NAMES.filter((name) => all.includes(name)),
+      clouds: inCloud ? cloudsIn(files) : [],
+      ...(account === undefined ? {} : { account: accountAnswer(account) }),
+    };
   } catch (error) {
     if (error instanceof SpecError || error instanceof ProfileError) return { ok: false, reason: error.message };
     throw error;

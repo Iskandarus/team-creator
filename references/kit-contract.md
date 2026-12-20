@@ -162,6 +162,8 @@ An edit of a team on a described kit (`edit/`):
 
 The core is what no kit can lack: a pinned source, `start` and `tasks`. The shipped profile names every row of the contract below, `autopilot-kit.json` as its `install.way`, and its pin is the tag of `scripts/kit/kit.json`; the unit suite holds the page, the profile and the pin together. What other kits have and lack is in [kits.md](kits.md).
 
+Known limit: the list of clouds the creator offers is the pages of the kit with the section "What the owner sets up": `.claude/skills/autopilot/references/remote-checks.md` when its title is `# Remote checks on <name>`, and every page of `.claude/skills/autopilot/references/clouds/`, named by its title, whose file name holds only Latin letters, digits, `.`, `_` and `-`. A kit that keeps its clouds elsewhere or words the section or the title otherwise offers no cloud until the reader is changed.
+
 ## The contract
 
 | Item | Relied on by | How |
@@ -225,6 +227,7 @@ Only the creator's own tooling imports these, from its pinned `.kit/`, so a proj
 - the installer `kit/kit.mjs` (`runKit`), `kit/source.mjs` (`readTag`), `kit/git.mjs` and `kit/manifest.mjs`;
 - `kit/project.mjs` (`LOCK_FILE`, `sameContent`, `TEAM_RECORD`), `kit/seed/mcp.mjs` and `kit/seed/state-folder.mjs`;
 - `config/load.mjs` and `config/active.mjs` running in the creator's own process;
+- `checks/remote/section.mjs` (`remoteSection`) and `checks/remote/account/entry.mjs` (`wholeSection`);
 - `parallel/agent.mjs`, `parallel/fields/*` and `parallel/project.mjs`;
 - `service/api.mjs`, `shell.mjs` and `gh-burst/refusal.mjs`;
 - `check-repo-form.mjs` run on the built branch;

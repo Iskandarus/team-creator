@@ -6,10 +6,12 @@ const SKILL = 'scripts/autopilot/skill.mjs';
 const read = (name) => ({ kind: 'command', path: LOADER, name });
 const step = (name) => ({ kind: 'step', path: SKILL, name });
 
-/** The settings in the order every answer lists them; `needs` is the capability a setting has no use without. */
+/** The settings in the order every answer lists them; `needs`, when one has it, is the capability it has no use without. */
 export const KIT_SETTINGS = [
   { name: 'tasks.atOnce', items: [read('tasks'), step('tasks-at-once')], needs: 'worktrees' },
   { name: 'liftedBans', items: [read('liftedBans')], needs: 'longRuns' },
+  { name: 'checks.runOn', items: [read('runOn')] },
+  { name: 'checks.localLimitMinutes', items: [read('localLimitMinutes')] },
 ];
 
 export const SETTING_NAMES = KIT_SETTINGS.map(({ name }) => name);

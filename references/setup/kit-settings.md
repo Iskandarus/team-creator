@@ -8,6 +8,8 @@ Some settings of `autopilot.config.json` change how the owner works with the tea
 | --- | --- | --- |
 | `tasks.atOnce` | `'tasks'` in `scripts/autopilot/config/load.mjs`, and the step `tasks-at-once` of `scripts/autopilot/skill.mjs` | `worktrees`: without them the tasks run one at a time |
 | `liftedBans` | `'liftedBans'` in `scripts/autopilot/config/load.mjs` | `longRuns`: without them there are no sessions to open the command to |
+| `checks.runOn` | `'runOn'` in `scripts/autopilot/config/load.mjs` | a cloud of [the list](#where-the-heavy-checks-run): without one the question is not asked. A check with a `local` mark counts as a use of it |
+| `checks.localLimitMinutes` | `'localLimitMinutes'` in `scripts/autopilot/config/load.mjs` | `checks.runOn` `cloud` or `hybrid`: on this computer alone there is no cloud to go to |
 
 Whether a kit has a setting is read as text from its files, never run and never told from its tag: an owner may name an older tag, a fork or another kit. A kit whose profile does not name the default loader has none of them.
 
@@ -18,7 +20,7 @@ Known limit: a kit that has a setting but names it in another file than these is
 
 ## Before the questions
 
-`node setup/kit-check/settings/list.mjs --target <project>` prints one line of JSON, `{"ok":true,"settings":[...],"lacks":[...]}`, the settings the kit has and the ones it or the installed kit lacks. `--from <source> --ref <tag>` names another kit and `--profile <file>` a described one; with neither, the pinned kit is read. When the kit cannot be read it prints `{"ok":false,"reason":...}` and exits 1. It is a command of its own, beside `check.mjs` and `describe.mjs`, whose answers say whether a kit is fit and what its profile names.
+`node setup/kit-check/settings/list.mjs --target <project>` prints one line of JSON, `{"ok":true,"settings":[...],"lacks":[...],"clouds":[...]}`, the settings the kit has, the ones it or the installed kit lacks, and [the clouds](#where-the-heavy-checks-run) it can run the heavy checks in. `--from <source> --ref <tag>` names another kit and `--profile <file>` a described one; with neither, the pinned kit is read. `--account <entry>` adds `account`, whether that entry of this computer's accounts file is whole. When the kit cannot be read it prints `{"ok":false,"reason":...}` and exits 1. It is a command of its own, beside `check.mjs` and `describe.mjs`, whose answers say whether a kit is fit and what its profile names.
 
 ## In the build and the edit
 
@@ -43,6 +45,33 @@ The step is no item of [the contract](../kit-contract.md#the-contract), since a 
 
 `liftedBans` opens `gh api` to the sessions of the kit's relay, so only the owner's own yes puts it into a spec: no model spec and no recorded run has it, the question recommends no, and a no is recorded as `[]`. It is asked only with the bot channel, since with the chat the autopilot is not run and the answer would change nothing. The deny list of the team's `.claude/settings.json` is the same either way ([what it stops](../../docs/build/team-settings.md#what-the-deny-list-stops)), so four merge spellings of the command stay denied after a yes, and the texts say "little more than the rules stands in the way" and not "nothing". An edit takes the field out, or puts it in, by its pull request; the relay reads it from `origin/main`, so it counts once merged and fetched.
 
+## Where the heavy checks run
+
+`checks.runOn` is the owner's choice: `local`, this computer, `cloud` or `hybrid`. With `cloud` and `hybrid` the spec holds `remote`, the section of the cloud, and `cloudReady`, the word on whether the cloud is set up (`build/spec/heavy-runs.mjs`).
+
+| Answer | `autopilot.config.json` |
+| --- | --- |
+| This computer | nothing on the pinned copy, `checks.runOn` `"local"` on any other kit; a `local` mark of a check is left out |
+| Cloud or both, set up | `checks.runOn` with the choice, `remote`, the marks |
+| Cloud or both, not set up | `checks.runOn` `"local"`, `remote`, the marks |
+
+- **The clouds** are read as text from the kit at hand: a cloud is a page that holds the section "What the owner sets up", whose text is the steps. Two shapes are known, and a kit may have both: `.claude/skills/autopilot/references/remote-checks.md` with the name after `# Remote checks on ` in its title, and a page per cloud in `clouds/` beside it, named by its whole title, where a page without the section is none. A kit without `checks.runOn`, whose profile lacks `cloudChecks`, or without such a page gives an empty list, and cloud and both are not offered. For a cloud that is not set up the answer of the build names those pages under `cloudSteps`, and the pull request sends the owner to them. No file of the creator names a cloud.
+- **The account** is only the name of an entry. `list.mjs --account <entry>` asks the pinned kit's own reader of `cloud-accounts.json` whether the entry is whole, its sizes included, and passes on its reason, which names a field and never a value; the folder is that of the machine's shared files, or the one `AUTOPILOT_RESOURCES_DIR` names. The build never reads that file, so the same spec gives the same team on every computer, and it refuses the longer form of `remote` that holds the names of the account.
+- **The choice is checked as it will be once switched on**, so a check marked `local` beside `cloud` stops the build also while the cloud is not set up, and the later switch is one word.
+- **The limit of a run on this computer**, `checks.localLimitMinutes`, goes by the owner's choice and not by the word in the file: it is refused beside `local` and without a choice, and with a cloud that is not set up yet it is written and waits for the switch. The kit's own 5 minutes are recorded and not written on the pinned copy. The kit takes any number above 0, 2.5 included, and `false` for none.
+- **The pull request** has `### Where the heavy checks run`: the choice and the cloud, or what is left to set up and how to switch. When the project keeps its own configuration, the choice is in force only when that file names the same word, the same `remote` and the same marked checks; else the answer of the build holds the parts that differ under `heavyRunsNotApplied`, and the section names those alone, with the checks only that file marks. A file with no `runOn` runs as `hybrid` on the pinned copy as soon as it has a `remote`, so the word `local` of a cloud that is not set up is named beside the section it still lacks.
+- **A marked check** is named as the kit names it, and with its place in brackets where another check has the same name: the label of its area, its folder when it has no label, or `always` for a check of every change. Marks are compared with the place too: an area is the same in both configurations when the labels match, or, when one of the two has no label, when the folders match.
+
+`checks.cloudAtOnce` of the configuration and `vcpuAtOnce` of the account are not asked: one check at a time is the kit's own pace.
+
+Known limit: the values of `remote` and the entry are checked by the pinned kit's rules, so a fork whose loader takes other sizes or another form of account is refused here; the owner then sets the section in `autopilot.config.json` by hand.
+
+Known limit: the spec holds no word on which cloud the owner chose, and `--account` reads an entry by the form of the pinned kit's cloud, so on a kit with more than one cloud its `"ok": true` says nothing of the one the owner chose, and a run could be paid for in a cloud nobody chose. The creator therefore asks which cloud, keeps `cloudReady` `false` whatever the answer, and the owner completes `remote` by hand after that cloud's page. The pull request names the pages of all the clouds, says that `remote` is completed before the word is changed, and offers no edit of the creator for the switch.
+
+Known limit: `--account` checks the entry without the `cpu` and `memory` the spec itself gives, so an entry that leaves its sizes to the project answers `"ok": false`, and a size of the spec that does not fit is first seen by the build or by the first run in the cloud.
+
+Known limit: two areas that run the same command are one check to the pull request when they have the same label, or the same folder and a label on one of them at most; a label of its own on each tells them apart.
+
 ## A new setting
 
-It is one entry in `setup/kit-check/settings/table.mjs` (what the kit's files hold), one in `build/spec/settings.mjs` (how the spec gives it, the value the pinned kit takes without it, the line of the pull request), a row of the table above, a question in [questions.md](../questions.md) and a row of the spec table of [guide.md](../../guide.md#the-team-spec).
+It is one entry in `setup/kit-check/settings/table.mjs` (what the kit's files hold), one in `build/spec/settings.mjs` (how the spec gives it, the value the pinned kit takes without it, the line of the pull request; one on where the heavy checks run stands in `build/spec/heavy-runs.mjs`, its line in `build/render/kit/heavy-runs.mjs`), a row of the table above, a question in [questions.md](../questions.md) and a row of the spec table of [guide.md](../../guide.md#the-team-spec).

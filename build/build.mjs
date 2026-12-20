@@ -16,7 +16,8 @@ import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, owners
 import { configFileOf, kitFieldsToSet } from './render/kit/config/file.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
-import { besideKept } from './spec/settings.mjs';
+import { stepsOf } from './spec/heavy-runs.mjs';
+import { besideKept, usedSettings } from './spec/settings.mjs';
 import { refuseWideDocsExemptions } from './spec/refuse/exemptions.mjs';
 import { validSpec } from './spec/validate.mjs';
 import { refuseBeforeFetch } from './spec/project/described-kit.mjs';
@@ -99,10 +100,10 @@ function gitignoreOf(root, paths, previous, profile, places) {
 
 function firstBuild(raw, root, previous) {
   const spec = validSpec(raw);
-  const settings = Object.keys(spec.settings);
+  const settings = usedSettings(spec);
   refuseBeforeFetch(spec, root);
   refuseNotInstalled(settings, root);
-  const { seed, profile, commit, ships = [] } = kitSeeds(spec.kit, settings);
+  const { seed, profile, files: kitFiles, commit, ships = [] } = kitSeeds(spec.kit, settings);
   const tracked = trackedFiles(root);
   const owned = new Set(ownersOf(root, previous, [...teamFiles(spec, { aside: true, seed, profile }).keys(), 'README.md']).owner.map(({ path }) => path));
   const projectHas = (path) => owned.has(path);
@@ -127,7 +128,7 @@ function firstBuild(raw, root, previous) {
   const recordHash = record === null ? null : writeRecord(root, record);
   for (const path of committed) hashes[path] = recordedHashes(previous)[path];
   const gitignore = gitignoreAdded.length === 0 ? null : { added: gitignoreAdded, hash: gitignoreHash(root) };
-  return { spec: raw, result: { written, kept, readme, gitignoreAdded, ...(commit === undefined ? {} : { kitCommit: commit }), ...kitSettingsOf(root, profile, kept, files), ...keptSettings }, stored: { hashes, dropped, recordHash, gitignore } };
+  return { spec: raw, result: { written, kept, readme, gitignoreAdded, ...(commit === undefined ? {} : { kitCommit: commit }), ...kitSettingsOf(root, profile, kept, files), ...keptSettings, ...stepsOf(spec, kitFiles) }, stored: { hashes, dropped, recordHash, gitignore } };
 }
 
 /** Writes the team, or its edit when main holds the creator's record, into the project at `root` and the first decisions beside its run journal, and answers what it did. */

@@ -8,6 +8,7 @@ import { settingLines } from '../spec/settings.mjs';
 import { addProjectLines } from './add-project.mjs';
 import { codes, spoken } from './context.mjs';
 import { leftOutSectionLines } from './permissions/left-out.mjs';
+import { heavyRunLines } from './kit/heavy-runs.mjs';
 import { checkedBefore, formLine, kitLines, nextLine, proposedKit, questionsPlace, writtenFiles } from './kit/proposal.mjs';
 
 const code = (text) => `\`${text}\``;
@@ -56,6 +57,9 @@ export const leftOutSection = (spec) => section('The checks the settings do not 
 /** The section on the settings of the kit `spec` gives, after `build`. */
 export const settingsSection = (spec, build) => section('The settings the owner chose', spec ? settingLines(spec, build) : []);
 
+/** The section on where the heavy checks of `spec` run after `build`, on the kit of `profile`. */
+export const heavyRunsSection = (spec, build, profile) => section('Where the heavy checks run', spec ? heavyRunLines(spec, build, profile) : []);
+
 /** The section on a kit that is not the default one, with the commit `build` read it at and what it did with the kit's own configuration. */
 export const kitSection = (spec, kit, build) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build));
 
@@ -76,6 +80,7 @@ export function proposalBody({ spec, build, form, profile = shippedProfile() }) 
     ...kitSection(spec, kit, build),
     ...leftOutSection(spec),
     ...settingsSection(spec, build),
+    ...heavyRunsSection(spec, build, profile),
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
     ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
     ...section('Settings the kit needs', (build?.kitSettings ?? []).map(({ path, value }) => `- ${code(path)}: ${code(JSON.stringify(value))}`)),

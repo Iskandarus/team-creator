@@ -46,8 +46,10 @@ export const isRegular = ({ mode, type }) => type === 'blob' && REGULAR_MODES.in
 
 const regularFiles = (entries) => new Map(entries.filter(isRegular).map(({ mode, object, path }) => [path, { object, runs: mode === '100755' }]));
 
+/** Reads the bytes of `paths` into `files`, where a path that ends with a slash stands for every file under it. */
 function readBytes(files, paths, bytesOf) {
-  for (const path of new Set(paths)) {
+  const named = paths.flatMap((path) => (path.endsWith('/') ? [...files.keys()].filter((file) => file.startsWith(path)) : [path]));
+  for (const path of new Set(named)) {
     const file = files.get(path);
     if (file) file.bytes = bytesOf(file);
   }
@@ -67,7 +69,7 @@ function manifestFiles({ source, pin, entries, bytesOf }) {
   return { kit: new Map([...kit, ...seeds]), seeds };
 }
 
-/** The files of the opened kit `open` (see `withKitAt`) as `{kit, seeds}`, two maps of path to entry with the bytes of `paths`: what its manifest installs for the way `manifest`, else every regular file. */
+/** The files of the opened kit `open` (see `withKitAt`) as `{kit, seeds}`, two maps of path to entry with the bytes of `paths`, where a folder stands for every file under it: what its manifest installs for the way `manifest`, else every regular file. */
 export function filesOf(open, way, paths) {
   const regular = way === 'manifest' ? undefined : regularFiles(open.entries);
   const files = regular === undefined ? manifestFiles(open) : { kit: regular, seeds: regular };
@@ -100,7 +102,7 @@ function inFolder(source, pin, read) {
 /** What `use` gives for the kit at the `pin` of `source`, fetched once and opened as `{source, pin, commit, entries, bytesOf}`: every entry of the commit as `{mode, type, object, path}` and the reader of the bytes of one; or `{reason}` when it cannot be read. */
 export const withKitAt = ({ source, pin }, use) => inFolder(source, pin, (folder) => use(openSource(source, pin, folder)));
 
-/** The kit of `profile` at its pin as `{commit, kit, seeds, skipped}` (`skipped`, read without a manifest, the paths that are not regular files), two maps of path to entry, whether it runs when its source holds it, with the bytes of `paths`: what the manifest installs, else every regular file of the source; or `{reason}` when it cannot be read. */
+/** The kit of `profile` at its pin as `{commit, kit, seeds, skipped}` (`skipped`, read without a manifest, the paths that are not regular files), two maps of path to entry, whether it runs when its source holds it, with the bytes of `paths`, where a folder stands for every file under it: what the manifest installs, else every regular file of the source; or `{reason}` when it cannot be read. */
 export function readPinned({ source, pin, install }, paths) {
   return inFolder(source, pin, (folder) => (install.way === 'manifest' ? readInstalled(source, pin, folder) : readSource(source, pin, paths, folder)));
 }

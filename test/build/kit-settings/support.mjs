@@ -22,7 +22,7 @@ export const CHOSEN = 'The settings the owner chose';
 export const STILL_OPEN = "- `gh api`, the one command that can do anything on GitHub, is still open to the sessions of the autopilot: the project's own `autopilot.config.json`, which the creator leaves as it is, opens it. To close it, take the field `liftedBans` out of that file; it closes once that change is merged and fetched.";
 
 /** Every setting the creator asks about, in the order its answers list them. */
-export const ASKED = ['tasks.atOnce', 'liftedBans'];
+export const ASKED = ['tasks.atOnce', 'liftedBans', 'checks.runOn', 'checks.localLimitMinutes'];
 
 const STEP = /^ {2}'tasks-at-once': .*\r?\n/m;
 
@@ -30,6 +30,8 @@ const STEP = /^ {2}'tasks-at-once': .*\r?\n/m;
 const CUTS = {
   'tasks.atOnce': (path, text) => (path === SKILL ? swap(text, STEP, '') : swap(text, "'tasks', ", '')),
   liftedBans: (path, text) => (path === SKILL ? text : swap(text, "'liftedBans', ", '')),
+  'checks.runOn': (path, text) => (path === SKILL ? text : swap(text, "'runOn', ", '')),
+  'checks.localLimitMinutes': (path, text) => (path === SKILL ? text : swap(text, ", 'localLimitMinutes'", '')),
 };
 
 const cutText = (settings, path, text) => settings.reduce((cut, name) => CUTS[name](path, cut), text);
@@ -62,13 +64,14 @@ export function buildWith(spec, repo, standIn) {
   return { status, stdout, stderr, left: readdirSync(temp) };
 }
 
-/** What the list of the settings answers for `args` on the project `repo`, the owner's kit sent to `standIn` or to one that does not exist. */
+/** What the list of the settings answers on the settings for `args` on the project `repo`, the owner's kit sent to `standIn` or to one that does not exist. */
 export function listed(repo, args = [], standIn) {
   const { env, temp } = namedKitEnvironment(process.env, { standIn });
   const run = spawnSync(process.execPath, [LIST, '--target', repo, ...args], { cwd: CLONE, env, encoding: 'utf8', windowsHide: true });
   assert.deepEqual(readdirSync(temp), []);
   assert.deepEqual(run.stdout.split('\n').slice(1), [''], run.stdout + run.stderr);
-  return { status: run.status, ...JSON.parse(run.stdout) };
+  const { clouds, ...answer } = JSON.parse(run.stdout);
+  return { status: run.status, ...answer };
 }
 
 /** Asserts that `spec` stops the build of the project `repo` with the one line `line` and that nothing is written. */

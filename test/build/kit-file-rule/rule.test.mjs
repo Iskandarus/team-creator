@@ -77,3 +77,19 @@ test('TC-kit-file-rule-02 a project that keeps its own CLAUDE.md gets the same s
   const sentence = body.split('\n').find((line) => line.startsWith('The project keeps its own `CLAUDE.md`'));
   assert.ok(sentence.includes('the Kit files section with the rule on a change the project needs in a kit file'), sentence);
 });
+
+test('TC-kit-file-rule-02 the aside sentence joins the Kit files section with "and" when the project has no regression rule', () => {
+  const { result } = builtOn(OWN_RULES);
+
+  const body = proposalBody({ spec: specOf('go-cli'), build: result, form: 'clean' });
+  const sentence = body.split('\n').find((line) => line.startsWith('The project keeps its own `CLAUDE.md`'));
+  assert.ok(sentence.includes('the rule on where user-visible text lives, and the Kit files section with the rule on a change the project needs in a kit file. The other sections'), sentence);
+});
+
+test('TC-kit-file-rule-02 the aside sentence lists the Regression section after the Kit files section when the project has a regression rule', () => {
+  const { result } = builtOn(OWN_RULES);
+
+  const body = proposalBody({ spec: { ...specOf('go-cli'), regression: { kind: 'touched-before-merge' } }, build: result, form: 'clean' });
+  const sentence = body.split('\n').find((line) => line.startsWith('The project keeps its own `CLAUDE.md`'));
+  assert.ok(sentence.includes('the rule on where user-visible text lives, the Kit files section with the rule on a change the project needs in a kit file, and the Regression section with the rule the owner chose. The other sections'), sentence);
+});

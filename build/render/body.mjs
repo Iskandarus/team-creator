@@ -47,8 +47,8 @@ export const leftOutSection = (spec) => section('The checks the settings do not 
 export const kitSection = (spec, kit, build) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build));
 
 function asideSentence(spec, kit) {
-  const kitFiles = kit.has.update ? ', the Kit files section with the rule on a change the project needs in a kit file' : '';
   const regression = regressionBullet(spec?.regression) === null ? '' : ', and the Regression section with the rule the owner chose';
+  const kitFiles = kit.has.update ? `${regression === '' ? ', and' : ','} the Kit files section with the rule on a change the project needs in a kit file` : '';
   return `The project keeps its own \`CLAUDE.md\`, and it stays byte for byte. The team's language rules went to \`.claude/CLAUDE.md\`, which Claude Code reads beside it: the Language section of the team's rules and the rule on where user-visible text lives${kitFiles}${regression}. The other sections the creator writes into a team's \`CLAUDE.md\` are not applied.`;
 }
 

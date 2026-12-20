@@ -1,4 +1,4 @@
-import { EDIT_BRANCH, TEAM_RECORD, buildAndPropose, bulletsUnder, git, mergedProject, recordAt, sectionText, sha256, shown, specOf } from '../../edit/support.mjs';
+import { EDIT_BRANCH, TEAM_RECORD, buildAndPropose, bulletsUnder, editSpec, git, mergedProject, recordAt, sectionText, sha256, shown, specOf } from '../../edit/support.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,8 +28,8 @@ function teamOfEarlierCreator() {
   return { repo, file, section, earlier };
 }
 
-function edit(repo) {
-  const { built, proposed, pulls } = buildAndPropose(repo, specOf('go-cli'));
+function edit(repo, spec) {
+  const { built, proposed, pulls } = buildAndPropose(repo, spec);
   assert.equal(built.status, 0, built.stderr);
   assert.equal(proposed.status, 0, proposed.stderr);
   return pulls()[0].body;
@@ -40,7 +40,7 @@ const pathsOn = (repo, ref) => git(['ls-tree', '-r', '--name-only', ref], repo).
 test('TC-kit-file-rule-04 (a) an edit writes the section into a CLAUDE.md nobody changed, and no file under .claude/rules/', () => {
   const { repo, section } = teamOfEarlierCreator();
 
-  const body = edit(repo);
+  const body = edit(repo, specOf('go-cli'));
 
   assert.equal(sectionOf(shown(repo, EDIT_BRANCH, 'CLAUDE.md').toString('utf8'), HEADING), section);
   assert.deepEqual(pathsOn(repo, EDIT_BRANCH).filter((path) => path.startsWith('.claude/rules/')), []);
@@ -52,7 +52,7 @@ test('TC-kit-file-rule-04 (b) an edit keeps a CLAUDE.md the owner changed and li
   writeFileSync(file, `${earlier}${OWNERS_BULLET}`);
   git(['commit', '-q', '-am', 'Keep vendor/ as upstream has it'], repo);
 
-  const body = edit(repo);
+  const body = edit(repo, editSpec());
 
   assert.equal(shown(repo, EDIT_BRANCH, 'CLAUDE.md').toString('utf8'), `${earlier}${OWNERS_BULLET}`);
   assert.deepEqual(bulletsUnder(body, EDITED), ['CLAUDE.md']);

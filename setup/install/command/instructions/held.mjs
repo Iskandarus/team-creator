@@ -61,7 +61,7 @@ export function holdFiles(root, files) {
 export const heldPaths = (held, files) => [...new Set([...held.bytes.keys(), ...[...files.keys()].filter(guarded)])];
 
 /** Whether a folder `path` lies in under `root` is a link, up to the first that is no folder on disk. */
-export function linkedParent(root, path) {
+function linkedParent(root, path) {
   const parts = path.split('/');
   for (let count = 1; count < parts.length; count += 1) {
     const stat = lstatSync(join(root, ...parts.slice(0, count)), { throwIfNoEntry: false });

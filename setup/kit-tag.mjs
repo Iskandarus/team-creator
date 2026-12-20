@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Refusal, git, lines } from '../.kit/kit/scripts/autopilot/kit/git.mjs';
+import { MCP_FILE } from '../.kit/kit/scripts/autopilot/kit/seed/mcp.mjs';
 import { readTag } from '../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { checkKit } from './kit-check/check.mjs';
 import { isOwnersKit, kitStop } from './kit-check/named.mjs';
@@ -54,6 +55,20 @@ function fetchKit(source, tag, folder) {
   }
 }
 
+/** The paths a fetched tag gives a project: its `kit` files, and the `seeds` written where the project has none. */
+const shipsOf = ({ kit, seeds }) => ({ kit: [...kit.keys()], seeds: [...seeds.keys(), MCP_FILE] });
+
+/** `target`, the default kit an earlier run recorded, with the paths its tag `ships` now, and that tag's commit when the record holds none. */
+export function withShipped(target) {
+  const folder = mkdtempSync(join(tmpdir(), 'creator-kit-'));
+  try {
+    const fetched = fetchKit(target.source, target.tag, folder);
+    return { ...target, commit: target.commit ?? fetched.commit, ships: shipsOf(fetched) };
+  } finally {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
 /** The commit the static check passed at `tag` of a kit other than the owner's, which is not checked; a kit that fails stops with the check's line. */
 export function checkedCommit(source, tag) {
   if (isOwnersKit(source)) return undefined;
@@ -73,7 +88,7 @@ function snapshotOf(folder, tag, commit) {
   return bare;
 }
 
-/** Loads `config`, unless null for a kit without the default loader, with the loader of the kit at `tag`, refusing a commit other than `checked` when given, and refuses, naming the field, when it does not load; answers the tag's commit, with `checked` the local `snapshot` that holds exactly that commit at the tag, and `remove`, which takes what it fetched away. */
+/** Loads `config`, unless null for a kit without the default loader, with the loader of the kit at `tag`, refusing a commit other than `checked` when given, and refuses, naming the field, when it does not load; answers the tag's commit, the paths it `ships`, with `checked` the local `snapshot` that holds exactly that commit at the tag, and `remove`, which takes what it fetched away. */
 export function checkTag(source, tag, config, checked) {
   const folder = mkdtempSync(join(tmpdir(), 'creator-kit-'));
   const remove = () => rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
@@ -81,7 +96,8 @@ export function checkTag(source, tag, config, checked) {
     const fetched = fetchKit(source, tag, folder);
     if (checked !== undefined && fetched.commit !== checked) throw new SetupError(`${movedKit(source, tag, checked, fetched.commit)}, and nothing was written`);
     const snapshot = checked === undefined ? undefined : snapshotOf(folder, tag, fetched.commit);
-    if (config === null) return { commit: fetched.commit, snapshot, remove };
+    const answer = { commit: fetched.commit, ships: shipsOf(fetched), snapshot, remove };
+    if (config === null) return answer;
     const kit = join(folder, 'kit');
     for (const [path, entry] of fetched.kit) {
       mkdirSync(dirname(join(kit, path)), { recursive: true });
@@ -90,7 +106,7 @@ export function checkTag(source, tag, config, checked) {
     const loader = join(kit, LOADER);
     if (!existsSync(loader)) throw new SetupError(`the kit at ${tag} has no ${LOADER}`);
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', CHECK, pathToFileURL(loader).href], { input: JSON.stringify(config), encoding: 'utf8', windowsHide: true });
-    if (result.status === 0) return { commit: fetched.commit, snapshot, remove };
+    if (result.status === 0) return answer;
     const reason = result.status === REFUSED ? result.stdout.trim().replace(/^autopilot\.config\.json: /, '').replace(/\.$/, '') : `its loader failed: ${(result.stderr ?? '').trim().split('\n').at(-1)}`;
     throw new SetupError(`the kit at ${tag} does not load this project's autopilot.config.json: ${reason}`);
   } catch (error) {

@@ -15,7 +15,7 @@ import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
 import { kitBoardOnMain, setUpKitBoard } from './board/kit.mjs';
 import { waitOutRateLimits } from './github/rate-limits.mjs';
-import { KIT_SOURCE, checkTag, checkedCommit, newestTag } from './kit-tag.mjs';
+import { KIT_SOURCE, checkTag, checkedCommit, newestTag, withShipped } from './kit-tag.mjs';
 import { proposeKit, setupBranchExists } from './kit-branch.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { marksTracked } from './kit-check/profile/project/marks.mjs';
@@ -25,7 +25,8 @@ import { dropKeptCopies } from './install/command/project-files.mjs';
 import { INSTALLER_LIMIT } from './install/command/run/run.mjs';
 import { describedKit } from './install/described.mjs';
 import { refuseCaseClash, refuseLinks, refuseOtherBytes, refuseRecorded, sharedCopied } from './install/copy.mjs';
-import { NO_BOARD, OWN_BOARD, stepsOf } from './install/steps.mjs';
+import { refuseFlagged, writtenPaths } from './install/flagged-paths.mjs';
+import { NO_BOARD, OWN_BOARD, setsUpBoard, stepsOf } from './install/steps.mjs';
 import { copiedSharedLine, presentLine, presentRegistrationLine } from './install/texts.mjs';
 import { registrationBlock } from './register/block.mjs';
 import { REGISTER } from './register/register.mjs';
@@ -85,21 +86,24 @@ const NOT_INSTALLED = { ...NOTHING_FETCHED, installs: false };
 /** Whether `kit`, the spec's, is checked against its profile rather than taken as the default kit is: every described kit but the default kit's source installed by its manifest. */
 const checksProfile = (kit) => kit?.profile !== undefined && !(isOwnersKit(kit.source) && kit.profile.install.way === 'manifest');
 
-/** The kit the setup installs, checked with `config` unless the record or main holds it, its lock or every mark of its profile; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first, after none of its files is found on a path the creator's record lists, no path of the project differs from one it writes or needs only in case, and the folders on the way to where it is copied and the paths it writes are found to be no links. Before an install the steps outside the project are said, and a kit its own installer installs stops there without the owner's `go`. */
-function kitToInstall(root, state, kit, { config, go, say }) {
+/** The kit the setup installs, checked with `config` unless the record or main holds it, its lock or every mark of its profile; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first, after none of its files is found on a path the creator's record lists, no path of the project differs from one it writes or needs only in case, and the folders on the way to where it is copied and the paths it writes are found to be no links. A path the setup writes, `own` its own steps' (see writtenPaths), that the clone marks for git to take as unchanged stops it too. Before an install the steps outside the project are said, and a kit its own installer installs stops there without the owner's `go`. */
+function kitToInstall(root, state, kit, { config, own, go, say }) {
   const target = chosenKit(root, state, kit, config);
   if (target.installs === false) return target;
-  if (target.files !== undefined) {
-    const written = [...target.files.keys(), LOCK_FILE];
-    refuseRecorded(root, target.files, target);
-    refuseCaseClash(root, written, trackedFiles(root));
-    refuseLinks(root, kit.profile?.install.into, target.files, written);
-    refuseOtherBytes(root, target.files, target);
-  }
-  for (const line of outsideLines(kit.profile?.install.outside ?? [])) say(line);
-  if (target.way === 'command' && !go) {
+  try {
+    if (target.files !== undefined) {
+      const written = [...target.files.keys(), LOCK_FILE];
+      refuseRecorded(root, target.files, target);
+      refuseCaseClash(root, written, trackedFiles(root));
+      refuseLinks(root, kit.profile?.install.into, target.files, written);
+    }
+    refuseFlagged(root, writtenPaths(root, target, own));
+    if (target.files !== undefined) refuseOtherBytes(root, target.files, target);
+    for (const line of outsideLines(kit.profile?.install.outside ?? [])) say(line);
+    if (target.way === 'command' && !go) throw new SetupError(noGo(target));
+  } catch (error) {
     target.remove();
-    throw new SetupError(noGo(target));
+    throw error;
   }
   return target;
 }
@@ -110,7 +114,7 @@ function chosenKit(root, state, kit, config) {
     const installsAgain = !state.kit.pr && !trackedFiles(root).includes(LOCK_FILE) && !setupBranchExists(root);
     if (!installsAgain) return { source: recorded, tag, way, ...NOT_INSTALLED, commit };
     if (checksProfile(kit) && kit.source === recorded) return describedKit(kit, config, commit);
-    if (isOwnersKit(recorded)) return { source: recorded, tag, ...NOTHING_FETCHED, commit };
+    if (isOwnersKit(recorded)) return withShipped({ source: recorded, tag, ...NOTHING_FETCHED, commit });
     return { source: recorded, tag, ...checkTag(recorded, tag, config, commit ?? checkedCommit(recorded, tag)) };
   }
   if (trackedFiles(root).includes(LOCK_FILE)) return { source: kit.source, tag: null, ...NOT_INSTALLED };
@@ -158,7 +162,9 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
   const named = namedKit(spec.kit, { from, ref: givenRef });
   process.env.GH_REPO = spec.project.repository;
   const config = raw === null ? null : withBoard(raw, state.board?.number ?? raw.project?.number ?? BOARD_TO_COME);
-  const kit = kitToInstall(root, state, named, { config, go: runInstaller, say });
+  const list = steps.entry === null || spec.firstTasks.length === 0 ? null : { ...steps.entry, tasks: spec.firstTasks };
+  const own = { boardFile: setsUpBoard(steps.board) ? steps.kitBoard?.path ?? CONFIG_FILE : null, taskFile: list?.path ?? null };
+  const kit = kitToInstall(root, state, named, { config, own, go: runInstaller, say });
   let restore = () => {};
   const quiet = quietGit();
   try {
@@ -166,10 +172,9 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
     const { board, guide } = boardOf(steps, { root, raw, spec, kitBoard, record, say, sleep });
     const registration = spec.owner.channel === 'bot' && steps.asks ? registrationBlock(spec, board?.number) : [];
     const { remove, ...installed } = kit;
-    const list = steps.entry === null || spec.firstTasks.length === 0 ? null : { ...steps.entry, tasks: spec.firstTasks };
     const shared = kit.files === undefined ? [] : sharedCopied(kit.files, trackedFiles(root));
     if (kit.present) sayPresent(kit.present, registration.length > 0 ? `node ${REGISTER} --target ${root}` : null, say);
-    else await proposeKit({ root, base, raw, target: { ...installed, board, kitBoard, list, loaded: config !== null, updates: steps.updates, quiet: quiet.on, limit: installerLimit }, record: sharedOnRecord(record, kit, shared, say), guide, registration, say });
+    else await proposeKit({ root, base, raw, target: { ...installed, board, kitBoard, list, own, loaded: config !== null, updates: steps.updates, quiet: quiet.on, limit: installerLimit }, record: sharedOnRecord(record, kit, shared, say), guide, registration, say });
     await fileRoadmap({ root, spec, record, say, steps });
   } finally {
     restore();

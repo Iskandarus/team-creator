@@ -127,7 +127,8 @@
           "test/setup/command-kit/modes/switch-back.test.mjs",
           "test/setup/copied-into/on-disk/in-the-way.test.mjs",
           "test/setup/copied-into/on-disk/beside-devices.test.mjs",
-          "test/setup/copied-into/on-disk/case-clash.test.mjs"
+          "test/setup/copied-into/on-disk/case-clash.test.mjs",
+          "test/setup/flagged/names.test.mjs"
         ],
         "local": true,
         "ownTemp": true

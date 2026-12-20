@@ -122,6 +122,10 @@ How the file is written and read:
 
 The `kit` of a team spec takes a profile inline beside its source, with a tag or with a commit, and the build, the proposal and the edit run on it; what the spec reader refuses and why is on [its own page](setup/kit-in-spec.md).
 
+### The kit in the call
+
+The call names the kit as the last part of `$ARGUMENTS`: `kit: {source: <git address>, ref: <tag>}`, with `commit: <40 hex>` in place of `ref` for a kit with no tag. It is read by rule as the spec's `kit`, apart from the owner's description and its language. A part that is not whole is not read as the kit, and the creator asks for the address and the tag. The form and its stops are on [the page of the spec's kit](setup/kit-in-spec.md#the-kit-in-the-call).
+
 ### The setup of a described kit
 
 The setup installs the kit of the spec's profile by its way, `manifest`, `copy` or `command`, and takes only the steps that kit has a use for: [setup/described-kit.md](setup/described-kit.md). A `copy` stops before any write at a file it copies onto a path the creator's record lists, equal bytes included, at a link in the project at any path it writes a file to, the lock's included, or at a folder link on the way to a file it copies, with or without `into`; the shared files it copies are listed at the top of the kit's pull request. A kit whose marks `main` tracks is installed already, and the setup installs nothing of it ([setup/installed-kit.md](setup/installed-kit.md)).

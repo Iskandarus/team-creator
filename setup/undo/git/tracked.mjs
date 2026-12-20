@@ -2,7 +2,7 @@
 
 import { join } from 'node:path';
 import { filesIn, kindAt } from '../files.mjs';
-import { changedSince, differingIn, trackedIn } from './index.mjs';
+import { changedSince, differingIn, fromGit, trackedIn } from './index.mjs';
 
 const UNREADABLE = '\uFFFD';
 
@@ -17,12 +17,12 @@ function inTheWay(root, path) {
   return undefined;
 }
 
-/** Whether git can write the tracked `path` of `root` with nothing lost: what lies there is kept, and so is a file where its folder was, or it is a submodule, which git leaves, or a folder with no file in it; never where a link stands, since git would write through it. */
+/** Whether git can write the tracked `path` of `root` with nothing lost: what lies there is kept, and so is a file where its folder was, or it is a submodule, which git leaves, or a folder with no file in it, or a link the index holds as a link to where it leads, which git writes as a link; never where another link stands, since git would write through it. */
 function canWrite(root, path, { submodule, isKits, copies }) {
   const blocking = inTheWay(root, path);
   if (blocking !== undefined) return kindAt(join(root, blocking)) === 'file' && (isKits(blocking) || copies.found.copy(blocking));
   const kind = kindAt(join(root, path));
-  if (kind === 'link') return false;
+  if (kind === 'link') return fromGit(root, path);
   if (kind !== 'folder') return copies.found.copy(path);
   return submodule || filesIn(join(root, path)).length === 0;
 }

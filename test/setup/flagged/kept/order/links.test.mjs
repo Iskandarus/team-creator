@@ -1,8 +1,8 @@
 import { filesUnder, git, removeTempFolders, tempFolder } from '../../../../support.mjs';
 import { STOPPED, commitAll, scripted, stoppedAfter } from './support.mjs';
-import { MINE, foundIn, noFound, wholeKit } from '../support.mjs';
+import { MINE, NO_LINKS, foundIn, noFound, wholeKit } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { lstatSync, readFileSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { installByCommand } from '../../../../../setup/install/command/installer.mjs';
@@ -39,6 +39,9 @@ function linkInPlace(repo, path, target) {
 }
 
 const PRECIOUS = { 'precious.txt': 'precious\n', 'sub/deep.txt': 'deep\n' };
+
+/** Two links of the kit in `repo` by path to target: one to `docs` by a relative path with a separator, one by its absolute path. */
+const nearAndFar = (repo) => ({ 'kit/near': '../docs', 'kit/far': join(repo, 'docs') });
 
 test('TC-flagged-bytes-copy-13 a link that took the place of a tracked file while the setup ran is moved out of the way before git writes, and what it leads to stays whole', async () => {
   const repo = repoHolding(new Map([['README.md', 'r\n'], ['notes', 'n\n']]));
@@ -120,4 +123,28 @@ test("a link to a folder outside the project that the kit's own installer made i
   assert.deepEqual(contentsOf(elsewhere), { 'mine.md': MINE });
   if (run.status === 0) assert.equal(headOf(repo), 'main');
   else assert.equal(lines(run.stderr).at(-1), 'The kit is committed on creator/setup-kit, and nothing was pushed; the branch creator/setup-kit is kept, and a second run stops at it until the owner deletes it; the setup could not switch back to main, which would write through the link skills/shared; the owner removes it before switching', run.stderr);
+});
+
+test('links git holds as links, to a target with a separator and to an absolute one, are left to git when the setup is undone', { skip: NO_LINKS }, async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n'], ['docs/sub/b.md', 'b\n']]));
+
+  const stop = await stoppedAfter(repo, () => {
+    mkdirSync(join(repo, 'kit'));
+    Object.entries(nearAndFar(repo)).forEach(([path, target]) => symlinkSync(target, join(repo, path), 'dir'));
+    commitAll(repo);
+  });
+
+  assert.deepEqual([stop.message, stop.listed], [STOPPED, []]);
+  noFound(repo);
+  assert.deepEqual([contentsOf(join(repo, 'docs')), existsSync(join(repo, 'kit'))], [{ 'sub/b.md': 'b\n' }, false]);
+  assert.deepEqual([headOf(repo), git(['status', '--porcelain', '--untracked-files=all'], repo)], ['main', '']);
+});
+
+test('a setup that went through switches back past the links its kit committed as links, to a target with a separator and to an absolute one', { skip: NO_LINKS }, async () => {
+  const { repo } = holding(mergedWithEnv(commandSpec(wholeKit())), { [NOTES]: '# Notes\n' });
+
+  const run = await runSetup(repo, installing({ KIT_INSTALL_SYMLINKS: nearAndFar(repo) }).env, GO);
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual([headOf(repo), textAt(repo, NOTES), git(['ls-tree', '--format=%(objectmode) %(path)', 'creator/setup-kit', '--', 'kit/'], repo)], ['main', '# Notes\n', '120000 kit/far\n120000 kit/near']);
 });

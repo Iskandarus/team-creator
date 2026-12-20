@@ -27,12 +27,18 @@ export function changedSince(root, base) {
   return listed.raw.split('\0').filter(Boolean);
 }
 
-/** Whether what lies at `path` of `root` is byte for byte what git writes there from the index, its line ends and filters applied. */
+const LINK = 'link ';
+
+/** The target of a link as git keeps it, with forward slashes on Windows, where the system reads one with backslashes. */
+const asGitKeeps = (target) => (process.platform === 'win32' ? target.replaceAll('\\', '/') : target);
+
+/** Whether what lies at `path` of `root` is byte for byte what git writes there from the index, its line ends and filters applied, or a link to where the index has it lead. */
 export function fromGit(root, path) {
   const written = gitBytes(['cat-file', '--filters', `:0:${path}`], root);
   if (written === null) return false;
   const now = contentAt(root, path);
-  return Buffer.isBuffer(now) ? now.equals(written) : now === `link ${written.toString('utf8')}`;
+  if (Buffer.isBuffer(now)) return now.equals(written);
+  return typeof now === 'string' && now.startsWith(LINK) && asGitKeeps(now.slice(LINK.length)) === written.toString('utf8');
 }
 
 /** Makes git tell by their bytes whether the tracked files of `root` it sees differ are changed, where it goes by the size it noted when it wrote one, so that line ends it converts itself are no change; the entries are fed as git listed them, so a name that is not UTF-8 stays whole. Answers whether git did. */

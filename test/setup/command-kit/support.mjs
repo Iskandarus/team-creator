@@ -56,6 +56,10 @@ for (const [path, target] of Object.entries(JSON.parse(process.env.KIT_INSTALL_L
   mkdirSync(dirname(path), { recursive: true });
   symlinkSync(target, path, 'junction');
 }
+for (const [path, target] of Object.entries(JSON.parse(process.env.KIT_INSTALL_SYMLINKS ?? '{}'))) {
+  mkdirSync(dirname(path), { recursive: true });
+  symlinkSync(target, path, 'dir');
+}
 const copied = process.env.KIT_INSTALL_COPY;
 if (copied) {
   cpSync(copied, '.', { recursive: true });

@@ -108,7 +108,7 @@ function fileIssues({ root, spec, record, say, steps }) {
       say(`Filed issue ${issue.number}: ${task.title} (${task.type}).`);
     }
     if (!issue.card && steps.board === 'default') {
-      setStatus(root, issue.url, STATUS.todo);
+      setStatus(root, { number: issue.number, url: issue.url }, STATUS.todo);
       issue.card = true;
       save();
       say(`Issue ${issue.number} is on the board in ${STATUS.todo}.`);

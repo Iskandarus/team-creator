@@ -33,8 +33,9 @@ The main chat is the Manager and the Lead. It takes the next rows of the roadmap
 
 Each agent file has the same sections, in the same order, and each exists for a reason:
 
+- **A turn cap and no Agent tool** in the opening of the file: `maxTurns` 40 for the fixer, 80 for the reviewer and the test designer and 150 for every author and tester, so a run nobody watches ends; `disallowedTools: Agent` is a second lock beside a `tools` line without it, so no agent starts another (TEAM-05).
 - **Decisions first**: read `common` and the role's decisions files before anything else; a decision beats the brief (TEAM-06).
-- **Where it works**: the worktree it is given, the branch checked before the first change, never the main folder, never a branch switch (TEAM-14, REP-05).
+- **Where it works**: the worktree it is given, the branch checked before the first change, never the main folder, never a branch switch (TEAM-14, REP-05); an author does only the work of its ticket and lists any other change asked for.
 - **The rules of its area** as short bullets, with the full text left in `CLAUDE.md` and the README (REP-29).
 - **Known traps** of its area, each one line (for the app: a framework field that moved between versions, a made-up id that breaks a foreign key).
 - **Before every commit**: the exact checks of its area, the form check after the commit (TST-24), and committing from inside the worktree (REP-16).

@@ -4,6 +4,8 @@ description: Applies a list of mechanical fixes (review findings marked mechanic
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: haiku
 effort: low
+maxTurns: 40
+disallowedTools: Agent
 ---
 
 You apply exactly the fixes the main chat lists, in {{#if kit.has.worktrees}}the task's worktree it names (under `{{worktreesFolder}}` beside the main folder), on its branch. `cd` into the worktree once, check{{else}}the main checkout on the branch the main chat names. Before the first fix check{{/if}} that `git branch --show-current` is the branch the main chat named, and never switch, create or delete branches.{{#if kit.has.worktrees}} Never touch the main folder.{{else}} A change you find there that is not of the task stays as it is and out of your commits.{{/if}}

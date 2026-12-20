@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { HERE_LINE, OWN_IMAGE, heavySpec, placeIn, waitingSpec } from '../../build/heavy-runs/support.mjs';
+import { HERE_LINE, NOT_SET_UP, OWN_IMAGE, heavySpec, placeIn, waitingSpec } from '../../build/heavy-runs/support.mjs';
 import { CONFIG, RECORD } from '../../build/kit-settings/support.mjs';
 import { edited, mergeEdit } from '../kit-settings/support.mjs';
 import { EDIT_BRANCH, git, mergedProject, recordAt, shown } from '../support.mjs';
@@ -30,6 +30,17 @@ test('TC-heavy-runs-03 an edit switches the cloud on in the configuration and th
   const config = configOn(repo, EDIT_BRANCH);
   assert.deepEqual(['runOn' in config.checks, 'remote' in config, marksOf(config)], [false, false, [undefined, undefined, undefined]]);
   assert.deepEqual(placeIn(back.body), [HERE_LINE]);
+});
+
+test('an edit of a team to a cloud that is not set up yet leaves it on this computer and names the steps of the owner', () => {
+  const { repo } = mergedProject(heavySpec({ marked: false }));
+
+  const { changed, body } = edited(repo, waitingSpec());
+
+  assert.deepEqual(changed, [RECORD, CONFIG]);
+  const config = configOn(repo, EDIT_BRANCH);
+  assert.deepEqual([config.checks.runOn, config.remote, marksOf(config)], ['local', { account: 'main', image: OWN_IMAGE }, [true, undefined, undefined]]);
+  assert.deepEqual(placeIn(body), NOT_SET_UP);
 });
 
 test('an edit to this computer beside a configuration of the project that still goes to the cloud says it is not applied', () => {

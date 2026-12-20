@@ -5,18 +5,13 @@ import { validConfig } from '../../../.kit/kit/scripts/autopilot/config/load.mjs
 import { BOARD_TO_COME, withBoard } from '../../../build/render/config.mjs';
 import { forkKit } from '../../setup/kit-check/named-kit.mjs';
 import { CHOSEN, CONFIG, RECORD, projectWithConfig, proposedTeam } from '../kit-settings/support.mjs';
-import { CLOUD_LINE, HERE_LINE, OWN_IMAGE, PLACE, REMOTE, callsOfAws, cloudSpec, heavySpec, placeIn, waitingSpec } from './support.mjs';
+import { CLOUD_LINE, HERE_LINE, NOT_SET_UP, OWN_IMAGE, PLACE, REMOTE, callsOfAws, cloudSpec, heavySpec, placeIn, waitingSpec } from './support.mjs';
 
 after(removeTempFolders);
 
 const HYBRID_LINE = '- The owner chose `hybrid`: the checks marked `"local": true` run on this computer (`gofmt`), every other heavy check runs in the cloud, and this computer takes over when the cloud gives no answer.';
 const NONE_STAYS_LINE = '- The owner chose `hybrid`: no check is marked `"local": true`, so every heavy check runs in the cloud, and this computer takes over when the cloud gives no answer.';
 const ONLY_CLOUD_LINE = '- The owner chose `cloud`: every heavy check runs in the cloud, and when it gives no answer the check stops and nothing runs on this computer.';
-const NOT_SET_UP = [
-  '- The cloud is not set up yet, so `checks.runOn` is `local`: every heavy check runs on this computer and nothing is paid for.',
-  `- To set it up, the owner takes the steps under "What the owner sets up" of \`.claude/skills/autopilot/references/remote-checks.md\`, which comes with the kit, pushes the image \`${OWN_IMAGE}\` there and gives \`cloud-accounts.json\` of this computer the entry \`main\`.`,
-  '- To switch, change `checks.runOn` in `autopilot.config.json` from `local` to `hybrid` in a pull request, or ask the creator to edit the team.',
-];
 
 const marksOf = (config) => config.checks.areas[0].checks.map(({ local }) => local);
 const configOf = ({ texts }) => JSON.parse(texts.get(CONFIG));

@@ -32,6 +32,13 @@ export const REGISTRY_IMAGE = `${ACCOUNT_NUMBER}.dkr.ecr.${ENTRY.region}.amazona
 export const CLOUD_LINE = `- The cloud is reached by the entry \`main\` of \`cloud-accounts.json\` on the computer that runs the checks, with the image \`${KIT_IMAGE}\`. The creator started nothing in the cloud; each check that runs there costs money.`;
 export const HERE_LINE = '- The owner chose this computer: every heavy check runs on it and nothing goes to a cloud.';
 
+/** The section of a hybrid team on the pinned kit whose cloud is not set up yet. */
+export const NOT_SET_UP = [
+  '- The cloud is not set up yet, so `checks.runOn` is `local`: every heavy check runs on this computer and nothing is paid for.',
+  `- To set it up, the owner takes the steps under "What the owner sets up" of \`.claude/skills/autopilot/references/remote-checks.md\`, which comes with the kit, pushes the image \`${OWN_IMAGE}\` there and gives \`cloud-accounts.json\` of this computer the entry \`main\`.`,
+  '- To switch, change `checks.runOn` in `autopilot.config.json` from `local` to `hybrid` in a pull request, or ask the creator to edit the team.',
+];
+
 /** The go-cli spec with `checks` over its checks, its check gofmt marked to stay here when `marked`, and `fields` over the rest. */
 export function heavySpec({ checks = {}, marked = true, ...fields } = {}) {
   const spec = specOf('go-cli');

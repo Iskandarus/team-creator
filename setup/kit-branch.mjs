@@ -62,7 +62,7 @@ function installedPaths(root, out, before) {
   return { fresh: candidates.filter((path) => !doubt(path)), doubtful: candidates.filter(doubt) };
 }
 
-/** Removes the file or link at `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a folder at `path`, which git put back there, and a parent that cannot be read or removed stay. */
+/** Removes the file or link at `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a folder at `path` and a parent that cannot be read or removed stay. */
 function removeWithEmptyParents(root, path, before) {
   if (lstatSync(join(root, path), { throwIfNoEntry: false })?.isDirectory()) return;
   rmSync(join(root, path), { force: true });
@@ -97,7 +97,7 @@ function withHooksOff(work) {
 /** The git arguments that switch to `base` from the setup branch, a mode on disk that differs from the commit's taken for no change. */
 const switchTo = (base) => ['-c', 'core.fileMode=false', 'switch', '-q', base];
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` before the tracked files and the clone's own set again by `undo.flagsOn` after them, each path of `undo.fresh` removed, the files `undo.putBack` keeps put back by their bytes, the branch switched off, a mode on disk taken for no change, the flagged files `undo.atRisk` names before the first step, those the kit or its installer could have written, put back as held, whatever the switch answered, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` and each path of `undo.fresh` removed before the tracked files, so that one whose name differs only in case from a fresh path is back, and the clone's own flags set again by `undo.flagsOn` after them, the files `undo.putBack` keeps put back by their bytes, the branch switched off, a mode on disk taken for no change, the flagged files `undo.atRisk` names before the first step, those the kit or its installer could have written, put back as held, whatever the switch answered, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
 export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn, putBack = () => [], flagged, atRisk = () => [...flagged.bytes.keys()] }, before, gitOk) {
@@ -109,9 +109,9 @@ export function undoSteps(root, base, { fresh: written, gitBack = () => [], flag
   step(['restore', '-q', '--staged', '--ignore-skip-worktree-bits', '--', '.'], 'unstage the kit');
   const listed = [];
   failed.push(...flagsOff(gitOk, listed));
+  const stuck = written.filter((path) => !removed(root, path, before));
   if (!trackedBack(root, flagged, gitOk)) failed.push('put back the tracked files');
   failed.push(...flagsOn(gitOk, listed));
-  const stuck = written.filter((path) => !removed(root, path, before));
   if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
   listed.push(...listedAbove(stuck));
   failed.push(...putBack());

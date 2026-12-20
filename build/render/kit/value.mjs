@@ -38,6 +38,8 @@ const OWN = {
   longRuns: { relay: 'scripts/autopilot/relay.mjs' },
 };
 
+const LOCKED_UPDATE = 'scripts/autopilot/kit/kit.mjs: command update';
+
 const GUIDES = 'docs/workflow/autopilot/';
 
 /** The documents of a team only some kits give a reason for. */
@@ -66,7 +68,7 @@ const isOthersFormCheck = ({ held }) => held.item !== OWN.formCheck.form;
 
 const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
 
-/** What a team's files read of the kit of `profile`, one `validProfile` read, its items at their paths in the project; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `formChecksAsked` those of its form check the settings leave out, `roadmapServer` whether the team has the server of the default kit's roadmap, `seeds` the paths of the seeds it puts in the project, `namesRepository` whether a document names a file as one of the kit's repository. */
+/** What a team's files read of the kit of `profile`, one `validProfile` read, its items at their paths in the project; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `formChecksAsked` those of its form check the settings leave out, `roadmapServer` whether the team has the server of the default kit's roadmap, `seeds` the paths of the seeds it puts in the project, `locksFiles` whether its update is the default kit's, which refuses over a file that differs from the lock, `namesRepository` whether a document names a file as one of the kit's repository. */
 export function kitOf(profile) {
   const { capabilities, beyond, install } = atProjectPaths(profile);
   const own = ownOf(capabilities);
@@ -91,6 +93,7 @@ export function kitOf(profile) {
     beyond,
     roadmapServer: own.queue && own.ask,
     inProject,
+    locksFiles: inProject && itemsOf(capabilities.update).some(({ item }) => item === LOCKED_UPDATE),
     source: profile.source,
     pin: profile.pin.tag ?? profile.pin.commit,
     namesRepository: [...Object.values(others), ...more.map(({ names }) => names)].some((text) => text.includes(IN_REPOSITORY)),

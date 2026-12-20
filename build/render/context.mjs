@@ -61,6 +61,7 @@ export function contextOf(spec, config, kit) {
   const always = config.checks.always.map((check) => step({ ...check, folder: '.' }).line);
   return {
     kit,
+    kitSource: spec.kit?.source ?? kit.source,
     project: spec.project,
     owner: { ...spec.owner, bot, english: /^english$/i.test(spec.owner.language) },
     autopilotRuns: bot || !kit.own.ask,

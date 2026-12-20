@@ -18,6 +18,14 @@ const NAMED_AT_START = {
 };
 const NAMES_OF_ITS_OWN = ['config', 'commitHooks', 'board', 'review'];
 
+function withoutKitFilesSection(text) {
+  const lines = text.split('\n');
+  const start = lines.indexOf('## Kit files');
+  if (start === -1) return text;
+  const next = lines.findIndex((line, index) => index > start && line.startsWith('## '));
+  return [...lines.slice(0, start), ...lines.slice(next === -1 ? lines.length : next)].join('\n');
+}
+
 for (const [variant, spec] of Object.entries(VARIANTS)) {
   for (const key of CAPABILITIES) {
     test(`TC-kit-fallbacks-01 the documents of a team name nothing of what its kit lacks and say what is done instead: ${key}, channel ${variant}`, () => {
@@ -32,8 +40,16 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
     });
   }
 
-  test(`TC-kit-fallbacks-01 a kit that lacks update gets the default documents byte for byte, channel ${variant}`, () => {
-    assert.deepEqual(differing(teamOn(spec, profileWithout(['update'])), teamOn(spec, shippedProfile())), []);
+  test(`TC-kit-fallbacks-01 a kit that lacks update gets the default documents but for the section on kit files, channel ${variant}`, () => {
+    const lacking = teamOn(spec, profileWithout(['update']));
+    const shipped = teamOn(spec, shippedProfile());
+
+    const changed = differing(lacking, shipped);
+    assert.ok(changed.includes('CLAUDE.md'), changed.join(', '));
+    for (const path of changed) {
+      assert.ok(['CLAUDE.md', '.claude/CLAUDE.md'].includes(path), path);
+      assert.equal(lacking.get(path), withoutKitFilesSection(shipped.get(path)), path);
+    }
   });
 
   test(`an optional part the kit lacks stays out of the documents when start names its item, channel ${variant}`, () => {

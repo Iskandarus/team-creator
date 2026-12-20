@@ -10,7 +10,7 @@ const none = () => [];
 
 /** By capability, for a spec `validSpec` read: `prose`, the names no item of the shipped profile gives; `plain`, the words of the profile any text may have; `fallback`, the file and its words, or null; `documents`, the paths. */
 export const NAMES = {
-  update: { prose: none, fallback: null, documents: none },
+  update: { prose: () => ['autopilot-kit.lock.json', 'kit file', 'kit tag'], fallback: null, documents: none },
   config: {
     prose: () => ['autopilot.config.json'],
     fallback: { path: 'CLAUDE.md', text: '- **Exempt from the form rules:** `internal/testdata/` (file-length): sample files kept as they were found.' },

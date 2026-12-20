@@ -46,9 +46,10 @@ export const leftOutSection = (spec) => section('The checks the settings do not 
 /** The section on a kit that is not the default one, with the commit `build` read it at and what it did with the kit's own configuration. */
 export const kitSection = (spec, kit, build) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build));
 
-function asideSentence(spec) {
+function asideSentence(spec, kit) {
   const regression = regressionBullet(spec?.regression) === null ? '' : ', and the Regression section with the rule the owner chose';
-  return `The project keeps its own \`CLAUDE.md\`, and it stays byte for byte. The team's language rules went to \`.claude/CLAUDE.md\`, which Claude Code reads beside it: the Language section of the team's rules and the rule on where user-visible text lives${regression}. The other sections the creator writes into a team's \`CLAUDE.md\` are not applied.`;
+  const kitFiles = kit.has.update ? `${regression === '' ? ', and' : ','} the Kit files section with the rule on a change the project needs in a kit file` : '';
+  return `The project keeps its own \`CLAUDE.md\`, and it stays byte for byte. The team's language rules went to \`.claude/CLAUDE.md\`, which Claude Code reads beside it: the Language section of the team's rules and the rule on where user-visible text lives${kitFiles}${regression}. The other sections the creator writes into a team's \`CLAUDE.md\` are not applied.`;
 }
 
 export function proposalBody({ spec, build, form, profile = shippedProfile() }) {
@@ -64,7 +65,7 @@ export function proposalBody({ spec, build, form, profile = shippedProfile() }) 
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
     ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
     ...section('Settings the kit needs', (build?.kitSettings ?? []).map(({ path, value }) => `- ${code(path)}: ${code(JSON.stringify(value))}`)),
-    ...section("The team's language rules beside the project's CLAUDE.md", (build?.written ?? []).includes('.claude/CLAUDE.md') ? [asideSentence(spec)] : []),
+    ...section("The team's language rules beside the project's CLAUDE.md", (build?.written ?? []).includes('.claude/CLAUDE.md') ? [asideSentence(spec, kit)] : []),
     ...section('Lines added to `.gitignore`', gitignoreLines(build?.gitignoreAdded ?? [], kit)),
     ...(build?.readme === 'body' && spec?.readme ? section('Suggested README additions', [spec.readme]) : []),
     ...(spec && kit.own.ask ? section('Registering the project in the autopilot service', registration(spec, boardKind(profile, kit))) : []),

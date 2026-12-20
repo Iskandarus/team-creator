@@ -33,6 +33,7 @@ const OWN = {
   journal: {
     log: `${SKILL}: step log`,
     decide: `${SKILL}: step decide`,
+    archive: 'scripts/autopilot/run/decisions/archive.mjs',
     analyze: '.claude/skills/analyze-autopilot/SKILL.md',
   },
   cloudChecks: { cloud: 'scripts/autopilot/checks/remote/section.mjs' },

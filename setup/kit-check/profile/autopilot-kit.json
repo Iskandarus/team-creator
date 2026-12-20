@@ -110,6 +110,9 @@
       ]
     },
     "journal": {
+      "files": [
+        "scripts/autopilot/run/decisions/archive.mjs"
+      ],
       "commands": [
         { "run": "node scripts/autopilot/skill.mjs log <event> '<json>'", "held": "scripts/autopilot/skill.mjs: step log" },
         { "run": "node scripts/autopilot/skill.mjs decide \"<text>\" --for <roles>", "held": "scripts/autopilot/skill.mjs: step decide" },

@@ -11,6 +11,7 @@ import { KEYS, lineOf } from '../kit-profile/support.mjs';
 after(removeTempFolders);
 
 const SKILL = 'scripts/autopilot/skill.mjs';
+const START_SKILL = '.claude/skills/autopilot/SKILL.md';
 const ARCHIVE = 'scripts/autopilot/run/decisions/archive.mjs';
 
 /** The answer and the exit of the check on the pinned files changed by `change`, with no description, named by `source` or by their own address. */
@@ -59,6 +60,17 @@ test('TC-kit-description-05 a version without a description is described by the 
   assert.equal(run.status, 1, run.stdout);
   assert.equal(answer.by, 'shipped');
   assert.deepEqual(answer.missing, ['next', 'status', 'ready'].map((step) => `tasks: ${SKILL}: step ${step}`));
+});
+
+test('a version whose start has no command left fails, with the file of its steps still there', () => {
+  const { run, answer } = described((tree) => {
+    tree.remove(`kit/${START_SKILL}`);
+    withoutSteps(['start', 'baseline', 'begin', "'done-here'"])(tree);
+  });
+
+  assert.equal(run.status, 1, run.stdout);
+  assert.equal(answer.by, 'shipped');
+  assert.deepEqual(answer.missing, [`start: ${START_SKILL}`, ...['start', 'baseline', 'begin', 'done-here'].map((step) => `start: ${SKILL}: step ${step}`)]);
 });
 
 test('a kit with neither a description nor a manifest is named as one that holds none', () => {

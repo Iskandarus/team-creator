@@ -1,4 +1,4 @@
-import { git, removeTempFolders, runBuild, specOf, tempFolder } from '../../../support.mjs';
+import { commonDir, git, removeTempFolders, runBuild, specOf, tempFolder } from '../../../support.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -73,6 +73,15 @@ test('a file another line of the project keeps ignored does not keep the line of
 
   assert.deepEqual(built(repo).gitignoreAdded, [...CLAUDE_LINES, RULES_LINE, SKILLS_LINE, STATE_LINE]);
   assert.equal(git(['check-ignore', '.claude/rules/.DS_Store'], repo), '.claude/rules/.DS_Store');
+});
+
+test('a private file the owner named in .git/info/exclude before the build does not keep the line of its folder out, and stays ignored', () => {
+  const { repo } = projectWith(IGNORES_CLAUDE);
+  write(repo, '.claude/rules/mine.md');
+  write(commonDir(repo), 'info/exclude', '.claude/rules/mine.md\n');
+
+  assert.deepEqual(built(repo).gitignoreAdded, [...CLAUDE_LINES, RULES_LINE, SKILLS_LINE, STATE_LINE]);
+  assert.equal(git(['check-ignore', '.claude/rules/mine.md'], repo), '.claude/rules/mine.md');
 });
 
 /** The git subcommands of a go-cli build in a project with `ignores`, in their order. */

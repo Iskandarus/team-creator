@@ -35,6 +35,7 @@ function loadsAndIsCurrent(repo) {
   const loaded = runNode(['--input-type=module', '-e', LOADS, pathToFileURL(join(repo, 'scripts/autopilot/config/load.mjs')).href], repo);
   assert.equal(loaded.status, 0, loaded.stderr);
   assert.equal(loaded.stdout.trim(), 'loaded');
+  assert.equal(runNode([join(repo, 'scripts/autopilot/resources/machine/place.mjs')], repo).status, 0);
   const update = runNode([join(repo, 'scripts/autopilot/kit/kit.mjs'), 'update', '--ref', 'v2'], repo);
   assert.equal(update.status, 0, update.stderr);
   assert.equal(update.stdout.trim(), 'already at v2');

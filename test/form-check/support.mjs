@@ -23,10 +23,10 @@ export const buildRecord = (repo) => JSON.parse(readFileSync(join(commonDir(repo
 /** The line of `body` that gives the form check's result. */
 export const formLineOf = (body) => body.split('\n').find((line) => line.startsWith(FORM_LINE));
 
-/** Runs the propose step with a stand-in gh that keeps the pull requests, and gives its JSON result and the bodies it opened. */
-export function proposeWithPulls(repo) {
+/** Runs the propose step with a stand-in gh that keeps the pull requests and the extra `env`, and gives its JSON result and the bodies it opened. */
+export function proposeWithPulls(repo, env = {}) {
   const fake = setupEnvironment();
-  const run = runPropose(repo, fake.env);
+  const run = runPropose(repo, { ...fake.env, ...env });
   const json = run.stdout.split('\n').find((line) => line.startsWith('{'));
   return { run, result: json === undefined ? null : JSON.parse(json), pulls: () => fake.model().pulls ?? [] };
 }

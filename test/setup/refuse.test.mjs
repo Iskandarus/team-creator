@@ -39,7 +39,10 @@ test('TC-creator-setup-02 the update check of an installed project refuses a kit
 
   assert.equal(update.status, 1);
   assert.doesNotMatch(update.stdout, /already at/);
-  assert.deepEqual(lines(update.stderr), ['kit: update refused, nothing changed:', '- scripts/autopilot/shell.mjs of the kit was edited in the project: its hash differs from the lock']);
+  const [refused, cause, advice, ...more] = lines(update.stderr);
+  assert.deepEqual([refused, cause], ['kit: update refused, nothing changed:', '- scripts/autopilot/shell.mjs of the kit was edited in the project: its hash differs from the lock']);
+  assert.match(advice, /^a kit file is changed only in the kit: /);
+  assert.deepEqual(more, []);
 });
 
 const STOPPED_FIELD_LIST = (kept) => `The setup stopped: gh project field-list 9 --owner example --format json failed: ${kept}; what it did is kept, and a second run goes on from there.`;

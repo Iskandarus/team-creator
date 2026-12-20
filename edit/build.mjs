@@ -14,8 +14,9 @@ import { pinnedSeed } from '../build/render/kit/seeds.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { profileIn } from '../build/spec/kit/kit.mjs';
 import { refuseBeforeFetch } from '../build/spec/project/described-kit.mjs';
+import { besideKept } from '../build/spec/settings.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
-import { kitSeeds } from '../setup/kit-check/named.mjs';
+import { kitSeeds, refuseNotInstalled } from '../setup/kit-check/named.mjs';
 import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
 import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, openBranches, openMessage, recordText, refuseAnotherKit, refuseMovedCopy, sameRecord } from './record.mjs';
 import { EDIT_REASONS, teamState } from './state.mjs';
@@ -142,8 +143,10 @@ export function buildEdit({ raw, root, record, previous }) {
   const answered = validSpec(raw);
   refuseAnotherKit(record, answered.kit);
   refuseMovedCopy(record, answered.kit);
+  const settings = Object.keys(answered.settings);
   refuseBeforeFetch(answered, root);
-  const { seed, profile, commit } = kitSeeds(answered.kit);
+  refuseNotInstalled(settings, root);
+  const { seed, profile, commit } = kitSeeds(answered.kit, settings);
   const earlier = earlierFiles(record, seed);
   const built = withBoardOnMain(raw, boardOnMain(root, profile, record, earlier));
   const spec = validSpec(built);
@@ -169,9 +172,10 @@ export function buildEdit({ raw, root, record, previous }) {
   const kept = memberNames(built);
   const droppedRoles = memberNames(record.spec).filter((name) => !kept.includes(name)).map((name) => ({ name, path: `.claude/agents/${name}.md` }));
   const { written, removed, deleted, edited, hashes } = done;
+  const keptSettings = written.includes(CONFIG_FILE) ? {} : besideKept(spec, existsSync(join(root, CONFIG_FILE)) ? readFileSync(join(root, CONFIG_FILE), 'utf8') : '');
   return {
     spec: built,
-    result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body', ...described },
+    result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body', ...described, ...keptSettings },
     stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base },
   };
 }

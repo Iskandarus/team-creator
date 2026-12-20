@@ -1,6 +1,7 @@
 // The values the templates read, worked out once from a valid team spec and its configuration.
 
 import { regressionBullet } from '../spec/regression.mjs';
+import { tasksAtOnce } from '../spec/settings.mjs';
 
 const quoted = (arg) => (/^[\w./:=@,+-]+$/.test(arg) ? arg : `"${arg}"`);
 export const commandLine = (run) => run.map(quoted).join(' ');
@@ -83,6 +84,7 @@ export function contextOf(spec, config, kit) {
     regression: regressionBullet(spec.regression),
     notTaken: spec.notTaken,
     notesFile: kit.has.worktrees ? '.scratch/task-notes.md' : '.scratch/task-notes-<slug>.md',
+    atOnce: tasksAtOnce(spec.settings, spec.kit),
     worktreesFolder: config.worktrees.folder,
     worktreeCopy: codes(config.worktrees.copy),
     worktreeCopyLine: spoken(codes(config.worktrees.copy)),

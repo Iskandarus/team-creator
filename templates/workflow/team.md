@@ -33,7 +33,7 @@ Only the main chat creates {{#if kit.has.worktrees}}worktrees and {{/if}}branche
 
 Each task has its own worktree under `{{worktreesFolder}}/<role>-<slug>`, and the main folder stays on `main`. Every author of the task works in that worktree and `reviewer` checks it{{#if testers}}; a tester checks its head in the tester's own QA folder{{/if}}.
 
-Several tasks run at once: at most three authors{{#if testers}}, and one tester per group{{/if}}. A task starts beside the others only when it needs nothing that is still in flight and touches none of its files.
+Several tasks run at once: at most {{#if atOnce}}{{atOnce.authors}}{{else}}three authors{{/if}}{{#if testers}}, and one tester per group{{/if}}. A task starts beside the others only when it needs nothing that is still in flight and touches none of its files.{{#if atOnce}} The limit is {{atOnce.tasks}} at once. When the owner asks for another number, the Lead sets it itself with `{{atOnce.step}} <number>`, and never on its own; `{{atOnce.step}} reset` goes back to `tasks.atOnce` of `autopilot.config.json`{{#if atOnce.standard}}, {{atOnce.standard}} when the file names none{{/if}}.{{/if}}
 {{else}}
 ## One task at a time
 

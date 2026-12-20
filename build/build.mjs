@@ -5,9 +5,10 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { buildEdit } from '../edit/build.mjs';
 import { TEAM_RECORD, committedRecord, creatorCommit, recordText } from '../edit/record.mjs';
-import { kitSeeds } from '../setup/kit-check/named.mjs';
+import { kitSeeds, refuseNotInstalled } from '../setup/kit-check/named.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
 import { gitignoreHash, teamGitignore } from './gitignore.mjs';
 import { openablePlaces } from './kit-lines.mjs';
@@ -15,6 +16,7 @@ import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, owners
 import { configFileOf, kitFieldsToSet } from './render/kit/config/file.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
+import { besideKept } from './spec/settings.mjs';
 import { refuseWideDocsExemptions } from './spec/refuse/exemptions.mjs';
 import { validSpec } from './spec/validate.mjs';
 import { refuseBeforeFetch } from './spec/project/described-kit.mjs';
@@ -97,14 +99,17 @@ function gitignoreOf(root, paths, previous, profile, places) {
 
 function firstBuild(raw, root, previous) {
   const spec = validSpec(raw);
+  const settings = Object.keys(spec.settings);
   refuseBeforeFetch(spec, root);
-  const { seed, profile, commit, ships = [] } = kitSeeds(spec.kit);
+  refuseNotInstalled(settings, root);
+  const { seed, profile, commit, ships = [] } = kitSeeds(spec.kit, settings);
   const tracked = trackedFiles(root);
   const owned = new Set(ownersOf(root, previous, [...teamFiles(spec, { aside: true, seed, profile }).keys(), 'README.md']).owner.map(({ path }) => path));
   const projectHas = (path) => owned.has(path);
   const files = teamFiles(spec, { aside: projectHas('CLAUDE.md') && !(previous?.written ?? []).includes('CLAUDE.md'), seed, profile });
   const readme = tracked.length === 0 && !projectHas('README.md') ? 'written' : 'body';
   if (readme === 'written') files.set('README.md', readmeOf(spec));
+  const keptSettings = projectHas(CONFIG_FILE) ? besideKept(spec, readText(join(root, CONFIG_FILE))) : {};
   const blocked = [...[...files.keys()].filter((path) => !projectHas(path)), ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null);
   if (blocked.length > 0) throw new SpecError(`${[...new Set(blocked)].join(', ')}: a file stands where the team needs a folder; move it, and run the build again. Nothing was written.`);
   const toWrite = [...files].filter(([path]) => !projectHas(path));
@@ -122,7 +127,7 @@ function firstBuild(raw, root, previous) {
   const recordHash = record === null ? null : writeRecord(root, record);
   for (const path of committed) hashes[path] = recordedHashes(previous)[path];
   const gitignore = gitignoreAdded.length === 0 ? null : { added: gitignoreAdded, hash: gitignoreHash(root) };
-  return { spec: raw, result: { written, kept, readme, gitignoreAdded, ...(commit === undefined ? {} : { kitCommit: commit }), ...kitSettingsOf(root, profile, kept, files) }, stored: { hashes, dropped, recordHash, gitignore } };
+  return { spec: raw, result: { written, kept, readme, gitignoreAdded, ...(commit === undefined ? {} : { kitCommit: commit }), ...kitSettingsOf(root, profile, kept, files), ...keptSettings }, stored: { hashes, dropped, recordHash, gitignore } };
 }
 
 /** Writes the team, or its edit when main holds the creator's record, into the project at `root` and the first decisions beside its run journal, and answers what it did. */

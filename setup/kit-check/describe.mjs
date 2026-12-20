@@ -36,11 +36,11 @@ function missingIn({ place, items, seedsOnly }, { kit, seeds }) {
   return [...missing];
 }
 
-/** The check on a profile `readProfile` gave as `{answer, files}`, with the files of its kit by their path only on a pass, those of `install.seeds` and the starting text of its configuration with their bytes. */
-export function inspectProfile(profile) {
+/** The check on a profile `readProfile` gave as `{answer, files}`, with the files of its kit by their path only on a pass, those of `install.seeds`, of `extra` and the starting text of its configuration with their bytes. */
+export function inspectProfile(profile, extra = []) {
   const { source, pin, install, capabilities, beyond } = profile;
   const places = placesOf(profile);
-  const read = readPinned(profile, [...places.flatMap(({ items }) => items).filter(({ name }) => name !== undefined), ...install.seeds, ...startingText(capabilities)].map(({ path }) => path));
+  const read = readPinned(profile, [...places.flatMap(({ items }) => items).filter(({ name }) => name !== undefined), ...install.seeds, ...startingText(capabilities)].map(({ path }) => path).concat(extra));
   if (read.reason !== undefined) return { answer: { ok: false, source, pin, reason: read.reason } };
   const { commit } = read;
   const missing = [...new Set(places.flatMap((place) => missingIn(place, read)))];

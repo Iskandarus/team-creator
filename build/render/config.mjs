@@ -3,6 +3,7 @@
 import { CONFIG_FILE, ConfigError, validConfig } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { SPEC, SpecError } from '../spec/fields.mjs';
+import { notStandard, withSettings } from '../spec/settings.mjs';
 import { kitOf } from './kit/value.mjs';
 
 /** The number a configuration is checked with while its board does not exist yet; the setup writes the real one. */
@@ -88,8 +89,9 @@ export function configOf(spec, kit = kitOf(shippedProfile())) {
       otherOwner: 'the author of the change',
     },
   };
+  const answered = withSettings(raw, spec.settings);
   try {
-    return { raw, config: validConfig(raw.project.number === undefined ? withBoard(raw, BOARD_TO_COME) : raw) };
+    return { raw: withSettings(raw, notStandard(spec.settings, spec.kit)), config: validConfig(answered.project.number === undefined ? withBoard(answered, BOARD_TO_COME) : answered) };
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     throw new SpecError(refusal(error.message, kit));

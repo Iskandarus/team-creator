@@ -71,6 +71,7 @@ Each question is written as it can be asked. The right column says what the answ
 | What may the team do without asking: open windows on your desktop, use your computer while you are away, install tools? | The permissions and the rules of the testers (OWN-28) |
 | What must it never touch: your own apps and accounts, the live system, certain folders? | The "never" lists of the agents (OWN-27, OWN-29) |
 | Who merges the finished work, and how: you, by a button, with all the commits of a task squashed into one or kept as they are? | The merge rule (OWN-15) with its method, word for word in `owner.merges`; the default is the owner's press |
+| While you are away, the team works on GitHub through a set of safe commands. Should it also get the one command that can do anything there? With it, a session nobody watches could write straight into the main version of the project, delete a branch or the whole project on GitHub, or find a way to merge its work without your press. The rules of the team still forbid all of that, but then little more than the rules stands in the way. No (recommended): the command stays locked, and the team works without it. Yes: that one lock opens, every other lock stays, and each use still passes the permissions of Claude Code. It starts to count only after you merge the settings | `liftedBans`: `[]` for no, `["gh api"]` for yes, and only the owner's own yes puts it there. Asked only with the bot channel and on a kit that has the setting ([guide.md](../guide.md#the-kit-at-hand)). A Developer is told that the command is `gh api` and where the kit describes it, the file `lifted-bans.md` under `.claude/skills/autopilot/references/`, with its known limit: a session that moves the local `origin/main` itself lifts the ban until the next fetch |
 
 ### How you want to be asked and told
 
@@ -89,6 +90,7 @@ Each question is written as it can be asked. The right column says what the answ
 | Is there a budget for paid services or a plan limit to keep? | The services chosen, the model table, the plan thresholds (COST-13) |
 | Is there a date or an order that matters? | The roadmap order |
 | How much disk space and computer power can it use? | Where large files and emulators live (HOST-10) |
+| How many tasks may the team work on at the same time? 3 (recommended): a good pace for one computer. More, such as 5: the work is done sooner, but it uses up the limits of your plan faster and loads the computer more. 1 or 2: slower and lighter. Tasks that change the same files still go one after the other, and you can change the number later by telling the team | `tasks`, the limit the team keeps (TEAM-33). Asked only on a kit that has the setting ([guide.md](../guide.md#the-kit-at-hand)) |
 
 ### Done
 
@@ -140,7 +142,7 @@ The Developer level asks everything above, more briefly, and adds these. A Devel
 | Which paths are security paths for the strongest reviewer? | The model table (TEAM-22) |
 | Which areas the developer keeps writing personally, if any? | Roles left out, folders no agent writes |
 | An existing `CLAUDE.md`, agents or skills to keep? | What the creator reads and keeps instead of replacing |
-| How many tasks at once, and the round cap? | The parallel limits (TEAM-33) and the rounds rule (TEAM-26) |
+| The round cap? | The rounds rule (TEAM-26) |
 
 ### The autopilot
 

@@ -25,6 +25,9 @@ export function intoOf(value, files, { refuse, object }) {
 /** The path in the project of the kit's `path`: under `into.to` for one that lies in `into.from`, else the same. */
 export const projectPath = (into, path) => (into !== undefined && path.startsWith(into.from) ? `${into.to}${path.slice(into.from.length)}` : path);
 
+/** The path in the kit's tree of the project's `path`: under `into.from` for one that lies in `into.to`, else the same. */
+export const kitPath = (into, path) => (into !== undefined && path.startsWith(into.to) ? `${into.from}${path.slice(into.to.length)}` : path);
+
 function placed(into, item) {
   const path = projectPath(into, item.path);
   return path === item.path ? item : { ...item, path, item: `${path}${item.item.slice(item.path.length)}` };

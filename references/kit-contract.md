@@ -227,6 +227,7 @@ Only the creator's own tooling imports these, from its pinned `.kit/`, so a proj
 - the installer `kit/kit.mjs` (`runKit`), `kit/source.mjs` (`readTag`), `kit/git.mjs` and `kit/manifest.mjs`;
 - `kit/project.mjs` (`LOCK_FILE`, `sameContent`, `TEAM_RECORD`), `kit/seed/mcp.mjs` and `kit/seed/state-folder.mjs`;
 - `config/load.mjs` and `config/active.mjs` running in the creator's own process;
+- `checks/remote/section.mjs` (`remoteSection`) and `checks/remote/account/entry.mjs` (`wholeSection`);
 - `parallel/agent.mjs`, `parallel/fields/*` and `parallel/project.mjs`;
 - `service/api.mjs`, `shell.mjs` and `gh-burst/refusal.mjs`;
 - `check-repo-form.mjs` run on the built branch;

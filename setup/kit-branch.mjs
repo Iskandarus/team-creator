@@ -2,7 +2,7 @@
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE, onDisk } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { git, trackedFiles, tryGit } from '../build/git.mjs';
@@ -72,11 +72,30 @@ function stage(root, paths) {
   if (!added.ok) throw new Error(`git add failed: ${added.stderr.split('\n').slice(-3).join(' ')}`);
 }
 
+/** The names of the hooks git and the programs that ship with it run. */
+const HOOK_NAMES = new Set([
+  'applypatch-msg', 'pre-applypatch', 'post-applypatch', 'pre-commit', 'pre-merge-commit', 'prepare-commit-msg', 'commit-msg', 'post-commit', 'pre-rebase', 'post-checkout', 'post-merge', 'pre-push',
+  'pre-receive', 'update', 'proc-receive', 'post-receive', 'post-update', 'reference-transaction', 'push-to-checkout', 'pre-auto-gc', 'post-rewrite', 'sendemail-validate', 'fsmonitor-watchman',
+  'p4-changelist', 'p4-prepare-changelist', 'p4-post-changelist', 'p4-pre-submit', 'post-index-change',
+]);
+
+/** Whether `content`, as contentAt answers it, at `path` is a script under the name of a git hook. */
+const isHook = (path, content) => HOOK_NAMES.has(posix.basename(path)) && Buffer.isBuffer(content) && content.subarray(0, 2).equals(Buffer.from('#!'));
+
 /** Gives the staged `paths` the mode `flag` of git update-index --chmod names, the paths fed on stdin. */
 function chmodStaged(root, flag, paths) {
   if (paths.length === 0) return;
   const changed = tryGit(['update-index', '-z', `--chmod=${flag}`, '--stdin'], root, paths.join('\0'));
   if (!changed.ok) throw new Error(`git update-index --chmod=${flag} failed: ${changed.stderr.split('\n').slice(-3).join(' ')}`);
+}
+
+/** Stages the modes of the kit commit: the files `running` and the git hooks among `contents`, what the install left at each staged path, run, and the others of `still` do not; a tracked file of the project the kit's own installer `changed` keeps its mode. */
+function stageModes(root, contents, { running, still = [], changed = [] }) {
+  const projects = new Set(changed);
+  const hooks = [...contents].filter(([path, content]) => !projects.has(path) && isHook(path, content)).map(([path]) => path);
+  const runs = new Set([...running, ...hooks]);
+  chmodStaged(root, '+x', [...runs]);
+  chmodStaged(root, '-x', still.filter((path) => !runs.has(path)));
 }
 
 /** Copies the files of the kit of `target` and writes its lock, each path that was not on disk before taken away by an undo. */
@@ -112,13 +131,13 @@ async function install(root, raw, target, before, undo, written, say) {
     stopAtFlagged();
   }
   const done = await installed(root, target, before, undo, say);
-  const { paths, running, still = [] } = done;
-  undo.wrote = new Map([...undo.wrote, ...paths.map((path) => [path, contentAt(root, path)])]);
+  const { paths } = done;
+  const left = new Map(paths.map((path) => [path, contentAt(root, path)]));
+  undo.wrote = new Map([...undo.wrote, ...left]);
   stopAtFlagged(paths);
   mustNotBeIgnored(root, paths);
   stage(root, paths);
-  chmodStaged(root, '+x', running);
-  chmodStaged(root, '-x', still);
+  stageModes(root, left, done);
   commitKit(root, target, kitCommit(target));
   if (target.list) stopAtFlagged();
   return { ...done, tasks: target.list ? fileTasks(root, target.list, (paths, message) => commitKit(root, target, message, paths)) : null };

@@ -214,6 +214,8 @@ Known limit: a text of the team may name a step the older kit does not have, sin
 - **The setup of a kit from any other source** never writes there, since a fork with a high number would replace the command of every session: the setup points that variable at a temp folder for the length of the install and removes the folder after it (`setup/install/manifest/machine.mjs`). Before the install it prints the step for the owner, `node scripts/autopilot/resources/machine/place.mjs`, when the kit ships that file, and it leaves out the installer's line on the temp folder. This holds for the kit's own installer too (`install.way` `command`), which gets the variable in its environment.
 - **After the merge of such a kit** its own commands write there: `kit.mjs update`, also at the tag the project is at, and `place.mjs` each place the queue command of that kit. So its pull request names no update as a check, and the printed step says how the owner keeps the command off: with `AUTOPILOT_RESOURCES_DIR` at another folder for that command.
 
+Known limit: with core.autocrlf on and a .gitignore with LF line ends, the undo of a failed setup leaves git status showing .gitignore as changed though its content is not; git add .gitignore clears it.
+
 Known limit: a kit's own installer that does not read `AUTOPILOT_RESOURCES_DIR` cannot be stopped by it and may write `~/.claude/resources`; what stands before it is the static check, which runs nothing, and the owner's go.
 
 ## Out of the contract

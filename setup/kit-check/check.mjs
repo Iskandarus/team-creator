@@ -3,7 +3,7 @@
 //   node setup/kit-check/check.mjs --from <source> --ref <tag>
 // Prints one line of JSON: the tag's commit on a pass (exit 0), or the items the kit lacks or why it cannot be read (exit 1).
 
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,6 +16,7 @@ import { exportedNames, objectKeys, stringValues } from './scan.mjs';
 export const USAGE = 'usage: node setup/kit-check/check.mjs --from <source> --ref <tag>';
 
 const GIT_FAILED = /^git \S+ failed: /;
+const UNFIT = ['manifest-missing', 'manifest-invalid', 'kit-path-unsafe', 'kit-file-not-regular'];
 const OPTIONS = { '--from': 'source', '--ref': 'ref' };
 
 const textOf = (entry) => String(entry.bytes).replace(/\r\n/g, '\n');
@@ -60,9 +61,8 @@ function readKit(source, ref) {
   try {
     return { fetched: readTag(source, ref, folder) };
   } catch (error) {
-    const fetchStarted = readdirSync(folder).length > 0;
-    if (error instanceof Refusal && !fetchStarted) return { reason: error.causes.join('; ') };
-    if (error instanceof Refusal) return { missing: error.causes.map((cause) => (cause === `the tag ${ref} of ${source} holds no ${MANIFEST_FILE}` ? MANIFEST_FILE : cause)) };
+    if (error instanceof Refusal && !UNFIT.includes(error.code)) return { reason: error.causes.join('; ') };
+    if (error instanceof Refusal) return { missing: error.code === 'manifest-missing' ? [MANIFEST_FILE] : error.causes };
     if (GIT_FAILED.test(error.message)) return { reason: error.message };
     throw error;
   } finally {

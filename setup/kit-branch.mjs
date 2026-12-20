@@ -15,6 +15,7 @@ import { clearedFlagsOn } from './install/command/tracked/flags.mjs';
 import { copyKit } from './install/copy.mjs';
 import { flaggedAmong, refuseFlagged, refuseFlaggedWritten, writtenPaths } from './install/flagged-paths.mjs';
 import { MovedKit, installByManifest } from './install/manifest/installer.mjs';
+import { offMachine } from './install/manifest/machine.mjs';
 import { mustNotBeIgnored, pathsOnDisk, removed } from './install/manifest/paths.mjs';
 import { bodyOf, kitCommit, titleOf } from './install/texts.mjs';
 import { withShipped } from './kit-tag.mjs';
@@ -82,11 +83,10 @@ function installByCopy(root, { source, tag, commit, files }, undo) {
   return { out: [`Copied the kit at ${commit} of ${source}: ${[...files.keys()].join(', ')}, with its lock ${LOCK_FILE}.`], paths: written, running };
 }
 
-/** Installs the kit of `target` by its way; answers its lines, the paths of the kit commit and those of them that run. */
+/** Installs the kit of `target` by its way, its installer kept off the machine's queue command unless the kit is the owner's; answers its lines, the paths of the kit commit and those of them that run. */
 async function installed(root, target, before, undo, say) {
   if (target.way === 'copy') return installByCopy(root, target, undo);
-  if (target.way === 'command') return { running: [], ...(await installByCommand(root, target, undo, say)) };
-  return installByManifest(root, target, before, undo);
+  return offMachine(target.source, async () => (target.way === 'command' ? { running: [], ...(await installByCommand(root, target, undo, say)) } : installByManifest(root, target, before, undo)));
 }
 
 /** Stages `paths` and commits what is staged with `message`, with the hooks off for a kit whose files the setup copied or whose own installer ran, since its hooks may be in place. */

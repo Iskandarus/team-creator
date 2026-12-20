@@ -1,6 +1,6 @@
 # The settings of a built team
 
-`.claude/settings.json` of a team holds what its agents run without asking (`permissions.allow`) and what they may never type in Bash or merge through a GitHub MCP server (`permissions.deny`). `build/render/settings.mjs` writes it; the deny list is `build/render/permissions/denied.mjs`, and the entry of a check comes from `build/render/permissions/check-entry.mjs` with the names in `programs.mjs`. What the commands of another kit may add is in [the kit contract](../../references/kit-contract.md#what-the-settings-may-allow), which is stricter and shares nothing with the rule here.
+`.claude/settings.json` of a team holds what its agents run without asking (`permissions.allow`) and what they may never type in Bash or merge through a GitHub MCP server (`permissions.deny`). `build/render/settings.mjs` writes it; the deny list is `build/render/permissions/denied.mjs`, and the entry of a check comes from `build/render/permissions/check-entry.mjs` with the names in `programs.mjs`. What the commands of another kit may add is in [the page of the team on a kit](../../references/setup/team-on-kit.md#what-the-settings-may-allow), which is stricter and shares nothing with the rule here.
 
 ## How a rule matches
 

@@ -1,4 +1,4 @@
-// The commands of another kit's form check a team may run without asking: exact lines that can do nothing but start the kit's own file (references/kit-contract.md).
+// The commands of another kit's form check a team may run without asking: exact lines that can do nothing but start the kit's own file (references/setup/team-on-kit.md).
 
 const PLAIN_WORD = /^[A-Za-z0-9_./=@,+-]+$/;
 const BARRED_WORD = /^[-./]*(?:merge|push|force)\b/i;

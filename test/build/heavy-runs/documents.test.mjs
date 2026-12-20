@@ -61,3 +61,11 @@ test('TC-local-limit-05 one question decides the limit of a run here, and the sp
   const [, checks] = specRow('checks')[0];
   assertHolds(checks, ['`localLimitMinutes`', '5', '`false`']);
 });
+
+test('a kit with several clouds has the owner asked which one, and its cloud is never called ready', () => {
+  const asked = rows().filter(({ ask }) => ask.includes('more than one cloud'));
+
+  assert.equal(asked.length, 1);
+  assertHolds(asked[0].decides, ['`cloudReady` then stays `false`', 'completes the section of the cloud by hand']);
+  assertHolds(sectionIn('guide.md', 'The kit at hand'), ['**Which cloud**, only when `clouds` holds more than one', '`cloudReady` stays `false` whatever it answers', '`cloudReady` is `true` only when `clouds` holds one cloud']);
+});

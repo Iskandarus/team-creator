@@ -66,6 +66,12 @@ The step is no item of [the contract](../kit-contract.md#the-contract), since a 
 
 Known limit: the values of `remote` and the entry are checked by the pinned kit's rules, so a fork whose loader takes other sizes or another form of account is refused here; the owner then sets the section in `autopilot.config.json` by hand.
 
+Known limit: the spec holds no word on which cloud the owner chose, and `--account` reads an entry by the form of the pinned kit's cloud, so on a kit with more than one cloud its `"ok": true` says nothing of the one the owner chose, and a run could be paid for in a cloud nobody chose. The creator therefore asks which cloud, keeps `cloudReady` `false` whatever the answer, and the owner completes `remote` by hand after that cloud's page. The pull request names the pages of all the clouds.
+
+Known limit: `--account` checks the entry without the `cpu` and `memory` the spec itself gives, so an entry that leaves its sizes to the project answers `"ok": false`, and a size of the spec that does not fit is first seen by the build or by the first run in the cloud.
+
+Known limit: two areas with the same folder and no label, or with the same label, that run the same command are one check to the pull request, as they are to the kit, which names them alike; a label on each tells them apart.
+
 ## A new setting
 
 It is one entry in `setup/kit-check/settings/table.mjs` (what the kit's files hold), one in `build/spec/settings.mjs` (how the spec gives it, the value the pinned kit takes without it, the line of the pull request; one on where the heavy checks run stands in `build/spec/heavy-runs.mjs`, its line in `build/render/kit/heavy-runs.mjs`), a row of the table above, a question in [questions.md](../questions.md) and a row of the spec table of [guide.md](../../guide.md#the-team-spec).

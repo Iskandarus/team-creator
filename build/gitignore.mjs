@@ -1,9 +1,10 @@
 // The lines a project's .gitignore gains: those that let git see the team's files under .claude/ when it ignores them, so the pull request carries the team, those that let it see the default kit's files there, so the setup can commit them, and those that ignore the folders the kit keeps its state in.
 
-import { appendFileSync, existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
-import { changedPaths, ignoredPaths, tryGit } from './git.mjs';
+import { changedPaths, git, ignoredPaths, tryGit } from './git.mjs';
 import { pinnedPaths, placesOf } from './kit-lines.mjs';
 import { hashOf } from './ownership.mjs';
 
@@ -126,5 +127,31 @@ export function teamGitignore(root, paths, { state } = shippedProfile(), places 
   } catch (error) {
     restore(root, before);
     throw error;
+  }
+}
+
+/** Copies the .gitignore files on the way to `path`, below the root, into `folder`, with the folders they lie in. */
+function copyIgnoresTo(root, folder, path) {
+  const parts = path.split('/').slice(0, -1);
+  mkdirSync(join(folder, ...parts), { recursive: true });
+  for (const inside of parts.map((_, index) => join(...parts.slice(0, index + 1), GITIGNORE))) {
+    if (lstatSync(join(root, inside), { throwIfNoEntry: false })?.isFile()) writeFileSync(join(folder, inside), readFileSync(join(root, inside)));
+  }
+}
+
+/** The untracked paths of `changes` a line of `added` lets git see and git ignored before the build appended `added`, the last lines of .gitignore; git is asked over a copy of the ignore files in a temporary folder, and none is answered when it fails. */
+export function shownByLines(root, added, changes) {
+  const places = added.filter(opensPlace).map((line) => line.slice(1));
+  const shown = changes.filter(({ path, untracked }) => untracked && places.some((place) => (place.endsWith('/') ? path.startsWith(place) : path === place))).map(({ path }) => path);
+  if (shown.length === 0) return [];
+  const folder = mkdtempSync(join(tmpdir(), 'creator-ignores-'));
+  try {
+    for (const path of shown) copyIgnoresTo(root, folder, path);
+    writeFileSync(join(folder, GITIGNORE), bytesOf(root).subarray(0, -Buffer.byteLength(`${added.join('\n')}\n`)));
+    const gitDir = git(['rev-parse', '--absolute-git-dir'], root);
+    const asked = tryGit([`--git-dir=${gitDir}`, `--work-tree=${folder}`, 'check-ignore', '--no-index', '-z', '--stdin'], folder, shown.join('\0'));
+    return asked.ok ? asked.raw.split('\0').filter(Boolean) : [];
+  } finally {
+    rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   }
 }

@@ -10,7 +10,7 @@ import { BUILD_BRANCH, EDIT_BRANCH, TEAM_RECORD } from '../edit/record.mjs';
 import { Refusal, mustBeOn, proposeOnBranch } from './branch.mjs';
 import { BUILD_RESULT, SPEC_COPY } from './build.mjs';
 import { changedPaths, gitCommonDir, ignoredPaths, repositoryRoot, trackedFiles, tryGit } from './git.mjs';
-import { GITIGNORE, gitignoreHash } from './gitignore.mjs';
+import { GITIGNORE, gitignoreHash, shownByLines } from './gitignore.mjs';
 import { OWNER_REASONS, committedOf, hashOf, ownersOf, recordedHashes, unsettledDropped } from './ownership.mjs';
 import { proposalBody } from './render/body.mjs';
 import { teamCommits } from './render/kit/commits.mjs';
@@ -20,7 +20,9 @@ import { profileIn } from './spec/kit/kit.mjs';
 export const BRANCH = BUILD_BRANCH;
 const TITLE = 'Add the team of agents, its rules, workflow and configuration';
 
-const notTheTeams = (foreign) => new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.`);
+const keepOut = (shown) => (shown.length === 0 ? '' : ` Git ignored ${shown.join(', ')} before the build's lines in .gitignore; to keep them out of git, name them in .git/info/exclude and propose again.`);
+
+const notTheTeams = (foreign, shown = []) => new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.${keepOut(shown)}`);
 
 function readJson(path) {
   try {
@@ -67,10 +69,11 @@ export function proposalOf(root, base) {
   const owner = [...unsettled, ...keptOwner, ...dropped, ...recordOwner];
   const gitignore = build.gitignore?.hash && build.gitignore.hash === gitignoreHash(root) ? [GITIGNORE] : [];
   const team = [...gitignore, ...writtenTeam, ...(record.state === 'commit' ? [TEAM_RECORD] : [])];
-  const foreign = changedPaths(root).filter(({ path }) => !team.includes(path)).map(({ path }) => path);
+  const changes = changedPaths(root).filter(({ path }) => !team.includes(path));
+  const foreign = changes.map(({ path }) => path);
   if (foreign.includes(GITIGNORE)) throw notTheTeams(foreign);
   if (owner.length > 0) throw new Refusal(`Files at the paths the build wrote are the owner's, not the team's: ${owner.map(({ path, reason }) => `${path} (${reason})`).join(', ')}. They are left as they are and nothing was committed; the owner commits, moves or removes them, or stops ignoring them in .gitignore, and runs the build again.`);
-  if (foreign.length > 0) throw notTheTeams(foreign);
+  if (foreign.length > 0) throw notTheTeams(foreign, gitignore.length > 0 ? shownByLines(root, build.gitignore.added, changes) : []);
   if (writtenTeam.length === 0 && committed.length > 0) return { done: { ok: true, nothingToPropose: true, message: 'The team files are already committed: there is nothing to propose.' } };
   if (writtenTeam.length === 0) throw new Refusal('The files the build wrote are gone: nothing to propose.');
   if (record.state === 'gone') throw new Refusal(`The creator's record ${TEAM_RECORD} the build wrote is gone: run the build again; nothing was committed.`);

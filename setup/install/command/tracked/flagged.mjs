@@ -1,4 +1,4 @@
-// The tracked files of a project its clone marks for git to take as unchanged, skip-worktree or assume-unchanged, which git status does not see: held before the setup makes its branch and again before a kit's own installer runs, the stop at one that installer changed, and the undo that writes the other tracked files from the index and these from the bytes held.
+// The tracked files of a project its clone marks for git to take as unchanged, skip-worktree or assume-unchanged, which git status does not see: held before the setup makes its branch and brought up to now before each thing it writes there, the stop at one that installer changed, and the undo that writes the other tracked files from the index and these from the bytes held.
 
 import { gitBytes, tryGit } from '../../../../build/git.mjs';
 import { SetupError, listedAbove, namedPaths } from '../../../state.mjs';
@@ -14,22 +14,40 @@ class FlaggedFilesChanged extends SetupError {
 /** Whether a tag of `git ls-files -v` marks its file skip-worktree or assume-unchanged. */
 const flaggedTag = (tag) => FLAGS.some(([, holds]) => holds(tag));
 
-/** The `index` of `root` as `git ls-files -s -v -z` lists it now and `paths`, the tracked files its clone marks skip-worktree or assume-unchanged. */
-function flaggedIndex(root) {
+/** The index of `root` as `git ls-files -s -v -z` lists it now. */
+function indexNow(root) {
   const listed = tryGit(['ls-files', '-s', '-v', '-z'], root);
   if (!listed.ok) throw new Error(`git ls-files failed: ${listed.stderr}`);
-  return { index: listed.raw, paths: [...tagsOf(listed.raw)].filter(([, tag]) => flaggedTag(tag)).map(([path]) => path) };
+  return listed.raw;
 }
 
-/** The tracked files the clone at `root` marks skip-worktree or assume-unchanged now. */
-export const flaggedPaths = (root) => flaggedIndex(root).paths;
+/** The files a listing `index` of indexNow marks skip-worktree or assume-unchanged. */
+const markedIn = (index) => [...tagsOf(index)].filter(([, tag]) => flaggedTag(tag)).map(([path]) => path);
 
-/** The `index` of `root` as `git ls-files -s -v -z` lists it now and what lies at each tracked file its clone marks skip-worktree or assume-unchanged: `bytes`, what contentAt answers, and `modes`, the permission bits of those that are files. */
+/** The tracked files the clone at `root` marks skip-worktree or assume-unchanged now. */
+export const flaggedPaths = (root) => markedIn(indexNow(root));
+
+/** What lies at `paths` of `root` now: `bytes`, what contentAt answers, and `modes`, the permission bits of those that are files, without a path that holds one of `wrote`. */
+function heldAt(root, paths, wrote) {
+  const bytes = new Map(paths.map((path) => [path, contentAt(root, path)]).filter(([, content]) => !wrote.some((written) => sameContent(written, content))));
+  const files = [...bytes.keys()].filter((path) => Buffer.isBuffer(bytes.get(path)));
+  return { bytes, modes: new Map(files.map((path) => [path, modeAt(root, path)])) };
+}
+
+/** The `index` of `root` as indexNow lists it and what lies now at each tracked file its clone marks skip-worktree or assume-unchanged, `bytes` and `modes` as heldAt answers them. */
 export function holdFlagged(root) {
-  const { index, paths } = flaggedIndex(root);
-  const bytes = new Map(paths.map((path) => [path, contentAt(root, path)]));
-  const files = paths.filter((path) => Buffer.isBuffer(bytes.get(path)));
-  return { index, bytes, modes: new Map(files.map((path) => [path, modeAt(root, path)])) };
+  const index = indexNow(root);
+  return { index, ...heldAt(root, markedIn(index), []) };
+}
+
+/** The entries of the listing `index` that mark a file `held` does not have. */
+const markedSince = (index, held) => index.split('\0').filter((entry) => entry !== '' && flaggedTag(entry[0]) && !held.bytes.has(entry.slice(entry.indexOf('\t') + 1))).map((entry) => `${entry}\0`).join('');
+
+/** `held`, as holdFlagged answers it, brought up to now: what lies now at its files and at each one `index` marks since, with the flags of those; a file that holds one of `wrote`, the bytes the setup wrote itself, is left as `held` has it, so an undo takes it from git. */
+export function heldSince(root, held, wrote, index = indexNow(root)) {
+  const now = heldAt(root, [...new Set([...held.bytes.keys(), ...markedIn(index)])], wrote);
+  const modes = [...held.modes].filter(([path]) => !now.bytes.has(path));
+  return { index: `${held.index}${markedSince(index, held)}`, bytes: new Map([...held.bytes, ...now.bytes]), modes: new Map([...modes, ...now.modes]) };
 }
 
 /** Whether what lies at `path` of `root` differs from what `flagged` holds there, one that cannot be read differing. */
@@ -67,5 +85,5 @@ function modeDiffers(root, flagged, path) {
   return mode !== undefined && modeAt(root, path) !== mode;
 }
 
-/** Puts back as `flagged` holds it each flagged file of `paths` whose bytes or permission bits changed; answers those it could not put back. */
-export const flaggedBack = (root, flagged, paths) => heldBack(root, flagged, paths.filter((path) => differs(root, flagged, path) || modeDiffers(root, flagged, path)));
+/** Puts back as `flagged` holds it each file of `paths` it holds whose bytes or permission bits changed, and never one it does not hold; answers those it could not put back. */
+export const flaggedBack = (root, flagged, paths) => heldBack(root, flagged, paths.filter((path) => flagged.bytes.has(path) && (differs(root, flagged, path) || modeDiffers(root, flagged, path))));

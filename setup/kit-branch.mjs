@@ -11,7 +11,7 @@ import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { isDevice } from './kit-check/profile/project/places.mjs';
 import { installByCommand } from './install/command/installer.mjs';
-import { flaggedBack, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
+import { flaggedBack, heldSince, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
 import { clearedFlagsOn } from './install/command/tracked/flags.mjs';
 import { copyKit } from './install/copy.mjs';
 import { flaggedAmong, refuseFlagged, refuseFlaggedWritten, writtenPaths } from './install/flagged-paths.mjs';
@@ -185,16 +185,26 @@ function commitKit(root, target, message, paths = []) {
   else git(commit, root);
 }
 
-async function install(root, raw, target, before, undo, say) {
-  if (target.board !== null) commitBoard(root, raw, target, (message) => commitKit(root, target, message));
+/** Installs the kit of `target` on the setup branch, the board number first and the first tasks last; before each of the three, and after the install, it stops at a flagged file one of them writes, `written` the paths known before, with what `undo` holds of the flagged files brought up to now. */
+async function install(root, raw, target, before, undo, written, say) {
+  const stopAtFlagged = () => {
+    undo.hold();
+    refuseFlaggedWritten(root, written);
+  };
+  stopAtFlagged();
+  if (target.board !== null) {
+    undo.wrote = commitBoard(root, raw, target, (message) => commitKit(root, target, message));
+    stopAtFlagged();
+  }
   const done = await installed(root, target, before, undo, say);
   const { paths, running, still = [] } = done;
-  refuseFlaggedWritten(root, paths);
+  refuseFlaggedWritten(root, written, paths);
   mustNotBeIgnored(root, paths);
   stage(root, paths);
   chmodStaged(root, '+x', running);
   chmodStaged(root, '-x', still);
   commitKit(root, target, kitCommit(target));
+  if (target.list) refuseFlaggedWritten(root, [target.list.path]);
   return { ...done, tasks: target.list ? fileTasks(root, target.list, (paths, message) => commitKit(root, target, message, paths)) : null };
 }
 
@@ -231,12 +241,21 @@ async function makeBranch(root, base, raw, target, { state, save }, say) {
   const written = writtenPaths(root, target, target.own);
   refuseFlagged(root, written, 'nothing was written in the project');
   const before = pathsOnDisk(root);
-  const flagged = holdFlagged(root);
-  const undo = { fresh: [], doubtful: [], flagged, flagsOn: (gitOk, listed) => clearedFlagsOn(root, flagged, gitOk, listed), atRisk: () => flaggedAmong(root, [...flagged.bytes.keys()], written) };
+  const undo = {
+    fresh: [],
+    doubtful: [],
+    wrote: [],
+    flagged: holdFlagged(root),
+    hold: (index) => {
+      undo.flagged = heldSince(root, undo.flagged, undo.wrote, index);
+    },
+    flagsOn: (gitOk, listed) => clearedFlagsOn(root, undo.flagged, gitOk, listed),
+    atRisk: () => flaggedAmong(root, [...undo.flagged.bytes.keys()], written),
+  };
   git(['switch', '-q', '-c', SETUP_BRANCH], root);
   let done;
   try {
-    done = await install(root, raw, target, before, undo, say);
+    done = await install(root, raw, target, before, undo, written, say);
   } catch (error) {
     const { failed, listed, branchRemoved } = undoBranch(root, base, undo, before);
     throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful), [...(error instanceof SetupError ? error.listed : []), ...listed, ...listedAbove(undo.doubtful)]);

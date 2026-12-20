@@ -18,13 +18,14 @@ export const RECORD = '.claude/autopilot-team.lock.json';
 export const CHOSEN = 'The settings the owner chose';
 
 /** Every setting the creator asks about, in the order its answers list them. */
-export const ASKED = ['tasks.atOnce'];
+export const ASKED = ['tasks.atOnce', 'liftedBans'];
 
 const STEP = /^ {2}'tasks-at-once': .*\r?\n/m;
 
 /** By setting, the texts cut from the loader and from skill.mjs of a kit that has no such setting. */
 const CUTS = {
   'tasks.atOnce': (path, text) => (path === SKILL ? swap(text, STEP, '') : swap(text, "'tasks', ", '')),
+  liftedBans: (path, text) => (path === SKILL ? text : swap(text, "'liftedBans', ", '')),
 };
 
 const cutText = (settings, path, text) => settings.reduce((cut, name) => CUTS[name](path, cut), text);

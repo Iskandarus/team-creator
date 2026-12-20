@@ -4,25 +4,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { CHOSEN, CONFIG, RECORD, TEAM, specWith } from '../../build/kit-settings/support.mjs';
-import { changedOn } from '../../build/described-kit/support.mjs';
-import { EDIT_BRANCH, buildAndPropose, git, mergedProject, recordAt, sectionText, shown } from '../support.mjs';
+import { EDIT_BRANCH, git, mergedProject, recordAt, sectionText, shown } from '../support.mjs';
+import { edited, mergeEdit } from './support.mjs';
 
 after(removeTempFolders);
 
 const limited = (atOnce) => specWith({ tasks: { atOnce } });
-
-function edited(repo, spec) {
-  const { built, proposed, pulls } = buildAndPropose(repo, spec);
-  assert.equal(built.status, 0, built.stderr);
-  assert.equal(proposed.status, 0, proposed.stderr);
-  return { changed: changedOn(repo, EDIT_BRANCH), body: pulls()[0].body };
-}
-
-function mergeEdit(repo) {
-  git(['merge', '-q', '--ff-only', EDIT_BRANCH], repo);
-  git(['branch', '-q', '-D', EDIT_BRANCH], repo);
-  git(['push', '-q', 'origin', 'main'], repo);
-}
 
 test("TC-tasks-at-once-05 an edit changes the limit in three files, and an edit back to the kit's number gives the first configuration", () => {
   const { repo } = mergedProject(specWith());

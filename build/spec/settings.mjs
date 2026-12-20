@@ -2,7 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { DEFAULT_AT_ONCE } from '../../.kit/kit/scripts/autopilot/config/rules.mjs';
-import { object } from './fields.mjs';
+import { list, object } from './fields.mjs';
 
 const CONFIG = 'autopilot.config.json';
 
@@ -15,8 +15,17 @@ const AT_ONCE = {
   line: (number) => `- Tasks at once: at most ${number}${number === DEFAULT_AT_ONCE ? `, the kit's own number, so \`${CONFIG}\` names none` : ` ${inFile('tasks.atOnce')}`}. A number set later with \`tasks-at-once\` wins until its \`reset\`.`,
 };
 
+const OPEN = `open ${inFile('liftedBans')}. A session nobody watches can then reach the whole GitHub API, and only the rules of the team and the settings of \`.claude/settings.json\` stand in the way. It counts once this is merged and fetched, and taking the field out closes it again.`;
+
+const LIFTED_BANS = {
+  name: 'liftedBans',
+  standard: [],
+  read: ({ liftedBans }) => (liftedBans === undefined ? undefined : [...new Set(list(liftedBans, 'liftedBans', (item) => item, { empty: true }))]),
+  line: (bans) => `- \`gh api\` in the sessions of the autopilot: ${bans.length === 0 ? 'closed, as the kit ships it.' : OPEN}`,
+};
+
 /** Each with its dotted `name`, the same in the spec and in the configuration, the `standard` value the kit takes without it, `read`, its value in a raw spec or undefined, and `line`, the pull request's line on a value in force. */
-const SETTINGS = [AT_ONCE];
+const SETTINGS = [AT_ONCE, LIFTED_BANS];
 
 export const SETTING_FIELDS = SETTINGS.map(({ name }) => name.split('.')[0]);
 

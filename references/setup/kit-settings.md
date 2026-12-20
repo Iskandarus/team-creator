@@ -7,6 +7,7 @@ Some settings of `autopilot.config.json` change how the owner works with the tea
 | Setting | What the kit's files hold when it has it | Used only with |
 | --- | --- | --- |
 | `tasks.atOnce` | `'tasks'` in `scripts/autopilot/config/load.mjs`, and the step `tasks-at-once` of `scripts/autopilot/skill.mjs` | `worktrees`: without them the tasks run one at a time |
+| `liftedBans` | `'liftedBans'` in `scripts/autopilot/config/load.mjs` | - |
 
 Whether a kit has a setting is read as text from its files, never run and never told from its tag: an owner may name an older tag, a fork or another kit. A kit whose profile does not name the default loader has none of them.
 
@@ -30,6 +31,10 @@ Known limit: the documents of the team are written from the answers, so `docs/wo
 ## The number of tasks at once
 
 `tasks.atOnce` is the number the project starts from. The kit's step `tasks-at-once <number>` sets another one for the project in the kit's own state, at once and with no pull request, and that number wins until `tasks-at-once reset`. So a number the creator's edit changes shows only after the reset when somebody set one before, and the line of the pull request says it.
+
+## The one command of the sessions
+
+`liftedBans` opens `gh api` to the sessions of the kit's relay, so only the owner's own yes puts it into a spec: no model spec and no recorded run has it, the question recommends no, and a no is recorded as `[]`. It is asked only with the bot channel, since with the chat the autopilot is not run and the answer would change nothing. The deny list of the team's `.claude/settings.json` is the same either way ([what it stops](../../docs/build/team-settings.md#what-the-deny-list-stops)), so four merge spellings of the command stay denied after a yes, and the texts say "little more than the rules stands in the way" and not "nothing". An edit takes the field out, or puts it in, by its pull request; the relay reads it from `origin/main`, so it counts once merged and fetched.
 
 ## A new setting
 

@@ -78,3 +78,33 @@ for (const [name, text] of [['empty', ''], ['invalid JSON', '{not json'], ['an a
     assert.deepEqual(read(text).kitLock, { kind: 'unreadable' });
   });
 }
+
+const LONG_SOURCE = `https://example.org/${'a'.repeat(180)}`;
+const LONG_TAG = `v${'3'.repeat(199)}`;
+
+for (const [name, mark] of [['an escape character', '\u001b['], ['a null character', '\u0000'], ['a right-to-left override', '\u202e']]) {
+  test(`TC-kit-in-the-call-07 a source with ${name} is unusable and nothing of it is printed`, () => {
+    const { kitLock, stdout } = read(lockOf(`https://example.org/${mark}k.git`));
+    assert.deepEqual(kitLock, { kind: 'unusable', source: null, tag: 'v3' });
+    assert.equal(stdout.includes('example.org'), false);
+  });
+
+  test(`TC-kit-in-the-call-07 a tag with ${name} is unusable and nothing of it is printed`, () => {
+    const { kitLock, stdout } = read(lockOf(OTHER, `v3${mark}x`));
+    assert.deepEqual(kitLock, { kind: 'unusable', source: OTHER, tag: null });
+    assert.equal(stdout.includes('v3'), false);
+  });
+}
+
+test('TC-kit-in-the-call-07 a source and a tag longer than 200 characters are unusable', () => {
+  const { kitLock, stdout } = read(lockOf(`${LONG_SOURCE}a`, `${LONG_TAG}3`));
+  assert.deepEqual(kitLock, { kind: 'unusable', source: null, tag: null });
+  assert.equal(stdout.includes('aaaa'), false);
+  assert.equal(stdout.includes('3333'), false);
+});
+
+test('TC-kit-in-the-call-07 a source and a tag of exactly 200 characters are printed', () => {
+  assert.equal(LONG_SOURCE.length, 200);
+  assert.equal(LONG_TAG.length, 200);
+  assert.deepEqual(read(lockOf(LONG_SOURCE, LONG_TAG)).kitLock, { kind: 'other', source: LONG_SOURCE, tag: LONG_TAG });
+});

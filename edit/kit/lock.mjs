@@ -7,8 +7,12 @@ const refused = () => {
   throw new Error('refused');
 };
 
+const LONGEST = 200;
+const PRINTABLE = /^[\x20-\x7e]*$/;
+
 function safely(read, value) {
   try {
+    if (typeof value === 'string' && (value.length > LONGEST || !PRINTABLE.test(value))) return null;
     return read(value, 'lock', refused);
   } catch {
     return null;

@@ -53,7 +53,7 @@ const FROM = { creator: 'as the creator wrote it', project: "as the project has 
 
 /** The unified diff to the creator's new version from `against`, its earlier version or the project's file, headed by the path, or null when they hold the same lines. */
 export function fileDiff(root, path, beforeFile, afterFile, against) {
-  const result = tryGit(['diff', '--no-index', '--no-color', '--no-ext-diff', '--ignore-cr-at-eol', '-U3', '--', beforeFile, afterFile], root);
+  const result = tryGit(['diff', '--no-index', '--no-color', '--no-ext-diff', '--text', '--ignore-cr-at-eol', '-U3', '--', beforeFile, afterFile], root);
   const lines = result.raw.split('\n');
   const start = lines.findIndex((line) => line.startsWith('@@'));
   if (start === -1) return null;

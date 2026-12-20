@@ -12,15 +12,24 @@ function fail(field, problem) {
   throw new Error(`${field} ${problem}`);
 }
 
-/** The call read by the rule: the level, the description and the kit part from the last `kit: {` to the closing brace at the end. */
+/** The call read by the rule: the level, the description, and the kit part from the last `kit: {` to the closing brace at the end, or null when that part is not whole. */
 function readCall(text) {
   const at = text.lastIndexOf('kit: {');
   const part = at === -1 || !text.endsWith('}') ? null : text.slice(at);
   const rest = (part === null ? text : text.slice(0, at)).trim();
   const [, level, description] = /^(Client|Developer)?\s*([\s\S]*)$/i.exec(rest);
-  if (part === null) return { level, description, kit: null };
+  return { level, description, kit: part === null ? null : wholeKit(part) };
+}
+
+function wholeKit(part) {
   const fields = Object.fromEntries([...part.slice('kit: {'.length, -1).matchAll(/(\w+): ([^,}]+)/g)].map(([, key, value]) => [key, value.trim()]));
-  return { level, description, kit: fields };
+  try {
+    if (fields.source === undefined || (fields.ref === undefined) === (fields.commit === undefined)) return null;
+    gitAddress(fields.source, 'source', fail);
+    return fields.ref === undefined ? { source: fields.source, commit: commitHash(fields.commit, 'commit', fail) } : { source: fields.source, ref: tagName(fields.ref, 'ref', fail) };
+  } catch {
+    return null;
+  }
 }
 
 const frontMatter = () => /^argument-hint: "(.*)"$/m.exec(readDocument('SKILL.md'))[1];
@@ -42,20 +51,27 @@ test('TC-kit-in-the-call-01 the documented example is read as level, description
 
   assert.equal(call.level, 'Client');
   assert.equal(call.description, 'a recipe book');
-  assert.equal(gitAddress(call.kit.source, 'source', fail), 'https://example.org/other/kit.git');
-  assert.equal(tagName(call.kit.ref, 'ref', fail), 'v3');
-  assert.equal(readCall(`Client kit: {source: https://example.org/k.git, commit: ${'a'.repeat(40)}}`).kit.commit, 'a'.repeat(40));
-  assert.equal(commitHash('a'.repeat(40), 'commit', fail), 'a'.repeat(40));
+  assert.deepEqual(call.kit, { source: 'https://example.org/other/kit.git', ref: 'v3' });
+  assert.deepEqual(readCall(`Client kit: {source: https://example.org/k.git, commit: ${'a'.repeat(40)}}`).kit, { source: 'https://example.org/k.git', commit: 'a'.repeat(40) });
 });
 
 test('TC-kit-in-the-call-01 a call with no description leaves the language to the one question', () => {
   const call = readCall(EMPTY);
 
   assert.equal(call.description, '');
+  assert.equal(call.level, 'Client');
   const section = sectionIn('SKILL.md', 'The call');
   assert.ok(section.includes(EMPTY), EMPTY);
   assert.match(section, /not part of the owner's description or of its language/);
   assert.match(section, /no description[\s\S]{0,200}the one question on (the owner's )?language/i);
+});
+
+test('TC-kit-in-the-call-01 SKILL.md states the rule the parser follows', () => {
+  const section = sectionIn('SKILL.md', 'The call');
+
+  assert.match(section, /starts at the last `kit: \{` and ends at the closing `\}` at the very end/);
+  assert.match(section, /the level comes first and the description between/);
+  assert.match(section, /any of the three may be missing/);
 });
 
 test('TC-kit-in-the-call-01 every link of the documents resolves', () => {
@@ -75,10 +91,24 @@ test('TC-kit-in-the-call-02 a kit part that is not whole is not read as the kit,
   assert.match(texts[1], /not whole[^.]*not read as the kit/);
 });
 
-test('TC-kit-in-the-call-02 the three examples of a part that is not whole are not read as a kit by the rule', () => {
-  assert.equal(readCall('Client kit: {source: https://example.org/k.git, ref: v3').kit, null);
-  assert.equal(readCall('kit: {source: https://example.org/k.git}').kit.ref, undefined);
-  assert.throws(() => gitAddress(readCall('kit: {source: https://user:pw@example.org/k.git, ref: v3}').kit.source, 'source', fail));
+test('TC-kit-in-the-call-02 SKILL.md names each way a part is not whole', () => {
+  const section = sectionIn('SKILL.md', 'The call');
+
+  assert.match(section, /\(not closed, no `source`, neither `ref` nor `commit`, or a password or an https user name in the address\)/);
+});
+
+test('TC-kit-in-the-call-02 every example of a part that is not whole is refused by the one parser', () => {
+  const urls = 'https://example.org/k.git';
+  for (const text of [
+    'kit: {source: https://user:pw@example.org/k.git, ref: v3}',
+    'Client kit: {source: https://user@example.org/k.git, ref: v3}',
+    `kit: {source: ${urls}}`,
+    `kit: {ref: v3}`,
+    `kit: {source: ${urls}, ref: v3, commit: ${'a'.repeat(40)}}`,
+    `kit: {source: ${urls}, ref: v3`,
+    `Client a recipe book kit: {source: ${urls}, ref: v3`,
+  ]) assert.equal(readCall(text).kit, null, text);
+  assert.deepEqual(readCall(`Client kit: {source: ${urls}, ref: v3}`).kit, { source: urls, ref: 'v3' });
 });
 
 test('TC-kit-in-the-call-06 the three documents give the order of the kit at hand', () => {
@@ -112,4 +142,14 @@ test('TC-kit-in-the-call-06 a kit in the call wins over the lock, and the first 
     assert.match(text, /the lock names another kit/, path);
     assert.match(text, /installs nothing over a tracked lock/, path);
   }
+});
+
+test('TC-kit-in-the-call-06 the first message says the lock names another kit only when the call names a different one', () => {
+  const text = sectionIn('SKILL.md', 'Another kit');
+
+  assert.match(text, /only when `kitLock` is `other`, `unusable` or `unreadable` and the kit of the call is not the one the lock names/);
+  assert.match(text, /with `default`, with `null` or with the same kit say nothing of it/);
+  assert.match(sectionIn('guide.md', 'The kit at hand'), /only on the conditions of \[SKILL\.md\]\(SKILL\.md#another-kit\)/);
+  assert.match(sectionIn('references/questions.md', 'Another kit'), /only on the conditions of \[SKILL\.md\]/);
+  assert.match(sectionIn('references/questions.md', 'Another kit'), /could not read/);
 });

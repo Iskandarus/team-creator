@@ -16,7 +16,7 @@ import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, owners
 import { configFileOf, kitFieldsToSet } from './render/kit/config/file.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
-import { besideKept } from './spec/settings.mjs';
+import { besideKept, usedSettings } from './spec/settings.mjs';
 import { refuseWideDocsExemptions } from './spec/refuse/exemptions.mjs';
 import { validSpec } from './spec/validate.mjs';
 import { refuseBeforeFetch } from './spec/project/described-kit.mjs';
@@ -99,7 +99,7 @@ function gitignoreOf(root, paths, previous, profile, places) {
 
 function firstBuild(raw, root, previous) {
   const spec = validSpec(raw);
-  const settings = Object.keys(spec.settings);
+  const settings = usedSettings(spec);
   refuseBeforeFetch(spec, root);
   refuseNotInstalled(settings, root);
   const { seed, profile, commit, ships = [] } = kitSeeds(spec.kit, settings);

@@ -4,6 +4,7 @@ import { NAME, list, object, oneOf, refuse, text, texts, variable } from './fiel
 import { refuseForeignAreaPaths } from './refuse/areas.mjs';
 import { refuseForeignDevices } from './refuse/devices.mjs';
 import { firstTasks } from './first-tasks.mjs';
+import { HEAVY_RUN_FIELDS, cloudOf } from './heavy-runs.mjs';
 import { BY_KIT, refuseMisfit } from './kit/fit.mjs';
 import { isDescribed, specKit } from './kit/kit.mjs';
 import { regression } from './regression.mjs';
@@ -12,7 +13,7 @@ import { refuseTaskReferences } from './refuse/task-references.mjs';
 import { SETTING_FIELDS, chosenSettings } from './settings.mjs';
 import { roles, testers } from './team.mjs';
 
-const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', ...SETTING_FIELDS];
+const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', ...HEAVY_RUN_FIELDS, ...SETTING_FIELDS];
 const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
@@ -124,7 +125,7 @@ export function validSpec(raw) {
     roles: team,
     testers: testers(raw.testers, device, files),
     deviceCheck: device,
-    checks: object(raw.checks ?? {}, 'checks', ['always', 'areas']),
+    checks: object(raw.checks ?? {}, 'checks', ['always', 'areas', 'runOn']),
     dependencies: raw.dependencies ?? [],
     testCases: raw.testCases,
     worktrees: raw.worktrees,
@@ -136,6 +137,7 @@ export function validSpec(raw) {
     notTaken: list(raw.notTaken ?? [], 'notTaken', choice, { empty: true }),
     firstTasks: firstTasks(raw.firstTasks),
     ...(raw.regression === undefined ? {} : { regression: regression(raw.regression) }),
+    cloud: cloudOf(raw),
     settings: chosenSettings(raw),
     form: { ...formLimits(form), exemptions: form.exemptions ?? [], owners: form.owners ?? [] },
     readme: raw.readme === undefined ? null : text(raw.readme, 'readme'),

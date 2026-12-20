@@ -14,7 +14,7 @@ import { pinnedSeed } from '../build/render/kit/seeds.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { profileIn } from '../build/spec/kit/kit.mjs';
 import { refuseBeforeFetch } from '../build/spec/project/described-kit.mjs';
-import { besideKept } from '../build/spec/settings.mjs';
+import { besideKept, usedSettings } from '../build/spec/settings.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { kitSeeds, refuseNotInstalled } from '../setup/kit-check/named.mjs';
 import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
@@ -143,7 +143,7 @@ export function buildEdit({ raw, root, record, previous }) {
   const answered = validSpec(raw);
   refuseAnotherKit(record, answered.kit);
   refuseMovedCopy(record, answered.kit);
-  const settings = Object.keys(answered.settings);
+  const settings = usedSettings(answered);
   refuseBeforeFetch(answered, root);
   refuseNotInstalled(settings, root);
   const { seed, profile, commit } = kitSeeds(answered.kit, settings);

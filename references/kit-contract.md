@@ -162,6 +162,8 @@ An edit of a team on a described kit (`edit/`):
 
 The core is what no kit can lack: a pinned source, `start` and `tasks`. The shipped profile names every row of the contract below, `autopilot-kit.json` as its `install.way`, and its pin is the tag of `scripts/kit/kit.json`; the unit suite holds the page, the profile and the pin together. What other kits have and lack is in [kits.md](kits.md).
 
+Known limit: the list of clouds the creator offers is the title of one file of the kit, `# Remote checks on <name>` of `.claude/skills/autopilot/references/remote-checks.md`, with its section "What the owner sets up", so a kit that words it otherwise offers no cloud until the reader is changed.
+
 ## The contract
 
 | Item | Relied on by | How |

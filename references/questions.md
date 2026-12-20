@@ -92,6 +92,15 @@ Each question is written as it can be asked. The right column says what the answ
 | How much disk space and computer power can it use? | Where large files and emulators live (HOST-10) |
 | How many tasks may the team work on at the same time? 3 (recommended): a good pace for one computer. More, such as 5: the work is done sooner, but it uses up the limits of your plan faster and loads the computer more. 1 or 2: slower and lighter. Tasks that change the same files still go one after the other, and you can change the number later by telling the team | `tasks`, the limit the team keeps (TEAM-33). Asked only on a kit that has the setting ([guide.md](../guide.md#the-kit-at-hand)) |
 
+### Where the long test runs go
+
+| Ask | It decides |
+| --- | --- |
+| Before a change reaches you, the team runs all the tests of the project, which can keep a computer busy for a while. Where should these long runs go? On this computer: free, but it is busy while they run, and several projects wait for each other. In the cloud, on a rented computer: this one stays free, each run costs money, and tests that need Windows cannot run there. Both: the tests that need this computer stay on it, the rest go to the cloud, and this computer takes over when the cloud gives no answer | `checks.runOn`: `local`, `cloud` or `hybrid`. Asked only on a kit that has the setting and names a cloud ([guide.md](../guide.md#the-kit-at-hand)). The recommended choice stands first, is marked and says why: this computer, unless all the tests together run longer than about 5 minutes and the owner already has the cloud, then both; never the cloud alone for a project with a check that needs Windows |
+| The cloud the team's tools can work with is `<name>` (one line per cloud the list gives). Do you have an account there, and is everything on this list set up: `<the kit's steps in plain words>`? Never send a key or a password here: they stay in the cloud's own tool | `cloudReady`, with `remote`: the name of the entry that holds the account on this computer, `main` unless the owner says another, and the image the checks run in. Asked only after "cloud" or "both", in a later round; the name and the steps come from `clouds` of the list ([guide.md](../guide.md#the-kit-at-hand)) |
+| Have you set a spending limit there? | The line of the summary on what the cloud costs: the kit names no price, so the owner's own limit is what keeps the bill small. Asked only after "cloud" or "both", in a later round |
+| I would keep these on this computer: `<checks, each with why>`. Is that right? | `"local": true` on each of those checks. Asked only after "both", in a later round |
+
 ### Done
 
 | Ask | It decides |

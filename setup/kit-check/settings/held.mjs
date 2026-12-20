@@ -43,14 +43,16 @@ function profileOf(kit) {
   return kit.profile ?? { ...shippedProfile(), source: kit.source, pin: { tag: kit.ref } };
 }
 
-/** The names among `names` that `kit`, as the spec reader gives it, lacks, as `{lacks}`, or `{reason}` when it cannot be read; the pinned kit is never fetched. */
-export function lackedByKit(names, kit) {
+/** The names among `names` that `kit`, as the spec reader gives it, lacks, as `{lacks, profile, entryOf}`, or `{reason}` when it cannot be read; `profile` is the one it is read by, and `entryOf` gives the entry of one of its files that show the settings or of `also`, and nothing for a kit whose profile rules every name out, which is not read. The pinned kit is never fetched. */
+export function lackedByKit(names, kit, also = []) {
   const profile = profileOf(kit);
   const lacks = lackedByProfile(names, profile);
-  if (lacks.length === names.length) return { lacks };
-  if (isPinnedKit(kit)) return { lacks: inOrder(lacks, notHeld(names, pinnedEntry)) };
-  const read = readPinned(profile, settingFilesOf(profile));
-  return read.reason === undefined ? { lacks: lackedInFiles(names, read.kit, profile) } : { reason: read.reason };
+  if (lacks.length === names.length) return { lacks, profile, entryOf: () => undefined };
+  if (isPinnedKit(kit)) return { lacks: inOrder(lacks, notHeld(names, pinnedEntry)), profile, entryOf: pinnedEntry };
+  const inKit = (path) => kitPath(profile.install.into, path);
+  const read = readPinned(profile, [...settingFilesOf(profile), ...also.map(inKit)]);
+  if (read.reason !== undefined) return { reason: read.reason };
+  return { lacks: lackedInFiles(names, read.kit, profile), profile, entryOf: (path) => read.kit.get(inKit(path)) };
 }
 
 /** The names among `names` the kit installed in the project at `root` lacks, read from the commit HEAD; none when HEAD holds no lock of a kit. */

@@ -18,8 +18,8 @@ export function plainFileIn(root, path) {
   }
 }
 
-/** Appends to the file of `list` the line of each of its tasks the file does not hold yet, after ending its last line, with the file's own line end; answers how many it appended, or null when the file is no plain file of the project at `root`. */
-export function appendTasks(root, { path, entry, tasks }) {
+/** Appends to the file of `list` the line of each of its tasks the file does not hold yet, after ending its last line, with the file's own line end, its new bytes given to `wrote` first; answers how many it appended, or null when the file is no plain file of the project at `root`. */
+export function appendTasks(root, { path, entry, tasks }, wrote = () => {}) {
   if (!plainFileIn(root, path)) return null;
   const bytes = readFileSync(join(root, path));
   const text = bytes.toString('utf8');
@@ -34,13 +34,15 @@ export function appendTasks(root, { path, entry, tasks }) {
   }
   if (added.length === 0) return 0;
   const ending = text === '' || text.endsWith('\n') ? '' : end;
-  writeFileSync(join(root, path), Buffer.concat([bytes, Buffer.from(`${ending}${added.map((line) => `${line}${end}`).join('')}`, 'utf8')]));
+  const listed = Buffer.concat([bytes, Buffer.from(`${ending}${added.map((line) => `${line}${end}`).join('')}`, 'utf8')]);
+  wrote(listed);
+  writeFileSync(join(root, path), listed);
   return added.length;
 }
 
-/** Files the first tasks of `list` in the kit's task file and hands the change to `commit` as its paths and message; answers what the record keeps of them, `{file, appended}`, or null when the file is not in the project. */
-export function fileTasks(root, list, commit) {
-  const appended = appendTasks(root, list);
+/** Files the first tasks of `list` in the kit's task file, its new bytes given to `wrote`, and hands the change to `commit` as its paths and message; answers what the record keeps of them, `{file, appended}`, or null when the file is not in the project. */
+export function fileTasks(root, list, commit, wrote) {
+  const appended = appendTasks(root, list, wrote);
   if (appended === null) return null;
   if (appended > 0) commit([list.path], tasksCommit(list.path));
   return { file: list.path, appended };

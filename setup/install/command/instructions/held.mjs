@@ -1,11 +1,12 @@
 // The files of a project a kit's own installer may not change, held before it runs: the team's, which change only through the creator's edit, and the personal files of Claude Code, which no kit writes; the stops at a change to them, and the undo that writes them back from the bytes held.
 
-import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Refusal } from '../../../../.kit/kit/scripts/autopilot/kit/git.mjs';
 import { pathProblem } from '../../../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
 import { TEAM_RECORD, teamRecordPaths } from '../../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { SetupError } from '../../../state.mjs';
+import { linkTo } from '../../../undo/files.mjs';
 import { byCodePoint, localPlace, teamPlace } from '../../../kit-check/profile/project/places.mjs';
 
 /** The stop at an installer that changed the team's own files, which a second run with it meets again. */
@@ -61,7 +62,7 @@ export function holdFiles(root, files) {
 export const heldPaths = (held, files) => [...new Set([...held.bytes.keys(), ...[...files.keys()].filter(guarded)])];
 
 /** Whether a folder `path` lies in under `root` is a link, up to the first that is no folder on disk. */
-function linkedParent(root, path) {
+export function linkedParent(root, path) {
   const parts = path.split('/');
   for (let count = 1; count < parts.length; count += 1) {
     const stat = lstatSync(join(root, ...parts.slice(0, count)), { throwIfNoEntry: false });
@@ -84,11 +85,11 @@ function rewrite(file, before, now) {
   if (before === null) return;
   mkdirSync(dirname(file), { recursive: true });
   if (Buffer.isBuffer(before)) writeFileSync(file, before);
-  else symlinkSync(before.slice('link '.length), file);
+  else linkTo(before.slice('link '.length), file);
 }
 
-/** Puts each of `paths` in `root` back as `held` holds it, by its bytes rather than by what git sees, with its permission bits where `held.modes` has them, and removes a file or link at those it did not hold, never a folder there nor a path under a linked folder; answers those it could not put back. */
-export function heldBack(root, held, paths) {
+/** Puts each of `paths` in `root` back as `held` holds it, by its bytes rather than by what git sees, with its permission bits where `held.modes` has them, and removes a file or link at those it did not hold, never a folder there nor a path under a linked folder, each only once `copies` holds on disk what it puts back and what it finds; answers those it could not put back. */
+export function heldBack(root, held, paths, copies) {
   const failed = [];
   for (const path of paths) {
     const before = held.bytes.get(path) ?? null;
@@ -98,8 +99,11 @@ export function heldBack(root, held, paths) {
       if (linkedParent(root, path)) throw new Error(`a folder of ${path} is a link`);
       const now = contentAt(root, path);
       if (before === null && now === 'folder') continue;
-      if (!sameContent(before, now)) rewrite(file, before, now);
       const mode = held.modes?.get(path);
+      if (!sameContent(before, now)) {
+        if (!copies.secure(path, before, mode)) throw new Error(`no copy of ${path} could be kept`);
+        rewrite(file, before, now);
+      }
       if (mode !== undefined && modeAt(root, path) !== mode) chmodSync(file, mode);
     } catch {
       failed.push(`put back ${path}`);

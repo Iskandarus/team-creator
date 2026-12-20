@@ -10,61 +10,25 @@ import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { installByCommand } from './install/command/installer.mjs';
 import { contentAt } from './install/command/instructions/held.mjs';
-import { flaggedBack, heldSince, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
+import { differingFromHead } from './install/command/project-files.mjs';
+import { heldSince, holdFlagged } from './install/command/tracked/flagged.mjs';
 import { clearedFlagsOn } from './install/command/tracked/flags.mjs';
-import { copyKit } from './install/copy.mjs';
+import { copyKit, lockOfCopy } from './install/copy.mjs';
 import { flaggedAmong, refuseFlagged, refuseFlaggedWritten, writtenPaths } from './install/flagged-paths.mjs';
-import { MovedKit, installByManifest } from './install/manifest/installer.mjs';
+import { installByManifest } from './install/manifest/installer.mjs';
 import { offMachine } from './install/manifest/machine.mjs';
-import { mustNotBeIgnored, pathsOnDisk, removed } from './install/manifest/paths.mjs';
+import { mustNotBeIgnored, pathsOnDisk } from './install/manifest/paths.mjs';
 import { bodyOf, kitCommit, titleOf } from './install/texts.mjs';
 import { withShipped } from './kit-tag.mjs';
 import { fileTasks, filedLine } from './task-list/append.mjs';
-import { SetupError, detailLines, listedAbove, mustGh, namedPaths } from './state.mjs';
+import { SetupError, detailLines, mustGh } from './state.mjs';
+import { stopAfterUndo, undone, withHooksOff } from './undo/branch.mjs';
+import { copiesOf } from './undo/copies.mjs';
+import { SETUP_BRANCH, switchTo } from './undo/steps.mjs';
+import { kitsIn } from './undo/wrote.mjs';
 
-export const SETUP_BRANCH = 'creator/setup-kit';
-
-/** Runs `work` with the git options that turn every hook off: an empty folder as core.hooksPath. */
-function withHooksOff(work) {
-  const noHooks = mkdtempSync(join(tmpdir(), 'creator-no-hooks-'));
-  try {
-    return work(['-c', `core.hooksPath=${noHooks}`]);
-  } finally {
-    rmSync(noHooks, { recursive: true, force: true });
-  }
-}
-
-/** The git arguments that switch to `base` from the setup branch, a mode on disk that differs from the commit's taken for no change. */
-const switchTo = (base) => ['-c', 'core.fileMode=false', 'switch', '-q', base];
-
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` and each path of `undo.fresh` removed before the tracked files, so that one whose name differs only in case from a fresh path is back, and the clone's own flags set again by `undo.flagsOn` after them and, when that went, once more after the switch, which drops the one of an entry it replaces, the files `undo.putBack` keeps put back by their bytes, the branch switched off, a mode on disk taken for no change, what `undo.afterSwitch` puts back, told whether git switched, the flagged files `undo.atRisk` names before the first step, those the kit or its installer could have written, put back as held, whatever the switch answered, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
-const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
-
-export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn, putBack = () => [], afterSwitch = () => [], flagged, atRisk = () => [...flagged.bytes.keys()] }, before, gitOk) {
-  const risked = atRisk();
-  const failed = gitBack(gitOk);
-  const step = (args, what) => {
-    const done = gitOk(args);
-    if (!done) failed.push(what);
-    return done;
-  };
-  step(['restore', '-q', '--staged', '--ignore-skip-worktree-bits', '--', '.'], 'unstage the kit');
-  const listed = [];
-  failed.push(...flagsOff(gitOk, listed));
-  const stuck = written.filter((path) => !removed(root, path, before));
-  if (!trackedBack(root, flagged, gitOk)) failed.push('put back the tracked files');
-  const unset = flagsOn(gitOk, listed);
-  failed.push(...unset);
-  if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
-  listed.push(...listedAbove(stuck));
-  failed.push(...putBack());
-  const switched = step(switchTo(base), `switch back to ${base}`);
-  failed.push(...afterSwitch(switched));
-  if (unset.length === 0) failed.push(...flagsOn(gitOk, listed));
-  failed.push(...flaggedBack(root, flagged, risked));
-  step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
-  return { failed: [...new Set(failed)], listed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
-}
+export { stopAfterUndo } from './undo/branch.mjs';
+export { SETUP_BRANCH, undoSteps } from './undo/steps.mjs';
 
 /** Stages exactly `paths`, each taken as a name and never as a pattern. */
 function stage(root, paths) {
@@ -101,7 +65,9 @@ function stageModes(root, contents, { running, still = [], changed = [] }) {
 /** Copies the files of the kit of `target` and writes its lock, each path that was not on disk before taken away by an undo. */
 function installByCopy(root, { source, tag, commit, files }, undo) {
   undo.fresh = [...files.keys(), LOCK_FILE].filter((path) => onDisk(root, path).kind === 'absent');
-  const { written, running } = copyKit(root, files, { source, tag, commit, lock: LOCK_FILE });
+  const lock = [LOCK_FILE, lockOfCopy(files, { source, tag, commit })];
+  undo.wrote = new Map([...undo.wrote, ...[...files].map(([path, { bytes }]) => [path, bytes]), lock]);
+  const { written, running } = copyKit(root, files, lock);
   return { out: [`Copied the kit at ${commit} of ${source}: ${[...files.keys()].join(', ')}, with its lock ${LOCK_FILE}.`], paths: written, running };
 }
 
@@ -119,7 +85,21 @@ function commitKit(root, target, message, paths = []) {
   else git(commit, root);
 }
 
-/** Installs the kit of `target` on the setup branch, the board number first and the first tasks last; before each of the three, and after the install, it stops at a flagged file one of them writes, `written` the paths known before, with what `undo` holds of the flagged files brought up to now; `undo.wrote` gets what the setup and the install left at each path they wrote. */
+/** `undo.wrote` with what was read at each path of `left` after the kit's own installer, unless it is known to be the kit's. */
+function withRead(root, undo, left) {
+  const isKits = kitsIn(root, undo);
+  return new Map([...undo.wrote, ...[...left].filter(([path]) => !isKits(path)).map(([path, content]) => [path, { read: content }])]);
+}
+
+/** The call that tells `undo` the bytes the setup gives the task file of `list`: the first tasks after what the kit or main holds there, or, where it held other bytes than both, what may be the owner's; `installed` are the paths of the kit commit. */
+function listing(root, undo, { path }, installed) {
+  const isKits = kitsIn(root, undo)(path) || (!installed.includes(path) && !differingFromHead(root).has(path));
+  return (bytes) => {
+    undo.wrote = new Map([...undo.wrote, [path, isKits ? bytes : { read: bytes }]]);
+  };
+}
+
+/** Installs the kit of `target` on the setup branch, the board number first and the first tasks last; before each of the three, and after the install, it stops at a flagged file one of them writes, `written` the paths known before, with what `undo` holds of the flagged files brought up to now; `undo.wrote` gets what the setup and the install left at each path they wrote, read from the disk only for a kit's own installer. */
 async function install(root, raw, target, before, undo, written, say) {
   const stopAtFlagged = (made) => {
     undo.hold();
@@ -127,20 +107,22 @@ async function install(root, raw, target, before, undo, written, say) {
   };
   stopAtFlagged();
   if (target.board !== null) {
-    undo.wrote = commitBoard(root, raw, target, (message) => commitKit(root, target, message));
+    commitBoard(root, raw, target, (files) => {
+      undo.wrote = files;
+    }, (message) => commitKit(root, target, message));
     stopAtFlagged();
   }
   const done = await installed(root, target, before, undo, say);
   const { paths } = done;
   const left = new Map(paths.map((path) => [path, contentAt(root, path)]));
-  undo.wrote = new Map([...undo.wrote, ...left]);
+  if (target.way === 'command') undo.wrote = withRead(root, undo, left);
   stopAtFlagged(paths);
   mustNotBeIgnored(root, paths);
   stage(root, paths);
   stageModes(root, left, done);
   commitKit(root, target, kitCommit(target));
   if (target.list) stopAtFlagged();
-  return { ...done, tasks: target.list ? fileTasks(root, target.list, (paths, message) => commitKit(root, target, message, paths)) : null };
+  return { ...done, tasks: target.list ? fileTasks(root, target.list, (paths, message) => commitKit(root, target, message, paths), listing(root, undo, target.list, paths)) : null };
 }
 
 function openPullRequest(root, base, title, text) {
@@ -152,17 +134,6 @@ function openPullRequest(root, base, title, text) {
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
-}
-
-/** What a second run does after the undo of an install stopped by `error`, the setup branch removed. */
-const secondRun = (error) => error?.secondRun ?? (error instanceof MovedKit ? 'checks the kit again' : 'installs the kit again');
-
-/** The line of the stop of `error` with what the undo, or the switch back of a kit committed whole, left: whether the branch went, each step that failed and the paths it kept in doubt. */
-export function stopAfterUndo(error, branchRemoved, failed, doubtful) {
-  const notes = [branchRemoved ? `the branch ${SETUP_BRANCH} was removed, and a second run ${secondRun(error)}` : `the branch ${SETUP_BRANCH} is kept, and a second run stops at it until the owner deletes it`];
-  notes.push(...failed.map((step) => `the setup could not ${step}`));
-  if (doubtful.length > 0) notes.push(`the setup kept ${namedPaths(doubtful)}, which may have been on disk before it ran, and the owner removes those of them the kit wrote before a second run`);
-  return [error instanceof SetupError ? error.message : `The setup stopped: ${detailLines(error.message)}`, ...notes].join('; ');
 }
 
 /** What the record keeps of a kit installed otherwise than by its manifest: its way, and the files it copied or its installer wrote, with the local git settings that installer changed. */
@@ -179,6 +150,7 @@ async function makeBranch(root, base, raw, target, { state, save }, say) {
   const undo = {
     fresh: [],
     doubtful: [],
+    copies: copiesOf(root),
     wrote: new Map(),
     flagged: holdFlagged(root),
     hold: (index) => {
@@ -192,11 +164,9 @@ async function makeBranch(root, base, raw, target, { state, save }, say) {
   try {
     done = await install(root, raw, target, before, undo, written, say);
   } catch (error) {
-    const { failed, listed, branchRemoved } = undoBranch(root, base, undo, before);
-    throw new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful), [...(error instanceof SetupError ? error.listed : []), ...listed, ...listedAbove(undo.doubtful)]);
-  } finally {
-    undo.discard?.();
+    throw undone(root, base, undo, before, error);
   }
+  undo.copies.discard();
   const switched = tryGit(switchTo(base), root);
   if (!switched.ok) throw new SetupError(stopAfterUndo(new SetupError(`The kit is committed on ${SETUP_BRANCH}, and nothing was pushed`), false, [`switch back to ${base}: ${detailLines(switched.stderr)}`], []));
   state.kit = { tag: target.tag, source: target.source, commit: target.commit, ...recordedWay(target, done), ...(done.tasks ? { tasks: done.tasks } : {}), summary: done.out[0], pushed: false, pr: null };

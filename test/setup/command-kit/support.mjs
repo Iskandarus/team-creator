@@ -24,7 +24,7 @@ export const INSTALLED = { 'bin/kit.sh': '#!/bin/sh\necho kit\n', 'tasks.md': '-
 const LONG_MODES = pathToFileURL(join(import.meta.dirname, 'limit', 'modes.mjs')).href;
 
 const INSTALLER = `import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, cpSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install', argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
 const write = (path, text) => {
@@ -43,6 +43,12 @@ if (process.env.KIT_INSTALL_PLACED) {
   console.error(process.env.KIT_INSTALL_PLACED + folder);
 }
 if (process.env.KIT_INSTALL_SEE) appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install-saw', entries: readdirSync(process.env.KIT_INSTALL_SEE) }) + '\\n');
+if (process.env.KIT_INSTALL_COPIES) {
+  const common = process.env.KIT_INSTALL_COPIES;
+  const filesOf = (folder) => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => !entry.isDirectory()).map((entry) => join(entry.parentPath, entry.name)).map((file) => [relative(folder, file).replaceAll('\\\\', '/'), readFileSync(file, 'utf8'), statSync(file).mode & 0o777]);
+  const copies = readdirSync(common).filter((name) => name.startsWith('creator-ignored-')).map((name) => filesOf(join(common, name)).sort());
+  appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install-copies', copies }) + '\\n');
+}
 const back = JSON.parse(process.env.KIT_INSTALL_BACK ?? '[]').map((path) => [path, statSync(path)]);
 for (const path of JSON.parse(process.env.KIT_INSTALL_REMOVE ?? '[]')) rmSync(path, { recursive: true });
 for (const [path, text] of Object.entries(JSON.parse(process.env.KIT_INSTALL_EXTRA ?? '{}'))) write(path, text);
@@ -74,6 +80,7 @@ if (mode === 'ask') {
 }
 for (const path of ['tasks.md', '.claude/skills/kit/SKILL.md']) write(path, files[path]);
 for (const path of JSON.parse(process.env.KIT_INSTALL_CHMOD ?? '[]')) chmodSync(path, 0o755);
+for (const path of JSON.parse(process.env.KIT_INSTALL_READ_ONLY ?? '[]')) chmodSync(path, 0o444);
 if (mode === 'commit') {
   execFileSync('git', ['add', '-A']);
   execFileSync('git', ['-c', 'user.name=k', '-c', 'user.email=k@k', 'commit', '-q', '-m', 'kit']);

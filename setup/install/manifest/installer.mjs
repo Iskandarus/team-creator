@@ -3,13 +3,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runKit } from '../../../.kit/kit/scripts/autopilot/kit/kit.mjs';
-import { LOCK_FILE } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { LOCK_FILE, lockBytes, onDisk } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
+import { MCP_FILE, mcpBytes } from '../../../.kit/kit/scripts/autopilot/kit/seed/mcp.mjs';
 import { isOwnersKit } from '../../kit-check/named.mjs';
 import { fromSnapshot, movedKit } from '../../kit-tag.mjs';
 import { SetupError } from '../../state.mjs';
 import { isPlaced, sayingOf } from './machine.mjs';
 import { installedPaths, listedAs, mustNotBeIgnored } from './paths.mjs';
-import { committedOf, holdStateLine, stateLinePaths } from './state-line.mjs';
+import { committedOf, holdStateLine, stateLineWrites } from './state-line.mjs';
 
 /** A stop at an installed lock whose commit is not the checked one. */
 export class MovedKit extends SetupError {}
@@ -35,15 +36,35 @@ function kitPaths(root, out) {
   return [...new Set([LOCK_FILE, ...files, ...listedAs(out, 'replaced'), ...listedAs(out, 'seeded')])];
 }
 
+/** The MCP servers the pinned installer would write into `root` now, none where the project has the file or they cannot be told before it runs. */
+function serversToCome(root) {
+  if (onDisk(root, MCP_FILE).kind !== 'absent') return [];
+  try {
+    return [[MCP_FILE, mcpBytes(root)]];
+  } catch {
+    return [];
+  }
+}
+
+/** What the install left at each path it wrote, by path: the hashes of the lock and of the seeds the kit `ships`, the lock as the installer writes it, and `planned`, the bytes known before it ran. */
+function leftByInstall(root, out, ships, planned) {
+  const lock = JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8'));
+  const seeds = listedAs(out, 'seeded').filter((path) => ships?.hashes.has(path)).map((path) => [path, ships.hashes.get(path)]);
+  const hashes = [...Object.entries(lock.files), ...seeds].map(([path, hash]) => [path, { hash }]);
+  return new Map([...hashes, ...planned, [LOCK_FILE, lockBytes(lock)]]);
+}
+
 /** Runs the pinned installer on the kit of `target`, after the stop at a kit file the project ignores, and says at once the line on the machine's queue command, which no undo takes back; answers its other lines, the paths the kit commit holds and those of them that run. */
 export function installByManifest(root, { source, tag, commit, snapshot, ships }, before, undo, say) {
   mustNotBeIgnored(root, ships?.kit ?? []);
-  const stateLine = stateLinePaths(root);
-  undo.afterSwitch = holdStateLine(root, stateLine);
+  const writes = stateLineWrites(root);
+  const stateLine = writes.map(({ path }) => path);
+  const planned = [...serversToCome(root), ...writes.map(({ path, bytes }) => [path, bytes])];
+  undo.afterSwitch = holdStateLine(root, writes, undo.copies);
   const { code, out, err } = runInstaller(root, source, tag, snapshot);
   if (code !== 0) throw new SetupError(err.join(' '));
   out.filter(isPlaced).forEach(sayingOf(source, say));
-  Object.assign(undo, installedPaths(root, out, before, stateLine));
+  Object.assign(undo, installedPaths(root, out, before, stateLine), { wrote: new Map([...undo.wrote, ...leftByInstall(root, out, ships, planned)]) });
   mustBeChecked(root, { source, tag, commit });
   const paths = [...kitPaths(root, out), ...committedOf(root, stateLine)];
   return { out: out.filter((line) => !isPlaced(line)), paths, running: (ships?.runs ?? []).filter((path) => paths.includes(path)) };

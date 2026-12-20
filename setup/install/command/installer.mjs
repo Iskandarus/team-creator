@@ -4,16 +4,17 @@ import { chmodSync, lstatSync, readFileSync, readlinkSync, writeFileSync } from 
 import { join } from 'node:path';
 import { LOCK_FILE, lockBytes } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { sha256 } from '../../../.kit/kit/scripts/autopilot/kit/source.mjs';
-import { gitCommonDir, ignoredNames, trackedFiles, tryGit } from '../../../build/git.mjs';
+import { ignoredNames, trackedFiles } from '../../../build/git.mjs';
 import { hides } from '../../kit-check/profile/state.mjs';
 import { SetupError, listedAbove, namedPaths } from '../../state.mjs';
+import { shippedBy } from '../../undo/wrote.mjs';
 import { ignoredStop } from '../texts.mjs';
 import { gitFolderBack, keepGitFolder } from './git-folder.mjs';
 import { heldBack, heldPaths, holdFiles, mustLeaveHeld } from './instructions/held.mjs';
 import { sayingOf } from '../manifest/machine.mjs';
 import { sharedWritten } from '../../kit-check/profile/project/places.mjs';
 import { programOf } from './program.mjs';
-import { differences, filesUnder, keepIgnored } from './project-files.mjs';
+import { differences, differingFromHead, filesUnder, keepOwners } from './project-files.mjs';
 import { indexChanged, refsMoved } from './refs.mjs';
 import { INSTALLER_LIMIT, runWithin } from './run/run.mjs';
 import { STOP_WAIT_SECONDS } from './run/tree.mjs';
@@ -42,13 +43,6 @@ function hashOf(root, path) {
   return sha256(lstatSync(file).isSymbolicLink() ? Buffer.from(readlinkSync(file)) : readFileSync(file));
 }
 
-/** The tracked files of `root` whose content git sees differ from HEAD, a stat alone no change. */
-function differingFromHead(root) {
-  const status = tryGit(['status', '--porcelain=v1', '-z', '--untracked-files=no', '--no-renames'], root);
-  if (!status.ok) throw new Error(`git status failed: ${status.stderr}`);
-  return new Set(status.raw.split('\0').filter(Boolean).map((entry) => entry.slice(3)));
-}
-
 /** The paths the installer wrote that the kit commit takes: what it created and git does not ignore, and the tracked files whose content it changed; a lock of its own, an ignored file of the project it changed or an ignored path it created outside the kit's state folders stops the setup. */
 function written(root, run, { created, changed }, { tracked, state }) {
   if (created.includes(LOCK_FILE) || changed.includes(LOCK_FILE)) throw failure(run, `wrote ${LOCK_FILE}, where the setup keeps the lock of the kit`);
@@ -74,12 +68,11 @@ function mustLeaveGitFolder(root, run, kept) {
   return named;
 }
 
-/** Gives the plain files of `files` in `root` the mode they take, on disk too: running, by the mode the kit's tree `modes()` gives them or since a command of the profile runs them (`runs`), and `still`, those the tree holds as files that do not run. */
-function modesOn(root, files, { modes: modesOf = () => new Map(), runs = [] }) {
-  const modes = modesOf();
+/** Gives the plain files of `files` in `root` the mode they take, on disk too: running, by the mode the kit's `tree` gives them or since a command of the profile runs them (`runs`), and `still`, those the tree holds as files that do not run. */
+function modesOn(root, files, tree, { runs = [] }) {
   const plain = files.filter((path) => lstatSync(join(root, path)).isFile());
-  const running = plain.filter((path) => runs.includes(path) || modes.get(path) === true);
-  const still = plain.filter((path) => modes.get(path) === false && !running.includes(path));
+  const running = plain.filter((path) => runs.includes(path) || tree.get(path)?.runs === true);
+  const still = plain.filter((path) => tree.get(path)?.runs === false && !running.includes(path));
   for (const path of running) chmodSync(join(root, path), lstatSync(join(root, path)).mode | 0o111);
   for (const path of still) chmodSync(join(root, path), lstatSync(join(root, path)).mode & ~0o111 & 0o7777);
   return { running, still };
@@ -95,24 +88,34 @@ function besides(files, changed, local) {
   return out;
 }
 
-/** Runs the kit's own installer of `target` in the project at `root` for at most `target.limit` seconds, its lines said as they come, and writes the lock of what it created; `undo` gets what an undo removes and puts back before the installer starts, and `target.quiet` turns hooks off for every git call after the installer started. Answers the lines to say and the paths of the kit commit. */
+/** Puts back from the copy on disk each file of `ignored` that differs from it, once the bytes found there are kept; answers the steps that failed, one for each of `changed` the copy does not hold among them. */
+function ignoredBack(root, { copies }, ignored, changed) {
+  const paths = new Set([...ignored.filter((path) => !copies.kept.holds(path)), ...changed]);
+  return [...paths].filter((path) => !copies.restore(path)).map((path) => `put back ${path}`);
+}
+
+/** Runs the kit's own installer of `target` in the project at `root` for at most `target.limit` seconds, its lines said as they come, and writes the lock of what it created; `undo` gets what an undo removes and puts back, and its copies on disk, before the installer starts, and `target.quiet` turns hooks off for every git call after the installer started. Answers the lines to say and the paths of the kit commit. */
 export async function installByCommand(root, target, undo, say) {
-  const { run, source, tag, commit, limit = INSTALLER_LIMIT, state = [], quiet = () => {} } = target;
+  const { run, source, tag, commit, limit = INSTALLER_LIMIT, state = [], quiet = () => {}, tree: treeOf = () => new Map() } = target;
   const [name, ...args] = run.trim().split(/\s+/);
   const program = programOf(name, root);
   if (program === undefined) throw failure(run, `could not start: ${name} is not a program ${/[\\/]/.test(name) ? 'in the project' : 'on PATH'}`);
+  const tree = treeOf();
   const tracked = new Set(trackedFiles(root));
   const before = filesUnder(root);
   const held = holdFiles(root, before);
   let paths = [...held.bytes.keys()];
-  const kept = keepIgnored(root, gitCommonDir(root));
-  undo.discard = kept.discard;
   const gitFolder = keepGitFolder(root);
   undo.hold(gitFolder.index);
+  const { kept } = undo.copies;
+  const ignored = keepOwners(root, kept, { flagged: undo.flagged, held, tracked });
+  undo.unchecked = true;
+  undo.shipped = shippedBy(tree);
+  undo.changed = () => differences(before, filesUnder(root)).changed;
   undo.atRisk = () => [...undo.flagged.bytes.keys()];
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
   undo.flagsOff = (gitOk, listed) => addedFlagsOff(root, gitFolder, gitOk, listed);
-  undo.putBack = () => [...kept.putBack(differences(before, filesUnder(root)).changed.filter((path) => !tracked.has(path))).map((path) => `put back ${path}`), ...heldBack(root, held, paths)];
+  undo.putBack = () => [...ignoredBack(root, undo, ignored, undo.changed().filter((path) => !tracked.has(path) && !held.bytes.has(path))), ...heldBack(root, held, paths, { secure: (path, had, mode) => undo.copies.secure(path, tracked.has(path) ? undefined : had, mode) })];
   say(`Running the kit's own installer in the project: ${run}`);
   let result;
   let found;
@@ -131,9 +134,12 @@ export async function installByCommand(root, target, undo, say) {
   const local = mustLeaveGitFolder(root, run, gitFolder);
   const unheld = mustLeaveHeld(root, run, held, paths, found);
   mustLeaveFlagged(root, run, undo.flagged);
+  undo.unchecked = false;
   const { files, changed } = written(root, run, unheld, { tracked, state });
   if (!before.has(LOCK_FILE)) undo.fresh = [...found.created, LOCK_FILE];
-  writeFileSync(join(root, LOCK_FILE), lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) }));
+  const lock = lockBytes({ source, tag, commit, files: Object.fromEntries(files.map((path) => [path, hashOf(root, path)])) });
+  undo.wrote = new Map([...undo.wrote, [LOCK_FILE, lock]]);
+  writeFileSync(join(root, LOCK_FILE), lock);
   const out = [`Installed the kit at ${tag} of ${source} by its own installer: ${files.join(', ') || 'no file'}, with its lock ${LOCK_FILE}.`, ...besides(files, changed, local)];
-  return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOn(root, files, target) };
+  return { out, paths: [...files, ...changed, LOCK_FILE], files, changed, local, ...modesOn(root, files, tree, target) };
 }

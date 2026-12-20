@@ -4,6 +4,7 @@ import { boardKind, setsUpBoard } from '../../setup/install/steps.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { GITIGNORE_LINES, opensPlace } from '../gitignore.mjs';
 import { regressionBullet } from '../spec/regression.mjs';
+import { settingLines } from '../spec/settings.mjs';
 import { addProjectLines } from './add-project.mjs';
 import { codes, spoken } from './context.mjs';
 import { leftOutSectionLines } from './permissions/left-out.mjs';
@@ -52,6 +53,9 @@ export const section = (title, lines) => (lines.length === 0 ? [] : ['', `### ${
 /** The section on the checks of `spec` the settings leave out. */
 export const leftOutSection = (spec) => section('The checks the settings do not allow', leftOutSectionLines(spec));
 
+/** The section on the settings of the kit `spec` gives, after `build`. */
+export const settingsSection = (spec, build) => section('The settings the owner chose', spec ? settingLines(spec, build) : []);
+
 /** The section on a kit that is not the default one, with the commit `build` read it at and what it did with the kit's own configuration. */
 export const kitSection = (spec, kit, build) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build));
 
@@ -71,6 +75,7 @@ export function proposalBody({ spec, build, form, profile = shippedProfile() }) 
     ...(spec ? section('The roles', roleLines(spec, kit)) : []),
     ...kitSection(spec, kit, build),
     ...leftOutSection(spec),
+    ...settingsSection(spec, build),
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
     ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
     ...section('Settings the kit needs', (build?.kitSettings ?? []).map(({ path, value }) => `- ${code(path)}: ${code(JSON.stringify(value))}`)),

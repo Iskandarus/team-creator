@@ -203,7 +203,7 @@ The project's own `kit.mjs install` is not in the contract: the creator installs
 The creator reads the kit at the tag `scripts/kit/kit.json` pins and writes the files of a team for it, while the setup installs the tag the owner names, in `kit.ref` of the spec or with `--ref`, and else the newest one. A kit of the owner older than v14.1 is not checked against the contract: the setup loads the project's `autopilot.config.json` with that tag's own loader, before any write, and goes by its answer.
 
 - **The loader takes the configuration:** v6 loads the configuration the creator writes, so v6 is installed, with its lock naming that tag.
-- **The loader refuses it:** v1 does not load the configuration, so the setup stops before any write with `the kit at v1 does not load this project's autopilot.config.json: roles.core.model is not a field`, and no branch is made. A setting only a newer kit knows stops an older one the same way, naming the field.
+- **The loader refuses it:** v1 does not load the configuration, so the setup stops before any write with `the kit at v1 does not load this project's autopilot.config.json: roles.core.model is not a field`, and no branch is made. A setting only a newer kit knows stops an older one the same way, naming the field. The settings the creator asks the owner about are looked for in the kit before that, and the build stops on one it lacks ([setup/kit-settings.md](setup/kit-settings.md)).
 
 Known limit: a text of the team may name a step the older kit does not have, since the texts are written for the pinned kit; the owner updates the project's kit with `node scripts/autopilot/kit/kit.mjs update --ref <tag>`.
 

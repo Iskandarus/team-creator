@@ -1,0 +1,36 @@
+# The settings of a kit the owner chooses
+
+Some settings of `autopilot.config.json` change how the owner works with the team, so the creator asks about them in plain words ([questions.md](../questions.md)) and writes the answer. The field of the team spec has the name of the kit's own setting: the creator's reader checks its shape, and the pinned loader of the kit checks its value, so a value that does not fit stops the build with `team spec: the configuration it gives is refused by the kit: autopilot.config.json: <field> <problem>.`
+
+## The table
+
+| Setting | What the kit's files hold when it has it | Used only with |
+| --- | --- | --- |
+| `tasks.atOnce` | `'tasks'` in `scripts/autopilot/config/load.mjs`, and the step `tasks-at-once` of `scripts/autopilot/skill.mjs` | `worktrees`: without them the tasks run one at a time |
+
+Whether a kit has a setting is read as text from its files, never run and never told from its tag: an owner may name an older tag, a fork or another kit. A kit whose profile does not name the default loader has none of them.
+
+- **Which kit is looked at.** With no `kit` in the spec, or with the default kit at the pinned tag, the creator's own `.kit/`, with nothing fetched. With another kit, that kit at its tag or commit, in the files the check of the kit has read; the default kit at another tag is fetched only when the spec holds one of these fields. In addition the kit installed in the project, when `HEAD` holds `autopilot-kit.lock.json`: its loader and its `skill.mjs` on `HEAD`.
+- **Why the installed one too.** Its loader refuses a field it does not know, so a field written for a newer kit would stop the project's autopilot from the merge on until the owner updates the kit.
+
+## Before the questions
+
+`node setup/kit-check/settings/list.mjs --target <project>` prints one line of JSON, `{"ok":true,"settings":[...],"lacks":[...]}`, the settings the kit has and the ones it or the installed kit lacks. `--from <source> --ref <tag>` names another kit and `--profile <file>` a described one; none of them is the pinned kit. When the kit cannot be read it prints `{"ok":false,"reason":...}` and exits 1. It is a command of its own, beside `check.mjs` and `describe.mjs`, whose answers say whether a kit is fit and what its profile names.
+
+## In the build and the edit
+
+- **A standard answer is recorded and not written**, as the regression kind `none` is: the configuration names only what differs from the kit's own value, and the record keeps the answer, so it is known that the owner was asked. The value is checked before it is dropped.
+- **A spec that holds a field the kit lacks** stops the build before any write, the missing settings joined with `, `:
+  - `the kit at <ref or commit> of <source> has no setting <name>, and nothing was written: leave it out of the team spec, or name a kit that has it`
+  - `the kit installed in the project has no setting <name>, and nothing was written: the owner updates the kit first, or <name> is left out of the team spec`
+- **The pull request** has `### The settings the owner chose` with a line for each field the spec holds. When the project keeps its own `autopilot.config.json`, or removed it, the answer of the build names under `settingsNotApplied` the settings that file does not hold as chosen, and the section says that they are not applied; one the file holds already is in force and has its usual line.
+
+Known limit: the documents of the team are written from the answers, so `docs/workflow/team.md` names the number the owner chose also when the project keeps a configuration with another one; the pull request says so, and the owner carries the field over by hand.
+
+## The number of tasks at once
+
+`tasks.atOnce` is the number the project starts from. The kit's step `tasks-at-once <number>` sets another one for the project in the kit's own state, at once and with no pull request, and that number wins until `tasks-at-once reset`. So a number the creator's edit changes shows only after the reset when somebody set one before, and the line of the pull request says it.
+
+## A new setting
+
+It is one entry in `setup/kit-check/settings/table.mjs` (what the kit's files hold), one in `build/spec/settings.mjs` (how the spec gives it, the value the kit takes without it, the line of the pull request), a row of the table above, a question in [questions.md](../questions.md) and a row of the spec table of [guide.md](../../guide.md#the-team-spec).

@@ -1,7 +1,7 @@
 // The description of the pull request that proposes an edit of the team: what the creator changed, and every file of the project's it kept, with what it would have changed there.
 
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
-import { kitSection, leftOutSection, roleLines, section } from '../build/render/body.mjs';
+import { kitSection, leftOutSection, roleLines, section, settingsSection } from '../build/render/body.mjs';
 import { checkedBefore, formLine, proposedKit } from '../build/render/kit/proposal.mjs';
 import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
 import { TEAM_RECORD } from './record.mjs';
@@ -87,6 +87,7 @@ export function editBody({ spec, build, form, profile = shippedProfile() }) {
     ...(spec ? section('The roles', roleLines(spec, kit)) : []),
     ...kitSection(spec, kit, build),
     ...leftOutSection(spec),
+    ...settingsSection(spec, build),
     ...section('Roles the new spec drops', droppedLines(build)),
     ...section('Files of the team the new spec no longer has', deletedLines(build)),
     ...leftOutSections(build),

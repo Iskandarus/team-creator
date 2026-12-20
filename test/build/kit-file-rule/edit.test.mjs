@@ -1,7 +1,6 @@
-import { EDIT_BRANCH, TEAM_RECORD, buildAndPropose, bulletsUnder, editSpec, git, mergedProject, recordAt, sectionText, sha256, shown, specOf } from '../../edit/support.mjs';
+import { EDIT_BRANCH, buildAndPropose, bulletsUnder, editSpec, git, sectionText, shown, specOf, teamOfEarlierCreator } from '../../edit/support.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { after, test } from 'node:test';
 import { removeTempFolders, sectionOf } from '../../support.mjs';
 
@@ -10,23 +9,6 @@ after(removeTempFolders);
 const HEADING = 'Kit files';
 const EDITED = 'Files the project edited, kept as they are';
 const OWNERS_BULLET = '- **Never edit vendor/.** It is synced from upstream.\n';
-
-/** A merged team whose CLAUDE.md and its hash in the record are those of a creator that wrote no section on kit files. */
-function teamOfEarlierCreator() {
-  const { repo } = mergedProject(specOf('go-cli'));
-  const file = join(repo, 'CLAUDE.md');
-  const text = readFileSync(file, 'utf8');
-  const section = sectionOf(text, HEADING);
-  assert.notEqual(section, '', 'the built team has the section');
-  const earlier = text.replace(`${section}\n`, '');
-  assert.ok(!earlier.includes(HEADING));
-  writeFileSync(file, earlier);
-  const record = recordAt(repo, 'main');
-  record.files['CLAUDE.md'] = sha256(earlier);
-  writeFileSync(join(repo, TEAM_RECORD), `${JSON.stringify(record, null, 2)}\n`);
-  git(['commit', '-q', '-am', 'Hold the team of an earlier creator'], repo);
-  return { repo, file, section, earlier };
-}
 
 function edit(repo, spec) {
   const { built, proposed, pulls } = buildAndPropose(repo, spec);

@@ -94,7 +94,7 @@ test('TC-kit-in-the-call-02 a kit part that is not whole is not read as the kit,
 test('TC-kit-in-the-call-02 SKILL.md names each way a part is not whole', () => {
   const section = sectionIn('SKILL.md', 'The call');
 
-  assert.match(section, /\(not closed, no `source`, neither `ref` nor `commit`, or a password or an https user name in the address\)/);
+  assert.match(section, /\(not closed, no `source`, neither `ref` nor `commit` or both of them, or a password or an https user name in the address\)/);
 });
 
 test('TC-kit-in-the-call-02 every example of a part that is not whole is refused by the one parser', () => {
@@ -144,11 +144,13 @@ test('TC-kit-in-the-call-06 a kit in the call wins over the lock, and the first 
   }
 });
 
-test('TC-kit-in-the-call-06 the first message says the lock names another kit only when the call names a different one', () => {
+test('TC-kit-in-the-call-06 the first message says the lock names another kit whenever the call names a different one', () => {
   const text = sectionIn('SKILL.md', 'Another kit');
 
-  assert.match(text, /only when `kitLock` is `other`, `unusable` or `unreadable` and the kit of the call is not the one the lock names/);
-  assert.match(text, /with `default`, with `null` or with the same kit say nothing of it/);
+  assert.match(text, /whenever `kitLock` is not `null` and the kit of the call is not the one the lock names/);
+  assert.match(text, /with `default` when its address is not the default kit's, with `other` when its address or tag differs, with `unusable` and `unreadable` always/);
+  assert.match(text, /so the kit of the call is not installed/);
+  assert.match(text, /With `null` or with the same kit say nothing of it/);
   assert.match(sectionIn('guide.md', 'The kit at hand'), /only on the conditions of \[SKILL\.md\]\(SKILL\.md#another-kit\)/);
   assert.match(sectionIn('references/questions.md', 'Another kit'), /only on the conditions of \[SKILL\.md\]/);
   assert.match(sectionIn('references/questions.md', 'Another kit'), /could not read/);

@@ -164,10 +164,13 @@ for (const [name, prepared, faked, args] of OVERRIDDEN) {
   }
 }
 
-/** The project on a manifest kit whose task file takes the first tasks, with that file on main. */
-const listedProject = () => holding(mergedTeam(describedFork(forkKit((tree) => markKit(tree, '', { files: { 'tasks.md': '- [ ] one\n' } })), { tasks: listedTasks() })), { 'tasks.md': '- [ ] ours\n' });
+/** The project on a manifest kit that ships its task file, which takes the first tasks, with the text `ours` of that file on main and `files` beside it. */
+const listedProject = (files = {}, ours = '- [ ] ours\n') => holding(mergedTeam(describedFork(forkKit((tree) => markKit(tree, '', { files: { 'tasks.md': '- [ ] one\n' } })), { tasks: listedTasks() })), { 'tasks.md': ours, ...files });
 
 const AFTER_THE_KIT = 'git cat-file -e HEAD:autopilot-kit.lock.json 2>/dev/null || exit 0\n';
+
+/** How `git ls-files -v` shows the tracked `path` once it is marked with `mark`. */
+const marked = (path, mark) => `${mark === '--skip-worktree' ? 'S' : 'h'} ${path}`;
 
 const FLAGGED_LATE = [
   ['(a) the configuration with the board number', CONFIG, 'post-checkout', '', () => mergedProject(forkSpec(forkKit()))],
@@ -191,10 +194,27 @@ for (const [name, path, hook, when, prepared] of FLAGGED_LATE) {
       assert.deepEqual(ghCalls(fake.log).filter((call) => call.startsWith('pr create')), []);
       assert.equal(headOf(repo), 'main');
       assert.deepEqual([branchesOf(repo), textAt(repo, path)], before);
+      assert.equal(git(['ls-files', '-v', '--', path], repo), marked(path, mark));
       assert.equal(git(['status', '--porcelain'], repo), '');
     });
   }
 }
+
+test('TC-flagged-kit-paths-11 (b) the configuration marked once its board number is committed holds what main holds and keeps its mark after the undo, so a second run stops at it before any write', async () => {
+  const { repo } = mergedProject(forkSpec(forkKit()));
+  ownersHook(repo, 'post-commit', `git update-index --assume-unchanged ${CONFIG}`);
+  const fake = namedSetup();
+  const before = [branchesOf(repo), textAt(repo, CONFIG)];
+
+  for (const line of [WROTE_OVER(CONFIG), LINE(CONFIG)]) {
+    const run = await runSetup(repo, fake.env);
+
+    assert.equal(run.status, 1, run.stdout);
+    assert.equal(lines(run.stderr).at(-1), line, run.stderr);
+    assert.deepEqual([branchesOf(repo), textAt(repo, CONFIG)], before);
+    assert.equal(git(['ls-files', '-v', '--', CONFIG], repo), `h ${CONFIG}`);
+  }
+});
 
 test('a flagged file an undo cannot put back is named once, and the others are back', () => {
   const repo = repoHolding(new Map([['loop.sh', '#!/bin/sh\n'], [NOTES, '# Notes\n']]));

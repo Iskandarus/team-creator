@@ -1,6 +1,7 @@
 // A team the creator built and the owner merged, the edits a project makes to it, the edit spec of the cases, and the edit's pull request as the stand-in gh keeps it.
 
-import { TEMP, commonDir, git, runBuild, runPropose, specOf } from '../support.mjs';
+import { TEMP, commonDir, git, runBuild, runPropose, sectionOf, specOf } from '../support.mjs';
+import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ export { TEMP, git, mergedProject, runBuild, runPropose, setupEnvironment, specO
 export const TEAM_RECORD = '.claude/autopilot-team.lock.json';
 export const EDIT_BRANCH = 'creator/edit-team';
 export const VENDOR_RULE = '- **Never edit vendor/.** It is synced from upstream.';
+const KIT_FILES = 'Kit files';
 const READ = fileURLToPath(new URL('../../edit/read.mjs', import.meta.url));
 
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -42,6 +44,28 @@ export function commitProjectEdits(repo) {
   if (!text.includes('model: sonnet')) throw new Error('the agent core has no model: sonnet line');
   writeFileSync(agent, text.replace('model: sonnet', 'model: opus'));
   git(['commit', '-q', '-am', 'Keep vendor/ as upstream has it and run core on opus'], repo);
+}
+
+/** Commits the creator's record of `repo` with the hash of `text` for `path`, and every other change of a tracked file with it. */
+export function commitRecordHash(repo, path, text) {
+  const record = recordAt(repo, 'main');
+  record.files[path] = sha256(text);
+  writeFileSync(join(repo, TEAM_RECORD), `${JSON.stringify(record, null, 2)}\n`);
+  git(['commit', '-q', '-am', 'Hold the team of an earlier creator'], repo);
+}
+
+/** A merged team whose CLAUDE.md and its hash in the record are those of a creator that wrote no section on kit files. */
+export function teamOfEarlierCreator() {
+  const { repo } = mergedProject(specOf('go-cli'));
+  const file = join(repo, 'CLAUDE.md');
+  const text = readFileSync(file, 'utf8');
+  const section = sectionOf(text, KIT_FILES);
+  assert.notEqual(section, '', 'the built team has the section');
+  const earlier = text.replace(`${section}\n`, '');
+  assert.ok(!earlier.includes(KIT_FILES));
+  writeFileSync(file, earlier);
+  commitRecordHash(repo, 'CLAUDE.md', earlier);
+  return { repo, file, section, earlier };
 }
 
 /** Builds `spec` on the project and proposes it with a stand-in gh that keeps each pull request it opens. */

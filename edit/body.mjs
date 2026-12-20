@@ -1,11 +1,14 @@
 // The description of the pull request that proposes an edit of the team: what the creator changed, and every file of the project's it kept, with what it would have changed there.
 
+import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { kitSection, leftOutSection, roleLines, section } from '../build/render/body.mjs';
 import { checkedBefore, formLine, proposedKit } from '../build/render/kit/proposal.mjs';
 import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
 import { TEAM_RECORD } from './record.mjs';
 
 const code = (text) => `\`${text}\``;
+const CARRY_OVER = 'What the creator would change in a file the project kept is listed above; the owner carries over by hand what they want of it, in a change of their own.';
+const NOTHING_CHANGED = 'The creator changes no file of the team on main, so there is nothing to propose. What it left out:';
 const fenceFor = (text) => '`'.repeat(Math.max(3, ...[...text.matchAll(/`+/g)].map(([run]) => run.length + 1)));
 
 function droppedLines(build) {
@@ -54,6 +57,25 @@ function diffBlocks(edited) {
   return blocks.length === 0 ? [] : ['', 'What the creator would change in the files kept, for the owner to carry over by hand:', '', ...blocks.slice(0, -1)];
 }
 
+/** The sections on what the edit did not write: the files it kept, those the project removed and the state folders `.gitignore` does not name. */
+function leftOutSections({ edited = [], removed = [], stateNotIgnored = [] }) {
+  return [
+    ...section('Files the project edited, kept as they are', [...edited.flatMap(editedLine), ...diffBlocks(edited)]),
+    ...section('Files the project removed, not added again', removed.map((path) => `- ${code(path)}`)),
+    ...section("State folders of the kit the project's `.gitignore` does not name", stateNotIgnored.map((folder) => `- ${code(folder)}: the kit keeps the state of its runs there, and an edit writes no \`.gitignore\`; the owner adds this line to it.`)),
+  ];
+}
+
+const changesNothing = ({ path, dropped, against, fields, diff }) => !dropped && against !== undefined && (path === CONFIG_FILE ? fields?.length === 0 : diff === null);
+
+/** What an edit with nothing to commit says it left out, or null when the team is what the creator would write. */
+export function leftOutMessage(build) {
+  const edited = (build.edited ?? []).filter((item) => !changesNothing(item));
+  const sections = leftOutSections({ ...build, edited });
+  if (sections.length === 0) return null;
+  return [NOTHING_CHANGED, ...sections, ...(edited.length > 0 ? ['', CARRY_OVER] : [])].join('\n');
+}
+
 export function editBody({ spec, build, form, profile = shippedProfile() }) {
   const kit = proposedKit(profile);
   const name = spec?.project?.name ?? 'the project';
@@ -67,9 +89,7 @@ export function editBody({ spec, build, form, profile = shippedProfile() }) {
     ...leftOutSection(spec),
     ...section('Roles the new spec drops', droppedLines(build)),
     ...section('Files of the team the new spec no longer has', deletedLines(build)),
-    ...section('Files the project edited, kept as they are', [...edited.flatMap(editedLine), ...diffBlocks(edited)]),
-    ...section('Files the project removed, not added again', (build.removed ?? []).map((path) => `- ${code(path)}`)),
-    ...section("State folders of the kit the project's `.gitignore` does not name", (build.stateNotIgnored ?? []).map((folder) => `- ${code(folder)}: the kit keeps the state of its runs there, and an edit writes no \`.gitignore\`; the owner adds this line to it.`)),
+    ...leftOutSections(build),
     '',
     '## Why',
     '',
@@ -83,7 +103,7 @@ export function editBody({ spec, build, form, profile = shippedProfile() }) {
     '## Next',
     '',
     '- The owner reads the changes and merges this pull request, or sends it back with what to change.',
-    ...(edited.length > 0 ? ['- What the creator would change in a file the project kept is listed above; the owner carries over by hand what they want of it, in a change of their own.'] : []),
+    ...(edited.length > 0 ? [`- ${CARRY_OVER}`] : []),
   ];
   return `${lines.join('\n')}\n`;
 }

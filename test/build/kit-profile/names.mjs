@@ -47,6 +47,7 @@ export const NAMES = {
     fallback: { path: TEAM, text: 'The kit has no review step: the Lead starts `reviewer` itself.' },
     documents: none,
   },
+  cloudChecks: { prose: none, fallback: null, documents: none },
   longRuns: {
     prose: () => ['relay'],
     fallback: null,

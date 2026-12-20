@@ -35,3 +35,6 @@ export const timesIn = (text, part) => text.split(part).length - 1;
 
 /** The last line of the section `heading` of `text`. */
 export const lastLineOf = (text, heading) => sectionOf(text, heading).trimEnd().split('\n').at(-1);
+
+/** The headings of level 2 of `text`, in their order. */
+export const headingsOf = (text) => [...text.matchAll(/^## (.+)$/gm)].map(([, heading]) => heading);

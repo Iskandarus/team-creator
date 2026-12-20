@@ -63,7 +63,7 @@ export function contextOf(spec, config, kit) {
   return {
     kit,
     kitSource: spec.kit?.source ?? kit.source,
-    project: spec.project,
+    project: { ...spec.project, repositoryName: spec.project.repository.split('/').at(-1) },
     owner: { ...spec.owner, bot, english: /^english$/i.test(spec.owner.language) },
     autopilotRuns: bot || !kit.own.ask,
     service: spec.service,

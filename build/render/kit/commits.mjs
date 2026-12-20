@@ -1,7 +1,7 @@
 // The commits of a proposal and of one of an edit: the paths of each and its message, by what the kit of the team has.
 
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
-import { GITIGNORE_LINES } from '../../gitignore.mjs';
+import { GITIGNORE_LINES, opensPlace } from '../../gitignore.mjs';
 import { spoken } from '../context.mjs';
 import { configFileOf } from './config/file.mjs';
 import { proposedKit } from './proposal.mjs';
@@ -27,6 +27,16 @@ const ignoreFolders = (folders) => (folders.length === 1
 
 const alsoFolders = (folders) => `It also ignores ${spoken(folders)}, where the kit keeps the state\nof its runs.`;
 
+/** The messages on the state folders of the kit an earlier build was made for, alone and after others. */
+const ignoreEarlier = (folders) => `Ignore the state folder${folders.length === 1 ? '' : 's'} ${spoken(folders)}\n\nThe kit an earlier build was made for keeps the state of its runs there,\nand git must not hold it.`;
+const alsoEarlier = (folders) => `It also ignores ${spoken(folders)}, where the kit an earlier build\nwas made for keeps the state of its runs.`;
+
+/** The messages on the lines `folders` for a kit, alone and after others. */
+function stateMessages(folders, { isDefault, state }) {
+  if (folders.some((folder) => !state.includes(folder))) return { alone: ignoreEarlier(folders), also: alsoEarlier(folders) };
+  return isDefault ? { alone: IGNORE_STATE, also: ALSO_STATE } : { alone: ignoreFolders(folders), also: alsoFolders(folders) };
+}
+
 const seeKit = (lines) => `${spoken(lines)} ${lines.length === 1 ? 'lets' : 'let'} git see\nthe files of the kit there, which the setup installs.`;
 
 /** What the commit says of the lines for .claude/, those of the `team` and those of the kit's `places`. */
@@ -36,13 +46,14 @@ function seeing(team, places) {
 }
 
 /** The message of the commit that adds the lines `added` to .gitignore. */
-function gitignoreMessage(added, { isDefault, state }) {
-  const folders = added.filter((line) => state.includes(line));
-  if (folders.length === added.length && folders.length > 0) return isDefault ? IGNORE_STATE : ignoreFolders(folders);
+function gitignoreMessage(added, kit) {
+  const folders = added.filter((line) => !opensPlace(line));
+  const { alone, also } = stateMessages(folders, kit);
+  if (folders.length === added.length && folders.length > 0) return alone;
   const team = added.filter((line) => GITIGNORE_LINES.includes(line));
-  const visible = seeing(team, added.filter((line) => !folders.includes(line) && !team.includes(line)));
+  const visible = seeing(team, added.filter((line) => opensPlace(line) && !team.includes(line)));
   if (folders.length === 0) return visible;
-  return `${visible}\n\n${isDefault ? ALSO_STATE : alsoFolders(folders)}`;
+  return `${visible}\n\n${also}`;
 }
 
 /** What the kit reads of the files at `CONFIG_PATHS`, as one phrase; empty for neither. */

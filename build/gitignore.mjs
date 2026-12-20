@@ -16,6 +16,9 @@ export const GITIGNORE_LINES = ['!.claude/agents/', '!.claude/settings.json', '!
 /** Every line the build may add for a team on the default kit. */
 export const ADDED_LINES = [...new Set([...GITIGNORE_LINES, ...placesOf(pinnedPaths()).map(({ line }) => line), ...shippedProfile().state])];
 
+/** Whether a line of .gitignore lets git see a place, where any other names a state folder to ignore. */
+export const opensPlace = (line) => line.startsWith('!');
+
 const probeIn = (folder) => `${folder}lock.json`;
 
 const linesFor = (paths) => GITIGNORE_LINES.filter((line) => line !== ASIDE_LINE || paths.includes('.claude/CLAUDE.md'));

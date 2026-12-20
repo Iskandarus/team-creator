@@ -59,7 +59,7 @@ export const NAMES = {
     documents: ({ testers }) => ['docs/workflow/autopilot/testers.md', ...testers.map(({ name }) => `.claude/agents/${name}.md`)],
   },
   journal: {
-    prose: () => ['journal', '/analyze-autopilot', 'escalation', 'archive'],
+    prose: () => ['journal', '/analyze-autopilot', 'escalation', 'archive', 'leftovers'],
     fallback: { path: TEAM, text: "The Lead writes an owner's lasting decision into `common.md` of the decisions folder itself." },
     documents: () => ['docs/workflow/autopilot/run-journal.md'],
   },

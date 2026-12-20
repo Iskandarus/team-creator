@@ -37,6 +37,7 @@ const OWN = {
     log: `${SKILL}: step log`,
     decide: `${SKILL}: step decide`,
     archive: 'scripts/autopilot/run/decisions/archive.mjs',
+    leftovers: 'scripts/autopilot/leftovers/leftovers.mjs',
     analyze: '.claude/skills/analyze-autopilot/SKILL.md',
   },
   cloudChecks: { cloud: 'scripts/autopilot/checks/remote/section.mjs' },

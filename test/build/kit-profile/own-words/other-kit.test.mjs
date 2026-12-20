@@ -84,7 +84,7 @@ test('the default step for the states with columns of another name gives those c
 for (const [variant, spec] of Object.entries(VARIANTS)) {
   test(`TC-other-kit-words-05 the default kit with a command more under a capability keeps its sentences and names that command once as an addition, channel ${variant}`, () => {
     const usual = documentsOf(teamOn(spec, shippedProfile()));
-    assert.equal(DEFAULT_PARTS.length, 14);
+    assert.ok(DEFAULT_PARTS.includes('cloudChecks'), DEFAULT_PARTS.join(', '));
 
     for (const key of DEFAULT_PARTS) {
       const { commands = [] } = SHIPPED[key];

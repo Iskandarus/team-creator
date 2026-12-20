@@ -52,6 +52,8 @@ The source and the pin are what the reader read the file from, so they are no fi
 | `install.into.from` | A folder of the kit, with a slash at its end |
 | `install.into.to` | A folder of the project, with a slash at its end |
 
+For `install.way` `copy` every file of `capabilities`, and every `held` there and in `beyond`, is an item of `install.files`, lies in a folder of it or is a folder that holds one of them. The command above does not look at this, but the build refuses a kit that does not copy what its team is told to use ([the rule](kit-in-spec.md)).
+
 ### Fields of `capabilities`
 
 A key is one of `start`, `tasks`, `update`, `config`, `worktrees`, `formCheck`, `commitHooks`, `board`, `roadmap`, `ownerQuestions`, `testers`, `review`, `journal`, `cloudChecks` and `longRuns`, whose meaning is [in the contract](../kit-contract.md#the-profile). Each is the word `"lacks"` or an object with at least one command or file. `start` and `tasks` are required and cannot be lacked, and `start` names a command. Any other key that is absent reads as `"lacks"`.
@@ -123,7 +125,7 @@ A newer description must not break an older creator, and a wrong one must not pa
 | An unknown `kind` of a setting | Leaves out the whole setting and names it: `settings[1]` |
 | An unknown item form, such as `<path>: table x` | Leaves out the entry and names it: the item of a list of files or seeds, the command or the part of `beyond` it proves, and the whole setting when it stands in `held`. A capability left with nothing reads as lacked, and `start` or `tasks` left with nothing is refused |
 | A known field that does not fit, broken JSON or an unknown `install.way` | Refuses the description with its first problem |
-| An item the kit does not hold | Refuses the description and names every such item by its place: `settings[0]: <item>`, for a cloud `settings[0]: <file>: text <section>` |
+| An item the kit does not hold | Refuses the description and names every such item by its place: `settings[0]: <item>`, for a cloud `settings[0]: <file>: text <section>`. Of an item whose whole file is missing only the file is named: `settings[0]: <file>` |
 
 Two things follow for a kit:
 

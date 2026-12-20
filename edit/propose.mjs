@@ -8,10 +8,12 @@ import { changedPaths, git, ignoredPaths } from '../build/git.mjs';
 import { OWNER_REASONS, hashOf, holdsSomething } from '../build/ownership.mjs';
 import { editCommits } from '../build/render/kit/commits.mjs';
 import { profileIn } from '../build/spec/kit/kit.mjs';
-import { editBody } from './body.mjs';
+import { editBody, leftOutMessage } from './body.mjs';
 import { EDIT_BRANCH, TEAM_RECORD, openBranches, openMessage } from './record.mjs';
 
 const TITLE = "Update the team of agents from the owner's new answers";
+
+const ALREADY_WRITTEN = 'The team on main is already what the creator would write: there is nothing to propose.';
 
 const GONE = 'it is gone since the build';
 
@@ -53,7 +55,7 @@ export function proposeEdit(root, base, build, spec) {
   if (foreign.length > 0) throw new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.`);
   const ignored = ignoredPaths(root, changed.filter(({ untracked }) => untracked).map(({ path }) => path));
   if (ignored.length > 0) throw new Refusal(`Files at the paths the build wrote are the owner's, not the team's: ${ignored.map((path) => `${path} (${OWNER_REASONS.ignored})`).join(', ')}. Nothing was committed; the owner stops ignoring them in .gitignore, and runs the build again.`);
-  if (changed.length === 0) return { ok: true, nothingToPropose: true, message: 'The team on main is already what the creator would write: there is nothing to propose.' };
+  if (changed.length === 0) return { ok: true, nothingToPropose: true, message: leftOutMessage(build) ?? ALREADY_WRITTEN };
   const profile = profileIn(spec);
   const paths = changed.map(({ path }) => path);
   return proposeOnBranch(root, { base, branch: EDIT_BRANCH, paths, groups: editCommits(profile, build.deleted ?? [], paths), title: TITLE, bodyOf: (form) => editBody({ spec, build, form, profile }), profile });

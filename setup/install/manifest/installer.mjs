@@ -35,7 +35,7 @@ function kitPaths(root, out) {
   return [...new Set([LOCK_FILE, ...files, ...listedAs(out, 'replaced'), ...listedAs(out, 'seeded')])];
 }
 
-/** Runs the pinned installer on the kit of `target`, after the stop at a kit file the project ignores, and says at once the line on the machine's queue command, which no undo takes back; answers its other lines and the paths the kit commit holds. */
+/** Runs the pinned installer on the kit of `target`, after the stop at a kit file the project ignores, and says at once the line on the machine's queue command, which no undo takes back; answers its other lines, the paths the kit commit holds and those of them that run. */
 export function installByManifest(root, { source, tag, commit, snapshot, ships }, before, undo, say) {
   mustNotBeIgnored(root, ships?.kit ?? []);
   const stateLine = stateLinePaths(root);
@@ -45,5 +45,6 @@ export function installByManifest(root, { source, tag, commit, snapshot, ships }
   out.filter(isPlaced).forEach(sayingOf(source, say));
   Object.assign(undo, installedPaths(root, out, before, stateLine));
   mustBeChecked(root, { source, tag, commit });
-  return { out: out.filter((line) => !isPlaced(line)), paths: [...kitPaths(root, out), ...committedOf(root, stateLine)], running: [] };
+  const paths = [...kitPaths(root, out), ...committedOf(root, stateLine)];
+  return { out: out.filter((line) => !isPlaced(line)), paths, running: (ships?.runs ?? []).filter((path) => paths.includes(path)) };
 }

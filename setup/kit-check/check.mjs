@@ -70,13 +70,13 @@ function readKit(source, ref) {
   }
 }
 
-/** The check on the kit at `source` and the tag `ref` as `{answer, seeds}`, with the seeds of the checked commit only on a pass. */
+/** The check on the kit at `source` and the tag `ref` as `{answer, seeds, kit}`, with the seeds and the kit files of the checked commit only on a pass. */
 export function inspectKit(source, ref) {
   const read = readKit(source, ref);
   if (read.reason) return { answer: { ok: false, source, ref, reason: read.reason } };
   const missing = read.missing ?? missingItems(read.fetched);
   if (missing.length > 0) return { answer: { ok: false, source, ref, missing } };
-  return { answer: { ok: true, source, ref, commit: read.fetched.commit }, seeds: read.fetched.seeds };
+  return { answer: { ok: true, source, ref, commit: read.fetched.commit }, seeds: read.fetched.seeds, kit: read.fetched.kit };
 }
 
 /** The answer of the check on the kit at `source` and the tag `ref`: a pass with its commit, the missing items, or the reason it cannot be read. */

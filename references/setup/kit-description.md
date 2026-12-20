@@ -123,7 +123,7 @@ A newer description must not break an older creator, and a wrong one must not pa
 | An unknown `kind` of a setting | Leaves out the whole setting and names it: `settings[1]` |
 | An unknown item form, such as `<path>: table x` | Leaves out the entry and names it: the item of a list of files or seeds, the command or the part of `beyond` it proves, and the whole setting when it stands in `held`. A capability left with nothing reads as lacked, and `start` or `tasks` left with nothing is refused |
 | A known field that does not fit, broken JSON or an unknown `install.way` | Refuses the description with its first problem |
-| An item the kit does not hold | Refuses the description and names every such item by its place: `settings[0]: <item>`, for a cloud `settings[0]: <file>: the heading ## <section>` |
+| An item the kit does not hold | Refuses the description and names every such item by its place: `settings[0]: <item>`, for a cloud `settings[0]: <file>: text <section>` |
 
 Two things follow for a kit:
 

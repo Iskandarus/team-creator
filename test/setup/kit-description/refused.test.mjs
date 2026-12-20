@@ -89,7 +89,7 @@ test('a cloud whose file holds no such heading is named as not held', () => {
   const run = describeAt(kit.url);
 
   assert.equal(run.status, 1, run.stdout + run.stderr);
-  assert.deepEqual(answerOf(run).missing, ['settings[0]: .claude/skills/autopilot/SKILL.md: the heading ## What (nobody) sets up']);
+  assert.deepEqual(answerOf(run).missing, ['settings[0]: .claude/skills/autopilot/SKILL.md: text What (nobody) sets up']);
 });
 
 const UNREADABLE = [

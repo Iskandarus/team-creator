@@ -96,7 +96,7 @@ export function settingsOf(value) {
 
 const escaped = (text) => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 
-const headingItem = ({ file, section }) => ({ kind: 'line', path: file, name: section, pattern: new RegExp(`^## ${escaped(section)}[ \\t]*$`, 'm'), item: `${file}: the heading ## ${section}` });
+const headingItem = ({ file, section }) => ({ kind: 'line', path: file, name: section, pattern: new RegExp(`^## ${escaped(section)}[ \\t]*$`, 'm'), item: `${file}: text ${section}` });
 
 /** The items of the kit that prove `setting`: those of its `held`, then the heading each of its clouds names. */
 export const provedBy = ({ held, clouds = [] }) => [...held, ...clouds.map(headingItem)];

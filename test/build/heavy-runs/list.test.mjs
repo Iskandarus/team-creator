@@ -100,7 +100,7 @@ test('a kit whose profile lacks the checks in the cloud offers none, whatever it
 });
 
 test('a kit whose file has no such title or no steps of the owner offers no cloud', () => {
-  const clouds = (text) => cloudsIn(() => (text === undefined ? undefined : { bytes: Buffer.from(text) }));
+  const clouds = (text) => cloudsIn({ entryOf: () => (text === undefined ? undefined : { bytes: Buffer.from(text) }), pathsIn: () => [] });
   const steps = '## What the owner sets up\n\nA cluster.\n';
 
   assert.deepEqual(clouds(undefined), []);

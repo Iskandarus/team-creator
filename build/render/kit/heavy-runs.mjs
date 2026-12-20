@@ -1,10 +1,9 @@
 // What the pull request says of where the heavy checks of a team run.
 
-import { projectPath } from '../../../setup/kit-check/profile/project/into.mjs';
-import { CLOUDS_FILE, OWNERS_STEPS } from '../../../setup/kit-check/settings/clouds.mjs';
+import { OWNERS_STEPS } from '../../../setup/kit-check/settings/clouds.mjs';
 import { RUN_ON, keptHere, runOnWritten } from '../../spec/heavy-runs.mjs';
 import { notAppliedLine } from '../../spec/settings.mjs';
-import { codes } from '../context.mjs';
+import { codes, spoken } from '../context.mjs';
 import { standsInProject } from './form-check.mjs';
 import { IN_REPOSITORY } from './named.mjs';
 
@@ -20,16 +19,18 @@ function hybridLine(checks) {
 
 const cloudLine = ({ account, image }) => `- The cloud is reached by the entry \`${account}\` of \`cloud-accounts.json\` on the computer that runs the checks, with the image \`${image}\`. The creator started nothing in the cloud; each check that runs there costs money.`;
 
-function setUpLine({ account, image }, { install }) {
-  const file = `\`${projectPath(install.into, CLOUDS_FILE)}\`${standsInProject(install) ? ', which comes with the kit' : IN_REPOSITORY}`;
-  return `- To set it up, the owner takes the steps under "${OWNERS_STEPS}" of ${file}, pushes the image \`${image}\` there and gives \`cloud-accounts.json\` of this computer the entry \`${account}\`.`;
+/** The line on what is left to do for a cloud of the kit whose owner's steps stand on the pages `steps`. */
+function setUpLine({ account, image }, { cloudSteps: steps }, { install }) {
+  const come = steps.length === 1 ? 'which comes' : 'which come';
+  const pages = `${spoken(codes(steps), 'or')}${standsInProject(install) ? `, ${come} with the kit` : IN_REPOSITORY}`;
+  return `- To set it up, the owner takes the steps under "${OWNERS_STEPS}" of ${pages}, pushes the image \`${image}\` there and gives \`cloud-accounts.json\` of this computer the entry \`${account}\`.`;
 }
 
 const switchLine = (choice) => `- To switch, change \`${RUN_ON}\` in \`autopilot.config.json\` from \`local\` to \`${choice}\` in a pull request, or ask the creator to edit the team.`;
 
-function inForceLines({ checks, remote, cloudReady }, profile) {
+function inForceLines({ checks, remote, cloudReady }, build, profile) {
   if (remote === undefined) return [HERE_LINE];
-  if (!cloudReady) return [WAITING_LINE, setUpLine(remote, profile), switchLine(checks.runOn)];
+  if (!cloudReady) return [WAITING_LINE, setUpLine(remote, build, profile), switchLine(checks.runOn)];
   return [checks.runOn === 'cloud' ? ONLY_CLOUD_LINE : hybridLine(checks), cloudLine(remote)];
 }
 
@@ -46,6 +47,6 @@ function choiceGiven({ checks, remote, cloudReady }) {
 /** The lines on where the heavy checks of the raw `spec` run after `build`, on the kit of `profile`; none when the owner was not asked. */
 export function heavyRunLines(spec, build, profile) {
   if (spec.checks?.runOn === undefined) return [];
-  if (!build?.settingsNotApplied?.includes(RUN_ON)) return inForceLines(spec, profile);
-  return [notAppliedLine(choiceGiven(spec), build), ...(spec.cloudReady === false ? [setUpLine(spec.remote, profile)] : [])];
+  if (!build?.settingsNotApplied?.includes(RUN_ON)) return inForceLines(spec, build, profile);
+  return [notAppliedLine(choiceGiven(spec), build), ...(spec.cloudReady === false ? [setUpLine(spec.remote, build, profile)] : [])];
 }

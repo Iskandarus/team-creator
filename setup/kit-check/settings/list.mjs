@@ -11,7 +11,7 @@ import { specKit } from '../../../build/spec/kit/kit.mjs';
 import { LACKS } from '../profile/capabilities.mjs';
 import { ProfileError, readProfile } from '../profile/format.mjs';
 import { accountAnswer } from './account.mjs';
-import { CLOUDS_FILE, cloudsIn } from './clouds.mjs';
+import { cloudsIn } from './clouds.mjs';
 import { lackedByInstalled, lackedByKit } from './held.mjs';
 import { SETTING_NAMES } from './table.mjs';
 
@@ -45,7 +45,7 @@ export function listSettings({ target, account, ...named }) {
   const root = repositoryRoot(resolve(target));
   if (root === null) return { ok: false, reason: 'the target is not a git repository' };
   try {
-    const { lacks, profile, entryOf, reason } = lackedByKit(SETTING_NAMES, kitNamed(named), [CLOUDS_FILE]);
+    const { lacks, profile, files, reason } = lackedByKit(SETTING_NAMES, kitNamed(named));
     if (reason !== undefined) return { ok: false, reason };
     const all = [...lacks, ...lackedByInstalled(SETTING_NAMES, root)];
     const inCloud = !all.includes('checks.runOn') && profile.capabilities.cloudChecks !== LACKS;
@@ -53,7 +53,7 @@ export function listSettings({ target, account, ...named }) {
       ok: true,
       settings: SETTING_NAMES.filter((name) => !all.includes(name)),
       lacks: SETTING_NAMES.filter((name) => all.includes(name)),
-      clouds: inCloud ? cloudsIn(entryOf) : [],
+      clouds: inCloud ? cloudsIn(files) : [],
       ...(account === undefined ? {} : { account: accountAnswer(account) }),
     };
   } catch (error) {

@@ -7,7 +7,7 @@ import { SpecError } from '../../build/spec/fields.mjs';
 import { inspectKit } from './check.mjs';
 import { inspectProfile, startingText } from './describe.mjs';
 import { isOwnersKit, shippedProfile } from './profile/shipped.mjs';
-import { lackedByInstalled, lackedByKit, lackedByProfile, lackedInFiles, settingFilesOf } from './settings/held.mjs';
+import { filesOf, lackedByInstalled, lackedByKit, lackedByProfile, lackedInFiles, settingFilesOf } from './settings/held.mjs';
 
 export { isOwnersKit };
 
@@ -46,10 +46,10 @@ function readerOf(seeds) {
 function ownersSeeds(kit, settings) {
   const profile = shippedProfile();
   const named = kit ?? { source: profile.source, ref: profile.pin.tag };
-  const { lacks, reason } = lackedByKit(settings, kit);
+  const { lacks, files, reason } = lackedByKit(settings, kit);
   if (reason !== undefined) throw new SpecError(kitStop({ ...named, reason }));
   refuseLacked(named, lacks);
-  return { seed: pinnedSeed, profile, ships: pinnedPaths() };
+  return { seed: pinnedSeed, profile, files, ships: pinnedPaths() };
 }
 
 function describedSeeds(kit, settings) {
@@ -59,15 +59,15 @@ function describedSeeds(kit, settings) {
   if (!answer.ok) throw new SpecError(describedStop(answer));
   refuseLacked(kit, lackedInFiles(settings, files, profile));
   const seeds = [...profile.install.seeds, ...startingText(profile.capabilities)].filter(({ path }) => files.has(path)).map(({ path }) => [path, files.get(path)]);
-  return { seed: readerOf(seeds), profile, ...(ref === undefined ? {} : { commit: answer.commit }), ...(isDeepStrictEqual(profile, shippedProfile()) ? { ships: pinnedPaths() } : {}) };
+  return { seed: readerOf(seeds), profile, files: filesOf(files, profile), ...(ref === undefined ? {} : { commit: answer.commit }), ...(isDeepStrictEqual(profile, shippedProfile()) ? { ships: pinnedPaths() } : {}) };
 }
 
-/** What a team takes from the spec's `kit`, as `{seed, profile, commit, ships}`: the reader of its seeds and of the starting text of its configuration, the pinned kit's for none or the owner's and else the checked commit's, its profile, for a profile named by a tag the commit the check read, and for the default kit alone the paths it ships; a kit that fails the check, or has not every one of `settings`, stops with a SpecError. */
+/** What a team takes from the spec's `kit`, as `{seed, profile, files, commit, ships}`: the reader of its seeds and of the starting text of its configuration, the pinned kit's for none or the owner's and else the checked commit's, its profile, its files as the reader of the clouds takes them, with their texts only when `settings` names one, for a profile named by a tag the commit the check read, and for the default kit alone the paths it ships; a kit that fails the check, or has not every one of `settings`, stops with a SpecError. */
 export function kitSeeds(kit, settings = []) {
   if (kit?.profile !== undefined) return describedSeeds(kit, settings);
   if (kit === null || isOwnersKit(kit.source)) return ownersSeeds(kit, settings);
   const { answer, seeds, kit: files } = inspectKit(kit.source, kit.ref);
   if (!answer.ok) throw new SpecError(kitStop(answer));
   refuseLacked(kit, lackedInFiles(settings, files, shippedProfile()));
-  return { seed: readerOf(seeds), profile: shippedProfile() };
+  return { seed: readerOf(seeds), profile: shippedProfile(), files: filesOf(files, shippedProfile()) };
 }

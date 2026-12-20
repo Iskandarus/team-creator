@@ -1,13 +1,14 @@
 // Which settings a kit has, read as text from its files and never run: the pinned copy, the kit at the pin a spec names, or the one installed in a project.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { LOCK_FILE } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { headBytes } from '../../../build/git.mjs';
 import { kitOf } from '../../../build/render/kit/value.mjs';
 import { holdsInside } from '../check.mjs';
 import { readPinned } from '../pin.mjs';
-import { kitPath } from '../profile/project/into.mjs';
+import { kitPath, projectPath } from '../profile/project/into.mjs';
 import { isPinnedKit, shippedProfile } from '../profile/shipped.mjs';
+import { CLOUD_PATHS } from './clouds.mjs';
 import { KIT_SETTINGS, SETTING_FILES, SETTING_NAMES } from './table.mjs';
 
 const PINNED = new URL('../../../.kit/kit/', import.meta.url);
@@ -25,14 +26,28 @@ function pinnedEntry(path) {
   return existsSync(file) ? { bytes: readFileSync(file) } : undefined;
 }
 
+/** The files of the pinned copy as the reader of the clouds takes them. */
+export const PINNED_FILES = {
+  entryOf: pinnedEntry,
+  pathsIn: (folder) => (existsSync(new URL(folder, PINNED)) ? readdirSync(new URL(folder, PINNED)).map((name) => `${folder}${name}`) : []),
+};
+
+/** The files of the kit of `profile`, read already as `read`, a map of path to entry, as the reader of the clouds takes them. */
+export function filesOf(read, { install: { into } }) {
+  return {
+    entryOf: (path) => read.get(kitPath(into, path)),
+    pathsIn: (folder) => [...read.keys()].map((path) => projectPath(into, path)).filter((path) => path.startsWith(folder)),
+  };
+}
+
 /** The names among `names` the kit of `profile` cannot have whatever its files hold: all of them with a loader of its own, else those that need a capability it lacks. */
 export function lackedByProfile(names, profile) {
   const kit = kitOf(profile);
   return KIT_SETTINGS.filter(({ name, needs }) => names.includes(name) && (!kit.own.config || kit.lacks[needs] === true)).map(({ name }) => name);
 }
 
-/** The paths of the files that show the settings in the tree of the kit of `profile`. */
-export const settingFilesOf = ({ install }) => SETTING_FILES.map((path) => kitPath(install.into, path));
+/** The paths of the files that show the settings and the clouds in the tree of the kit of `profile`. */
+export const settingFilesOf = ({ install }) => [...SETTING_FILES, ...CLOUD_PATHS].map((path) => kitPath(install.into, path));
 
 /** The names among `names` the kit of `profile` lacks, its files read already as `files`, a map of path to entry. */
 export const lackedInFiles = (names, files, profile) => inOrder(lackedByProfile(names, profile), notHeld(names, (path) => files.get(kitPath(profile.install.into, path))));
@@ -43,16 +58,14 @@ function profileOf(kit) {
   return kit.profile ?? { ...shippedProfile(), source: kit.source, pin: { tag: kit.ref } };
 }
 
-/** The names among `names` that `kit`, as the spec reader gives it, lacks, as `{lacks, profile, entryOf}`, or `{reason}` when it cannot be read; `profile` is the one it is read by, and `entryOf` gives the entry of one of its files that show the settings or of `also`, and nothing for a kit whose profile rules every name out, which is not read. The pinned kit is never fetched. */
-export function lackedByKit(names, kit, also = []) {
+/** The names among `names` that `kit`, as the spec reader gives it, lacks, as `{lacks, profile, files}`, or `{reason}` when it cannot be read; `profile` is the one it is read by, and `files` its files as the reader of the clouds takes them, none for a kit whose profile rules every name out, which is not read. The pinned kit is never fetched. */
+export function lackedByKit(names, kit) {
   const profile = profileOf(kit);
   const lacks = lackedByProfile(names, profile);
-  if (lacks.length === names.length) return { lacks, profile, entryOf: () => undefined };
-  if (isPinnedKit(kit)) return { lacks: inOrder(lacks, notHeld(names, pinnedEntry)), profile, entryOf: pinnedEntry };
-  const inKit = (path) => kitPath(profile.install.into, path);
-  const read = readPinned(profile, [...settingFilesOf(profile), ...also.map(inKit)]);
-  if (read.reason !== undefined) return { reason: read.reason };
-  return { lacks: lackedInFiles(names, read.kit, profile), profile, entryOf: (path) => read.kit.get(inKit(path)) };
+  if (lacks.length === names.length) return { lacks, profile, files: filesOf(new Map(), profile) };
+  if (isPinnedKit(kit)) return { lacks: inOrder(lacks, notHeld(names, pinnedEntry)), profile, files: PINNED_FILES };
+  const read = readPinned(profile, settingFilesOf(profile));
+  return read.reason === undefined ? { lacks: lackedInFiles(names, read.kit, profile), profile, files: filesOf(read.kit, profile) } : { reason: read.reason };
 }
 
 /** The names among `names` the kit installed in the project at `root` lacks, read from the commit HEAD; none when HEAD holds no lock of a kit. */

@@ -1,6 +1,7 @@
 // Where the heavy checks of a team run: the owner's choice, the checks marked to stay on this computer, and the cloud with the word on whether it is set up.
 
 import { isDeepStrictEqual } from 'node:util';
+import { ownersPages } from '../../setup/kit-check/settings/clouds.mjs';
 import { object, refuse } from './fields.mjs';
 
 export const RUN_ON = 'checks.runOn';
@@ -51,6 +52,9 @@ function holds(config, { standard }, choice, { checks, cloud }) {
 
 /** The settings of this choice, as build/spec/settings.mjs describes them. */
 export const HEAVY_RUNS = [{ name: RUN_ON, standard: HERE, read: ({ checks }) => checks?.runOn, holds }];
+
+/** What the build answers on a cloud of `spec` that is not set up yet: the pages of its kit, read through `files`, with the owner's steps. */
+export const stepsOf = ({ cloud }, files) => (cloud?.ready === false ? { cloudSteps: ownersPages(files) } : {});
 
 /** `config` with the cloud of `spec`, when it names one. */
 export const withCloud = (config, { cloud }) => (cloud === null ? config : { ...config, remote: cloud.remote });

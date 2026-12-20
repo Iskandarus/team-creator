@@ -22,6 +22,14 @@ function failures() {
   return {
     failed,
     listed,
+    /** Runs `work`, which answers steps that failed, and takes one that breaks off for the failed step `what`. */
+    attempt(what, work) {
+      try {
+        failed.push(...work());
+      } catch {
+        failed.push(what);
+      }
+    },
     /** Names `paths` in one step, as `named` puts them in words. */
     name(paths, named) {
       if (paths.length === 0) return;
@@ -106,7 +114,7 @@ const nothing = () => [];
 export function undoSteps(root, base, undo, before, gitOk) {
   const { gitBack = nothing, flagsOff = nothing, flagsOn, putBack = nothing, afterSwitch = nothing, copies = copiesOf(root) } = undo;
   const left = failures();
-  const { failed, listed } = left;
+  const { failed, listed, attempt } = left;
   const unread = readFlagged(undo, left);
   const { fresh, flagged, atRisk = () => [...flagged.bytes.keys()] } = undo;
   const step = (args, what) => {
@@ -116,7 +124,7 @@ export function undoSteps(root, base, undo, before, gitOk) {
   };
   const risked = atRisk();
   secureFlagged(root, flagged, risked, copies);
-  failed.push(...gitBack(gitOk));
+  attempt('put back the git folder', () => gitBack(gitOk));
   step(['restore', '-q', '--staged', '--ignore-skip-worktree-bits', '--', '.'], 'unstage the kit');
   failed.push(...flagsOff(gitOk, listed));
   const isKits = kitsIn(root, undo);
@@ -127,10 +135,11 @@ export function undoSteps(root, base, undo, before, gitOk) {
   if (alone.length > 3) left.name(alone, (named) => `put back ${named}`);
   else failed.push(...alone.map((path) => `put back ${path}`));
   left.name(stuck, (named) => `remove ${named}`);
-  failed.push(...putBack());
+  attempt("put back the files the kit's installer changed", putBack);
   lookedAtAnew(root, gitOk);
   const switched = step(switchTo(base), `switch back to ${base}`);
-  failed.push(...afterSwitch(switched), ...flagsOn(flagOk, listed), ...flaggedBack(root, flagged, risked, copies));
+  attempt('put back what the switch replaced', () => afterSwitch(switched));
+  failed.push(...flagsOn(flagOk, listed), ...flaggedBack(root, flagged, risked, copies));
   lookedAtAnew(root, gitOk);
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
   return { failed: [...new Set(failed)], listed: [...new Set(listed)], branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };

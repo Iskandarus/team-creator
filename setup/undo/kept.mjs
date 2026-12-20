@@ -45,7 +45,13 @@ export function keptCopies(root, common) {
     /** Whether the copy holds `path`. */
     has: (path) => modes.has(path),
     /** Whether the project holds `path` as the copy does, the mode of a file too. */
-    holds: (path) => inPlace(path) && (modes.get(path) === undefined || modeAt(root, path) === modes.get(path)),
+    holds(path) {
+      try {
+        return inPlace(path) && (modes.get(path) === undefined || modeAt(root, path) === modes.get(path));
+      } catch {
+        return false;
+      }
+    },
     /** Copies what lies at `path` of the project now. */
     copy(path) {
       copyTo(join(root, path), at(path));

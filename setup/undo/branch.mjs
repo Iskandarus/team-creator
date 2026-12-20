@@ -1,11 +1,12 @@
 // The undo of a setup stopped on its branch, run with every hook off, and the line of the stop with what the undo left.
 
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { tryGit } from '../../build/git.mjs';
 import { MovedKit } from '../install/manifest/installer.mjs';
 import { SetupError, detailLines, listedAbove, namedPaths } from '../state.mjs';
+import { dropFolder } from './files.mjs';
 import { SETUP_BRANCH, undoSteps } from './steps.mjs';
 
 /** Runs `work` with the git options that turn every hook off: an empty folder as core.hooksPath. */
@@ -14,7 +15,7 @@ export function withHooksOff(work) {
   try {
     return work(['-c', `core.hooksPath=${noHooks}`]);
   } finally {
-    rmSync(noHooks, { recursive: true, force: true });
+    dropFolder(noHooks);
   }
 }
 
@@ -30,9 +31,19 @@ export function stopAfterUndo(error, branchRemoved, failed, doubtful, kept = nul
   return [error instanceof SetupError ? error.message : `The setup stopped: ${detailLines(error.message)}`, ...notes].join('; ');
 }
 
+/** What undoSteps answers for the setup of the project at `root`, an undo that breaks off as a failed step of its own. */
+function undoTried(root, base, undo, before) {
+  try {
+    return withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
+  } catch (error) {
+    const exists = tryGit(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`], root).ok;
+    return { failed: [`go through the undo to its end: ${detailLines(error.message)}`], listed: [], branchRemoved: !exists };
+  }
+}
+
 /** Undoes the setup of the project at `root` that `error` stopped, as undoSteps does; answers the stop: the lines on what the undo found, the paths its last line names in short, and that line. */
 export function undone(root, base, undo, before, error) {
-  const { failed, listed, branchRemoved } = withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
+  const { failed, listed, branchRemoved } = undoTried(root, base, undo, before);
   const { lines, kept } = undo.copies.settle();
   const paths = [...(error instanceof SetupError ? error.listed : []), ...listed, ...listedAbove(undo.doubtful), ...listedAbove(kept?.paths ?? [])];
   return new SetupError(stopAfterUndo(error, branchRemoved, failed, undo.doubtful, kept), [...lines, ...new Set(paths)]);

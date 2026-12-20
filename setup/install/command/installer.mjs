@@ -88,6 +88,16 @@ function besides(files, changed, local) {
   return out;
 }
 
+/** What changed in the project at `root` since `before`, as differences answers it, every file of a folder that cannot be listed among the `changed`, with `after`, the files now, and `unlisted`, those folders. */
+function changesSince(root, before) {
+  const unlisted = [];
+  const after = filesUnder(root, unlisted);
+  return { ...differences(before, after), after, unlisted };
+}
+
+/** `folder` of the project as a line names it, an empty path the project itself. */
+const folderName = (folder) => (folder === '' ? 'the project' : folder);
+
 /** Puts back from the copy on disk each file of `ignored` that differs from it, once the bytes found there are kept; answers the steps that failed, one for each of `changed` the copy does not hold among them. */
 function ignoredBack(root, { copies }, ignored, changed) {
   const paths = new Set([...ignored.filter((path) => !copies.kept.holds(path)), ...changed]);
@@ -111,11 +121,16 @@ export async function installByCommand(root, target, undo, say) {
   const ignored = keepOwners(root, kept, { flagged: undo.flagged, held, tracked });
   undo.unchecked = true;
   undo.shipped = shippedBy(tree);
-  undo.changed = () => differences(before, filesUnder(root)).changed;
+  undo.changed = () => changesSince(root, before).changed;
   undo.atRisk = () => [...undo.flagged.bytes.keys()];
   undo.gitBack = (gitOk) => gitFolderBack(root, gitFolder, gitOk);
   undo.flagsOff = (gitOk, listed) => addedFlagsOff(root, gitFolder, gitOk, listed);
-  undo.putBack = () => [...ignoredBack(root, undo, ignored, undo.changed().filter((path) => !tracked.has(path) && !held.bytes.has(path))), ...heldBack(root, held, paths, { secure: (path, had, mode) => undo.copies.secure(path, tracked.has(path) ? undefined : had, mode) })];
+  undo.putBack = () => {
+    const { changed, unlisted } = changesSince(root, before);
+    const seen = changed.filter((path) => !tracked.has(path) && !held.bytes.has(path) && !unlisted.some((folder) => folder === '' || path.startsWith(`${folder}/`)));
+    const heldFailed = heldBack(root, held, paths, { secure: (path, had, mode) => undo.copies.secure(path, tracked.has(path) ? undefined : had, mode) });
+    return [...unlisted.map((folder) => `list the files of ${folderName(folder)}`), ...ignoredBack(root, undo, ignored, seen), ...heldFailed];
+  };
   say(`Running the kit's own installer in the project: ${run}`);
   let result;
   let found;
@@ -123,14 +138,14 @@ export async function installByCommand(root, target, undo, say) {
     result = await runWithin(program, args, root, { seconds: limit, out: sayingOf(source, say), err: sayingOf(source, (line) => console.error(line)) });
   } finally {
     quiet();
-    const after = filesUnder(root);
-    paths = heldPaths(held, after);
-    found = differences(before, after);
+    found = changesSince(root, before);
+    paths = heldPaths(held, found.after);
     undo.fresh = found.created;
   }
   if (result.error) throw failure(run, `could not start: ${result.error.message}`);
   if (result.stopped) throw failure(run, `ran longer than ${limit} seconds and was stopped: ${result.last}${result.ended ? '' : `; ${LINGERING}`}`);
   if (result.status !== 0) throw failure(run, `exited with ${result.status ?? result.signal}: ${result.last}`);
+  if (found.unlisted.length > 0) throw failure(run, `left ${found.unlisted.map(folderName).join(', ')} so that the setup cannot list its files`);
   const local = mustLeaveGitFolder(root, run, gitFolder);
   const unheld = mustLeaveHeld(root, run, held, paths, found);
   mustLeaveFlagged(root, run, undo.flagged);

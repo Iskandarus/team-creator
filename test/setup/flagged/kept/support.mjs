@@ -84,6 +84,9 @@ export const savingAfterInstall = (fake, marked, unmarked = false) => ({ ...fake
 /** `fake` whose setup can write nothing under a folder of the git folder that starts with `prefix`, as on a full disk. */
 export const withoutRoom = (fake, prefix) => ({ ...fake, env: { ...preloaded(fake.env, 'no-room-hook.mjs'), NO_ROOM_IN: prefix } });
 
+/** `fake` whose setup cannot list the folder `folder` of the project from its listing number `from` on: the first is before the kit's own installer runs, the second right after it and the next are the undo's. */
+export const withoutListing = (fake, folder, from) => ({ ...fake, env: { ...preloaded(fake.env, 'no-list-hook.mjs'), NO_LIST_FOLDER: folder, NO_LIST_FROM: String(from) } });
+
 /** The stand-in whose installer writes `files` and then fails. */
 export const failingWith = (files, extra = {}) => installing({ ...FAILING, KIT_INSTALL_EXTRA: files, ...extra });
 

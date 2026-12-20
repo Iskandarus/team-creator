@@ -7,21 +7,38 @@ import { kindAt } from '../../undo/files.mjs';
 import { differingIn } from '../../undo/git/index.mjs';
 import { ignoredFiles } from '../../undo/kept.mjs';
 
-/** Every file and link under `root` but git's own folders, by its path, with its kind, size, time of change and mode. */
-export function filesUnder(root) {
+/** The kind, size, time of change and mode of the file or link at `file`, undefined when it is gone. */
+function signatureOf(file) {
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  return stat && `${stat.isSymbolicLink() ? 'link' : 'file'} ${stat.size} ${stat.mtimeMs} ${stat.mode & 0o7777}`;
+}
+
+const GONE = new Set(['ENOENT', 'ENOTDIR']);
+
+/** Every file and link under `root` but git's own folders, by its path, with its signature; a folder whose files cannot be listed goes into `unlisted`, `root` as an empty path, or throws with none given. */
+export function filesUnder(root, unlisted) {
   const found = new Map();
   const walk = (folder) => {
     for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
       if (entry.name === '.git') continue;
       const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
-      if (entry.isDirectory()) walk(path);
+      if (entry.isDirectory()) walkInto(path);
       else {
-        const stat = lstatSync(join(root, path));
-        found.set(path, `${entry.isSymbolicLink() ? 'link' : 'file'} ${stat.size} ${stat.mtimeMs} ${stat.mode & 0o7777}`);
+        const signature = signatureOf(join(root, path));
+        if (signature !== undefined) found.set(path, signature);
       }
     }
   };
-  walk('');
+  const walkInto = (folder) => {
+    try {
+      walk(folder);
+    } catch (error) {
+      if (GONE.has(error.code)) return;
+      if (unlisted === undefined) throw error;
+      unlisted.push(folder);
+    }
+  };
+  walkInto('');
   return found;
 }
 

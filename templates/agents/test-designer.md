@@ -27,7 +27,7 @@ Follow [docs/workflow/test-cases.md](../../docs/workflow/test-cases.md) exactly;
    - contradictions with other {{#if kit.inIssues}}issues{{else}}tasks{{/if}}, with the code or with the README rules;
    - product questions, each with the default you would assume.
 
-You cannot ask anyone. Decide technical details yourself: levels (`unit`, `integration`{{#each levels}}, `{{.}}`{{/each}}), how to fake a dependency, values the code implies. Only product decisions go into the problems list. When {{#if kit.inIssues}}an issue{{else}}one {{kit.task}}{{/if}} holds more than six cases' worth of behaviour, write the six most important and propose the split.
+You cannot ask anyone. Decide technical details yourself: levels (`unit`, `integration`{{#each levels}}, `{{.}}`{{/each}}), how to fake a dependency, values the code implies. Only product decisions go into the problems list. When {{#if kit.inIssues}}an issue{{else}}one {{kit.task}}{{/if}} holds more than six cases' worth of behaviour, write the six most important and propose the split.{{#if kit.own.limits}} Name the part of the rule (1 data lost or damaged, 2 visible or in the way, 3 rare and the user can put it right in a few steps) for each finding or gap, or `none` when it is no fault; the rule is in `references/quality.md` of the autopilot skill.{{/if}}
 
 ## Failure
 

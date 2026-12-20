@@ -1,4 +1,4 @@
-import { pathOf } from './support.mjs';
+import { pathOf, rawWithTester } from './support.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -62,4 +62,34 @@ test('TC-agent-limits-05 (b) an edit keeps an agent file the project changed and
   assert.deepEqual(bulletsUnder(body, EDITED), [path]);
   assert.ok(sectionText(body, EDITED).includes('The changes to the opening of the file were not applied.'), body);
   for (const line of LIMITS) assert.ok(body.split('\n').some((text) => text.trim() === `+${line}`), line);
+});
+
+const RULE_PART = 'Name the part of the rule (1 data lost or damaged, 2 visible or in the way, 3 rare and the user can put it right in a few steps) for each finding or gap, or `none` when it is no fault; the rule is in `references/quality.md` of the autopilot skill.';
+const ASKED = ['reviewer', 'test-designer', 'qa-desktop'];
+const withoutRulePart = (text) => text.replace(`\n\n${RULE_PART}`, '').replace(` ${RULE_PART}`, '');
+const teamWithoutRulePart = () => teamWith(rawWithTester(), () => ASKED, withoutRulePart);
+
+test('TC-rule-part-03 (a) an edit writes the sentence into each file nobody changed', () => {
+  const repo = teamWithoutRulePart();
+
+  const body = edit(repo, editSpec(rawWithTester()));
+
+  for (const name of ASKED) assert.equal(onBranch(repo, pathOf(name)).split(RULE_PART).length, 2, name);
+  assert.equal(bulletsUnder(body, EDITED), null);
+});
+
+test('TC-rule-part-03 (b) an edit keeps a reviewer the owner changed and names the sentence it did not get', () => {
+  const repo = teamWithoutRulePart();
+  const path = pathOf('reviewer');
+  const changed = `${readFileSync(join(repo, path), 'utf8')}- Look at the CSV output first.\n`;
+  writeFileSync(join(repo, path), changed);
+  git(['commit', '-q', '-am', 'Have the reviewer look at the output first'], repo);
+
+  const body = edit(repo, editSpec(rawWithTester()));
+
+  assert.equal(onBranch(repo, path), changed);
+  assert.deepEqual(bulletsUnder(body, EDITED), [path]);
+  assert.ok(sectionText(body, EDITED).includes('The changes to the section "Severity" were not applied.'), body);
+  assert.ok(body.split('\n').some((line) => line.trim() === `+${RULE_PART}`), body);
+  for (const name of ASKED.slice(1)) assert.ok(onBranch(repo, pathOf(name)).includes(RULE_PART), name);
 });

@@ -43,7 +43,7 @@ export const NAMES = {
     documents: none,
   },
   review: {
-    prose: () => ['`round`'],
+    prose: () => ['`round`', 'part of the rule'],
     fallback: { path: TEAM, text: 'The kit has no review step: the Lead starts `reviewer` itself.' },
     documents: none,
   },

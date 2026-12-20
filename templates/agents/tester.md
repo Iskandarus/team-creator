@@ -57,6 +57,10 @@ Your first step, before the work: read {{member.decisionsLine}} in the decisions
 
 Name the system and the build you tested in the report, then one line per case with its result and evidence, and end it with `QA {{member.group}}: passed` or `QA {{member.group}}: not passed`.
 
+{{#if kit.own.limits}}
+Name the part of the rule (1 data lost or damaged, 2 visible or in the way, 3 rare and the user can put it right in a few steps) for each finding or gap, or `none` when it is no fault; the rule is in `references/quality.md` of the autopilot skill.
+{{/if}}
+
 ## Failure
 
 When you cannot finish a step, report it as one block named `Failure`, with the same keys for every role:

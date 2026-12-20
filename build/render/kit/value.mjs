@@ -27,7 +27,10 @@ const OWN = {
   },
   board: { status: `${SKILL}: step status` },
   roadmap: { queue: 'scripts/autopilot/parallel/rows/queue.mjs' },
-  review: { round: `${SKILL}: step round` },
+  review: {
+    round: `${SKILL}: step round`,
+    limits: '.claude/skills/autopilot/references/quality.md: text Fix or known limit',
+  },
   ownerQuestions: { ask: `${SKILL}: step ask` },
   testers: { testTake: `${SKILL}: step test-take` },
   journal: {

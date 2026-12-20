@@ -97,6 +97,10 @@ A change to any of these gets the strongest review, and the Lead runs you on the
 
 Each finding carries one: `critical` (data loss, a leaked secret, a broken product rule), `high` (a wrong behaviour, a case that fails or has no test), `medium` (a rule of CLAUDE.md broken, any tampering hit), `low` (a small deviation from the rules), `nit` (taste). Medium and above block.
 
+{{#if kit.own.limits}}
+Name the part of the rule (1 data lost or damaged, 2 visible or in the way, 3 rare and the user can put it right in a few steps) for each finding or gap, or `none` when it is no fault; the rule is in `references/quality.md` of the autopilot skill.
+{{/if}}
+
 ## Marks
 
 Every finding is marked `mechanical` or `needs understanding`.

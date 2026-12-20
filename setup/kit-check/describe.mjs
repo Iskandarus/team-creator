@@ -13,7 +13,7 @@ import { missingOf, pathsToRead, placesOf, startingText } from './profile/carrie
 import { ProfileError, readProfile } from './profile/format.mjs';
 import { SHIPPED_PROFILE } from './profile/shipped.mjs';
 
-export const USAGE = 'usage: node setup/kit-check/describe.mjs [--profile <file>]';
+export const USAGE = 'usage: node setup/kit-check/describe.mjs [--profile <file> | --from <source> --ref <tag>]';
 
 export { startingText };
 

@@ -1,6 +1,7 @@
-// A setup stopped on its branch and undone in the process of the test, with a file system that refuses a call.
+// A setup stopped on its branch and undone in the process of the test, with a file system or a git that refuses a call.
 
 import { git } from '../../../../support.mjs';
+import childProcess from 'node:child_process';
 import fs, { writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { join, resolve } from 'node:path';
@@ -75,4 +76,20 @@ export function scripted(repo, text) {
   const script = join(repo, '..', 'install.mjs');
   writeFileSync(script, text);
   return { run: `node ${script.replaceAll('\\', '/')}`, source: 'kit', tag: 'v1', commit: 'a'.repeat(40) };
+}
+
+/** Runs `work` with every git call of this process whose arguments hold `refused` failing, as git refuses it. */
+export async function refusing(refused, work) {
+  const original = childProcess.spawnSync;
+  childProcess.spawnSync = function spawnSync(command, args, ...rest) {
+    if (command === 'git' && args?.includes(refused)) return { status: 128, stdout: '', stderr: `fatal: refused ${refused}`, output: [], pid: 0, signal: null };
+    return original.call(this, command, args, ...rest);
+  };
+  syncBuiltinESMExports();
+  try {
+    return await work();
+  } finally {
+    childProcess.spawnSync = original;
+    syncBuiltinESMExports();
+  }
 }

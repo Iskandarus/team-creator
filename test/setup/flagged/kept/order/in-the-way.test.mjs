@@ -77,7 +77,7 @@ test('a repository the owner cloned where git tracks a file stays when the setup
   assert.equal(textAt(repo, 'lib/mine.md'), MINE);
 });
 
-test('a file git ignores that the owner put where the branch took one away that main holds is not written over by the switch back', async () => {
+test('a file git ignores that the owner put where the branch took one away that main holds is not written over by the switch back, and the stop says why and how the owner switches', async () => {
   const repo = repoHolding(new Map([['README.md', 'r\n'], ['x.log', 'main\n']]));
   writeFileSync(join(repo, '.gitignore'), '*.log\n');
   commitAll(repo, 'Ignore the logs');
@@ -88,7 +88,9 @@ test('a file git ignores that the owner put where the branch took one away that 
     writeFileSync(join(repo, 'x.log'), MINE);
   });
 
-  assert.equal(stop.message, `${KEPT_BRANCH}; the setup could not switch back to main; the setup could not delete the branch creator/setup-kit`);
+  const [, kept, words] = /^(.*); the setup could not switch back to main: (.+); the owner switches there with git switch --no-overwrite-ignore main, which writes over no file git ignores; the setup could not delete the branch creator\/setup-kit$/.exec(stop.message) ?? [];
+  assert.equal(kept, KEPT_BRANCH, stop.message);
+  assert.match(words, /x\.log/);
   assert.equal(textAt(repo, 'x.log'), MINE);
 });
 

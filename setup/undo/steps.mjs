@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { linkedParent } from '../install/command/instructions/held.mjs';
 import { flaggedBack, flaggedChanged, trackedBack } from '../install/command/tracked/flagged.mjs';
 import { removed } from '../install/manifest/paths.mjs';
-import { listedAbove, namedPaths } from '../state.mjs';
+import { detailLines, listedAbove, namedPaths } from '../state.mjs';
 import { copiesOf } from './copies.mjs';
 import { kindAt } from './files.mjs';
-import { changedSince, comparedAnew } from './git/index.mjs';
+import { changedSince, comparedAnew, differingIn } from './git/index.mjs';
 import { linksOnTheWay, throughAny } from './git/links.mjs';
 import { trackedAsked, trackedLeft } from './git/tracked.mjs';
 import { kitsIn } from './wrote.mjs';
@@ -130,28 +130,39 @@ function switchedOver(root, base, alone, links) {
   }
 }
 
-/** Switches `root` back to `base` unless that writes over `over`, naming why it did not; answers whether it did. */
-function switchedBack(base, over, { gitOk }, left) {
+/** Switches `root` back to `base` unless that writes over `over`, naming why it did not, with git's own words where `said` gives them; answers whether it did. */
+function switchedBack(base, over, { gitOk, said }, left) {
   if (over.length > 0) {
     left.name(over, (named) => `switch back to ${base}, which would write over ${named}`);
     return false;
   }
   if (gitOk(switchTo(base))) return true;
-  left.failed.push(`switch back to ${base}`);
+  left.failed.push(said === null ? `switch back to ${base}` : `switch back to ${base}: ${detailLines(said())}; the owner switches there with git switch --no-overwrite-ignore ${base}, which writes over no file git ignores`);
   return false;
 }
 
-/** Has git compare the files of `root` put back by their bytes, whatever the undo could do before; one it cannot tell of stays changed for git. */
+/** Has git compare the files of `root` put back by their bytes, whatever the undo could do before; answers whether it did, one it cannot tell of staying changed for git. */
 function lookedAtAnew(root, gitOk) {
   try {
-    comparedAnew(root, gitOk);
-  } catch {}
+    return comparedAnew(root, gitOk);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether git sees tracked files of `root` changed, or cannot tell. */
+function seenChanged(root) {
+  try {
+    return differingIn(root).size > 0;
+  } catch {
+    return true;
+  }
 }
 
 const nothing = () => [];
 
-/** Puts the project back on `base` as the setup branch found it. `undo` holds what the setup and the install left: `fresh`, the paths that were not on disk before, `flagged`, the flagged files as the setup read them last, `atRisk`, those of them the kit or its installer could have written, `wrote`, `shipped` and `changed`, which tell the kit's bytes from others, and the steps that put back the git folder (`gitBack`), the index flags the installer set (`flagsOff`) or cleared (`flagsOn`, again after the switch, which drops the one of an entry it replaces), the files its way kept (`putBack`) and what the switch leaves (`afterSwitch`). Answers the steps that failed, `listed`, the paths those steps name in short, each once, and whether the branch is gone. */
-export function undoSteps(root, base, undo, before, gitOk) {
+/** Puts the project back on `base` as the setup branch found it. `undo` holds what the setup and the install left: `fresh`, the paths that were not on disk before, `flagged`, the flagged files as the setup read them last, `atRisk`, those of them the kit or its installer could have written, `wrote`, `shipped` and `changed`, which tell the kit's bytes from others, and the steps that put back the git folder (`gitBack`), the index flags the installer set (`flagsOff`) or cleared (`flagsOn`, again after the switch, which drops the one of an entry it replaces), the files its way kept (`putBack`) and what the switch leaves (`afterSwitch`). `said`, unless null, gives git's own words on the last call that failed. Answers the steps that failed, `listed`, the paths those steps name in short, each once, whether the branch is gone, and `changedLeft` where the last compare failed and git sees the project changed. */
+export function undoSteps(root, base, undo, before, gitOk, said = null) {
   const { gitBack = nothing, flagsOff = nothing, flagsOn, putBack = nothing, afterSwitch = nothing, copies = copiesOf(root) } = undo;
   const left = failures();
   const { failed, listed, attempt } = left;
@@ -178,10 +189,12 @@ export function undoSteps(root, base, undo, before, gitOk) {
   left.name(stuck, (named) => `remove ${named}`);
   attempt("put back the files the kit's installer changed", putBack);
   lookedAtAnew(root, gitOk);
-  const switched = switchedBack(base, switchedOver(root, base, [...alone, ...stuck.filter((path) => !isKits(path))], links), { gitOk }, left);
+  const switched = switchedBack(base, switchedOver(root, base, [...alone, ...stuck.filter((path) => !isKits(path))], links), { gitOk, said }, left);
   attempt('put back what the switch replaced', () => afterSwitch(switched));
   failed.push(...flagsOn(flagOk, listed), ...flaggedBack(root, flagged, risked, copies));
-  lookedAtAnew(root, gitOk);
+  const compared = lookedAtAnew(root, gitOk);
+  if (!compared) failed.push('have git compare by their bytes the files it put back');
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
-  return { failed: [...new Set(failed)], listed: [...new Set(listed)], branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
+  const changedLeft = !compared && seenChanged(root);
+  return { failed: [...new Set(failed)], listed: [...new Set(listed)], branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]), ...(changedLeft ? { changedLeft } : {}) };
 }

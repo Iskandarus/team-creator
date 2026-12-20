@@ -35,12 +35,12 @@ export function fromGit(root, path) {
   return Buffer.isBuffer(now) ? now.equals(written) : now === `link ${written.toString('utf8')}`;
 }
 
-/** Makes git tell by their bytes whether the tracked files of `root` it sees differ are changed, where it goes by the size it noted when it wrote one, so that line ends it converts itself are no change; the entries are fed as git listed them, so a name that is not UTF-8 stays whole. */
+/** Makes git tell by their bytes whether the tracked files of `root` it sees differ are changed, where it goes by the size it noted when it wrote one, so that line ends it converts itself are no change; the entries are fed as git listed them, so a name that is not UTF-8 stays whole. Answers whether git did. */
 export function comparedAnew(root, gitOk) {
   const differing = differingIn(root);
-  if (differing.size === 0) return;
+  if (differing.size === 0) return true;
   const listed = gitBytes(['ls-files', '-s', '-z'], root)?.toString('latin1').split('\0') ?? [];
   const nameOf = (entry) => Buffer.from(entry.slice(entry.indexOf('\t') + 1), 'latin1').toString('utf8');
   const entries = listed.filter((entry) => entry !== '' && differing.has(nameOf(entry)));
-  gitOk(['update-index', '-z', '--index-info'], Buffer.from(entries.map((entry) => `${entry}\0`).join(''), 'latin1'));
+  return gitOk(['update-index', '-z', '--index-info'], Buffer.from(entries.map((entry) => `${entry}\0`).join(''), 'latin1'));
 }

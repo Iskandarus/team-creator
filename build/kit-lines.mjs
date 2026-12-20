@@ -9,6 +9,7 @@ import { hasLinkedAncestor } from './ownership.mjs';
 const PINNED = fileURLToPath(new URL('../.kit/', import.meta.url));
 const CLAUDE = '.claude/';
 const GLOB = /[*?[\\]/;
+const UNREADABLE = ['EPERM', 'EACCES'];
 
 function filesUnder(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesUnder(join(folder, entry.name)).map((path) => `${entry.name}/${path}`) : [entry.name]));
@@ -40,11 +41,24 @@ function untrackedAt(root, path, tracked) {
   return names.includes('.git') ? [path] : names.flatMap((name) => untrackedAt(root, `${path}/${name}`, tracked));
 }
 
-/** The places of `ships` a line of .gitignore may open in the project at `root`, each with the untracked files `present` in it; not one git cannot answer for: behind a link, in a submodule of the project, or with a file whose name git reads as a pattern. */
+/** The untracked entries at `path`, or null when this user may not read a folder of it. */
+function readableAt(root, path, tracked) {
+  try {
+    return untrackedAt(root, path, tracked);
+  } catch (error) {
+    if (UNREADABLE.includes(error.code)) return null;
+    throw error;
+  }
+}
+
+/** Whether a folder on the way to `path` is one entry of git, as a submodule is. */
+const behindEntry = (path, tracked) => path.split('/').some((_, index, parts) => index > 0 && tracked.has(parts.slice(0, index).join('/')));
+
+/** The places of `ships` a line of .gitignore may open in the project at `root`, each with the untracked files `present` in it; not one the build cannot answer for: a file of the kit there lies behind a link or in a submodule of the project, a folder there cannot be read, or git reads the name of a file there as a pattern. */
 export function openablePlaces(root, ships, trackedPaths) {
   const tracked = new Set(trackedPaths);
   return placesOf(ships)
-    .filter(({ place, paths }) => !tracked.has(place.replace(/\/$/, '')) && !paths.some((path) => hasLinkedAncestor(root, path)))
-    .map((each) => ({ ...each, present: untrackedAt(root, each.place.replace(/\/$/, ''), tracked) }))
-    .filter(({ present }) => !present.some((path) => GLOB.test(path)));
+    .filter(({ paths }) => !paths.some((path) => behindEntry(path, tracked) || hasLinkedAncestor(root, path)))
+    .map((each) => ({ ...each, present: readableAt(root, each.place.replace(/\/$/, ''), tracked) }))
+    .filter(({ present }) => present !== null && !present.some((path) => GLOB.test(path)));
 }

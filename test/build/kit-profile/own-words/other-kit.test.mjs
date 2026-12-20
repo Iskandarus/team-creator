@@ -15,8 +15,7 @@ const agentsOf = (team) => new Map([...team].filter(([path]) => path.startsWith(
 const textOf = (team) => [...documentsOf(team).values()].join('\n');
 const MORE = { run: './more.sh', held: 'more.sh' };
 const SHIPPED = rawProfile().capabilities;
-const UNNAMED = 'cloudChecks';
-const DEFAULT_PARTS = CAPABILITIES.filter((key) => key !== 'update' && key !== UNNAMED && SHIPPED[key] !== 'lacks');
+const DEFAULT_PARTS = CAPABILITIES.filter((key) => key !== 'update' && SHIPPED[key] !== 'lacks');
 
 /** The lines of `text` that are not of `usual`, or null when a line of `usual` is gone or has moved. */
 function addedLines(text, usual) {
@@ -82,30 +81,23 @@ test('the default step for the states with columns of another name gives those c
   assert.ok(!statuses.includes('Backlog'));
 });
 
-/** Asserts that a command more under `key` of the default kit adds one line to the documents `usual` of the team of `spec`, in the part on what else the kit has. */
-function assertAddedOnce(key, variant, spec, usual) {
-  const { commands = [] } = SHIPPED[key];
-  const team = documentsOf(teamOn(spec, profileWith({ capabilities: { [key]: { ...SHIPPED[key], commands: [...commands, MORE] } } })));
-
-  assert.deepEqual([...team.keys()], [...usual.keys()], key);
-  assert.deepEqual([...team].filter(([path, text]) => addedLines(text, usual.get(path)) === null).map(([path]) => path), [], key);
-  const added = [...team].flatMap(([path, text]) => addedLines(text, usual.get(path)).map((line) => `${path} ${line}`));
-  assert.equal(added.length, 2, `${key}: ${added.join(' | ')}`);
-  assert.equal(added[0], `${TEAM} ## What else the kit has`, key);
-  if (key === 'ownerQuestions' && variant === 'chat') assert.equal(added[1], `${TEAM} - For the questions to the owner, in addition to what these documents name: \`./more.sh\`, not used, since the questions go to the owner in the chat.`);
-  else assert.match(added[1], /^docs\/workflow\/team\.md - For [a-z ]+, in addition to what these documents name: `\.\/more\.sh`\.$/, key);
-}
-
 for (const [variant, spec] of Object.entries(VARIANTS)) {
-  test(`the checks in the cloud of the default kit, which the documents do not name, with a command more are named for that command alone, channel ${variant}`, () => {
-    assertAddedOnce(UNNAMED, variant, spec, documentsOf(teamOn(spec, shippedProfile())));
-  });
-
   test(`TC-other-kit-words-05 the default kit with a command more under a capability keeps its sentences and names that command once as an addition, channel ${variant}`, () => {
     const usual = documentsOf(teamOn(spec, shippedProfile()));
-    assert.equal(DEFAULT_PARTS.length, 13);
+    assert.equal(DEFAULT_PARTS.length, 14);
 
-    for (const key of DEFAULT_PARTS) assertAddedOnce(key, variant, spec, usual);
+    for (const key of DEFAULT_PARTS) {
+      const { commands = [] } = SHIPPED[key];
+      const team = documentsOf(teamOn(spec, profileWith({ capabilities: { [key]: { ...SHIPPED[key], commands: [...commands, MORE] } } })));
+
+      assert.deepEqual([...team.keys()], [...usual.keys()], key);
+      assert.deepEqual([...team].filter(([path, text]) => addedLines(text, usual.get(path)) === null).map(([path]) => path), [], key);
+      const added = [...team].flatMap(([path, text]) => addedLines(text, usual.get(path)).map((line) => `${path} ${line}`));
+      assert.equal(added.length, 2, `${key}: ${added.join(' | ')}`);
+      assert.equal(added[0], `${TEAM} ## What else the kit has`, key);
+      if (key === 'ownerQuestions' && variant === 'chat') assert.equal(added[1], `${TEAM} - For the questions to the owner, in addition to what these documents name: \`./more.sh\`, not used, since the questions go to the owner in the chat.`);
+      else assert.match(added[1], /^docs\/workflow\/team\.md - For [a-z ]+, in addition to what these documents name: `\.\/more\.sh`\.$/, key);
+    }
   });
 
   test(`a command that stands under a capability without the default kit's item is named in place and not as an addition, channel ${variant}`, () => {

@@ -7,7 +7,7 @@ import { LOCK_FILE } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { isOwnersKit } from '../../kit-check/named.mjs';
 import { fromSnapshot, movedKit } from '../../kit-tag.mjs';
 import { SetupError } from '../../state.mjs';
-import { withoutPlaced } from './machine.mjs';
+import { isPlaced, sayingOf } from './machine.mjs';
 import { installedPaths, listedAs, mustNotBeIgnored } from './paths.mjs';
 import { committedOf, holdStateLine, stateLinePaths } from './state-line.mjs';
 
@@ -35,14 +35,15 @@ function kitPaths(root, out) {
   return [...new Set([LOCK_FILE, ...files, ...listedAs(out, 'replaced'), ...listedAs(out, 'seeded')])];
 }
 
-/** Runs the pinned installer on the kit of `target`, after the stop at a kit file the project ignores; answers its lines and the paths the kit commit holds. */
-export function installByManifest(root, { source, tag, commit, snapshot, ships }, before, undo) {
+/** Runs the pinned installer on the kit of `target`, after the stop at a kit file the project ignores, and says at once the line on the machine's queue command, which no undo takes back; answers its other lines and the paths the kit commit holds. */
+export function installByManifest(root, { source, tag, commit, snapshot, ships }, before, undo, say) {
   mustNotBeIgnored(root, ships?.kit ?? []);
   const stateLine = stateLinePaths(root);
   undo.afterSwitch = holdStateLine(root, stateLine);
   const { code, out, err } = runInstaller(root, source, tag, snapshot);
   if (code !== 0) throw new SetupError(err.join(' '));
+  out.filter(isPlaced).forEach(sayingOf(source, say));
   Object.assign(undo, installedPaths(root, out, before, stateLine));
   mustBeChecked(root, { source, tag, commit });
-  return { out: isOwnersKit(source) ? out : withoutPlaced(out), paths: [...kitPaths(root, out), ...committedOf(root, stateLine)], running: [] };
+  return { out: out.filter((line) => !isPlaced(line)), paths: [...kitPaths(root, out), ...committedOf(root, stateLine)], running: [] };
 }

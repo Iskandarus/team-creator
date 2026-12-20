@@ -89,7 +89,7 @@ function installByCopy(root, { source, tag, commit, files }, undo) {
 /** Installs the kit of `target` by its way, its installer kept off the machine's queue command unless the kit is the owner's; answers its lines, the paths of the kit commit and those of them that run. */
 async function installed(root, target, before, undo, say) {
   if (target.way === 'copy') return installByCopy(root, target, undo);
-  return offMachine(target.source, async () => (target.way === 'command' ? { running: [], ...(await installByCommand(root, target, undo, say)) } : installByManifest(root, target, before, undo)));
+  return offMachine(target.source, async () => (target.way === 'command' ? { running: [], ...(await installByCommand(root, target, undo, say)) } : installByManifest(root, target, before, undo, say)));
 }
 
 /** Stages `paths` and commits what is staged with `message`, with the hooks off for a kit whose files the setup copied or whose own installer ran, since its hooks may be in place. */

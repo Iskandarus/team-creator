@@ -35,6 +35,13 @@ const write = (path, text) => {
 const files = ${JSON.stringify(INSTALLED)};
 const mode = process.env.KIT_INSTALL_MODE ?? 'install';
 write('bin/kit.sh', files['bin/kit.sh']);
+if (process.env.KIT_INSTALL_PLACED) {
+  const folder = process.env.AUTOPILOT_RESOURCES_DIR;
+  write(join(folder, 'resources', 'marker'), 'placed');
+  appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install-placed', folder }) + '\\n');
+  console.log(process.env.KIT_INSTALL_PLACED + folder);
+  console.error(process.env.KIT_INSTALL_PLACED + folder);
+}
 if (process.env.KIT_INSTALL_SEE) appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install-saw', entries: readdirSync(process.env.KIT_INSTALL_SEE) }) + '\\n');
 const back = JSON.parse(process.env.KIT_INSTALL_BACK ?? '[]').map((path) => [path, statSync(path)]);
 for (const path of JSON.parse(process.env.KIT_INSTALL_REMOVE ?? '[]')) rmSync(path, { recursive: true });

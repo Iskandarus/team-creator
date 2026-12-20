@@ -34,10 +34,11 @@ const ranFiles = ({ capabilities, beyond }) => [...Object.values(capabilities).f
   .filter((word) => word.includes('/'))
   .map((word) => word.replace(/^(\.\/)+/, ''));
 
-/** The kit of `kit` its own installer installs at the commit its check read, or at `recorded`: with the files the commands of its profile run, and `modes()`, whether each file of the kit's tree runs, read from the check's files, else fetched only when asked for. */
+/** The kit of `kit` its own installer installs at the commit its check read, or at `recorded`: with the files the commands of its profile run, and `modes()`, whether each file of the kit's tree runs, read from the check's files, else fetched once, when asked for. */
 function commandKit({ source, ref, profile }, recorded) {
   const { commit, files } = recorded === undefined ? checkedKit(profile) : { commit: recorded };
-  const modes = () => (files === undefined ? modesAt(source, commit) : new Map([...files].map(([path, { runs }]) => [path, runs])));
+  let read = files && new Map([...files].map(([path, { runs }]) => [path, runs]));
+  const modes = () => (read ??= modesAt(source, commit));
   return { source, tag: ref, way: 'command', commit, run: profile.install.run, state: profile.state, modes, runs: ranFiles(profile), remove: () => {} };
 }
 

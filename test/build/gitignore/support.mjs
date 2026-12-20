@@ -13,6 +13,8 @@ export const STATE_LINE = '.autopilot/';
 export const BRANCH = 'creator/build-team';
 export const UNCOMMITTED = "Uncommitted changes that are not the team's: .gitignore. Commit or remove them first; nothing was committed.";
 export const CLAUDE_LINES = ['!.claude/agents/', '!.claude/settings.json', '!.claude/autopilot-team.lock.json'];
+export const RULES_LINE = '!.claude/rules/';
+export const SKILLS_LINE = '!.claude/skills/';
 
 /** Points `core.excludesFile` of `repo` at a file `name` outside it holding `text`, so the owner's global excludes cannot reach `git check-ignore`. */
 export function useExcludesFile(repo, text = '', name = 'excludes') {

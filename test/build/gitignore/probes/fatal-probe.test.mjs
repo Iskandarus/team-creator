@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { keptFindings } from '../../../../compare/files/kept.mjs';
 import { sha256 } from '../../../edit/support.mjs';
-import { BRANCH, CLAUDE_LINES, GITIGNORE, STATE_LINE, buildResult, built, faultEnv, onBranch, projectWith, proposed, textIn } from '../support.mjs';
+import { BRANCH, CLAUDE_LINES, GITIGNORE, RULES_LINE, STATE_LINE, buildResult, built, faultEnv, onBranch, projectWith, proposed, textIn } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -65,12 +65,12 @@ function failedBuild(fault) {
   return repo;
 }
 
-test('TC-decide-gitignore-first-01 a project with its own CLAUDE.md and a .gitignore that ignores .claude/* gets the five lines, and the team is proposed', () => {
+test('TC-decide-gitignore-first-01 a project with its own CLAUDE.md and a .gitignore that ignores .claude/* gets the six lines, and the team is proposed', () => {
   const { repo } = projectWith(IGNORES_CLAUDE);
   writeFileSync(join(repo, 'CLAUDE.md'), '# Own rules\n');
   git(['add', 'CLAUDE.md'], repo);
   git(['commit', '-q', '-m', 'Keep the rules'], repo);
-  const lines = [...CLAUDE_LINES, '!.claude/CLAUDE.md', STATE_LINE];
+  const lines = [...CLAUDE_LINES, '!.claude/CLAUDE.md', RULES_LINE, STATE_LINE];
   const text = `${IGNORES_CLAUDE}${lines.map((line) => `${line}\n`).join('')}`;
 
   assert.deepEqual(built(repo).gitignoreAdded, lines);

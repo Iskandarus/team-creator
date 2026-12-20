@@ -10,6 +10,7 @@ import { TEAM_RECORD, committedRecord, creatorCommit, recordText } from '../edit
 import { kitSeeds } from '../setup/kit-check/named.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
 import { gitignoreHash, teamGitignore } from './gitignore.mjs';
+import { openablePlaces } from './kit-lines.mjs';
 import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, ownersOf, recordedHashes } from './ownership.mjs';
 import { configFileOf, kitFieldsToSet } from './render/kit/config/file.mjs';
 import { teamFiles } from './render/files.mjs';
@@ -87,9 +88,9 @@ function writeRecord(root, text) {
   return hashOf(Buffer.from(text, 'utf8'));
 }
 
-/** The lines .gitignore gains so git sees the team and ignores the autopilot's state, or the ones an earlier build of this worktree added while the file is still as it left it. */
-function gitignoreOf(root, paths, previous, profile) {
-  const added = teamGitignore(root, paths, profile);
+/** The lines .gitignore gains so git sees the team and the kit's `places` and ignores the autopilot's state, or the ones an earlier build of this worktree added while the file is still as it left it. */
+function gitignoreOf(root, paths, previous, profile, places) {
+  const added = teamGitignore(root, paths, profile, places);
   if (added.length > 0) return added;
   return previous?.gitignore && previous.gitignore.hash === gitignoreHash(root) ? previous.gitignore.added : [];
 }
@@ -97,7 +98,7 @@ function gitignoreOf(root, paths, previous, profile) {
 function firstBuild(raw, root, previous) {
   const spec = validSpec(raw);
   refuseBeforeFetch(spec, root);
-  const { seed, profile, commit } = kitSeeds(spec.kit);
+  const { seed, profile, commit, ships = [] } = kitSeeds(spec.kit);
   const tracked = trackedFiles(root);
   const owned = new Set(ownersOf(root, previous, [...teamFiles(spec, { aside: true, seed, profile }).keys(), 'README.md']).owner.map(({ path }) => path));
   const projectHas = (path) => owned.has(path);
@@ -113,7 +114,7 @@ function firstBuild(raw, root, previous) {
   const record = recordOf(root, { spec: raw, files: { ...hashes } });
   const committed = committedOf(root, previous, kept);
   const dropped = droppedOf(root, previous, files);
-  const gitignoreAdded = gitignoreOf(root, [...written, ...(record === null ? [] : [TEAM_RECORD])], previous, profile);
+  const gitignoreAdded = gitignoreOf(root, [...written, ...(record === null ? [] : [TEAM_RECORD])], previous, profile, openablePlaces(root, ships, tracked));
   for (const [path, text] of toWrite) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);

@@ -20,17 +20,25 @@ export const hasMarks = (checks) => checksOf(checks).some((check) => check?.loca
 
 const ALWAYS = 'always';
 
-/** The checks of `checks` by the name the kit gives them, each with its place: the label of its area, or its folder when it has none. */
+/** The checks of `checks` by the name the kit gives them, each with the label and the folder of its area, or as one of every change. */
 function placedChecks(checks) {
-  const placed = (list, place) => listOf(list).map((check) => ({ name: check?.name ?? listOf(check?.run).join(' '), place, isLocal: check?.local === true }));
-  return [...placed(checks?.always, ALWAYS), ...listOf(checks?.areas).flatMap((area) => placed(area?.checks, area?.label || area?.folder))];
+  const placed = (list, place) => listOf(list).map((check) => ({ ...place, name: check?.name ?? listOf(check?.run).join(' '), isLocal: check?.local === true }));
+  return [...placed(checks?.always, { isAlways: true }), ...listOf(checks?.areas).flatMap((area) => placed(area?.checks, { isAlways: false, label: area?.label, folder: area?.folder }))];
 }
 
+/** Whether two checks stand at one place: areas are told apart by their labels when both have one, else by their folders. */
+function isOnePlace(one, other) {
+  if (one.isAlways || other.isAlways) return one.isAlways === other.isAlways;
+  return one.label && other.label ? one.label === other.label : one.folder === other.folder;
+}
+
+const placeOf = ({ isAlways, label, folder }) => (isAlways ? ALWAYS : label || folder);
+
 /** What each of `rows` is called: its name, and its place too where a check of `all` has that name at another place. */
-const calledAmong = (all, rows) => [...new Set(rows.map(({ name, place }) => (all.some((other) => other.name === name && other.place !== place) ? `${name} (${place})` : name)))];
+const calledAmong = (all, rows) => [...new Set(rows.map((row) => (all.some((other) => other.name === row.name && !isOnePlace(other, row)) ? `${row.name} (${placeOf(row)})` : row.name)))];
 
 const marked = (rows) => rows.filter(({ isLocal }) => isLocal);
-const missingIn = (rows, others) => rows.filter(({ name, place }) => !others.some((other) => other.name === name && other.place === place));
+const missingIn = (rows, others) => rows.filter((row) => !others.some((other) => other.name === row.name && isOnePlace(other, row)));
 
 /** The checks of `checks` marked to stay on this computer, as the pull request calls them. */
 export function keptHere(checks) {

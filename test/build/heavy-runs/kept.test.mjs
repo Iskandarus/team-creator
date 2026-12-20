@@ -77,6 +77,25 @@ test('a kept configuration that marks the check of another area is not the choic
   assert.deepEqual(linesBeside(spec, holding(alone)), [line]);
 });
 
+test('an area with a label in one of the two configurations only is the same area', () => {
+  const [plain, labelled] = [cloudSpec(), cloudSpec()];
+  labelled.checks.areas[0].label = 'backend';
+  const unmarked = holding(labelled);
+  delete unmarked.checks.areas[0].checks[0].local;
+
+  for (const [spec, kept] of [[plain, labelled], [labelled, plain]]) assert.deepEqual(linesBeside(spec, holding(kept)), [hybridLine('`gofmt`'), CLOUD_LINE]);
+  assert.deepEqual(linesBeside(plain, unmarked), [`${KEPT} "local": true on \`gofmt\`.`]);
+});
+
+test('areas that run one command in two folders stay apart when a label stands in one configuration only', () => {
+  const spec = areasSpec(areasOf([{ label: 'site', folder: 'web' }, true], [{ folder: 'server' }, false]));
+  const keptWith = (areas, always) => linesBeside(spec, holding(areasSpec(areas, always)));
+
+  assert.deepEqual(keptWith(areasOf([{ folder: 'web' }, true], [{ label: 'api', folder: 'server' }, false])), [hybridLine('`npm test (site)`'), CLOUD_LINE]);
+  assert.deepEqual(keptWith(areasOf([{ folder: 'web' }, false], [{ label: 'api', folder: 'server' }, true])), [`${KEPT} "local": true on \`npm test (site)\`, no "local": true on \`npm test (api)\` (that file has it).`]);
+  assert.deepEqual(keptWith(areasOf([{ folder: 'web' }, false]), [{ run: ['npm', 'test'], local: true }]), [`${KEPT} "local": true on \`npm test (site)\`, no "local": true on \`npm test (always)\` (that file has it).`]);
+});
+
 test('a project with no configuration to read has every part of the choice named', () => {
   const spec = cloudSpec();
 

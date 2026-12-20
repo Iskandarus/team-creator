@@ -60,7 +60,7 @@ The step is no item of [the contract](../kit-contract.md#the-contract), since a 
 - **The choice is checked as it will be once switched on**, so a check marked `local` beside `cloud` stops the build also while the cloud is not set up, and the later switch is one word.
 - **The limit of a run on this computer**, `checks.localLimitMinutes`, goes by the owner's choice and not by the word in the file: it is refused beside `local` and without a choice, and with a cloud that is not set up yet it is written and waits for the switch. The kit's own 5 minutes are recorded and not written on the pinned copy. The kit takes any number above 0, 2.5 included, and `false` for none.
 - **The pull request** has `### Where the heavy checks run`: the choice and the cloud, or what is left to set up and how to switch. When the project keeps its own configuration, the choice is in force only when that file names the same word, the same `remote` and the same marked checks; else the answer of the build holds the parts that differ under `heavyRunsNotApplied`, and the section names those alone, with the checks only that file marks. A file with no `runOn` runs as `hybrid` on the pinned copy as soon as it has a `remote`, so the word `local` of a cloud that is not set up is named beside the section it still lacks.
-- **A marked check** is named as the kit names it, and with its place in brackets where another check has the same name: the label of its area, its folder when it has no label, or `always` for a check of every change. Marks are compared with the place too.
+- **A marked check** is named as the kit names it, and with its place in brackets where another check has the same name: the label of its area, its folder when it has no label, or `always` for a check of every change. Marks are compared with the place too: an area is the same in both configurations when the labels match, or, when one of the two has no label, when the folders match.
 
 `checks.cloudAtOnce` of the configuration and `vcpuAtOnce` of the account are not asked: one check at a time is the kit's own pace.
 
@@ -70,7 +70,7 @@ Known limit: the spec holds no word on which cloud the owner chose, and `--accou
 
 Known limit: `--account` checks the entry without the `cpu` and `memory` the spec itself gives, so an entry that leaves its sizes to the project answers `"ok": false`, and a size of the spec that does not fit is first seen by the build or by the first run in the cloud.
 
-Known limit: two areas with the same folder and no label, or with the same label, that run the same command are one check to the pull request, as they are to the kit, which names them alike; a label on each tells them apart.
+Known limit: two areas that run the same command are one check to the pull request when they have the same label, or the same folder and a label on one of them at most; a label of its own on each tells them apart.
 
 ## A new setting
 

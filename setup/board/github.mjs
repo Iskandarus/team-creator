@@ -23,7 +23,7 @@ export function createBoard(root, at, spec, { state, save }, say) {
 /** Takes board `number` of `at.owner`, which `at.file` names, and records it as the project's own. */
 export function takeBoard(root, at, number, { state, save }, say) {
   const args = ['project', 'view', String(number), '--owner', at.owner, '--format', 'json'];
-  const read = waitingOut('project view', () => gh(args, root));
+  const read = waitingOut(args, () => gh(args, root));
   if (!read.ok) throw new SetupError(`${at.file} names board ${number} of ${at.owner}, and gh cannot read it: ${lastLine(read.stderr || read.stdout)} Nothing was written.`);
   const board = JSON.parse(read.stdout);
   state.board = { number, id: board.id ?? null, url: board.url ?? null, existing: true };

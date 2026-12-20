@@ -46,7 +46,7 @@ export const lastLine = (text) => text.split('\n').map((line) => line.trim()).fi
 
 /** Runs gh, waiting out rate limits, and answers its output, or refuses naming the command and the last line gh gave. */
 export function mustGh(args, root) {
-  const result = waitingOut(args.slice(0, 2).join(' '), () => gh(args, root));
+  const result = waitingOut(args, () => gh(args, root));
   if (!result.ok) throw new SetupError(`gh ${args.slice(0, 2).join(' ')} failed: ${lastLine(result.stderr || result.stdout)}`);
   return result.stdout;
 }

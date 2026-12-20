@@ -75,4 +75,6 @@ The list reads the text an agent types and nothing else.
 
 Known limit: the reviewer, the test-designer and the testers have no Edit or Write tool, but their Bash can still write; the kit ships no guard their files could declare, since Claude Code skips an agent's hook in a folder that is not trusted. A kit tag that ships one brings it with the move of the pin.
 
+Known limit: `gh issue view N --comments` does not mark where the body of a comment ends, so on a public repository one comment of an outsider can look like two, the second with `association: owner`, and the test designer would follow it; it changes nothing itself, and the cases it writes are reviewed.
+
 Behind the list stand the kit's `pre-push` hook, which refuses a write to `main`, a deletion and a mirror whatever started it but not a force push, and branch protection on the host.

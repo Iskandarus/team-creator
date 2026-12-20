@@ -84,7 +84,7 @@ function manifestBody({ tag, source, commit, board, boardFile = CONFIG_FILE, sum
     '',
     ...(isOwnersKit(source) || commit === undefined ? [] : [`- The creator's static check passed on the kit at \`${commit}\` before any of its code ran, and the lock holds that commit.`]),
     ...(loaded ? [`- The kit's own loader at \`${tag}\` loaded \`${CONFIG_FILE}\` before the setup wrote anything.`] : []),
-    ...(updates ? [`- \`node scripts/autopilot/kit/kit.mjs update --ref ${tag}\` answers \`already at ${tag}\` once every kit file matches its hash in the lock.`] : []),
+    ...(updates && isOwnersKit(source) ? [`- \`node scripts/autopilot/kit/kit.mjs update --ref ${tag}\` answers \`already at ${tag}\` once every kit file matches its hash in the lock.`] : []),
     '',
     ...nextLines(guide, registration),
   ].join('\n');

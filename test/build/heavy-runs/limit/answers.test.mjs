@@ -5,7 +5,7 @@ import { validConfig } from '../../../../.kit/kit/scripts/autopilot/config/load.
 import { BOARD_TO_COME, withBoard } from '../../../../build/render/config.mjs';
 import { forkKit } from '../../../setup/kit-check/named-kit.mjs';
 import { CONFIG, assertStopped, projectWithConfig, proposedTeam } from '../../kit-settings/support.mjs';
-import { REMOTE, cloudSpec, heavySpec, limitedSpec, placeIn, waitingSpec } from '../support.mjs';
+import { cloudSpec, heavySpec, limitedSpec, placeIn, waitingSpec } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -76,5 +76,5 @@ test("a first build that keeps the project's configuration says that the limit i
   assert.equal(said(10).length, 3);
   assert.equal(said(10, { localLimitMinutes: 10 }).at(-1), limitLine('10 minutes'));
   assert.equal(said(5).at(-1), KITS_OWN_LINE);
-  assert.deepEqual(said(10, { runOn: 'cloud' }), [`${kept} checks.runOn: "hybrid", remote: ${JSON.stringify(REMOTE)}, "local": true on \`gofmt\`, checks.localLimitMinutes: 10.`]);
+  assert.deepEqual(said(10, { runOn: 'cloud' }), [`${kept} checks.runOn: "hybrid", checks.localLimitMinutes: 10.`]);
 });

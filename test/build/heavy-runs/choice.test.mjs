@@ -97,7 +97,7 @@ test("a first build that keeps the project's configuration says which of the cho
   const named = `remote: ${JSON.stringify(REMOTE)}, "local": true on \`gofmt\``;
 
   assert.deepEqual(said(cloudSpec(), {}), [`${kept} checks.runOn: "hybrid", ${named}.`]);
-  assert.deepEqual(said(cloudSpec(), { checks: { ...checks, runOn: 'hybrid' }, remote: REMOTE }), [`${kept} checks.runOn: "hybrid", ${named}.`]);
+  assert.deepEqual(said(cloudSpec(), { checks: { ...checks, runOn: 'hybrid' }, remote: REMOTE }), [`${kept} "local": true on \`gofmt\`.`]);
   assert.deepEqual(said(cloudSpec({ checks: { runOn: 'cloud' }, marked: false }), { checks: { ...checks, runOn: 'cloud' }, remote: REMOTE }), [ONLY_CLOUD_LINE, CLOUD_LINE]);
   assert.deepEqual(said(heavySpec({ marked: false, checks: { runOn: 'local' } }), { remote: REMOTE }), [`${kept} checks.runOn: "local".`]);
   assert.deepEqual(said(heavySpec({ marked: false, checks: { runOn: 'local' } }), {}), [HERE_LINE]);

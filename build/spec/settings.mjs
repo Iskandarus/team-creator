@@ -5,7 +5,7 @@ import { DEFAULT_AT_ONCE } from '../../.kit/kit/scripts/autopilot/config/rules.m
 import { isPinnedKit } from '../../setup/kit-check/profile/shipped.mjs';
 import { lackedByProfile } from '../../setup/kit-check/settings/held.mjs';
 import { list, object } from './fields.mjs';
-import { HEAVY_RUNS, RUN_ON, hasMarks } from './heavy-runs.mjs';
+import { HEAVY_RUNS, RUN_ON, hasMarks, partsLeft } from './heavy-runs.mjs';
 
 const CONFIG = 'autopilot.config.json';
 
@@ -40,10 +40,12 @@ const SETTINGS = [...WITH_LINE, ...HEAVY_RUNS];
 /** The value `kit`, as a spec names it, takes without the setting; undefined for a kit other than the pinned one, whose own value the creator does not know. */
 const standardOn = (kit, { standard }) => (isPinnedKit(kit ?? null) ? standard : undefined);
 
+const settingNamed = (name) => SETTINGS.find((setting) => setting.name === name);
+
 export const SETTING_FIELDS = WITH_LINE.map(({ name }) => name.split('.')[0]);
 
 /** Whether the answer of the raw `spec` on the setting `name` is the value its kit is known to take without it. */
-export const isKitsOwn = (spec, name) => isDeepStrictEqual(chosenSettings(spec)[name], standardOn(spec.kit, SETTINGS.find((setting) => setting.name === name)));
+export const isKitsOwn = (spec, name) => isDeepStrictEqual(chosenSettings(spec)[name], standardOn(spec.kit, settingNamed(name)));
 
 /** The settings the raw `spec` holds, as a value by name; their values are checked by the kit's loader. */
 export const chosenSettings = (spec) => Object.fromEntries(SETTINGS.map(({ name, read }) => [name, read(spec)]).filter(([, value]) => value !== undefined));
@@ -84,14 +86,15 @@ export function notInForce(chosen, text, kit, spec) {
   return SETTINGS.filter((setting) => setting.name in chosen && (config === null || !holds(setting))).map(({ name }) => name);
 }
 
-/** What the build answers on the settings when the configuration of the project, `text`, stays as it is: those of `spec` not in force, and whether it opens the command the owner gave no yes in force to. */
+/** What the build answers on the settings when the configuration of the project, `text`, stays as it is: those of `spec` not in force, the parts of the choice of where the heavy checks run that file does not hold, and whether it opens the command the owner gave no yes in force to. */
 export function besideKept(spec, text) {
   const { settings, kit } = spec;
   const left = notInForce(settings, text, kit, spec);
   const bans = parsed(text)?.liftedBans;
   const opens = mayHave(kit, LIFTED_BANS.name) && Array.isArray(bans) && bans.includes('gh api');
   const answeredYes = settings.liftedBans?.length > 0 && !left.includes('liftedBans');
-  return { ...(left.length === 0 ? {} : { settingsNotApplied: left }), ...(opens && !answeredYes ? { commandLeftOpen: true } : {}) };
+  const heavyRuns = left.includes(RUN_ON) ? { heavyRunsNotApplied: partsLeft(parsed(text), standardOn(kit, settingNamed(RUN_ON)), spec) } : {};
+  return { ...(left.length === 0 ? {} : { settingsNotApplied: left }), ...heavyRuns, ...(opens && !answeredYes ? { commandLeftOpen: true } : {}) };
 }
 
 /** What the document of the team on `kit` says of the number of tasks at once, or null when the spec names none. */

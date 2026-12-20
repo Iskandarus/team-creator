@@ -18,8 +18,25 @@ const checksOf = (checks) => [...listOf(checks?.always), ...listOf(checks?.areas
 /** Whether a check of `checks` says if it stays on this computer, which only a kit with the choice reads. */
 export const hasMarks = (checks) => checksOf(checks).some((check) => check?.local !== undefined);
 
-/** The names of the checks of `checks` marked to stay on this computer, as the kit names them. */
-export const keptHere = (checks) => [...new Set(checksOf(checks).filter((check) => check?.local === true).map(({ name, run }) => name ?? listOf(run).join(' ')))];
+const ALWAYS = 'always';
+
+/** The checks of `checks` by the name the kit gives them, each with its place: the label of its area, or its folder when it has none. */
+function placedChecks(checks) {
+  const placed = (list, place) => listOf(list).map((check) => ({ name: check?.name ?? listOf(check?.run).join(' '), place, isLocal: check?.local === true }));
+  return [...placed(checks?.always, ALWAYS), ...listOf(checks?.areas).flatMap((area) => placed(area?.checks, area?.label || area?.folder))];
+}
+
+/** What each of `rows` is called: its name, and its place too where a check of `all` has that name at another place. */
+const calledAmong = (all, rows) => [...new Set(rows.map(({ name, place }) => (all.some((other) => other.name === name && other.place !== place) ? `${name} (${place})` : name)))];
+
+const marked = (rows) => rows.filter(({ isLocal }) => isLocal);
+const missingIn = (rows, others) => rows.filter(({ name, place }) => !others.some((other) => other.name === name && other.place === place));
+
+/** The checks of `checks` marked to stay on this computer, as the pull request calls them. */
+export function keptHere(checks) {
+  const all = placedChecks(checks);
+  return calledAmong(all, marked(all));
+}
 
 function withoutMarks(checks) {
   const unmarked = (list) => list.map(({ local, ...check }) => check);
@@ -44,17 +61,30 @@ export function cloudOf({ checks, remote, cloudReady }) {
 /** The word a configuration gets for the owner's `choice`: this computer until the cloud is set up. */
 export const runOnWritten = (choice, ready) => (ready === false ? HERE : choice);
 
-/** Whether `config` runs the heavy checks as `spec` has them, in the same cloud and with the same checks on this computer. */
-function holds(config, { standard }, choice, { checks, cloud }) {
-  const unnamed = standard === undefined || config.remote === undefined ? standard : 'hybrid';
-  if ((config.checks?.runOn ?? unnamed) !== runOnWritten(choice, cloud?.ready)) return false;
-  if (choice === HERE) return true;
-  return isDeepStrictEqual(config.remote, cloud.remote) && isDeepStrictEqual(keptHere(config.checks).sort(), keptHere(checks).sort());
+/** Whether the word on where the checks run is another than `word` in `config`, as it stands or once it has the section of `cloud`: a pinned kit, whose `standard` is known, reads a section with no word as hybrid. */
+function isOtherWord(config, standard, word, cloud) {
+  const unnamed = (remote) => (standard === undefined || remote === undefined ? standard : 'hybrid');
+  return [config?.remote, cloud?.remote].some((remote) => (config?.checks?.runOn ?? unnamed(remote)) !== word);
+}
+
+/** The parts of the choice of `spec` that the project's own `config` does not hold, or null when it holds them all: the word, the section of the cloud, the checks it does not mark and those it alone marks. */
+export function partsLeft(config, standard, { settings, checks, cloud }) {
+  const runOn = config === null || isOtherWord(config, standard, runOnWritten(settings[RUN_ON], cloud?.ready), cloud);
+  if (cloud === null) return runOn ? { runOn, remote: false, unmarked: [], onlyThere: [] } : null;
+  const [chosen, held] = [placedChecks(checks), placedChecks(config?.checks)];
+  const called = (rows) => calledAmong([...chosen, ...held], rows);
+  const parts = {
+    runOn,
+    remote: !isDeepStrictEqual(config?.remote, cloud.remote),
+    unmarked: called(missingIn(marked(chosen), marked(held))),
+    onlyThere: called(missingIn(marked(held), marked(chosen))),
+  };
+  return parts.runOn || parts.remote || parts.unmarked.length > 0 || parts.onlyThere.length > 0 ? parts : null;
 }
 
 /** The settings of this choice, as build/spec/settings.mjs describes them. */
 export const HEAVY_RUNS = [
-  { name: RUN_ON, standard: HERE, read: ({ checks }) => checks?.runOn, holds },
+  { name: RUN_ON, standard: HERE, read: ({ checks }) => checks?.runOn, holds: (config, { standard }, choice, spec) => partsLeft(config, standard, spec) === null },
   { name: LOCAL_LIMIT, standard: LOCAL_LIMIT_MINUTES, read: ({ checks }) => checks?.localLimitMinutes },
 ];
 

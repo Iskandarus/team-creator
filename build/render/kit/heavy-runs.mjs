@@ -43,13 +43,15 @@ function inForceLines({ checks, remote, cloudReady }, build, profile) {
   return [checks.runOn === 'cloud' ? ONLY_CLOUD_LINE : hybridLine(checks), cloudLine(remote)];
 }
 
-/** What the project's own configuration lacks of the choice, each with the value the creator would write there. */
-function choiceGiven({ checks, remote, cloudReady }) {
-  const marked = remote === undefined ? [] : codes(keptHere(checks));
+const markOn = (names) => `"local": true on ${codes(names).join(', ')}`;
+
+/** The parts `left` of the choice that the project's own configuration does not hold, each with the value the creator would write there. */
+function choiceGiven({ checks, remote, cloudReady }, left) {
   return [
-    `${RUN_ON}: ${JSON.stringify(runOnWritten(checks.runOn, cloudReady))}`,
-    ...(remote === undefined ? [] : [`remote: ${JSON.stringify(remote)}`]),
-    ...(marked.length === 0 ? [] : [`"local": true on ${marked.join(', ')}`]),
+    ...(left.runOn ? [`${RUN_ON}: ${JSON.stringify(runOnWritten(checks.runOn, cloudReady))}`] : []),
+    ...(left.remote ? [`remote: ${JSON.stringify(remote)}`] : []),
+    ...(left.unmarked.length === 0 ? [] : [markOn(left.unmarked)]),
+    ...(left.onlyThere.length === 0 ? [] : [`no ${markOn(left.onlyThere)} (that file has it)`]),
   ];
 }
 
@@ -58,7 +60,7 @@ export function heavyRunLines(spec, build, profile) {
   if (spec.checks?.runOn === undefined) return [];
   const isLeft = (name) => build?.settingsNotApplied?.includes(name) === true;
   const limit = spec.checks.localLimitMinutes;
-  const left = [...(isLeft(RUN_ON) ? choiceGiven(spec) : []), ...(isLeft(LOCAL_LIMIT) ? [`${LOCAL_LIMIT}: ${JSON.stringify(limit)}`] : [])];
+  const left = [...(isLeft(RUN_ON) ? choiceGiven(spec, build.heavyRunsNotApplied) : []), ...(isLeft(LOCAL_LIMIT) ? [`${LOCAL_LIMIT}: ${JSON.stringify(limit)}`] : [])];
   const choice = isLeft(RUN_ON) ? [] : inForceLines(spec, build, profile);
   const setUp = isLeft(RUN_ON) && spec.cloudReady === false ? [setUpLine(spec.remote, build, profile)] : [];
   const limited = limit === undefined || isLeft(RUN_ON) || isLeft(LOCAL_LIMIT) ? [] : [limitLine(spec)];

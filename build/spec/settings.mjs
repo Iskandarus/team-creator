@@ -8,6 +8,8 @@ const CONFIG = 'autopilot.config.json';
 
 const inFile = (name) => `(\`${name}\` of \`${CONFIG}\`)`;
 
+const AT_ONCE_STEP = 'node scripts/autopilot/skill.mjs tasks-at-once';
+
 const AT_ONCE = {
   name: 'tasks.atOnce',
   standard: DEFAULT_AT_ONCE,
@@ -61,7 +63,7 @@ export function notInForce(chosen, text) {
 /** What the document of the team says of the number of tasks at once, or null when the spec names none. */
 export function tasksAtOnce({ 'tasks.atOnce': number }) {
   if (number === undefined) return null;
-  return { authors: `${number} author${number === 1 ? '' : 's'}`, tasks: `${number} task${number === 1 ? '' : 's'}`, standard: DEFAULT_AT_ONCE };
+  return { authors: `${number} author${number === 1 ? '' : 's'}`, tasks: `${number} task${number === 1 ? '' : 's'}`, standard: DEFAULT_AT_ONCE, step: AT_ONCE_STEP };
 }
 
 /** The pull request's lines on the settings of the raw `spec`, after a `build` that kept or did not find the configuration of the project. */

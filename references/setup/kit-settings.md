@@ -32,6 +32,8 @@ Known limit: the documents of the team are written from the answers, so `docs/wo
 
 `tasks.atOnce` is the number the project starts from. The kit's step `tasks-at-once <number>` sets another one for the project in the kit's own state, at once and with no pull request, and that number wins until `tasks-at-once reset`. So a number the creator's edit changes shows only after the reset when somebody set one before, and the line of the pull request says it.
 
+The step is no item of [the contract](../kit-contract.md#the-contract), since a kit without it is fit for a team, so no template names it: its command comes with the number from `build/spec/settings.mjs`, after the kit was seen to have it.
+
 ## The one command of the sessions
 
 `liftedBans` opens `gh api` to the sessions of the kit's relay, so only the owner's own yes puts it into a spec: no model spec and no recorded run has it, the question recommends no, and a no is recorded as `[]`. It is asked only with the bot channel, since with the chat the autopilot is not run and the answer would change nothing. The deny list of the team's `.claude/settings.json` is the same either way ([what it stops](../../docs/build/team-settings.md#what-the-deny-list-stops)), so four merge spellings of the command stay denied after a yes, and the texts say "little more than the rules stands in the way" and not "nothing". An edit takes the field out, or puts it in, by its pull request; the relay reads it from `origin/main`, so it counts once merged and fetched.

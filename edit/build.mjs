@@ -14,7 +14,7 @@ import { pinnedSeed } from '../build/render/kit/seeds.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { profileIn } from '../build/spec/kit/kit.mjs';
 import { refuseBeforeFetch } from '../build/spec/project/described-kit.mjs';
-import { notInForce } from '../build/spec/settings.mjs';
+import { besideKept } from '../build/spec/settings.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { kitSeeds, refuseNotInstalled } from '../setup/kit-check/named.mjs';
 import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
@@ -172,10 +172,10 @@ export function buildEdit({ raw, root, record, previous }) {
   const kept = memberNames(built);
   const droppedRoles = memberNames(record.spec).filter((name) => !kept.includes(name)).map((name) => ({ name, path: `.claude/agents/${name}.md` }));
   const { written, removed, deleted, edited, hashes } = done;
-  const notApplied = written.includes(CONFIG_FILE) ? [] : notInForce(spec.settings, existsSync(join(root, CONFIG_FILE)) ? readFileSync(join(root, CONFIG_FILE), 'utf8') : '', spec.kit);
+  const keptSettings = written.includes(CONFIG_FILE) ? {} : besideKept(spec, existsSync(join(root, CONFIG_FILE)) ? readFileSync(join(root, CONFIG_FILE), 'utf8') : '');
   return {
     spec: built,
-    result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body', ...described, ...(notApplied.length === 0 ? {} : { settingsNotApplied: notApplied }) },
+    result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body', ...described, ...keptSettings },
     stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base },
   };
 }

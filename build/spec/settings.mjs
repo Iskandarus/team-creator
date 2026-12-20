@@ -60,10 +60,21 @@ function parsed(text) {
   }
 }
 
+const once = (value) => (Array.isArray(value) ? [...new Set(value)] : value);
+
 /** The names of the settings of `chosen` that are not known to be in force on `kit` under the project's own configuration `text`, all of them when it is no configuration. */
 export function notInForce(chosen, text, kit) {
   const config = parsed(text);
-  return SETTINGS.filter((setting) => setting.name in chosen && (config === null || !isDeepStrictEqual(valueIn(config, setting.name) ?? standardOn(kit, setting), chosen[setting.name]))).map(({ name }) => name);
+  return SETTINGS.filter((setting) => setting.name in chosen && (config === null || !isDeepStrictEqual(once(valueIn(config, setting.name)) ?? standardOn(kit, setting), chosen[setting.name]))).map(({ name }) => name);
+}
+
+/** What the build answers on the settings when the configuration of the project, `text`, stays as it is: those of `spec` not in force, and whether it opens the command the owner gave no yes in force to. */
+export function besideKept({ settings, kit }, text) {
+  const left = notInForce(settings, text, kit);
+  const bans = parsed(text)?.liftedBans;
+  const opens = Array.isArray(bans) && bans.includes('gh api');
+  const answeredYes = settings.liftedBans?.length > 0 && !left.includes('liftedBans');
+  return { ...(left.length === 0 ? {} : { settingsNotApplied: left }), ...(opens && !answeredYes ? { commandLeftOpen: true } : {}) };
 }
 
 /** What the document of the team on `kit` says of the number of tasks at once, or null when the spec names none. */
@@ -72,12 +83,15 @@ export function tasksAtOnce({ 'tasks.atOnce': number }, kit) {
   return { authors: `${number} author${number === 1 ? '' : 's'}`, tasks: `${number} task${number === 1 ? '' : 's'}`, standard: standardOn(kit, AT_ONCE), step: AT_ONCE_STEP };
 }
 
+const STILL_OPEN = `- \`gh api\`, the one command that can do anything on GitHub, is still open to the sessions of the autopilot: the project's own \`${CONFIG}\`, which the creator leaves as it is, opens it. To close it, take the field \`liftedBans\` out of that file; it closes once that change is merged and fetched.`;
+
 /** The pull request's lines on the settings of the raw `spec`, after a `build` that kept or did not find the configuration of the project. */
 export function settingLines(spec, build) {
   const chosen = chosenSettings(spec);
   const left = (build?.settingsNotApplied ?? []).filter((name) => name in chosen);
   const inForce = SETTINGS.filter(({ name }) => name in chosen && !left.includes(name)).map((setting) => setting.line(chosen[setting.name], standardOn(spec.kit, setting)));
-  if (left.length === 0) return inForce;
+  const open = build?.commandLeftOpen ? [STILL_OPEN] : [];
+  if (left.length === 0) return [...open, ...inForce];
   const why = (build.removed ?? []).includes(CONFIG) ? `The project removed ${CONFIG}` : `The project's own ${CONFIG} is kept`;
-  return [`- ${why}, so these are not applied: ${left.map((name) => `${name}: ${JSON.stringify(chosen[name])}`).join(', ')}.`, ...inForce];
+  return [`- ${why}, so these are not applied: ${left.map((name) => `${name}: ${JSON.stringify(chosen[name])}`).join(', ')}.`, ...open, ...inForce];
 }

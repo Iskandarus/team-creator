@@ -25,6 +25,7 @@ Whether a kit has a setting is read as text from its files, never run and never 
   - `the kit at <ref or commit> of <source> has no setting <name>, and nothing was written: leave it out of the team spec, or name a kit that has it`
   - `the kit installed in the project has no setting <name>, and nothing was written: the owner updates the kit first, or <name> is left out of the team spec`
 - **The pull request** has `### The settings the owner chose` with a line for each field the spec holds. When the project keeps its own `autopilot.config.json`, or removed it, the answer of the build names under `settingsNotApplied` the settings that file does not hold as chosen, and the section says that they are not applied; one the file holds already is in force and has its usual line. On a kit other than the pinned copy a setting that file does not name counts as not applied.
+- **A command the kept file leaves open** is said in a line of its own, whatever the spec answers on `liftedBans` or when it says nothing: the project's own `autopilot.config.json` then opens `gh api` though no yes of this spec did, and only the owner can close it there. The answer of the build holds `commandLeftOpen` for it. A yes the file holds too has its usual line, also when the file names the command twice, as the loader reads it once.
 
 Known limit: with no `kit` in the spec the setup installs the newest version of the default kit, so an answer equal to the pinned copy's own value is not written and would follow a later version that has another one.
 

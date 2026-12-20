@@ -18,6 +18,9 @@ export const CONFIG = 'autopilot.config.json';
 export const RECORD = '.claude/autopilot-team.lock.json';
 export const CHOSEN = 'The settings the owner chose';
 
+/** The pull request's line on a command the project's own configuration leaves open. */
+export const STILL_OPEN = "- `gh api`, the one command that can do anything on GitHub, is still open to the sessions of the autopilot: the project's own `autopilot.config.json`, which the creator leaves as it is, opens it. To close it, take the field `liftedBans` out of that file; it closes once that change is merged and fetched.";
+
 /** Every setting the creator asks about, in the order its answers list them. */
 export const ASKED = ['tasks.atOnce', 'liftedBans'];
 

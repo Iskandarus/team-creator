@@ -1,12 +1,12 @@
-import { projectWithOrigin, removeTempFolders, tempFolder } from '../../support.mjs';
+import { git, projectWithOrigin, removeTempFolders, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { validConfig } from '../../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { BOARD_TO_COME, withBoard } from '../../../build/render/config.mjs';
-import { mergedProject, sectionText } from '../../edit/support.mjs';
+import { mergedProject } from '../../edit/support.mjs';
 import { fakeKit } from '../../setup/kit-check/support.mjs';
-import { CHOSEN, CONFIG, OWNERS_KIT, assertStopped, installWithout, proposedTeam, ranMarker, specWith, without } from './support.mjs';
+import { CONFIG, OWNERS_KIT, STILL_OPEN, assertStopped, chosenIn, installWithout, projectWithConfig, proposedTeam, ranMarker, specWith, without } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -18,7 +18,6 @@ const CLOSED = '- `gh api` in the sessions of the autopilot: closed, as the kit 
 let usual;
 const usualTeam = () => (usual ??= proposedTeam(specWith()));
 const differing = (texts) => [...texts].filter(([path, text]) => text !== usualTeam().texts.get(path)).map(([path]) => path);
-const chosenIn = (body) => sectionText(body, CHOSEN).split('\n').filter(Boolean).slice(1);
 
 for (const liftedBans of [['gh api'], ['gh api', 'gh api']]) {
   test(`TC-lifted-bans-01 a yes opens the one command in the configuration and changes no other permission: ${JSON.stringify(liftedBans)}`, () => {
@@ -58,6 +57,22 @@ for (const [liftedBans, line] of REFUSED) {
     assertStopped(specWith({ liftedBans }), line);
   });
 }
+
+/** The pull request's lines on the settings after a first build of `spec` that keeps a configuration with `liftedBans`. */
+function chosenBesideKept(spec, liftedBans) {
+  const project = projectWithConfig(usualTeam(), { liftedBans });
+  const { repo, body } = proposedTeam(spec, project);
+  assert.equal(git(['show', `creator/build-team:${CONFIG}`], repo), git(['show', `origin/main:${CONFIG}`], repo));
+  return chosenIn(body);
+}
+
+test('TC-lifted-bans-07 (b) a first build that keeps a configuration with the command open says so, though the spec says nothing of it', () => {
+  assert.deepEqual(chosenBesideKept(specWith(), ['gh api']), [STILL_OPEN]);
+});
+
+test('TC-lifted-bans-07 (c) a kept configuration that names the command twice holds the yes of the owner', () => {
+  assert.deepEqual(chosenBesideKept(specWith(YES), ['gh api', 'gh api']), [OPEN]);
+});
 
 const newMarker = () => join(tempFolder('lifted-bans-marker-'), 'marker');
 

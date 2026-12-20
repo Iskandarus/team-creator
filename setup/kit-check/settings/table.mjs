@@ -9,7 +9,7 @@ const step = (name) => ({ kind: 'step', path: SKILL, name });
 /** The settings in the order every answer lists them; `needs` is the capability a setting has no use without. */
 export const KIT_SETTINGS = [
   { name: 'tasks.atOnce', items: [read('tasks'), step('tasks-at-once')], needs: 'worktrees' },
-  { name: 'liftedBans', items: [read('liftedBans')] },
+  { name: 'liftedBans', items: [read('liftedBans')], needs: 'longRuns' },
 ];
 
 export const SETTING_NAMES = KIT_SETTINGS.map(({ name }) => name);

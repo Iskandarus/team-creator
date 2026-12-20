@@ -7,7 +7,7 @@ Some settings of `autopilot.config.json` change how the owner works with the tea
 | Setting | What the kit's files hold when it has it | Used only with |
 | --- | --- | --- |
 | `tasks.atOnce` | `'tasks'` in `scripts/autopilot/config/load.mjs`, and the step `tasks-at-once` of `scripts/autopilot/skill.mjs` | `worktrees`: without them the tasks run one at a time |
-| `liftedBans` | `'liftedBans'` in `scripts/autopilot/config/load.mjs` | - |
+| `liftedBans` | `'liftedBans'` in `scripts/autopilot/config/load.mjs` | `longRuns`: without them there are no sessions to open the command to |
 
 Whether a kit has a setting is read as text from its files, never run and never told from its tag: an owner may name an older tag, a fork or another kit. A kit whose profile does not name the default loader has none of them.
 

@@ -6,7 +6,7 @@ import { mergedProject } from '../../edit/support.mjs';
 import { forkKit } from '../../setup/kit-check/named-kit.mjs';
 import { PINNED_TAG, fakeKit } from '../../setup/kit-check/support.mjs';
 import { profileFile, shippedProfile } from '../../setup/kit-profile/support.mjs';
-import { markedLoop, specOn } from '../described-kit/support.mjs';
+import { forkSpec, markedLoop, specOn } from '../described-kit/support.mjs';
 import { ASKED, OWNERS_KIT, assertStopped, buildWith, installWithout, listed, ranMarker, specWith, without } from './support.mjs';
 
 after(removeTempFolders);
@@ -106,4 +106,13 @@ test('a kit whose tasks run one at a time has no number of tasks at once', () =>
   const { repo } = projectWithOrigin();
 
   assert.deepEqual(listed(repo, ['--profile', profileFile({ ...profile, capabilities })]), { status: 0, ok: true, settings: others(CUT), lacks: CUT });
+});
+
+test('TC-lifted-bans-08 a kit without long runs has no command to open for them', () => {
+  const kit = forkKit();
+  const spec = forkSpec(kit, { longRuns: 'lacks' });
+  const { repo } = projectWithOrigin();
+
+  assert.deepEqual(listed(repo, ['--profile', profileFile(spec.kit.profile)]), { status: 0, ok: true, settings: others(['liftedBans']), lacks: ['liftedBans'] });
+  assertStopped({ ...spec, liftedBans: ['gh api'] }, kitLine('v3', kit.url, 'liftedBans'), { repo });
 });

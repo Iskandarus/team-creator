@@ -38,7 +38,7 @@ const WITH_LINE = [AT_ONCE, LIFTED_BANS];
 const SETTINGS = [...WITH_LINE, ...HEAVY_RUNS];
 
 /** The value `kit`, as a spec names it, takes without the setting; undefined for a kit other than the pinned one, whose own value the creator does not know. */
-export const standardOn = (kit, { standard }) => (isPinnedKit(kit ?? null) ? standard : undefined);
+const standardOn = (kit, { standard }) => (isPinnedKit(kit ?? null) ? standard : undefined);
 
 export const SETTING_FIELDS = WITH_LINE.map(({ name }) => name.split('.')[0]);
 

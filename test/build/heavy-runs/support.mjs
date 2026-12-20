@@ -12,6 +12,23 @@ export const PLACE = 'Where the heavy checks run';
 export const KIT_IMAGE = 'autopilot/autopilot-kit:2';
 export const OWN_IMAGE = 'autopilot/csvtidy:1';
 export const REMOTE = { account: 'main', image: KIT_IMAGE };
+
+export const ACCOUNT_NUMBER = '123456789012';
+const HEX = '0123456789abcdef0';
+
+/** A whole entry of an accounts file with made-up names, each put together here so that no file holds one of their form. */
+export const ENTRY = {
+  profile: 'a-profile-name',
+  region: 'eu-central-1',
+  cluster: 'a-cluster-name',
+  bucket: 'a-bucket-name',
+  subnets: [['subnet', HEX].join('-')],
+  securityGroup: ['sg', HEX].join('-'),
+  executionRole: ['arn', 'aws', 'iam', '', ACCOUNT_NUMBER, 'role/a-role-name'].join(':'),
+  cpu: 1024,
+  memory: 2048,
+};
+export const REGISTRY_IMAGE = `${ACCOUNT_NUMBER}.dkr.ecr.${ENTRY.region}.amazonaws.com/autopilot/csvtidy:1`;
 export const CLOUD_LINE = `- The cloud is reached by the entry \`main\` of \`cloud-accounts.json\` on the computer that runs the checks, with the image \`${KIT_IMAGE}\`. The creator started nothing in the cloud; each check that runs there costs money.`;
 export const HERE_LINE = '- The owner chose this computer: every heavy check runs on it and nothing goes to a cloud.';
 

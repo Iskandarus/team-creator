@@ -9,17 +9,13 @@ import { swap } from '../../setup/kit-check/support.mjs';
 import { ASKED, assertStopped, without } from '../kit-settings/support.mjs';
 import { profileFile } from '../../setup/kit-profile/support.mjs';
 import { forkSpec } from '../described-kit/support.mjs';
-import { cloudSpec, listedWith } from './support.mjs';
+import { ACCOUNT_NUMBER, ENTRY, cloudSpec, listedWith } from './support.mjs';
 
 after(removeTempFolders);
 
 const GUIDE = '.claude/skills/autopilot/references/remote-checks.md';
 const TITLE = /^# Remote checks on (.+)$/m;
 const OWNED = ['build/', 'edit/', 'setup/', 'templates/', 'references/', 'guide.md', 'SKILL.md'];
-const ENTRY = {
-  profile: 'a-profile-name', region: 'eu-central-1', cluster: 'a-cluster-name', bucket: 'a-bucket-name', subnets: ['subnet-0123456789abcdef0'],
-  securityGroup: 'sg-0123456789abcdef0', executionRole: 'arn:aws:iam::123456789012:role/a-role-name', cpu: 1024, memory: 2048,
-};
 
 const guide = () => readFileSync(join(KIT, GUIDE), 'utf8').replace(/\r\n/g, '\n');
 const pinnedName = () => TITLE.exec(guide())[1];
@@ -74,7 +70,7 @@ test('TC-heavy-runs-05 the entry of the account is checked on this computer, and
   const wrong = answered();
   assert.deepEqual([wrong.status, wrong.answer.account], [0, { name: 'main', ok: false, reason: 'cloud-accounts.json: main.bucket is missing or not of its form.' }]);
 
-  const values = [...Object.values(ENTRY).flat().filter((value) => typeof value === 'string'), '123456789012', 'A-Bucket-Name'];
+  const values = [...Object.values(ENTRY).flat().filter((value) => typeof value === 'string'), ACCOUNT_NUMBER, 'A-Bucket-Name'];
   for (const { text } of [missing, whole, wrong]) assert.deepEqual(values.filter((value) => text.includes(value)), []);
 });
 
@@ -87,10 +83,10 @@ test('TC-heavy-runs-05 no file of the creator holds the name of the cloud', () =
 });
 
 test('a name of an account that is not of its form is not repeated', () => {
-  const { text, answer } = listedWith(['--account', '123456789012']);
+  const { text, answer } = listedWith(['--account', ACCOUNT_NUMBER]);
 
   assert.deepEqual(answer.account, { ok: false, reason: 'autopilot.config.json: remote.account is missing or not of its form.' });
-  assert.ok(!text.includes('123456789012'));
+  assert.ok(!text.includes(ACCOUNT_NUMBER));
 });
 
 test('a kit whose profile lacks the checks in the cloud offers none, whatever its file says', () => {

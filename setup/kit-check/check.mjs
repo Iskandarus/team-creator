@@ -39,6 +39,12 @@ export function present({ kit, seeds }, { kind, path }) {
   return kit.has(path);
 }
 
+/** What the files of `kit`, a map of path to entry, lack of `item`: its path when there is no such file, the whole item when the file does not hold it, undefined when nothing is lacked. */
+export function lackOf(kit, item) {
+  if (!present({ kit }, item)) return item.path;
+  return item.name === undefined || holdsInside(kit.get(item.path), item) ? undefined : item.item;
+}
+
 /** The items of the contract the kit read by `readTag` lacks, in the contract's order; nothing inside a missing file is named. */
 export function missingItems(fetched) {
   const missing = [];

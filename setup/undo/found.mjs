@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { linkedParent } from '../install/command/instructions/held.mjs';
 import { copyTo, dropFolder, filesIn, kindAt, nameOf, sameAt } from './files.mjs';
+import { fromGit } from './git/index.mjs';
 
 const FOUND = 'creator-found-';
 const NAME_LENGTH = 12;
@@ -40,32 +41,45 @@ const tried = (work) => {
   }
 };
 
-/** What an undo of the project at `root` finds, in a folder of its git folder `common` made with the first of it. */
+/** What an undo of the project at `root` finds, in a folder of its git folder `common` made with the first of it; the first bytes found at a path are never replaced. */
 export function foundCopies(root, common) {
   const copied = new Set();
   const taken = new Set();
   let folder;
+  let written = false;
   const at = (path) => join((folder ??= mkdtempSync(join(common, FOUND))), path);
+  const holds = (path) => copied.has(path) || taken.has(path);
+  const holdsNow = (path) => holds(path) && sameAt(at(path), join(root, path));
 
-  const keepCopy = (path) => {
+  const mustBeFirst = (path) => {
+    if (holds(path)) throw new Error(`${path} changed again after its bytes were kept`);
+  };
+
+  const copy = (path) => {
     const file = join(root, path);
-    if (copied.has(path) && sameAt(at(path), file)) return;
+    mustBeFirst(path);
     rmSync(at(path), { force: true });
     copyTo(file, at(path));
     if (!sameAt(at(path), file)) throw new Error(`${path} changed while it was copied`);
+  };
+
+  const keepCopy = (path) => {
+    if (holdsNow(path) || (written && fromGit(root, path))) return;
+    copy(path);
     copied.add(path);
   };
 
   const move = (path) => {
+    if (!holdsNow(path)) mustBeFirst(path);
     mkdirSync(dirname(at(path)), { recursive: true });
     try {
       renameSync(join(root, path), at(path));
     } catch (error) {
       if (error.code !== 'EXDEV') throw error;
-      keepCopy(path);
-      copied.delete(path);
+      if (!holds(path)) copy(path);
       rmSync(join(root, path), { force: true });
     }
+    copied.delete(path);
     taken.add(path);
   };
 
@@ -83,6 +97,10 @@ export function foundCopies(root, common) {
     copy: (path) => keeping(path, keepCopy),
     /** Moves what lies at `path` out of the project; answers whether it went. */
     take: (path) => keeping(path, move),
+    /** Says that git writes files of the project from now on, so that its bytes at a path are no find. */
+    gitWrites() {
+      written = true;
+    },
     /** Drops each copy of bytes that are in the project still and names the folder by what is left; answers the folder, the paths whose bytes it keeps (`back`) and those moved there (`away`), or null for none. */
     settle() {
       if (folder === undefined) return null;

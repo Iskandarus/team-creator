@@ -1,8 +1,8 @@
 // The folders in the git folder of a project where a setup keeps what it must not lose, the copy of the owner's files (`creator-ignored-*`) and the bytes an undo found (`creator-found-*`), and the projects and stand-ins of a setup that leaves them.
 
-import { commonDir, filesUnder, git } from '../../../support.mjs';
+import { commonDir, filesUnder, git, tempFolder } from '../../../support.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { installing } from '../../command-kit/instructions/support.mjs';
@@ -25,6 +25,19 @@ export const PUT_BACK = (path, folder) => `The setup put back ${path}, which cha
 
 /** The line of a setup that took the new file `path` away into `folder`. */
 export const TOOK_AWAY = (path, folder) => `The setup took away ${path}, which appeared while the kit's installer ran and is no file of the kit, and keeps it in ${folder}: the owner takes out what is theirs and removes the folder, which stops no later run.`;
+
+/** Whether this account may make a link to a file. */
+function makesLinks() {
+  try {
+    symlinkSync('a.md', join(tempFolder('links-'), 'link'));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Why a test of links to files is skipped, or false. */
+export const NO_LINKS = makesLinks() ? false : 'this account may make no link';
 
 const inGit = (repo, prefix) => readdirSync(commonDir(repo)).filter((name) => name.startsWith(prefix)).map((name) => join(commonDir(repo), name));
 

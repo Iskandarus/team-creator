@@ -1,5 +1,5 @@
 import { git, removeTempFolders, tempFolder } from '../../../support.mjs';
-import { MINE, SAVED, textsIn } from './support.mjs';
+import { MINE, NO_LINKS, SAVED, textsIn } from './support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,18 +12,6 @@ import { flagAll, repoHolding, textAt } from '../../command-kit/instructions/sup
 import { NOTES } from '../support.mjs';
 
 after(removeTempFolders);
-
-/** Whether this account may make a link to a file. */
-function makesLinks() {
-  try {
-    symlinkSync('a.md', join(tempFolder('links-'), 'link'));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const NO_LINKS = makesLinks() ? false : 'this account may make no link';
 
 test('a link is kept and put back as a link, and what is found in its place is kept, with nothing written through either', { skip: NO_LINKS }, () => {
   const repo = repoHolding(new Map([['target.md', 'target\n'], ['other.md', 'other\n']]));
@@ -108,7 +96,7 @@ test('an undo leaves the files of a changed submodule where they are', () => {
   assert.equal(existsSync(join(sub, '.git')), true);
 });
 
-test('an undo that cannot tell which tracked files changed writes over none of them', () => {
+test('TC-flagged-bytes-copy-08 an undo that cannot tell which tracked files changed writes over none of them', () => {
   const { repo, sub } = repoWithSubmodule();
 
   const { failed } = undoneAfter(repo, () => {
@@ -132,4 +120,22 @@ test('whatever the way of install, a flagged file an undo cannot put back keeps 
 
   assert.deepEqual([failed, kept.paths, textsIn(kept.folder)], [[`put back ${NOTES}`], [NOTES], { [NOTES]: '# Notes\n' }]);
   assert.equal(textAt(repo, 'docs'), SAVED);
+});
+
+test('an undo keeps the first bytes it found at a path, whatever lies there later, and takes the bytes git wrote there for no find', () => {
+  const repo = repoHolding(new Map([['.gitattributes', '* text eol=crlf\n'], ['a.md', 'a\n'], ['b.md', 'b\n']]));
+  const { found, settle } = copiesOf(repo);
+  for (const path of ['a.md', 'b.md']) {
+    writeFileSync(join(repo, path), SAVED);
+    assert.equal(found.copy(path), true);
+  }
+  found.gitWrites();
+  writeFileSync(join(repo, 'a.md'), 'a\r\n');
+  writeFileSync(join(repo, 'b.md'), MINE);
+
+  assert.deepEqual([found.copy('a.md'), found.copy('b.md'), found.take('b.md')], [true, false, false]);
+
+  const folder = /in (\S+): the owner/.exec(settle().lines[0])[1];
+  assert.deepEqual(textsIn(folder), { 'a.md': SAVED, 'b.md': SAVED });
+  assert.equal(textAt(repo, 'b.md'), MINE);
 });

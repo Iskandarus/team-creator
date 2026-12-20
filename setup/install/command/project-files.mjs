@@ -2,9 +2,9 @@
 
 import { lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { tryGit } from '../../../build/git.mjs';
 import { SetupError } from '../../state.mjs';
 import { kindAt } from '../../undo/files.mjs';
+import { differingIn } from '../../undo/git/index.mjs';
 import { ignoredFiles } from '../../undo/kept.mjs';
 
 /** Every file and link under `root` but git's own folders, by its path, with its kind, size, time of change and mode. */
@@ -34,11 +34,7 @@ export function differences(before, after) {
 }
 
 /** The tracked files of `root` whose content git sees differ from HEAD, a stat alone no change. */
-export function differingFromHead(root) {
-  const status = tryGit(['status', '--porcelain=v1', '-z', '--untracked-files=no', '--no-renames'], root);
-  if (!status.ok) throw new Error(`git status failed: ${status.stderr}`);
-  return new Set(status.raw.split('\0').filter(Boolean).map((entry) => entry.slice(3)));
-}
+export const differingFromHead = (root) => new Set(differingIn(root).keys());
 
 /** Runs `copy` for `path`, and stops the setup before the kit's installer starts when the copy could not be written. */
 function mustCopy(path, copy) {

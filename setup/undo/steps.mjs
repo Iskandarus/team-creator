@@ -8,6 +8,7 @@ import { removed } from '../install/manifest/paths.mjs';
 import { listedAbove, namedPaths } from '../state.mjs';
 import { copiesOf } from './copies.mjs';
 import { filesIn, kindAt } from './files.mjs';
+import { comparedAnew } from './git/index.mjs';
 import { kitsIn } from './wrote.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
@@ -83,6 +84,13 @@ function secureFlagged(root, flagged, risked, copies) {
   }
 }
 
+/** Has git compare the files of `root` put back by their bytes, whatever the undo could do before; one it cannot tell of stays changed for git. */
+function lookedAtAnew(root, gitOk) {
+  try {
+    comparedAnew(root, gitOk);
+  } catch {}
+}
+
 const nothing = () => [];
 
 /** Puts the project back on `base` as the setup branch found it. `undo` holds what the setup and the install left: `fresh`, the paths that were not on disk before, `flagged`, the flagged files as the setup read them last, `atRisk`, those of them the kit or its installer could have written, `wrote`, `shipped` and `changed`, which tell the kit's bytes from others, and the steps that put back the git folder (`gitBack`), the index flags the installer set (`flagsOff`) or cleared (`flagsOn`, again after the switch, which drops the one of an entry it replaces), the files its way kept (`putBack`) and what the switch leaves (`afterSwitch`). Answers the steps that failed, `listed`, the paths those steps name in short, each once, and whether the branch is gone. */
@@ -104,14 +112,17 @@ export function undoSteps(root, base, undo, before, gitOk) {
   const isKits = kitsIn(root, undo);
   const stuck = fresh.filter((path) => !takenAway(root, path, undo, { before, isKits, copies }));
   const left = trackedLeft(root, undo, isKits, copies, failed);
+  copies.found.gitWrites();
   if (left === null || !trackedBack(root, flagged, gitOk, left)) failed.push('put back the tracked files');
   const flagOk = refusedOnce(gitOk);
   failed.push(...flagsOn(flagOk, listed), ...(left ?? []).map((path) => `put back ${path}`));
   if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
   listed.push(...listedAbove(stuck));
   failed.push(...putBack());
+  lookedAtAnew(root, gitOk);
   const switched = step(switchTo(base), `switch back to ${base}`);
   failed.push(...afterSwitch(switched), ...flagsOn(flagOk, listed), ...flaggedBack(root, flagged, risked, copies));
+  lookedAtAnew(root, gitOk);
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
   return { failed: [...new Set(failed)], listed: [...new Set(listed)], branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
 }

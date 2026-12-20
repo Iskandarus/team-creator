@@ -15,12 +15,12 @@ after(removeTempFolders);
 const SCRIPT = 'scripts/autopilot/leftovers/leftovers.mjs';
 const HEADING = 'Temporary files';
 const REFUSED = 'Name each path `done` left as refused in the hand-back, and in a Failure block.';
-const DONE = `node ${SCRIPT} done <path>`;
+const DONE = `node ${SCRIPT} done "<path>"`;
 const USUAL = 'Usually these are the QA folder or clone, a throwaway project with its APPDATA and home folders, the transcript folder a throwaway Claude Code session left under `~/.claude/projects/`, and evidence for the owner, added with `--keep "<why>"`.';
 const BASH = { reviewer: 'and for the checks and the ledger named below', 'test-designer': 'git reads (`git log`, `git show`, `git grep`) and the ledger named below only' };
 
-const addFor = (project) => `node ${SCRIPT} add <path> --holder <session> --agent "<role task>" --project ${project} --why "<what for>"`;
-const bodyFor = (project, place, usual = '') => `Record each file or folder you make outside ${place} at once: \`${addFor(project)}\`.${usual} Remove it after the work, then close it: \`${DONE}\`. ${REFUSED}`;
+const addFor = (project) => `node ${SCRIPT} add "<path>" --holder <session> --agent "<role task>" --project ${project} --why "<what for>"`;
+const bodyFor = (project, place, usual = '') => `Record each file or folder you make outside ${place} at once: \`${addFor(project)}\`.${usual} ${usual === '' ? 'Remove it' : 'Remove each one added without `--keep`'} after the work, then close it: \`${DONE}\`. ${REFUSED}`;
 const bodyOf = (text) => sectionOf(text, HEADING).split('\n').slice(1).join('\n').trim();
 
 test('TC-leftovers-ledger-01 every agent records its leftovers in the ledger under the name of the repository, right before Failure', () => {

@@ -96,7 +96,7 @@ The working memory of the task is {{#if kit.has.worktrees}}`<worktree>/{{notesFi
 {{#if kit.own.leftovers}}
 ## Temporary files
 
-Record each file or folder you make outside your scratchpad and {{#if kit.has.worktrees}}the task's worktree{{else}}the main checkout{{/if}} at once: `node scripts/autopilot/leftovers/leftovers.mjs add <path> --holder <session> --agent "<role task>" --project {{project.repositoryName}} --why "<what for>"`. Remove it after the work, then close it: `node scripts/autopilot/leftovers/leftovers.mjs done <path>`. Name each path `done` left as refused in the hand-back, and in a Failure block.
+Record each file or folder you make outside your scratchpad and {{#if kit.has.worktrees}}the task's worktree{{else}}the main checkout{{/if}} at once: `node scripts/autopilot/leftovers/leftovers.mjs add "<path>" --holder <session> --agent "<role task>" --project {{project.repositoryName}} --why "<what for>"`. Remove it after the work, then close it: `node scripts/autopilot/leftovers/leftovers.mjs done "<path>"`. Name each path `done` left as refused in the hand-back, and in a Failure block.
 {{/if}}
 
 ## Failure

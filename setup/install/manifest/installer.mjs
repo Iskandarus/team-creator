@@ -39,7 +39,7 @@ function kitPaths(root, out) {
 export function installByManifest(root, { source, tag, commit, snapshot, ships }, before, undo) {
   mustNotBeIgnored(root, ships?.kit ?? []);
   const stateLine = stateLinePaths(root);
-  undo.putBack = holdStateLine(root, stateLine);
+  undo.afterSwitch = holdStateLine(root, stateLine);
   const { code, out, err } = runInstaller(root, source, tag, snapshot);
   if (code !== 0) throw new SetupError(err.join(' '));
   Object.assign(undo, installedPaths(root, out, before, stateLine));

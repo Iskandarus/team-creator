@@ -7,6 +7,7 @@ import { placeCopy } from '../../../.kit/kit/scripts/autopilot/resources/machine
 import { MANIFEST_FILE, classify, readManifest } from '../../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
 import { CLONE, KIT, filesUnder, specOf, tempFolder } from '../../support.mjs';
 import { mergedOn } from '../copied-kit/support.mjs';
+import { ownersHook } from '../flagged/support.mjs';
 import { LOADER } from '../kit-check/named-kit.mjs';
 import { PINNED_TAG, fakeKit, swap } from '../kit-check/support.mjs';
 import { namedSetup } from '../named-kit/support.mjs';
@@ -43,6 +44,9 @@ export function commitIgnores(repo, text) {
   git(['push', '-q', 'origin', 'main'], repo);
   return git(['rev-parse', 'main'], repo);
 }
+
+/** Has git of `repo` refuse each commit whose message starts a line with `words`, and no other. */
+export const refuseCommit = (repo, words) => ownersHook(repo, 'commit-msg', `if grep -q "^${words}" "$1"; then exit 1; fi`);
 
 /** The pinned kit's files, path to bytes. */
 function pinnedFiles() {

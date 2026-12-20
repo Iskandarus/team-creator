@@ -1,6 +1,6 @@
-import { IGNORE_FILE, STATE_LINE, commitIgnores, ownersProject, ownersSetup } from './support.mjs';
+import { IGNORE_FILE, STATE_LINE, commitIgnores, ownersProject, ownersSetup, refuseCommit } from './support.mjs';
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { after, before, test } from 'node:test';
@@ -62,14 +62,6 @@ const WITHOUT_THE_LINE = [
   ['(b) no .gitignore', null],
 ];
 
-/** Makes a hook of `repo` that refuses the kit commit and no other. */
-function refuseKitCommit(repo) {
-  const hook = join(repo, '.git', 'hooks', 'commit-msg');
-  mkdirSync(join(repo, '.git', 'hooks'), { recursive: true });
-  writeFileSync(hook, '#!/bin/sh\nif grep -q "^Install the autopilot kit" "$1"; then exit 1; fi\n');
-  chmodSync(hook, 0o755);
-}
-
 for (const [name, ignores] of WITHOUT_THE_LINE) {
   test(`TC-kit-pin-v14-03 the line of the state folder the install adds is in the kit commit: ${name}`, async () => {
     const { repo } = ownersProject(source);
@@ -95,7 +87,7 @@ for (const [name, ignores] of WITHOUT_THE_LINE) {
   test(`TC-kit-pin-v14-03 a kit commit that fails leaves .gitignore as it was: ${name}`, async () => {
     const { repo } = ownersProject(source);
     const main = commitIgnores(repo, ignores);
-    refuseKitCommit(repo);
+    refuseCommit(repo, 'Install the autopilot kit');
 
     const result = await runSetup(repo, ownersSetup(source).env);
 

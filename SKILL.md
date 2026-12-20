@@ -56,7 +56,7 @@ A kit of another shape, or one without tags, is named with a `profile`, the desc
 
 ## The summary and the go
 
-Show the summary in the shape the guide gives: every role with the reason it is there, the testers, the choices not taken with their reasons, the language, where the questions will reach the owner, who merges, the secrets by name and the first tasks, and on a kit other than the default one what it has, what it lacks with what is done instead, and what it has beyond. Then ask in one line whether to build it. Change it and show it again until the owner says go.
+Show the summary in the shape the guide gives: every role with the reason it is there, the testers, the choices not taken with their reasons, the language, where the questions will reach the owner, who merges, the secrets by name and the first tasks, the settings of the kit the owner was asked about and those the kit does not have, and on a kit other than the default one what it has, what it lacks with what is done instead, and what it has beyond. Then ask in one line whether to build it. Change it and show it again until the owner says go.
 
 ## After the go
 

@@ -11,12 +11,14 @@ Some settings of `autopilot.config.json` change how the owner works with the tea
 
 Whether a kit has a setting is read as text from its files, never run and never told from its tag: an owner may name an older tag, a fork or another kit. A kit whose profile does not name the default loader has none of them.
 
+Known limit: a kit that has a setting but names it in another file than these is taken for one without it; the field is left out of the spec and the owner sets it in `autopilot.config.json` by hand.
+
 - **Which kit is looked at.** With no `kit` in the spec, or with the default kit at the pinned tag, the creator's own `.kit/`, with nothing fetched. With another kit, that kit at its tag or commit, in the files the check of the kit has read; the default kit at another tag is fetched only when the spec holds one of these fields. In addition the kit installed in the project, when `HEAD` holds `autopilot-kit.lock.json`: its loader and its `skill.mjs` on `HEAD`.
 - **Why the installed one too.** Its loader refuses a field it does not know, so a field written for a newer kit would stop the project's autopilot from the merge on until the owner updates the kit.
 
 ## Before the questions
 
-`node setup/kit-check/settings/list.mjs --target <project>` prints one line of JSON, `{"ok":true,"settings":[...],"lacks":[...]}`, the settings the kit has and the ones it or the installed kit lacks. `--from <source> --ref <tag>` names another kit and `--profile <file>` a described one; none of them is the pinned kit. When the kit cannot be read it prints `{"ok":false,"reason":...}` and exits 1. It is a command of its own, beside `check.mjs` and `describe.mjs`, whose answers say whether a kit is fit and what its profile names.
+`node setup/kit-check/settings/list.mjs --target <project>` prints one line of JSON, `{"ok":true,"settings":[...],"lacks":[...]}`, the settings the kit has and the ones it or the installed kit lacks. `--from <source> --ref <tag>` names another kit and `--profile <file>` a described one; with neither, the pinned kit is read. When the kit cannot be read it prints `{"ok":false,"reason":...}` and exits 1. It is a command of its own, beside `check.mjs` and `describe.mjs`, whose answers say whether a kit is fit and what its profile names.
 
 ## In the build and the edit
 

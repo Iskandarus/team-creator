@@ -1,14 +1,15 @@
-// The stop before any write at a path the setup is about to write that the clone marks for git to take as unchanged, skip-worktree or assume-unchanged, and the one right after an install that wrote over such a file all the same.
+// The stop before any write at a path the setup is about to write that the clone marks for git to take as unchanged, skip-worktree or assume-unchanged, and the one once its branch is made at such a path marked since or written by the install all the same.
 
-import { lstatSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LOCK_FILE, TEAM_RECORD, onDisk } from '../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { headBytes } from '../../build/git.mjs';
-import { byCodePoint, folded } from '../kit-check/profile/project/places.mjs';
+import { byCodePoint } from '../kit-check/profile/project/places.mjs';
 import { SetupError, listedAbove, namedPaths } from '../state.mjs';
 import { flaggedPaths } from './command/tracked/flagged.mjs';
+import { stepsIn } from './reach.mjs';
 
-/** The stop at an install that wrote over a flagged file, which a second run meets before any write. */
+/** The stop at a write over a flagged file on the setup branch, which a second run meets before any write. */
 class FlaggedFilesWritten extends SetupError {
   secondRun = 'stops until the flag is cleared';
 }
@@ -45,37 +46,25 @@ export function writtenPaths(root, { files, ships = { kit: [], seeds: [] } }, { 
   return [...boardFiles(root, boardFile), ...(files === undefined ? ships.kit : files.keys()), ...seeds, LOCK_FILE, ...(taskFile === null ? [] : [taskFile])];
 }
 
-/** The identity of the file at `path` of `root` as `stat` finds it, undefined for none. */
-function fileAt(stat, root, path) {
-  try {
-    const { dev, ino } = stat(join(root, path), { bigint: true });
-    return `${dev} ${ino}`;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Whether the file system of `root` finds git's own entry by its name in capitals. */
-function ignoresCase(root) {
-  const found = fileAt(lstatSync, root, '.git');
-  return found !== undefined && found === fileAt(lstatSync, root, '.GIT');
-}
-
-const foldersOn = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
-
-/** The paths among `flagged`, as git names them, that a write to the paths `written` of `root` reaches, in code-point order: the same name, or the same file on disk by another name or through a link; and of those absent from the disk the same name as the file system takes it, or a file that stands where the other needs a folder, whose entry git drops. */
-export function flaggedAmong(root, flagged, written) {
+/** The paths among `flagged`, as git names them, that a write in `root` reaches, whatever stands on disk, in code-point order: those at the place of a path of `written`, which a write follows a link to, or of `made`, what an install left there, a link its own; those where such a path has a folder on the way; and those with a folder on the way where such a path is a file. */
+export function flaggedAmong(root, flagged, written, made = []) {
   if (flagged.length === 0) return [];
-  const exact = new Set(written);
-  const files = new Set(written.flatMap((path) => [fileAt(lstatSync, root, path), fileAt(statSync, root, path)]).filter(Boolean));
-  const nameOf = ignoresCase(root) ? folded : (path) => path;
-  const names = new Set(written.map(nameOf));
-  const folders = new Set([...names].flatMap(foldersOn));
-  const collides = (name) => names.has(name) || folders.has(name) || foldersOn(name).some((folder) => names.has(folder));
+  const stepsOf = stepsIn(root);
+  const files = new Set();
+  const folders = new Set();
+  const write = (path, follows) => {
+    const steps = stepsOf(path);
+    const file = steps.pop();
+    files.add(file.at);
+    if (follows && !file.folder) files.add(file.leads);
+    for (const { at, leads } of steps) folders.add(at).add(leads);
+  };
+  for (const path of written) write(path, true);
+  for (const path of made) write(path, false);
   const reached = (path) => {
-    if (exact.has(path)) return true;
-    const file = fileAt(lstatSync, root, path);
-    return file === undefined ? collides(nameOf(path)) : files.has(file);
+    const steps = stepsOf(path);
+    const { at } = steps.pop();
+    return files.has(at) || folders.has(at) || steps.some((step) => files.has(step.at) || (step.folder && files.has(step.leads)));
   };
   return flagged.filter(reached).sort(byCodePoint);
 }
@@ -86,8 +75,8 @@ export function refuseFlagged(root, written, nothing = 'nothing was written') {
   if (paths.length > 0) throw new SetupError(`the setup writes ${namedPaths(paths)}, ${MARKED}, and ${nothing}; the owner sets bytes of their own there aside, clears the flag with git update-index --no-skip-worktree <path> or git update-index --no-assume-unchanged <path>, and runs the setup again`, listedAbove(paths));
 }
 
-/** Stops, before anything of the kit is staged, at the flagged files of the project at `root` that the install of the kit wrote at `written`. */
-export function refuseFlaggedWritten(root, written) {
-  const paths = flaggedAmong(root, flaggedPaths(root), written);
-  if (paths.length > 0) throw new FlaggedFilesWritten(`the install of the kit wrote over ${namedPaths(paths)}, ${MARKED}, and the setup takes no such file`, listedAbove(paths));
+/** Stops, once the setup branch is made, at the flagged files of the project at `root` that a write to `written` reaches, before it or after, or the install of the kit at `made`. */
+export function refuseFlaggedWritten(root, written, made) {
+  const paths = flaggedAmong(root, flaggedPaths(root), written, made);
+  if (paths.length > 0) throw new FlaggedFilesWritten(`the setup or the install of the kit writes over ${namedPaths(paths)}, ${MARKED}, and the setup takes no such file`, listedAbove(paths));
 }

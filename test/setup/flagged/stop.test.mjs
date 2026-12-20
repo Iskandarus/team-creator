@@ -1,7 +1,7 @@
 import { git, removeTempFolders } from '../../support.mjs';
-import { BUG, CHECK, CONFIG, HOOK, LINE, LOOP, RECORD, TASKS, branchesOf, copiedProject, flag, flaggedState, holding } from './support.mjs';
+import { BUG, CHECK, CONFIG, HOOK, LINE, LOOP, RECORD, TASKS, branchesOf, copiedProject, flag, flaggedState, foldered, holding } from './support.mjs';
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { configKit } from '../../build/config-file/support.mjs';
@@ -107,6 +107,23 @@ test('a copied kit stops at a flagged file deleted from the disk where it needs 
 
   await assertStopped(project, ['.claude/skills/loop']);
 });
+
+const REPLACED = [
+  ['(a) a file where a copied kit has its folder', '.claude/skills/loop', ASSUME, () => mergedTeam(intoSpec(intoKit()))],
+  ['(b) a file where a manifest kit has its hooks', '.githooks', ASSUME, forkedProject],
+  ['(c) a link over the folder of a copied kit', '.claude/skills', SKIP, () => mergedTeam(intoSpec(intoKit())), { link: true }],
+];
+
+for (const [name, path, mark, prepared, as] of REPLACED) {
+  test(`TC-flagged-kit-paths-05 a setup stops before any write at a flagged path the owner replaced by a folder the kit writes under, and leaves the owner's ignored file there: ${name}`, async () => {
+    const project = foldered(prepared(), path, mark, as);
+    assert.equal(git(['status', '--porcelain'], project.repo), '');
+
+    await assertStopped(project, [project.mine], { named: path });
+
+    assert.deepEqual(readdirSync(join(project.repo, path)), ['mine.private']);
+  });
+}
 
 const IN_THE_PROJECT = 'nothing was written in the project';
 

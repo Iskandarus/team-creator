@@ -1,6 +1,7 @@
 // The commits of a proposal and of one of an edit: the paths of each and its message, by what the kit of the team has.
 
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
+import { GITIGNORE_LINES } from '../../gitignore.mjs';
 import { spoken } from '../context.mjs';
 import { configFileOf } from './config/file.mjs';
 import { proposedKit } from './proposal.mjs';
@@ -10,7 +11,9 @@ const CONFIG_PARTS = { 'autopilot.config.json': 'the autopilot kit configuration
 const CONFIG_PATHS = Object.keys(CONFIG_PARTS);
 const DOC_PATHS = ['docs/workflow/', 'docs/ops/'];
 
-const SEE_TEAM = "Let git see the team's files under .claude/\n\nThe project's .gitignore ignores .claude/*, so the agents, the settings\nand the creator's record are made visible to git by name; nothing else\nof .claude/ is.";
+const SEE_TEAM = "Let git see the team's files under .claude/\n\nThe project's .gitignore ignores .claude/*, so the agents, the settings\nand the creator's record are made visible to git by name";
+const NOTHING_ELSE = '; nothing else\nof .claude/ is.';
+const SEE_KIT = "Let git see the kit's files under .claude/";
 const IGNORE_STATE = "Ignore the autopilot's state folder .autopilot/\n\nThe relay keeps its lock in .autopilot/ of the main folder, and the\nkit's start and baseline need that folder clean.";
 const ALSO_STATE = "It also ignores .autopilot/, where the relay keeps its lock, since the\nkit's start and baseline need the main folder clean.";
 
@@ -24,13 +27,22 @@ const ignoreFolders = (folders) => (folders.length === 1
 
 const alsoFolders = (folders) => `It also ignores ${spoken(folders)}, where the kit keeps the state\nof its runs.`;
 
+const seeKit = (lines) => `${spoken(lines)} ${lines.length === 1 ? 'lets' : 'let'} git see\nthe files of the kit there, which the setup installs.`;
+
+/** What the commit says of the lines for .claude/, those of the `team` and those of the kit's `places`. */
+function seeing(team, places) {
+  if (places.length === 0) return `${SEE_TEAM}${NOTHING_ELSE}`;
+  return `${team.length === 0 ? SEE_KIT : `${SEE_TEAM}.`}\n\n${seeKit(places)}`;
+}
+
 /** The message of the commit that adds the lines `added` to .gitignore. */
 function gitignoreMessage(added, { isDefault, state }) {
   const folders = added.filter((line) => state.includes(line));
-  if (folders.length === 0) return SEE_TEAM;
-  const alone = folders.length === added.length;
-  if (isDefault) return alone ? IGNORE_STATE : `${SEE_TEAM}\n\n${ALSO_STATE}`;
-  return alone ? ignoreFolders(folders) : `${SEE_TEAM}\n\n${alsoFolders(folders)}`;
+  if (folders.length === added.length && folders.length > 0) return isDefault ? IGNORE_STATE : ignoreFolders(folders);
+  const team = added.filter((line) => GITIGNORE_LINES.includes(line));
+  const visible = seeing(team, added.filter((line) => !folders.includes(line) && !team.includes(line)));
+  if (folders.length === 0) return visible;
+  return `${visible}\n\n${isDefault ? ALSO_STATE : alsoFolders(folders)}`;
 }
 
 /** What the kit reads of the files at `CONFIG_PATHS`, as one phrase; empty for neither. */

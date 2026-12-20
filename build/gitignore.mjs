@@ -1,9 +1,10 @@
-// The lines a project's .gitignore gains: those that let git see the team's files under .claude/ when it ignores them, so the pull request carries the team, and those that ignore the folders the kit keeps its state in.
+// The lines a project's .gitignore gains: those that let git see the team's files under .claude/ when it ignores them, so the pull request carries the team, those that let it see the default kit's files there, so the setup can commit them, and those that ignore the folders the kit keeps its state in.
 
 import { appendFileSync, existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
 import { changedPaths, ignoredPaths, tryGit } from './git.mjs';
+import { pinnedPaths, placesOf } from './kit-lines.mjs';
 import { hashOf } from './ownership.mjs';
 
 export const GITIGNORE = '.gitignore';
@@ -13,7 +14,7 @@ const ASIDE_LINE = '!.claude/CLAUDE.md';
 export const GITIGNORE_LINES = ['!.claude/agents/', '!.claude/settings.json', '!.claude/autopilot-team.lock.json', ASIDE_LINE];
 
 /** Every line the build may add for a team on the default kit. */
-export const ADDED_LINES = [...GITIGNORE_LINES, ...shippedProfile().state];
+export const ADDED_LINES = [...new Set([...GITIGNORE_LINES, ...placesOf(pinnedPaths()).map(({ line }) => line), ...shippedProfile().state])];
 
 const probeIn = (folder) => `${folder}lock.json`;
 
@@ -47,21 +48,30 @@ const plainGitignore = (root) => plainOrMissing(join(root, GITIGNORE));
 
 export const gitignoreHash = (root) => (plainGitignore(root) && existsSync(join(root, GITIGNORE)) ? hashOf(readFileSync(join(root, GITIGNORE))) : null);
 
-/** The lines git needs to see the team's `paths` under .claude/ that .gitignore does not hold yet, none while git ignores none of them. */
-function linesToSeeTeam(root, claude) {
-  if (claude.length === 0 || ignoredPaths(root, claude).length === 0) return [];
-  const present = new Set(textOf(root).split(/\r?\n/).map((line) => line.trim()));
-  return linesFor(claude).filter((line) => !present.has(line));
+const probedPaths = (claude, places) => [...claude, ...places.flatMap(({ paths, present }) => [...paths, ...present])];
+
+/** What git ignores of the team's `claude` paths and of the kit's `places`, with the lines it needs to see them that .gitignore does not hold yet: those of the `team`, and the places whose line is `missing`. */
+function unseen(root, claude, places) {
+  const ignored = new Set(ignoredPaths(root, probedPaths(claude, places)));
+  const held = new Set(textOf(root).split(/\r?\n/).map((line) => line.trim()));
+  const team = claude.some((path) => ignored.has(path)) ? linesFor(claude).filter((line) => !held.has(line)) : [];
+  const missing = places.filter(({ line, paths }) => !held.has(line) && !GITIGNORE_LINES.includes(line) && paths.some((path) => ignored.has(path)));
+  return { ignored, team, missing };
 }
 
-/** Appends `lines` for the team's `claude` paths and keeps them only when git then sees all of those paths; the lines kept. */
-function letGitSeeTeam(root, claude, lines) {
+/** Appends the lines of the team and of the kit's places and keeps those of the team only when git then sees all the `claude` paths, and the one of a place only when git then sees the kit's files there and no file of the project it ignored; the lines kept. */
+function letGitSee(root, claude, { ignored, team, missing }) {
+  const lines = [...team, ...missing.map(({ line }) => line)];
   if (lines.length === 0) return [];
   const before = bytesOf(root);
   append(root, lines);
-  if (ignoredPaths(root, claude).length === 0) return lines;
+  const still = new Set(ignoredPaths(root, probedPaths(claude, missing)));
+  const opens = ({ paths, present }) => !paths.some((path) => still.has(path)) && !present.some((path) => ignored.has(path) && !still.has(path));
+  const kept = [...(claude.some((path) => still.has(path)) ? [] : team), ...missing.filter(opens).map(({ line }) => line)];
+  if (kept.length === lines.length) return kept;
   restore(root, before);
-  return [];
+  if (kept.length > 0) append(root, kept);
+  return kept;
 }
 
 const tracked = (root, path) => tryGit(['--literal-pathspecs', 'ls-files', '-z', '--', path], root).raw.split('\0').includes(path);
@@ -99,15 +109,15 @@ function onlyBuildLines(root) {
   return !present(join(root, GITIGNORE)) || tracked(root, GITIGNORE);
 }
 
-/** The lines the build adds to .gitignore, those for the team's `paths` under .claude/ first and then the state folders of `profile`; none while .gitignore is not a plain file or holds a change of the owner's that a commit would take with them. */
-export function teamGitignore(root, paths, { state } = shippedProfile()) {
+/** The lines the build adds to .gitignore, those for the team's `paths` under .claude/ first, then those for the kit's `places` there and then the state folders of `profile`; none while .gitignore is not a plain file or holds a change of the owner's that a commit would take with them. */
+export function teamGitignore(root, paths, { state } = shippedProfile(), places = []) {
   if (!plainGitignore(root) || !onlyBuildLines(root)) return [];
   const claude = paths.filter((path) => path.startsWith('.claude/'));
-  const seeTeam = linesToSeeTeam(root, claude);
+  const wanted = unseen(root, claude, places);
   const folders = notIgnored(root, state);
   const before = bytesOf(root);
   try {
-    const added = letGitSeeTeam(root, claude, seeTeam);
+    const added = letGitSee(root, claude, wanted);
     if (folders.length > 0) append(root, folders);
     return [...added, ...folders];
   } catch (error) {

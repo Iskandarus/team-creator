@@ -5,7 +5,7 @@ import { join, relative, sep } from 'node:path';
 import { after, test } from 'node:test';
 import { keptFindings } from '../../../compare/files/kept.mjs';
 import { recordAt, sha256 } from '../../edit/support.mjs';
-import { BRANCH, CLAUDE_LINES, GITIGNORE, STATE_LINE, UNCOMMITTED, branchExists, buildResult, built, faultEnv, onBranch, projectWith, proposed, textIn, useExcludesFile } from './support.mjs';
+import { BRANCH, CLAUDE_LINES, GITIGNORE, RULES_LINE, STATE_LINE, UNCOMMITTED, branchExists, buildResult, built, faultEnv, onBranch, projectWith, proposed, textIn, useExcludesFile } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -41,7 +41,7 @@ test('TC-ignore-autopilot-state-01 a project with no .gitignore gets one that ig
 const WITHOUT_LINE = [
   ['node_modules/\n', 'node_modules/\n.autopilot/\n', [STATE_LINE]],
   ['node_modules', 'node_modules\n.autopilot/\n', [STATE_LINE]],
-  ['node_modules/\n.claude/*\n!.claude/skills/\n', `node_modules/\n.claude/*\n!.claude/skills/\n${[...CLAUDE_LINES, STATE_LINE].join('\n')}\n`, [...CLAUDE_LINES, STATE_LINE]],
+  ['node_modules/\n.claude/*\n!.claude/skills/\n', `node_modules/\n.claude/*\n!.claude/skills/\n${[...CLAUDE_LINES, RULES_LINE, STATE_LINE].join('\n')}\n`, [...CLAUDE_LINES, RULES_LINE, STATE_LINE]],
 ];
 
 for (const [given, text, added] of WITHOUT_LINE) {

@@ -77,6 +77,17 @@ A profile with the default loader and no board is refused by the spec reader ([k
 
 **Whose seeds.** A seed is the kit's own, from the checked commit, when `install.seeds` names it, the kit is not installed by its own installer, and it has the default `ready` and keeps its tasks in GitHub issues. Otherwise the creator writes its own version (`build/render/kit/seeds.mjs`), because the documents of a team rely on the Done list of the pull request and on the table of the cases. Its version of `docs/workflow/test-cases.md` is the template `templates/workflow/test-cases.md`; for the default kit it gives the same bytes as the pinned seed, which the unit suite holds, so a seed that changes with a new pin shows there. A kit's own `test-cases.md` without the two lines the build fills in stops the build in one line before any write.
 
+## The kit's files under .claude
+
+The default kit ships files of its own under `.claude/`. In a project whose `.gitignore` ignores `.claude/*` git ignores them too, and the setup stops at a kit file the project ignores, so the build opens their places when it builds the team (`build/kit-lines.mjs`, `build/gitignore.mjs`):
+
+- **The places come from the kit's own list of files**: the manifest of the pinned kit, read over its files. Each folder or file directly under `.claude/` that holds one gets the line `!.claude/<name>/` or `!.claude/<name>`, so a folder a later kit adds is covered by the move of the pin. Only a team on the default kit gets them; any other kit keeps the stop of its setup.
+- **A line is added only when it is needed and helps**: git ignores a file of the kit there, `.gitignore` does not hold the line, and after the line git sees every file of the kit there. The lines follow the team's and are kept or taken back one by one, apart from the team's, in the same two `git check-ignore` calls.
+- **No line shows git a private file.** The files the project has in the place are probed with the kit's, and a line after which git would see one it ignored is taken back: propose would name that file as an uncommitted change and advise to commit it. The setup then stops as before and names the kit's file. A file another line keeps ignored, such as `.DS_Store`, does not keep the line out.
+- **What git cannot answer for gets no line**: a place behind a link or in a submodule, where `git check-ignore` fails, and one with a file whose name holds `*`, `?`, `[` or a backslash, which git takes for a pattern and may call tracked.
+- Known limit: a private file put into an opened folder later is seen by git, as any new file there is.
+- Known limit: the lines are those of the pinned kit, so a setup on another tag of it that ships one more place still stops there and names the file. An edit of a team writes no `.gitignore`, so a team built before gets no line.
+
 ## The proposal of a team
 
 The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages (`build/render/kit/commits.mjs`), the form check (`build/form/check.mjs`) and the lines of `.gitignore` (`build/gitignore.mjs`) take a profile, and the shipped one when none is given; `build/propose.mjs` and `edit/propose.mjs` give the one of the spec the build kept. The sentences on the kit are in `build/render/kit/proposal.mjs`. A kit is the default one here only when its whole profile is the shipped one.
@@ -89,7 +100,7 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 | Registering in the service, the Telegram bot | Only with the default `ask` |
 | The form line | With the default form check, as in a fork, `The creator's own copy of the form check on this branch: ...`, since nothing of that kit was run. With no form check, or one of the kit's own, that no tool checked the form rules on the branch |
 | Next | The kit is installed, and the team takes its first task from its task list |
-| Commit messages | Nothing of the default kit; the message of `.gitignore` names the state folders, and the kit's own configuration has a commit of its own |
+| Commit messages | Nothing of the default kit; the message of `.gitignore` names the state folders, and only the default kit's names its places under `.claude/`, and the kit's own configuration has a commit of its own |
 | Settings the kit needs | With `config.file` and a file the project already has there, each mapped key whose value in it is not the team's |
 
 - **The checks of the project the settings leave out stand in a section of their own for every kit**, `The checks the settings do not allow`, right after `The kit` or after `The roles`: `build/render/permissions/left-out.mjs` names each check `entryOf` gives no entry, once, with the advice to put it into a script file. It is no row of this table, since the default kit has it too.

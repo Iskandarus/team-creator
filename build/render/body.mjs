@@ -2,8 +2,10 @@
 
 import { boardKind, setsUpBoard } from '../../setup/install/steps.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
+import { GITIGNORE_LINES } from '../gitignore.mjs';
 import { regressionBullet } from '../spec/regression.mjs';
 import { addProjectLines } from './add-project.mjs';
+import { codes, spoken } from './context.mjs';
 import { leftOutSectionLines } from './permissions/left-out.mjs';
 import { checkedBefore, formLine, kitLines, nextLine, proposedKit, questionsPlace, writtenFiles } from './kit/proposal.mjs';
 
@@ -27,6 +29,7 @@ function registration(spec, board) {
 }
 
 const SEE_TEAM = "The project's `.gitignore` ignores `.claude/*`; the lines for `.claude/` let git see the team's files there.";
+const seeKit = (lines) => `${spoken(codes(lines))} ${lines.length === 1 ? 'lets' : 'let'} git see the files of the kit there, which the setup installs.`;
 const IGNORE_STATE = "`.autopilot/` keeps the autopilot's state, such as the relay's lock, out of git, so the main folder stays clean for the kit's checks.";
 
 const stateReason = (isDefault) => (folder) => (isDefault ? IGNORE_STATE : `${code(folder)} keeps the state of the kit's runs out of git.`);
@@ -34,7 +37,9 @@ const stateReason = (isDefault) => (folder) => (isDefault ? IGNORE_STATE : `${co
 function gitignoreLines(added, { isDefault, state }) {
   if (added.length === 0) return [];
   const folders = added.filter((line) => state.includes(line));
-  const reasons = [...(folders.length < added.length ? [SEE_TEAM] : []), ...folders.map(stateReason(isDefault))];
+  const team = added.filter((line) => GITIGNORE_LINES.includes(line));
+  const places = added.filter((line) => !folders.includes(line) && !team.includes(line));
+  const reasons = [...(team.length > 0 ? [SEE_TEAM] : []), ...(places.length > 0 ? [seeKit(places)] : []), ...folders.map(stateReason(isDefault))];
   return [`${reasons.join(' ')} Nothing else of the project changes:`, '', ...added.map((line) => `- ${code(line)}`)];
 }
 

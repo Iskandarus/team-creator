@@ -60,6 +60,7 @@
       "paths": [
         "build/ownership.mjs",
         "build/gitignore.mjs",
+        "build/kit-lines.mjs",
         "edit/build.mjs"
       ]
     },

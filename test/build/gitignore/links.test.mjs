@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdir
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { keptFindings } from '../../../compare/files/kept.mjs';
-import { BRANCH, CLAUDE_LINES, FALLBACK, GITIGNORE, STATE_LINE, assertUntouched, branchExists, buildResult, built, onBranch, outsideFile, projectHardLinked, projectLinkedTo, projectWith, proposed, symlinksRefused, textIn } from './support.mjs';
+import { BRANCH, CLAUDE_LINES, FALLBACK, GITIGNORE, RULES_LINE, STATE_LINE, assertUntouched, branchExists, buildResult, built, onBranch, outsideFile, projectHardLinked, projectLinkedTo, projectWith, proposed, symlinksRefused, textIn } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -53,7 +53,7 @@ function builtWithNoLine(repo) {
 
 const PLAIN = [
   ['no .gitignore', undefined, [STATE_LINE], `${STATE_LINE}\n`],
-  ['a committed .gitignore that ignores .claude/*', 'node_modules/\n.claude/*\n!.claude/skills/\n', [...CLAUDE_LINES, STATE_LINE], `node_modules/\n.claude/*\n!.claude/skills/\n${[...CLAUDE_LINES, STATE_LINE].join('\n')}\n`],
+  ['a committed .gitignore that ignores .claude/*', 'node_modules/\n.claude/*\n!.claude/skills/\n', [...CLAUDE_LINES, RULES_LINE, STATE_LINE], `node_modules/\n.claude/*\n!.claude/skills/\n${[...CLAUDE_LINES, RULES_LINE, STATE_LINE].join('\n')}\n`],
 ];
 
 for (const [given, text, added, after] of PLAIN) {

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sameContent } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { Refusal, proposeOnBranch } from '../build/branch.mjs';
-import { changedPaths, git, ignoredPaths } from '../build/git.mjs';
+import { changedPaths, git, ignoredNames } from '../build/git.mjs';
 import { OWNER_REASONS, hashOf, holdsSomething } from '../build/ownership.mjs';
 import { editCommits } from '../build/render/kit/commits.mjs';
 import { profileIn } from '../build/spec/kit/kit.mjs';
@@ -53,7 +53,7 @@ export function proposeEdit(root, base, build, spec) {
   const changed = changedPaths(root);
   const foreign = changed.filter(({ path }) => !team.has(path)).map(({ path }) => path);
   if (foreign.length > 0) throw new Refusal(`Uncommitted changes that are not the team's: ${foreign.join(', ')}. Commit or remove them first; nothing was committed.`);
-  const ignored = ignoredPaths(root, changed.filter(({ untracked }) => untracked).map(({ path }) => path));
+  const ignored = ignoredNames(root, [...team].filter((path) => holdsSomething(root, path)));
   if (ignored.length > 0) throw new Refusal(`Files at the paths the build wrote are the owner's, not the team's: ${ignored.map((path) => `${path} (${OWNER_REASONS.ignored})`).join(', ')}. Nothing was committed; the owner stops ignoring them in .gitignore, and runs the build again.`);
   if (changed.length === 0) return { ok: true, nothingToPropose: true, message: leftOutMessage(build) ?? ALREADY_WRITTEN };
   const profile = profileIn(spec);

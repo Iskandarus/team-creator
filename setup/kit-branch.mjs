@@ -1,89 +1,27 @@
 // The kit's pull request: the board number, in autopilot.config.json or the kit's own configuration, and the kit, installed at its tag, copied from its commit or put in place by its own installer, committed on creator/setup-kit, pushed, and proposed into main.
 
-import { lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
-import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE, onDisk } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { git, ignoredNames, trackedFiles, tryGit } from '../build/git.mjs';
 import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
-import { isDevice } from './kit-check/profile/project/places.mjs';
 import { installByCommand } from './install/command/installer.mjs';
 import { contentAt } from './install/command/instructions/held.mjs';
 import { flaggedBack, heldSince, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
 import { clearedFlagsOn } from './install/command/tracked/flags.mjs';
 import { copyKit } from './install/copy.mjs';
 import { flaggedAmong, refuseFlagged, refuseFlaggedWritten, writtenPaths } from './install/flagged-paths.mjs';
+import { MovedKit, installByManifest } from './install/manifest/installer.mjs';
+import { pathsOnDisk, removed } from './install/manifest/paths.mjs';
 import { bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
-import { fromSnapshot, movedKit, withShipped } from './kit-tag.mjs';
+import { withShipped } from './kit-tag.mjs';
 import { fileTasks, filedLine } from './task-list/append.mjs';
 import { SetupError, detailLines, listedAbove, mustGh, namedPaths } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
-
-/** A stop at an installed lock whose commit is not the checked one. */
-class MovedKit extends SetupError {}
-
-/** Refuses an installed lock whose commit is not the one the setup checked, before anything of the kit is staged or committed. */
-function mustBeChecked(root, { source, tag, commit }) {
-  if (commit === undefined) return;
-  const installed = JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).commit;
-  if (installed !== commit) throw new MovedKit(movedKit(source, tag, commit, installed));
-}
-
-/** `path` folded past what any file system folds, so that a file system that ignores case or normalizes Unicode never tells apart two names whose folds differ. */
-const fold = (path) => path.normalize('NFC').toUpperCase().toLowerCase().normalize('NFC');
-
-/** Whether `path` names one file on every file system: plain ASCII, with no segment Windows takes for another name (a trailing dot or space, a short name with `~`, a stream after `:`, a backslash, a device; see isDevice). */
-const plainPath = (path) => /^[ -~]*$/.test(path) && path.split('/').every((segment) => !/[. ]$|[~:\\]/.test(segment) && !isDevice(segment));
-
-const parentsOf = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
-
-/** The paths on disk in the project as git lists them, tracked or not (a folder it tracks nothing in as `folder/`, a gitlink as `folder`): `exact` as listed, `folded` case-folded without the trailing slash, and `present`, those and every folder they lie in, case-folded. */
-function pathsOnDisk(root) {
-  const exact = new Set(git(['ls-files', '-z', '--cached', '--others', '--directory'], root).split('\0').filter(Boolean));
-  const folded = new Set([...exact].map((path) => fold(path.replace(/\/$/, ''))));
-  return { exact, folded, present: new Set([...folded, ...[...folded].flatMap(parentsOf)]) };
-}
-
-const listedAs = (out, label) => out.filter((line) => line.startsWith(`${label} `)).map((line) => line.slice(label.length + 1));
-
-/** Whether `path` lies under a path git listed `before` as a whole: a folder it tracks nothing in, or a gitlink. */
-const underListedPath = (before, path) => parentsOf(fold(path)).some((parent) => before.folded.has(parent));
-
-/** The paths the pinned installer may have written, out of the lock, the seeds it lists and the kit files of the lock: `fresh`, surely not on disk `before` it ran, and `doubtful`, kept since git listed them, or a path they lie under, differently, or since their name is not plain (see plainPath), which file systems take in ways of their own. */
-function installedPaths(root, out, before) {
-  if (out[0]?.startsWith('already at ')) return { fresh: [], doubtful: [] };
-  const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
-  const everyKitFileWritten = Number(out[0]?.match(/^installed \S+: (\d+) kit files written/)?.[1]) === files.length;
-  const candidates = [...new Set([LOCK_FILE, ...listedAs(out, 'seeded'), ...files])].filter((path) => !before.exact.has(path));
-  const doubt = (path) => !plainPath(path) || before.folded.has(fold(path)) || (!everyKitFileWritten && underListedPath(before, path));
-  return { fresh: candidates.filter((path) => !doubt(path)), doubtful: candidates.filter(doubt) };
-}
-
-/** Removes the file or link at `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a folder at `path` and a parent that cannot be read or removed stay. */
-function removeWithEmptyParents(root, path, before) {
-  if (lstatSync(join(root, path), { throwIfNoEntry: false })?.isDirectory()) return;
-  rmSync(join(root, path), { force: true });
-  try {
-    for (let folder = dirname(path); folder !== '.' && plainPath(folder) && !before.present.has(fold(folder)); folder = dirname(folder)) {
-      if (readdirSync(join(root, folder)).length > 0) return;
-      rmdirSync(join(root, folder));
-    }
-  } catch {}
-}
-
-/** Whether removeWithEmptyParents took `path` away without an error. */
-function removed(root, path, before) {
-  try {
-    removeWithEmptyParents(root, path, before);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** Runs `work` with the git options that turn every hook off: an empty folder as core.hooksPath. */
 function withHooksOff(work) {
@@ -124,20 +62,6 @@ export function undoSteps(root, base, { fresh: written, gitBack = () => [], flag
   return { failed: [...new Set(failed)], listed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
 }
 
-/** Runs the pinned installer on the kit at `tag` while the lock names `source`, reading it from `snapshot`; only the owner's kit, which is not checked, installs with none. */
-function runInstaller(root, source, tag, snapshot) {
-  const run = () => runKit(['install', '--from', source, '--ref', tag], root);
-  if (snapshot !== undefined) return fromSnapshot(snapshot, source, run);
-  if (!isOwnersKit(source)) throw new SetupError(`the setup holds no snapshot of the checked kit at ${tag} of ${source}, and the kit was not installed`);
-  return run();
-}
-
-/** The paths the kit commit holds: the lock, every kit file the lock names, and the paths the installer says it replaced or seeded. */
-function kitPaths(root, out) {
-  const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
-  return [...new Set([LOCK_FILE, ...files, ...listedAs(out, 'replaced'), ...listedAs(out, 'seeded')])];
-}
-
 /** Refuses kit paths the project's ignore rules ignore, before git add, which refuses them. */
 function mustNotBeIgnored(root, paths) {
   const ignored = ignoredNames(root, paths);
@@ -155,15 +79,6 @@ function chmodStaged(root, flag, paths) {
   if (paths.length === 0) return;
   const changed = tryGit(['update-index', '-z', `--chmod=${flag}`, '--stdin'], root, paths.join('\0'));
   if (!changed.ok) throw new Error(`git update-index --chmod=${flag} failed: ${changed.stderr.split('\n').slice(-3).join(' ')}`);
-}
-
-/** Runs the pinned installer on the kit of `target`; answers its lines and the paths the kit commit holds. */
-function installByManifest(root, { source, tag, commit, snapshot }, before, undo) {
-  const { code, out, err } = runInstaller(root, source, tag, snapshot);
-  if (code !== 0) throw new SetupError(err.join(' '));
-  Object.assign(undo, installedPaths(root, out, before));
-  mustBeChecked(root, { source, tag, commit });
-  return { out, paths: kitPaths(root, out), running: [] };
 }
 
 /** Copies the files of the kit of `target` and writes its lock, each path that was not on disk before taken away by an undo. */

@@ -71,6 +71,7 @@
         "build/git.mjs",
         "edit/propose.mjs",
         "setup/board.mjs",
+        "setup/install/manifest/",
         "setup/issue-body.mjs",
         "setup/kit-branch.mjs",
         "setup/kit-tag.mjs",

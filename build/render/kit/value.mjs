@@ -27,12 +27,16 @@ const OWN = {
   },
   board: { status: `${SKILL}: step status` },
   roadmap: { queue: 'scripts/autopilot/parallel/rows/queue.mjs' },
-  review: { round: `${SKILL}: step round` },
+  review: {
+    round: `${SKILL}: step round`,
+    limits: '.claude/skills/autopilot/references/quality.md: text Fix or known limit',
+  },
   ownerQuestions: { ask: `${SKILL}: step ask` },
   testers: { testTake: `${SKILL}: step test-take` },
   journal: {
     log: `${SKILL}: step log`,
     decide: `${SKILL}: step decide`,
+    archive: 'scripts/autopilot/run/decisions/archive.mjs',
     analyze: '.claude/skills/analyze-autopilot/SKILL.md',
   },
   cloudChecks: { cloud: 'scripts/autopilot/checks/remote/section.mjs' },

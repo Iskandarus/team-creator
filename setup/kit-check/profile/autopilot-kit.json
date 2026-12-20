@@ -105,11 +105,17 @@
       ]
     },
     "review": {
+      "files": [
+        ".claude/skills/autopilot/references/quality.md: text Fix or known limit"
+      ],
       "commands": [
         { "run": "node scripts/autopilot/skill.mjs round N <kind>", "held": "scripts/autopilot/skill.mjs: step round" }
       ]
     },
     "journal": {
+      "files": [
+        "scripts/autopilot/run/decisions/archive.mjs"
+      ],
       "commands": [
         { "run": "node scripts/autopilot/skill.mjs log <event> '<json>'", "held": "scripts/autopilot/skill.mjs: step log" },
         { "run": "node scripts/autopilot/skill.mjs decide \"<text>\" --for <roles>", "held": "scripts/autopilot/skill.mjs: step decide" },

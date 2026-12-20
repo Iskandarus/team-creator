@@ -24,7 +24,7 @@ The main chat is the Manager and the Lead. It takes the next rows of the roadmap
 | `design` | The HTML mockups and the design docs | Read, Grep, Glob, Edit, Write, Bash | the issue's suggestion | The mockups are the source of the look (DES-01); a mismatch with the app is reported, not fixed, since only `flutter` writes the app |
 | `docs` | README and `docs/` | the same | small | A document that reads well but describes something other than the code is not a result; facts come from the code or from whoever measured |
 | `test-designer` | Nothing; proposes cases, a slug, files, a model and dependencies | Read, Grep, Glob, Bash (reads only) | middle, strongest on security paths | Cases before the work, by someone other than the author (TST-01); skipped for small tasks (TEAM-17) |
-| `reviewer` | Nothing; reports | Read, Grep, Glob, Bash (reads and checks) | middle, strongest on security paths | The case checklist, the tampering scan, the rules and lenses, severities and marks (TST-19, TEAM-19 to TEAM-21) |
+| `reviewer` | Nothing; reports | Read, Grep, Glob, Bash (reads and checks) | middle, strongest on security paths | The case checklist, the tampering scan, the rules and lenses, severities and marks, the part of the kit's rule "Fix or known limit" for each finding, as the test designer and the testers name it too (TST-19, TEAM-19 to TEAM-21) |
 | `fixer` | Only the listed fixes | Read, Grep, Glob, Edit, Write, Bash | small, low effort | Cheap rounds for mechanical findings; it skips anything that needs a choice or touches a test case (TEAM-19) |
 | `qa-desktop` | Nothing; tests the Windows build | Read, Grep, Glob, Bash, the backend's MCP server read-only | middle | Every screen is checked on the desktop build, which builds and drives faster than the emulator; never starts the emulator (TEAM-28) |
 | `qa-mobile` | Nothing; tests the APK on the emulator | the same | middle | Only what a phone alone shows; the only role that drives the emulator (TEAM-09, HOST-15) |
@@ -33,8 +33,9 @@ The main chat is the Manager and the Lead. It takes the next rows of the roadmap
 
 Each agent file has the same sections, in the same order, and each exists for a reason:
 
-- **Decisions first**: read `common` and the role's decisions files before anything else; a decision beats the brief (TEAM-06).
-- **Where it works**: the worktree it is given, the branch checked before the first change, never the main folder, never a branch switch (TEAM-14, REP-05).
+- **A turn cap and no Agent tool** in the opening of the file: `maxTurns` 40 for the fixer, 80 for the reviewer and the test designer and 150 for every author and tester, so a run nobody watches ends; `disallowedTools: Agent` is a second lock beside a `tools` line without it, so no agent starts another (TEAM-05).
+- **Decisions first**: read `common` and the role's decisions files before anything else; a decision beats the brief; the older ones in `decisions/archive/` are not read at the start but grepped when in doubt (TEAM-06).
+- **Where it works**: the worktree it is given, the branch checked before the first change, never the main folder, never a branch switch (TEAM-14, REP-05); an author does only the work of its ticket and lists any other change asked for.
 - **The rules of its area** as short bullets, with the full text left in `CLAUDE.md` and the README (REP-29).
 - **Known traps** of its area, each one line (for the app: a framework field that moved between versions, a made-up id that breaks a foreign key).
 - **Before every commit**: the exact checks of its area, the form check after the commit (TST-24), and committing from inside the worktree (REP-16).

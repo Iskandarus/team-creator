@@ -18,8 +18,11 @@ export const lineOf = (value) => `${JSON.stringify(value)}\n`;
 /** A fresh copy of the shipped profile with `changes` over its fields. */
 export const shippedProfile = (changes = {}) => ({ ...JSON.parse(readFileSync(SHIPPED, 'utf8')), ...changes });
 
-/** The shipped profile for the fork `kit` at its tag v3. */
-export const forkProfile = (kit) => shippedProfile({ source: kit.url, pin: { tag: 'v3' } });
+/** The profile of the fork `kit` at its tag v3: the shipped one, naming no checks in the cloud. */
+export function forkProfile(kit) {
+  const { capabilities } = shippedProfile();
+  return shippedProfile({ source: kit.url, pin: { tag: 'v3' }, capabilities: { ...capabilities, cloudChecks: 'lacks' } });
+}
 
 /** The file URL of a bare that does not exist. */
 export const noSuchSource = () => pathToFileURL(join(tempFolder('kit-profile-none-'), 'missing.git')).href;

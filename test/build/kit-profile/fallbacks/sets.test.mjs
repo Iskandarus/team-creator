@@ -1,4 +1,4 @@
-import { VARIANTS, deadLinks, emptySections, profileWithout, scan, teamOn, unfilled } from '../support.mjs';
+import { VARIANTS, deadLinks, differing, emptySections, profileWithout, scan, teamOn, unfilled } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +11,8 @@ import { SPECS } from '../default-team.mjs';
 import { NAMES } from '../names.mjs';
 
 const { capabilities } = shippedProfile();
-const OPTIONAL = CAPABILITIES.filter((key) => !CORE.includes(key) && itemsOf(capabilities[key]).length > 0);
+const UNNAMED = 'cloudChecks';
+const OPTIONAL = CAPABILITIES.filter((key) => !CORE.includes(key) && key !== UNNAMED && itemsOf(capabilities[key]).length > 0);
 const PAIRS = OPTIONAL.flatMap((key, index) => OPTIONAL.slice(index + 1).map((other) => [key, other]));
 
 const wholeness = (team) => [...deadLinks(team).map((link) => `dead link ${link}`), ...emptySections(team).map((section) => `empty section ${section}`), ...unfilled(team).map((line) => `unfilled ${line}`)];
@@ -34,6 +35,11 @@ for (const [variant, spec] of Object.entries(VARIANTS)) {
     assert.deepEqual(faults, []);
   });
 }
+
+test('the documents name nothing of the checks in the cloud the default kit has, so a kit without them gets the same team', () => {
+  assert.ok(itemsOf(capabilities[UNNAMED]).length > 0);
+  for (const spec of Object.values(VARIANTS)) assert.deepEqual(differing(teamOn(spec, profileWithout([UNNAMED])), teamOn(spec, shippedProfile())), []);
+});
 
 test('the documents of every model spec and recorded run are whole without each optional capability and without all', () => {
   const faults = SPECS.flatMap((path) => {

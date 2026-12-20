@@ -4,6 +4,7 @@ import { after, test } from 'node:test';
 import { commitFiles, forkSpec, loopSpec, mergedTeam } from '../../build/described-kit/support.mjs';
 import { git, removeTempFolders, specOf } from '../../support.mjs';
 import { RELAY, forkKit } from '../kit-check/named-kit.mjs';
+import { PINNED_TAG } from '../kit-check/support.mjs';
 import { KEYS, shippedProfile } from '../kit-profile/support.mjs';
 import { BRANCH, LOCK, STATIC_CHECK_LINE, namedSetup, onBranch } from '../named-kit/support.mjs';
 import { ghCalls, lines, releaseSource, runSetup, statusesOnBoard } from '../support.mjs';
@@ -13,7 +14,7 @@ after(removeTempFolders);
 const OWNERS_KIT = 'https://github.com/Iskandarus/autopilot-kit.git';
 const BOARD_TITLE = 'Install the autopilot kit and point it at the board';
 const LACKING = Object.fromEntries(KEYS.filter((key) => key !== 'start' && key !== 'tasks').map((key) => [key, 'lacks']));
-const COMMITS = ['Point the autopilot at the board, project 7', 'Install the autopilot kit at v6 with its lock'];
+const COMMITS = ['Point the autopilot at the board, project 7', `Install the autopilot kit at ${PINNED_TAG} with its lock`];
 
 /** Sets up `spec` merged with the default kit's address sent to the stand-in `source`; answers what the setup left. */
 async function setUpOn(spec, source) {
@@ -32,8 +33,8 @@ async function setUpOn(spec, source) {
 }
 
 test('TC-copied-kit-setup-01 (a) the shipped profile given inline sets the default kit up as a spec with no kit does', async () => {
-  const source = releaseSource('v6');
-  const described = { ...specOf('go-cli'), kit: { source: OWNERS_KIT, ref: 'v6', profile: shippedProfile() } };
+  const source = releaseSource(PINNED_TAG);
+  const described = { ...specOf('go-cli'), kit: { source: OWNERS_KIT, ref: PINNED_TAG, profile: shippedProfile() } };
 
   const named = await setUpOn(described, source);
   const plain = await setUpOn(specOf('go-cli'), source);

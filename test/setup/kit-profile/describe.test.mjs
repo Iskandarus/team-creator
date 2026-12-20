@@ -31,10 +31,10 @@ test('TC-kit-profile-01 the default kit at the pinned tag holds what its shipped
 
   assertPasses(run, {
     source: 'https://github.com/Iskandarus/autopilot-kit.git',
-    pin: { tag: 'v6' },
+    pin: { tag: PINNED_TAG },
     commit: kit.commit,
-    has: ['start', 'tasks', 'update', 'config', 'worktrees', 'formCheck', 'commitHooks', 'board', 'roadmap', 'ownerQuestions', 'testers', 'review', 'journal', 'longRuns'],
-    lacks: ['cloudChecks'],
+    has: ['start', 'tasks', 'update', 'config', 'worktrees', 'formCheck', 'commitHooks', 'board', 'roadmap', 'ownerQuestions', 'testers', 'review', 'journal', 'cloudChecks', 'longRuns'],
+    lacks: [],
     beyond: [],
   });
   assert.equal(existsSync(marker), false);

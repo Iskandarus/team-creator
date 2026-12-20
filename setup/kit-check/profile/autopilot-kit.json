@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/Iskandarus/autopilot-kit.git",
   "pin": {
-    "tag": "v6"
+    "tag": "v14.1"
   },
   "install": {
     "way": "manifest",
@@ -116,7 +116,11 @@
         { "run": "/analyze-autopilot", "held": ".claude/skills/analyze-autopilot/SKILL.md" }
       ]
     },
-    "cloudChecks": "lacks",
+    "cloudChecks": {
+      "files": [
+        "scripts/autopilot/checks/remote/section.mjs"
+      ]
+    },
     "longRuns": {
       "commands": [
         { "run": "node scripts/autopilot/relay.mjs", "held": "scripts/autopilot/relay.mjs" }

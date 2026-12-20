@@ -27,6 +27,7 @@ const SUBJECTS = {
   testers: 'the testers',
   review: 'the review',
   journal: 'the record of a run',
+  cloudChecks: 'the checks in the cloud',
   longRuns: 'the long runs',
 };
 

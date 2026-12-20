@@ -66,7 +66,7 @@ The step is no item of [the contract](../kit-contract.md#the-contract), since a 
 
 Known limit: the values of `remote` and the entry are checked by the pinned kit's rules, so a fork whose loader takes other sizes or another form of account is refused here; the owner then sets the section in `autopilot.config.json` by hand.
 
-Known limit: the spec holds no word on which cloud the owner chose, and `--account` reads an entry by the form of the pinned kit's cloud, so on a kit with more than one cloud its `"ok": true` says nothing of the one the owner chose, and a run could be paid for in a cloud nobody chose. The creator therefore asks which cloud, keeps `cloudReady` `false` whatever the answer, and the owner completes `remote` by hand after that cloud's page. The pull request names the pages of all the clouds.
+Known limit: the spec holds no word on which cloud the owner chose, and `--account` reads an entry by the form of the pinned kit's cloud, so on a kit with more than one cloud its `"ok": true` says nothing of the one the owner chose, and a run could be paid for in a cloud nobody chose. The creator therefore asks which cloud, keeps `cloudReady` `false` whatever the answer, and the owner completes `remote` by hand after that cloud's page. The pull request names the pages of all the clouds, says that `remote` is completed before the word is changed, and offers no edit of the creator for the switch.
 
 Known limit: `--account` checks the entry without the `cpu` and `memory` the spec itself gives, so an entry that leaves its sizes to the project answers `"ok": false`, and a size of the spec that does not fit is first seen by the build or by the first run in the cloud.
 

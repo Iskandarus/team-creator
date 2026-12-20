@@ -19,14 +19,21 @@ function hybridLine(checks) {
 
 const cloudLine = ({ account, image }) => `- The cloud is reached by the entry \`${account}\` of \`cloud-accounts.json\` on the computer that runs the checks, with the image \`${image}\`. The creator started nothing in the cloud; each check that runs there costs money.`;
 
-/** The line on what is left to do for a cloud of the kit whose owner's steps stand on the pages `steps`. */
-function setUpLine({ account, image }, { cloudSteps: steps }, { install }) {
-  const come = steps.length === 1 ? 'which comes' : 'which come';
-  const pages = `${spoken(codes(steps), 'or')}${standsInProject(install) ? `, ${come} with the kit` : IN_REPOSITORY}`;
+const hasSeveralClouds = ({ cloudSteps }) => cloudSteps.length > 1;
+
+/** The line on what is left to do for the cloud, whose steps stand on a page of the kit; with several clouds the page of the one picked says the rest. */
+function setUpLine({ account, image }, build, { install }) {
+  const isOneOfSeveral = hasSeveralClouds(build);
+  const pages = `${spoken(codes(build.cloudSteps), 'or')}${standsInProject(install) ? `, which ${isOneOfSeveral ? 'come' : 'comes'} with the kit` : IN_REPOSITORY}`;
+  if (isOneOfSeveral) return `- To set it up, the owner picks one of the clouds, takes the steps under "${OWNERS_STEPS}" of its page, ${pages}, and completes \`remote\` in \`autopilot.config.json\` as that page says.`;
   return `- To set it up, the owner takes the steps under "${OWNERS_STEPS}" of ${pages}, pushes the image \`${image}\` there and gives \`cloud-accounts.json\` of this computer the entry \`${account}\`.`;
 }
 
-const switchLine = (choice) => `- To switch, change \`${RUN_ON}\` in \`autopilot.config.json\` from \`local\` to \`${choice}\` in a pull request, or ask the creator to edit the team.`;
+/** The line on the switch to the cloud, which the edit of the creator makes only where the kit has one. */
+function switchLine(choice, build) {
+  const [first, orEdit] = hasSeveralClouds(build) ? [' once `remote` is complete,', ''] : ['', ', or ask the creator to edit the team'];
+  return `- To switch,${first} change \`${RUN_ON}\` in \`autopilot.config.json\` from \`local\` to \`${choice}\` in a pull request${orEdit}.`;
+}
 
 function limitLine(spec) {
   const { checks: { localLimitMinutes: limit }, cloudReady } = spec;
@@ -39,7 +46,7 @@ function limitLine(spec) {
 
 function inForceLines({ checks, remote, cloudReady }, build, profile) {
   if (remote === undefined) return [HERE_LINE];
-  if (!cloudReady) return [WAITING_LINE, setUpLine(remote, build, profile), switchLine(checks.runOn)];
+  if (!cloudReady) return [WAITING_LINE, setUpLine(remote, build, profile), switchLine(checks.runOn, build)];
   return [checks.runOn === 'cloud' ? ONLY_CLOUD_LINE : hybridLine(checks), cloudLine(remote)];
 }
 

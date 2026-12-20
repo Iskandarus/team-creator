@@ -70,8 +70,8 @@ test('TC-kit-file-rule-02 a project that keeps its own CLAUDE.md gets the same s
   assert.notEqual(sectionOf(aside, 'Language'), '');
   assert.ok(!aside.includes('## Rules of the work'));
   const [title, , intro] = aside.split('\n');
-  assert.equal(title, '# The language and kit file rules of the team');
-  assert.ok(intro.endsWith("so the team's language rules and its rule on kit files hold here."), intro);
+  assert.equal(title, '# The language rules of the team');
+  assert.ok(intro.endsWith("so the team's language rules hold here."), intro);
 
   const body = proposalBody({ spec: specOf('go-cli'), build: result, form: 'clean' });
   const sentence = body.split('\n').find((line) => line.startsWith('The project keeps its own `CLAUDE.md`'));

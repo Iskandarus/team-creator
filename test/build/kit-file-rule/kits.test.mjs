@@ -64,13 +64,13 @@ test('a team on a fork named with no profile sends a kit task to the fork and no
   assert.ok(!section.includes('Iskandarus'));
 });
 
-test('with a regression rule too, the title and the first line of the aside name all three, and the Regression section stays last', () => {
+test('with a regression rule too, the aside holds the Kit files section before the Regression section, which stays last', () => {
   const spec = validSpec({ ...specOf('go-cli'), regression: { kind: 'touched-before-merge' } });
 
   const aside = teamFiles(spec, { aside: true }).get(LANGUAGE_ASIDE);
 
-  assert.ok(aside.startsWith('# The language, regression and kit file rules of the team\n'));
-  assert.ok(aside.includes("so the team's language rules, its regression rule and its rule on kit files hold here."));
+  assert.ok(aside.startsWith('# The language and regression rules of the team\n'));
+  assert.ok(aside.includes("so the team's language rules and its regression rule hold here."));
   assert.deepEqual(aside.split('\n').filter((line) => line.startsWith('## ')), ['## Language', `## ${HEADING}`, '## Regression']);
 });
 

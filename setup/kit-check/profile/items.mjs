@@ -4,13 +4,15 @@ const PATH = /^(?!\/)[\x20-\x7e]+$/;
 const BARRED = /[\\:*`]/;
 const DISGUISED_PART = /^[- ]| $/;
 const GIT_FOLDER = /^(\.git[. ]*|git~\d+)$/i;
-const FORM = /^(step|export|command|text) (\S.*)$/u;
+const FORMS = ['step', 'export', 'command', 'text'];
+const FORM = new RegExp(`^(${FORMS.join('|')}) (\\S.*)$`, 'u');
+const FORM_WORD = /^[A-Za-z][\w-]*(?= )/;
 const UNSAFE_TEXT = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}`]/u;
 const BETWEEN_WORDS = /[\s"'=]/g;
 const LONGEST = 200;
 
 export const PATH_PROBLEM = 'must be a path inside the kit';
-export const TEXT_PROBLEM = `must be one line of at most ${LONGEST} characters with no backtick`;
+export const textProblem = (longest = LONGEST) => `must be one line of at most ${longest} characters with no backtick`;
 export const FORM_PROBLEM = 'must name a step, an export, a command or a text after the path of a file';
 
 /** Whether a folder of the name `part` is git's own on some file system. */
@@ -23,7 +25,7 @@ const isPath = (path) => PATH.test(path) && !BARRED.test(path) && !path.replace(
 /** Whether `text` holds a backtick or a character that ends a line, is not seen, turns the direction of the text or is half of a pair. */
 export const holdsUnsafe = (text) => UNSAFE_TEXT.test(text);
 
-export const isLine = (value) => typeof value === 'string' && /\S/.test(value) && [...value].length <= LONGEST && !holdsUnsafe(value);
+export const isLine = (value, longest = LONGEST) => typeof value === 'string' && /\S/.test(value) && [...value].length <= longest && !holdsUnsafe(value);
 
 /** The item `value` names as `{item, kind, path, name}`, its kind `file`, `folder` or the form, or `{problem}` when it names none. */
 export function readItem(value) {
@@ -33,10 +35,18 @@ export function readItem(value) {
   const folder = path.endsWith('/');
   if (rest.length === 0) return { item: value, kind: folder ? 'folder' : 'file', path };
   const detail = rest.join(': ');
-  if (!isLine(detail)) return { problem: TEXT_PROBLEM };
+  if (!isLine(detail)) return { problem: textProblem() };
   const [, kind, name] = FORM.exec(detail) ?? [];
   if (folder || !kind) return { problem: FORM_PROBLEM };
   return { item: value, kind, path, name };
+}
+
+/** Whether `value` names something in a path of the kit by a form this reader has not, as `<path>: table x` does. */
+export function hasUnknownForm(value) {
+  if (typeof value !== 'string') return false;
+  const [path, ...rest] = value.split(': ');
+  const [word] = FORM_WORD.exec(rest.join(': ')) ?? [];
+  return isPath(path) && word !== undefined && !FORMS.includes(word);
 }
 
 const spaced = (value) => ` ${value.replace(BETWEEN_WORDS, ' ')} `;

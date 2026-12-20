@@ -2,25 +2,30 @@
 
 import { readFileSync } from 'node:fs';
 import { commitHash, gitAddress, tagName } from '../../../build/spec/kit/address.mjs';
-import { CAPABILITIES, CORE, LACKS, isIssue } from './capabilities.mjs';
+import { CAPABILITIES, CORE, FIELDS, LACKS, OWN_FIELDS, isIssue } from './capabilities.mjs';
 import { configFile } from './config-file.mjs';
-import { TEXT_PROBLEM, holdsUnsafe, isLine, namesItem, readItem } from './items.mjs';
+import { holdsUnsafe, isLine, namesItem, readItem, textProblem } from './items.mjs';
 import { refuseTeamPlaces } from './project/files.mjs';
 import { atProjectPaths, intoOf } from './project/into.mjs';
 import { marksOf } from './project/marks.mjs';
 import { stateProblem } from './state.mjs';
 
 const WAYS = ['manifest', 'copy', 'command'];
-const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,29}$/;
+export const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,29}$/;
 const VERSION_APART = /[\s"'=@]+/;
 
-export class ProfileError extends Error {}
+export class ProfileError extends Error {
+  constructor(field, problem) {
+    super(`kit profile: ${field} ${problem}.`);
+    Object.assign(this, { field, problem });
+  }
+}
 
-const refuse = (field, problem) => {
-  throw new ProfileError(`kit profile: ${field} ${problem}.`);
+export const refuse = (field, problem) => {
+  throw new ProfileError(field, problem);
 };
 
-const at = (field, key) => (field ? `${field}.${key}` : key);
+export const at = (field, key) => (field ? `${field}.${key}` : key);
 
 function plainNames(value, field) {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) refuse(field || 'the profile', 'must be an object');
@@ -28,7 +33,7 @@ function plainNames(value, field) {
   return Object.keys(value);
 }
 
-function object(value, field, required, optional = []) {
+export function object(value, field, required, optional = []) {
   const unknown = plainNames(value, field).find((key) => !required.includes(key) && !optional.includes(key));
   if (unknown !== undefined) refuse(at(field, unknown), 'is not a field');
   const absent = required.find((key) => !Object.hasOwn(value, key));
@@ -36,18 +41,18 @@ function object(value, field, required, optional = []) {
   return value;
 }
 
-function list(value, field, each) {
+export function list(value, field, each) {
   if (value === undefined) return [];
   if (!Array.isArray(value)) refuse(field, 'must be a list');
   return value.map((entry, index) => each(entry, `${field}[${index}]`));
 }
 
-function line(value, field) {
-  if (!isLine(value)) refuse(field, TEXT_PROBLEM);
+export function line(value, field, longest) {
+  if (!isLine(value, longest)) refuse(field, textProblem(longest));
   return value;
 }
 
-function item(value, field) {
+export function item(value, field) {
   const read = readItem(value);
   if (read.problem) refuse(field, read.problem);
   return read;
@@ -60,10 +65,10 @@ function command(value, field) {
   return { run, held };
 }
 
-const teamCommand = (value, field) => command(object(value, field, ['run', 'held']), field);
+const teamCommand = (value, field) => command(object(value, field, ...FIELDS.command), field);
 
 function beyond(value, field) {
-  object(value, field, ['name', 'sentence', 'run', 'held']);
+  object(value, field, ...FIELDS.beyond);
   return { name: line(value.name, `${field}.name`), sentence: line(value.sentence, `${field}.sentence`), ...command(value, field) };
 }
 
@@ -92,7 +97,7 @@ function pinnedRun(value, tag) {
 }
 
 function install(value, { tag }) {
-  object(value, 'install', ['way'], ['run', 'files', 'seeds', 'outside', 'into']);
+  object(value, 'install', ...FIELDS.install);
   if (!WAYS.includes(value.way)) refuse('install.way', `must be one of ${WAYS.join(', ')}`);
   const hasInto = Object.hasOwn(value, 'into');
   if (hasInto && value.way !== 'copy') refuse('install.into', 'is only for install.way copy');
@@ -129,14 +134,12 @@ function entry(value, { files, words: named }) {
   return value;
 }
 
-const OPTIONAL = { config: ['file'], tasks: ['entry'] };
-
 function capability(value, key) {
   const field = `capabilities.${key}`;
   if (value === LACKS && CORE.includes(key)) refuse(field, 'is part of the core and cannot be lacked');
   if (value === LACKS) return LACKS;
   if (typeof value !== 'object' || value === null || Array.isArray(value)) refuse(field, `must be the word ${LACKS} or an object`);
-  object(value, field, [], ['commands', 'files', 'words', ...(OPTIONAL[key] ?? [])]);
+  object(value, field, [], [...FIELDS.capability[1], ...(OWN_FIELDS[key] ?? [])]);
   const commands = list(value.commands, `${field}.commands`, teamCommand);
   const files = list(value.files, `${field}.files`, item);
   if (commands.length + files.length === 0) refuse(field, 'must name a command or a file');

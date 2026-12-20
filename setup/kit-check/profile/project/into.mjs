@@ -1,6 +1,6 @@
 // The folder of the project a kit installed by `copy` is copied into, `install.into` of its profile, and the path in the project of each item of the kit.
 
-import { LACKS } from '../capabilities.mjs';
+import { FIELDS, LACKS } from '../capabilities.mjs';
 import { isGitFolder } from '../items.mjs';
 import { isDevice, onTeamPlace } from './places.mjs';
 
@@ -13,7 +13,7 @@ const isPlainFolder = (value) => typeof value === 'string' && value.length <= LO
 
 /** The `install.into` of a profile, `value`, for the items `files` of its `install.files`, as `{from, to}`; `refuse(field, problem)` and `object(value, field, required)` are the profile reader's own. */
 export function intoOf(value, files, { refuse, object }) {
-  object(value, 'install.into', ['from', 'to']);
+  object(value, 'install.into', ...FIELDS.into);
   if (!isPlainFolder(value.from)) refuse('install.into.from', 'must be a plain folder inside the kit');
   if (!isPlainFolder(value.to)) refuse('install.into.to', 'must be a plain folder inside the project');
   if (onTeamPlace(value.to)) refuse('install.into.to', 'lies where the team keeps its own files');

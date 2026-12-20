@@ -3,6 +3,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { DEFAULT_AT_ONCE } from '../../.kit/kit/scripts/autopilot/config/rules.mjs';
 import { isPinnedKit } from '../../setup/kit-check/profile/shipped.mjs';
+import { lackedByProfile } from '../../setup/kit-check/settings/held.mjs';
 import { list, object } from './fields.mjs';
 
 const CONFIG = 'autopilot.config.json';
@@ -60,6 +61,8 @@ function parsed(text) {
   }
 }
 
+const mayHave = (kit, name) => kit?.profile === undefined || lackedByProfile([name], kit.profile).length === 0;
+
 const once = (value) => (Array.isArray(value) ? [...new Set(value)] : value);
 
 /** The names of the settings of `chosen` that are not known to be in force on `kit` under the project's own configuration `text`, all of them when it is no configuration. */
@@ -72,7 +75,7 @@ export function notInForce(chosen, text, kit) {
 export function besideKept({ settings, kit }, text) {
   const left = notInForce(settings, text, kit);
   const bans = parsed(text)?.liftedBans;
-  const opens = Array.isArray(bans) && bans.includes('gh api');
+  const opens = mayHave(kit, LIFTED_BANS.name) && Array.isArray(bans) && bans.includes('gh api');
   const answeredYes = settings.liftedBans?.length > 0 && !left.includes('liftedBans');
   return { ...(left.length === 0 ? {} : { settingsNotApplied: left }), ...(opens && !answeredYes ? { commandLeftOpen: true } : {}) };
 }

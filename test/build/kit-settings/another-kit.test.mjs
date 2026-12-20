@@ -1,10 +1,11 @@
 import { removeTempFolders, sectionOf } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { notInForce } from '../../../build/spec/settings.mjs';
+import { specKit } from '../../../build/spec/kit/kit.mjs';
+import { besideKept, notInForce } from '../../../build/spec/settings.mjs';
 import { forkKit } from '../../setup/kit-check/named-kit.mjs';
 import { PINNED_TAG, swap } from '../../setup/kit-check/support.mjs';
-import { forkSpec } from '../described-kit/support.mjs';
+import { absentKit, forkSpec, specOn } from '../described-kit/support.mjs';
 import { CONFIG, OWNERS_KIT, TEAM, chosenIn, proposedTeam, specWith } from './support.mjs';
 
 after(removeTempFolders);
@@ -58,4 +59,14 @@ test('a kept configuration that names no number holds no answer on a kit other t
   assert.deepEqual(notInForce(chosen, '{}', null), []);
   assert.deepEqual(notInForce(chosen, '{}', { source: 'file:///a-fork.git', ref: PINNED_TAG }), Object.keys(chosen));
   assert.deepEqual(notInForce(named, '{"tasks":{"atOnce":3},"liftedBans":["gh api","gh api"]}', { source: 'file:///a-fork.git', ref: PINNED_TAG }), []);
+});
+
+test('a kept configuration opens the command only on a kit whose profile lets it have the setting', () => {
+  const text = '{"liftedBans":["gh api"]}';
+  const kit = { url: 'file:///a-fork.git' };
+  const on = (spec) => besideKept({ settings: {}, kit: specKit(spec.kit) }, text);
+
+  assert.deepEqual(on(forkSpec(kit)), { commandLeftOpen: true });
+  assert.deepEqual(on(forkSpec(kit, { longRuns: 'lacks' })), {});
+  assert.deepEqual(on(specOn(absentKit())), {});
 });

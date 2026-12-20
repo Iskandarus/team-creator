@@ -1,5 +1,6 @@
 // The configuration file of a kit's own that a profile names under `capabilities.config.file`: where it is, its format, the kit's starting text and which answer of the spec each key takes.
 
+import { FIELDS } from './capabilities.mjs';
 import { readItem } from './items.mjs';
 
 /** The answers of a team spec a key of a kit's configuration may take. */
@@ -18,9 +19,11 @@ const NOT_THE_KITS = ['.claude', '.github', '.githooks', '.husky', '.vscode', '.
 
 const FIELD = 'capabilities.config.file';
 
-const isKey = (key) => typeof key === 'string' && key.split('.').length <= MOST_PARTS && key.split('.').every((part) => KEY_PART.test(part));
+/** Whether `key` is a dotted name of a configuration. */
+export const isKey = (key) => typeof key === 'string' && key.split('.').length <= MOST_PARTS && key.split('.').every((part) => KEY_PART.test(part));
 
-const under = (key, other) => key === other || key.startsWith(`${other}.`) || other.startsWith(`${key}.`);
+/** Whether one of two dotted names is the other or lies under it. */
+export const under = (key, other) => key === other || key.startsWith(`${other}.`) || other.startsWith(`${key}.`);
 
 function isKitsPath(path, format) {
   const read = readItem(path);
@@ -41,7 +44,7 @@ function values(list, refuse, object) {
   const keys = [];
   return list.map((entry, index) => {
     const field = `${FIELD}.values[${index}]`;
-    object(entry, field, ['key', 'answer']);
+    object(entry, field, ...FIELDS.configValue);
     if (!isKey(entry.key)) refuse(`${field}.key`, 'is not a dotted name');
     if (!ANSWERS.includes(entry.answer)) refuse(`${field}.answer`, 'is not an answer the creator has');
     if (keys.some((key) => under(entry.key, key))) refuse(`${field}.key`, 'repeats or lies under another key');
@@ -52,7 +55,7 @@ function values(list, refuse, object) {
 
 /** The `file` of a `config` capability as `{path, format, from?, values}`, `items` being what that capability names; `refuse(field, problem)` and `object(value, field, required, optional)` are the profile reader's own. */
 export function configFile(value, items, { refuse, object }) {
-  object(value, FIELD, ['path', 'format', 'values'], ['from']);
+  object(value, FIELD, ...FIELDS.configFile);
   if (items.some(({ path }) => path === DEFAULT_LOADER)) refuse(FIELD, 'is not for the loader of the default kit, which reads autopilot.config.json');
   if (!FORMATS.includes(value.format)) refuse(`${FIELD}.format`, `must be one of ${FORMATS.join(', ')}`);
   if (!isKitsPath(value.path, value.format)) refuse(`${FIELD}.path`, "must be a .json or .toml file in a folder of the kit's own");

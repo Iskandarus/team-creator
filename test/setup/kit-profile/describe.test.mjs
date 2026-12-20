@@ -9,7 +9,7 @@ import { PINNED_TAG, answerOf, fakeKit, markModules, runCheck, swap } from '../k
 
 after(removeTempFolders);
 
-const USAGE = 'usage: node setup/kit-check/describe.mjs [--profile <file>]\n';
+const USAGE = 'usage: node setup/kit-check/describe.mjs [--profile <file> | --from <source> --ref <tag>]\n';
 const START_SKILL = 'kit/.claude/skills/autopilot/SKILL.md';
 const BUG_TEMPLATE = 'kit/.github/ISSUE_TEMPLATE/bug.md';
 

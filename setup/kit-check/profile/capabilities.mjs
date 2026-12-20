@@ -1,8 +1,22 @@
-// The capabilities a kit profile describes, in the order of the table in references/kit-contract.md, and the ones no kit can lack.
+// The capabilities a kit profile describes, in the order of the table in references/kit-contract.md, the ones no kit can lack, and the fields of the objects of a profile.
 
 export const CAPABILITIES = ['start', 'tasks', 'update', 'config', 'worktrees', 'formCheck', 'commitHooks', 'board', 'roadmap', 'ownerQuestions', 'testers', 'review', 'journal', 'cloudChecks', 'longRuns'];
 
 export const CORE = ['start', 'tasks'];
+
+/** The fields of each object of a profile below its top, the required ones and then the optional. */
+export const FIELDS = {
+  install: [['way'], ['run', 'files', 'seeds', 'outside', 'into']],
+  into: [['from', 'to'], []],
+  capability: [[], ['commands', 'files', 'words']],
+  command: [['run', 'held'], []],
+  configFile: [['path', 'format', 'values'], ['from']],
+  configValue: [['key', 'answer'], []],
+  beyond: [['name', 'sentence', 'run', 'held'], []],
+};
+
+/** The optional fields one capability has beside those of every capability. */
+export const OWN_FIELDS = { config: ['file'], tasks: ['entry'] };
 
 /** The word a profile gives for a capability its kit has not. */
 export const LACKS = 'lacks';

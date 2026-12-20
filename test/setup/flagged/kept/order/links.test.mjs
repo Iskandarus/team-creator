@@ -133,8 +133,8 @@ test("a link to a folder outside the project that the kit's own installer made i
   const run = await runSetup(repo, installing({ KIT_INSTALL_LINKS: { 'skills/shared': elsewhere } }).env, GO);
 
   assert.deepEqual(contentsOf(elsewhere), { 'mine.md': MINE });
-  if (run.status === 0) assert.equal(headOf(repo), 'main');
-  else assert.equal(lines(run.stderr).at(-1), 'The kit is committed on creator/setup-kit, and nothing was pushed; the branch creator/setup-kit is kept, and a second run stops at it until the owner deletes it; the setup could not switch back to main, which would write through the link skills/shared; the owner removes it before switching', run.stderr);
+  if (process.platform === 'win32') assert.equal(lines(run.stderr).at(-1), 'The kit is committed on creator/setup-kit, and nothing was pushed; the branch creator/setup-kit is kept, and a second run stops at it until the owner deletes it; the setup could not switch back to main, which would write through the link skills/shared; the owner removes it before switching', run.stderr);
+  else assert.deepEqual([run.status, headOf(repo)], [0, 'main'], run.stderr);
 });
 
 test('links git holds as links, to a target with a separator and to an absolute one, are left to git when the setup is undone', { skip: NO_LINKS }, async () => {

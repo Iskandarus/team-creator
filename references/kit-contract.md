@@ -181,8 +181,8 @@ The core is what no kit can lack: a pinned source, `start` and `tasks`. The ship
 | `scripts/autopilot/config/load.mjs` | `setup/kit-tag.mjs` | `checkTag` loads the project's configuration with it |
 | `scripts/autopilot/config/load.mjs: export validConfig` | `setup/kit-tag.mjs` | `checkTag` imports it |
 | `scripts/autopilot/config/load.mjs: export ConfigError` | `setup/kit-tag.mjs` | `checkTag` tells a refused configuration by this name |
-| `scripts/autopilot/kit/kit.mjs` | `setup/install/texts.mjs` | The pull request of the kit tells the owner to run it |
-| `scripts/autopilot/kit/kit.mjs: command update` | `setup/install/texts.mjs` | The pull request body names `kit.mjs update --ref <tag>` |
+| `scripts/autopilot/kit/kit.mjs` | `setup/install/texts.mjs` | The pull request of the owner's kit tells the owner to run it |
+| `scripts/autopilot/kit/kit.mjs: command update` | `setup/install/texts.mjs` | The pull request body of the owner's kit names `kit.mjs update --ref <tag>` |
 | `scripts/check-repo-form.mjs` | `build/render/config.mjs` | `FORM_CHECK`, the form check of the built configuration, which the settings allow |
 | `scripts/form/check-commit-messages.mjs` | `templates/agents/reviewer.md`, `build/render/settings.mjs` | The reviewer runs it, and the settings allow it |
 | `.githooks/` | `build/render/config.mjs`, `build/spec/project/hooks-folder.mjs` | `hooksPath` of the configuration, and the role that writes the hooks |
@@ -209,8 +209,12 @@ Known limit: a text of the team may name a step the older kit does not have, sin
 
 ## What an install writes beside the kit
 
-- **The line of the state folder.** The installer adds `.autopilot/` to the project's `.gitignore`, or makes the file, when git does not ignore that folder yet (`setup/install/manifest/state-line.mjs`). The kit commit holds that file, a `.gitignore` the project itself ignores excepted, and the undo puts it back byte for byte.
-- **The queue command of the machine.** The installer also places the command every session of the computer takes turns through in `~/.claude/resources`, or in `resources/` of the folder `AUTOPILOT_RESOURCES_DIR` names, where only the number of the tag decides which copy stays. The owner's kit does so in a setup too, and the setup prints the installer's line `machine command placed <tag>: <path>`. A kit from any other source never writes there, since a fork with a high number would replace the command of every session: the setup points that variable at a temp folder for the length of the install and removes the folder after it (`setup/install/manifest/machine.mjs`), and before the install it prints the step for the owner, `node scripts/autopilot/resources/machine/place.mjs`, when the kit ships it.
+- **The line of the state folder.** The installer adds `.autopilot/` to the project's `.gitignore`, or makes the file, when git does not ignore that folder yet (`setup/install/manifest/state-line.mjs`). The kit commit holds that file, a `.gitignore` the project itself ignores excepted, and the undo puts it back byte for byte after the switch back to `main`: once the kit commit holds the file, git refuses to switch over other bytes there.
+- **The queue command of the machine.** The installer also places the command every session of the computer takes turns through in `~/.claude/resources`, or in `resources/` of the folder `AUTOPILOT_RESOURCES_DIR` names, where only the number of the tag decides which copy stays. The owner's kit does so in a setup too, and the setup prints the installer's line `machine command placed <tag>: <path>` as soon as the installer answers, so a setup that fails after it has said it: the undo leaves the command, which is no part of the project.
+- **The setup of a kit from any other source** never writes there, since a fork with a high number would replace the command of every session: the setup points that variable at a temp folder for the length of the install and removes the folder after it (`setup/install/manifest/machine.mjs`). Before the install it prints the step for the owner, `node scripts/autopilot/resources/machine/place.mjs`, when the kit ships that file, and it leaves out the installer's line on the temp folder. This holds for the kit's own installer too (`install.way` `command`), which gets the variable in its environment.
+- **After the merge of such a kit** its own commands write there: `kit.mjs update`, also at the tag the project is at, and `place.mjs` each place the queue command of that kit. So its pull request names no update as a check, and the printed step says how the owner keeps the command off: with `AUTOPILOT_RESOURCES_DIR` at another folder for that command.
+
+Known limit: a kit's own installer that does not read `AUTOPILOT_RESOURCES_DIR` cannot be stopped by it and may write `~/.claude/resources`; what stands before it is the static check, which runs nothing, and the owner's go.
 
 ## Out of the contract
 

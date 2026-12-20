@@ -77,13 +77,16 @@ export function linksOnTheWay(root, paths, owners = []) {
   return [...new Set(paths.map((path) => firstLink(root, path, known)).filter((link) => link !== undefined))].filter((link) => !owners.includes(link) && !gitsOwn(root, link)).sort();
 }
 
-/** The step that says why a switch of `root` to `base` is not made where it would write through a link that did not stand as `stood` tells, by target, before the setup ran, or null where it would not. */
+/** The step of a switch back to `base` not made since what it writes could not be read. */
+export const unreadSwitch = (base) => `read what the switch back to ${base} writes, and did not switch there`;
+
+/** The step that says why a switch of `root` to `base` is not made where it would write through a link that did not stand as `stood` tells, by target, before the setup ran, or where what it writes cannot be read; null where it is made. */
 export function throughLinks(root, base, stood) {
   let links;
   try {
     links = linksOnTheWay(root, changedSince(root, base), standing(root, stood));
   } catch {
-    return null;
+    return unreadSwitch(base);
   }
   if (links.length === 0) return null;
   return `switch back to ${base}, which would write through ${links.length === 1 ? 'the link' : 'the links'} ${links.join(', ')}; the owner removes ${links.length === 1 ? 'it' : 'them'} before switching`;

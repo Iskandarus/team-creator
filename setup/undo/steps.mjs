@@ -8,7 +8,7 @@ import { detailLines, listedAbove, namedPaths } from '../state.mjs';
 import { copiesOf } from './copies.mjs';
 import { kindAt } from './files.mjs';
 import { changedSince, comparedAnew, differingIn } from './git/index.mjs';
-import { linksOnTheWay, ownersBack, ownersMissing, standing, throughAny } from './git/links.mjs';
+import { linksOnTheWay, ownersBack, ownersMissing, standing, throughAny, unreadSwitch } from './git/links.mjs';
 import { trackedAsked, trackedLeft } from './git/tracked.mjs';
 import { kitsIn } from './wrote.mjs';
 
@@ -121,17 +121,21 @@ function indexBack(root, base, undo, { unread, stuck, isKits, copies, gitOk }, {
   return { alone: alone ?? [], unnamed: (alone ?? []).filter((path) => !stuck.includes(path) && !(unread ?? []).includes(path)) };
 }
 
-/** The paths the switch back to `base` would write over with nothing of them kept: those of the branch among `alone`, which the undo left alone, or that lie through one of `links`, which it could not move. */
+/** The paths the switch back to `base` would write over with nothing of them kept: those of the branch among `alone`, which the undo left alone, or that lie through one of `links`, which it could not move; null where git cannot tell what the switch writes. */
 function switchedOver(root, base, alone, links) {
   try {
     return changedSince(root, base).filter((path) => alone.includes(path) || throughAny(links, path));
   } catch {
-    return [];
+    return null;
   }
 }
 
 /** Switches `root` back to `base` unless that writes over `over`, naming why it did not, with git's own words where `said` gives them; answers whether it did. */
 function switchedBack(base, over, { gitOk, said }, left) {
+  if (over === null) {
+    left.failed.push(unreadSwitch(base));
+    return false;
+  }
   if (over.length > 0) {
     left.name(over, (named) => `switch back to ${base}, which would write over ${named}`);
     return false;

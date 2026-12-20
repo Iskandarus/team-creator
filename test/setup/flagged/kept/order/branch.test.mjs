@@ -1,5 +1,5 @@
 import { git, removeTempFolders } from '../../../../support.mjs';
-import { refusing, stoppedAfter } from './support.mjs';
+import { commitAll, refusing, stoppedAfter } from './support.mjs';
 import { PUT_BACK, assertStopped, foundIn, stagingAtKit, textsIn } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, writeFileSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { forkKit } from '../../../kit-check/named-kit.mjs';
 import { listedTasks } from '../../../kit-task-list/support.mjs';
 import { markKit, namedSetup } from '../../../named-kit/support.mjs';
 import { runSetup } from '../../../support.mjs';
+import { SETUP_BRANCH, backToBase } from '../../../../../setup/kit-branch.mjs';
 import { NOTES, REMOVED, branchesOf, headOf, holding } from '../../support.mjs';
 
 after(removeTempFolders);
@@ -54,4 +55,33 @@ test('a final compare of the files put back that git refuses after which git see
 
   assert.equal(stop.message, 'The setup stopped: a later step failed; the branch creator/setup-kit was removed, and a second run installs the kit again');
   assert.equal(git(['status', '--porcelain'], repo), '');
+});
+
+/** A project on the setup branch with a file of the kit committed there. */
+function kitCommitted() {
+  const repo = repoHolding(new Map([['README.md', 'r\n']]));
+  git(['switch', '-q', '-c', SETUP_BRANCH], repo);
+  writeFileSync(join(repo, 'kit.md'), 'kit\n');
+  commitAll(repo);
+  return repo;
+}
+
+test('a setup that went through and cannot read what the switch back writes does not switch, and names the step', async () => {
+  const repo = kitCommitted();
+
+  const back = await refusing('diff', () => backToBase(repo, 'main', new Map()));
+
+  assert.deepEqual([back, headOf(repo)], [{ step: 'read what the switch back to main writes, and did not switch there', listed: [] }, SETUP_BRANCH]);
+});
+
+test('an undo that cannot read what the switch back writes does not switch, and names the step', async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n']]));
+
+  const stop = await refusing('diff', () => stoppedAfter(repo, () => {
+    writeFileSync(join(repo, 'kit.md'), 'kit\n');
+    commitAll(repo);
+  }));
+
+  assert.equal(stop.message, 'The setup stopped: a later step failed; the branch creator/setup-kit is kept, and a second run stops at it until the owner deletes it; the setup could not read what changed in the tracked files while it ran; the setup could not put back the tracked files; the setup could not read what the switch back to main writes, and did not switch there; the setup could not delete the branch creator/setup-kit');
+  assert.equal(headOf(repo), SETUP_BRANCH);
 });

@@ -1,5 +1,5 @@
 import { filesUnder, git, removeTempFolders, tempFolder } from '../../../../support.mjs';
-import { STOPPED, commitAll, scripted, stoppedAfter } from './support.mjs';
+import { STOPPED, commitAll, locking, scripted, stoppedAfter } from './support.mjs';
 import { MINE, NO_LINKS, foundIn, noFound, wholeKit } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
@@ -147,4 +147,38 @@ test('a setup that went through switches back past the links its kit committed a
 
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual([headOf(repo), textAt(repo, NOTES), git(['ls-tree', '--format=%(objectmode) %(path)', 'creator/setup-kit', '--', 'kit/'], repo)], ['main', '# Notes\n', '120000 kit/far\n120000 kit/near']);
+});
+
+/** Undoes the setup of `repo`, whose tracked docs/b.md is marked assume-unchanged and which the kit's own installer replaces with a junction to `elsewhere` before it fails; answers the stop and the installer's run. */
+async function flaggedLinked(repo, elsewhere, undone = stoppedAfter) {
+  git(['update-index', '--assume-unchanged', '--', 'docs/b.md'], repo);
+  const kit = scripted(repo, `import { rmSync, symlinkSync } from 'node:fs';\nrmSync('docs/b.md');\nsymlinkSync(${JSON.stringify(elsewhere)}, 'docs/b.md', 'junction');\nprocess.exit(3);\n`);
+  return { stop: await undone(repo, (undo) => installByCommand(repo, kit, undo, () => {})), run: kit.run };
+}
+
+/** Asserts that the undo of flaggedLinked put docs/b.md of `repo` back with its flag, moved the junction to `elsewhere` whole into the one folder of its finds, and named nothing it could not do. */
+function assertFlaggedBack(repo, elsewhere, { stop, run }) {
+  const folder = foundIn(repo);
+  assert.deepEqual([stop.message, stop.listed], [`the kit's installer ${run} exited with 3: no reason given; the branch creator/setup-kit was removed, and a second run installs the kit again`, [ASIDE('docs/b.md', folder)]]);
+  assertLinkTo(folder, 'docs/b.md', elsewhere);
+  assert.deepEqual([contentsOf(elsewhere), textAt(repo, 'docs/b.md'), git(['ls-files', '-v', '--', 'docs/b.md'], repo)], [PRECIOUS, 'b\n', 'h docs/b.md']);
+}
+
+test("a flagged file the kit's own installer replaced with a junction is put back, and the junction is moved out of the way whole", async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n'], ['docs/b.md', 'b\n']]));
+  const elsewhere = elsewhereHolding(PRECIOUS);
+
+  assertFlaggedBack(repo, elsewhere, await flaggedLinked(repo, elsewhere));
+});
+
+test("a flagged file the kit's own installer replaced with a junction is put back where the junction cannot be renamed into the git folder, which lies on another drive", async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n'], ['docs/b.md', 'b\n']]));
+  const elsewhere = elsewhereHolding(PRECIOUS);
+
+  const crossing = (path, work) => locking('renameSync', path, (lock) => {
+    lock('docs/b.md');
+    return stoppedAfter(path, work);
+  }, 'EXDEV');
+
+  assertFlaggedBack(repo, elsewhere, await flaggedLinked(repo, elsewhere, crossing));
 });

@@ -70,8 +70,15 @@ export function foundCopies(root, common) {
     copied.add(path);
   };
 
+  const dropSameLink = (path) => {
+    if (kindAt(at(path)) !== 'link') return;
+    rmSync(at(path), { force: true });
+    [copied, taken, aside].forEach((paths) => paths.delete(path));
+  };
+
   const moved = (into) => (path) => {
     if (!holdsNow(path)) mustBeFirst(path);
+    else dropSameLink(path);
     mkdirSync(dirname(at(path)), { recursive: true });
     try {
       renameSync(join(root, path), at(path));

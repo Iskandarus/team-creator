@@ -48,12 +48,12 @@ export async function stoppedAfter(repo, work, written = []) {
   return undone(repo, 'main', undo, before, stop);
 }
 
-/** Runs `work` with a call that locks files of `repo` from then on: every `name` of node:fs on one of them fails as on a file another program holds. */
-export async function locking(name, repo, work) {
+/** Runs `work` with a call that locks files of `repo` from then on: every `name` of node:fs on one of them fails as on a file another program holds, or with `code`. */
+export async function locking(name, repo, work, code = 'EPERM') {
   const original = fs[name];
   const locked = new Set();
   fs[name] = function held(target, ...rest) {
-    if (locked.has(resolve(String(target)))) throw Object.assign(new Error(`EPERM: operation not permitted, '${target}'`), { code: 'EPERM' });
+    if (locked.has(resolve(String(target)))) throw Object.assign(new Error(`${code}: operation not permitted, '${target}'`), { code });
     return original.call(this, target, ...rest);
   };
   syncBuiltinESMExports();

@@ -24,6 +24,7 @@ import { fileTasks, filedLine } from './task-list/append.mjs';
 import { SetupError, detailLines, mustGh } from './state.mjs';
 import { stopAfterUndo, undone, withHooksOff } from './undo/branch.mjs';
 import { copiesOf } from './undo/copies.mjs';
+import { throughLinks } from './undo/git/links.mjs';
 import { SETUP_BRANCH, switchTo } from './undo/steps.mjs';
 import { kitsIn } from './undo/wrote.mjs';
 
@@ -167,8 +168,11 @@ async function makeBranch(root, base, raw, target, { state, save }, say) {
     throw undone(root, base, undo, before, error);
   }
   undo.copies.discard();
+  const committed = new SetupError(`The kit is committed on ${SETUP_BRANCH}, and nothing was pushed`);
+  const through = throughLinks(root, base);
+  if (through !== null) throw new SetupError(stopAfterUndo(committed, false, [through], []));
   const switched = tryGit(switchTo(base), root);
-  if (!switched.ok) throw new SetupError(stopAfterUndo(new SetupError(`The kit is committed on ${SETUP_BRANCH}, and nothing was pushed`), false, [`switch back to ${base}: ${detailLines(switched.stderr)}`], []));
+  if (!switched.ok) throw new SetupError(stopAfterUndo(committed, false, [`switch back to ${base}: ${detailLines(switched.stderr)}`], []));
   state.kit = { tag: target.tag, source: target.source, commit: target.commit, ...recordedWay(target, done), ...(done.tasks ? { tasks: done.tasks } : {}), summary: done.out[0], pushed: false, pr: null };
   save();
   for (const line of done.out) say(line);

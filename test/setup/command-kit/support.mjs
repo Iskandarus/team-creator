@@ -24,7 +24,7 @@ export const INSTALLED = { 'bin/kit.sh': '#!/bin/sh\necho kit\n', 'tasks.md': '-
 const LONG_MODES = pathToFileURL(join(import.meta.dirname, 'limit', 'modes.mjs')).href;
 
 const INSTALLER = `import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 appendFileSync(process.env.SHIM_LOG, JSON.stringify({ name: 'kit-install', argv: process.argv.slice(2), cwd: process.cwd() }) + '\\n');
 const write = (path, text) => {
@@ -52,6 +52,10 @@ if (process.env.KIT_INSTALL_COPIES) {
 const back = JSON.parse(process.env.KIT_INSTALL_BACK ?? '[]').map((path) => [path, statSync(path)]);
 for (const path of JSON.parse(process.env.KIT_INSTALL_REMOVE ?? '[]')) rmSync(path, { recursive: true });
 for (const [path, text] of Object.entries(JSON.parse(process.env.KIT_INSTALL_EXTRA ?? '{}'))) write(path, text);
+for (const [path, target] of Object.entries(JSON.parse(process.env.KIT_INSTALL_LINKS ?? '{}'))) {
+  mkdirSync(dirname(path), { recursive: true });
+  symlinkSync(target, path, 'junction');
+}
 const copied = process.env.KIT_INSTALL_COPY;
 if (copied) {
   cpSync(copied, '.', { recursive: true });

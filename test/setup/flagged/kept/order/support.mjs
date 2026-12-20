@@ -69,3 +69,10 @@ export function saveMarked(repo, path, text) {
   writeFileSync(join(repo, path), text);
   git(['update-index', '--assume-unchanged', '--', path], repo);
 }
+
+/** The options of a kit whose own installer, the script `text` beside `repo`, runs in it. */
+export function scripted(repo, text) {
+  const script = join(repo, '..', 'install.mjs');
+  writeFileSync(script, text);
+  return { run: `node ${script.replaceAll('\\', '/')}`, source: 'kit', tag: 'v1', commit: 'a'.repeat(40) };
+}

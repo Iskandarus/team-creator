@@ -1,0 +1,123 @@
+import { filesUnder, git, removeTempFolders, tempFolder } from '../../../../support.mjs';
+import { STOPPED, commitAll, scripted, stoppedAfter } from './support.mjs';
+import { MINE, foundIn, noFound, wholeKit } from '../support.mjs';
+import assert from 'node:assert/strict';
+import { lstatSync, readFileSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { after, test } from 'node:test';
+import { installByCommand } from '../../../../../setup/install/command/installer.mjs';
+import { GO, installing, repoHolding, textAt, writeFiles } from '../../../command-kit/instructions/support.mjs';
+import { commandSpec, mergedWithEnv } from '../../../command-kit/support.mjs';
+import { lines, runSetup } from '../../../support.mjs';
+import { NOTES, headOf, holding } from '../../support.mjs';
+
+after(removeTempFolders);
+
+/** The line of a setup that moved the links `paths` out of the way of git into `folder`. */
+const ASIDE = (paths, folder) => `The setup moved ${paths.includes(', ') ? 'the links' : 'the link'} ${paths}, which stood where git writes the project, into ${folder}, and wrote nothing through ${paths.includes(', ') ? 'them' : 'it'}: the owner puts back what is theirs and removes the folder, which stops no later run.`;
+
+/** A folder outside any project with `files`, by path to text. */
+function elsewhereHolding(files) {
+  const folder = tempFolder('elsewhere-');
+  writeFiles(folder, Object.entries(files));
+  return folder;
+}
+
+/** Every file under `folder` by its path with its text. */
+const contentsOf = (folder) => Object.fromEntries(filesUnder(folder).map((path) => [path, readFileSync(join(folder, path), 'utf8')]));
+
+/** Asserts that `path` of `folder` is a link to `target`. */
+function assertLinkTo(folder, path, target) {
+  assert.equal(lstatSync(join(folder, path)).isSymbolicLink(), true, path);
+  assert.equal(resolve(folder, readlinkSync(join(folder, path))).replace(/[\\/]+$/, ''), resolve(target));
+}
+
+/** Makes `path` of `repo`, a file or a folder, a link to the folder `target`: a junction, or a link where the system makes no junction. */
+function linkInPlace(repo, path, target) {
+  rmSync(join(repo, path), { recursive: true });
+  symlinkSync(target, join(repo, path), 'junction');
+}
+
+const PRECIOUS = { 'precious.txt': 'precious\n', 'sub/deep.txt': 'deep\n' };
+
+test('TC-flagged-bytes-copy-13 a link that took the place of a tracked file while the setup ran is moved out of the way before git writes, and what it leads to stays whole', async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n'], ['notes', 'n\n']]));
+  const elsewhere = elsewhereHolding(PRECIOUS);
+
+  const stop = await stoppedAfter(repo, () => linkInPlace(repo, 'notes', elsewhere));
+
+  assert.deepEqual(contentsOf(elsewhere), PRECIOUS);
+  const folder = foundIn(repo);
+  assert.deepEqual([stop.message, stop.listed], [STOPPED, [ASIDE('notes', folder)]]);
+  assertLinkTo(folder, 'notes', elsewhere);
+  assert.deepEqual([headOf(repo), textAt(repo, 'notes'), git(['status', '--porcelain'], repo)], ['main', 'n\n', '']);
+});
+
+test('a link where a folder of committed files of the kit was is moved out of the way, and the files it leads to stay, one with the bytes of the kit too', async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n']]));
+  const elsewhere = elsewhereHolding({ 'a.md': 'kit\n', 'precious.txt': 'precious\n' });
+
+  const stop = await stoppedAfter(repo, (undo) => {
+    writeFiles(repo, [['kit/a.md', 'kit\n']]);
+    undo.fresh = ['kit/a.md'];
+    undo.wrote = new Map([['kit/a.md', Buffer.from('kit\n')]]);
+    commitAll(repo);
+    linkInPlace(repo, 'kit', elsewhere);
+  });
+
+  assert.deepEqual(contentsOf(elsewhere), { 'a.md': 'kit\n', 'precious.txt': 'precious\n' });
+  const folder = foundIn(repo);
+  assert.deepEqual([stop.message, stop.listed], [STOPPED, [ASIDE('kit', folder)]]);
+  assertLinkTo(folder, 'kit', elsewhere);
+  assert.deepEqual([headOf(repo), git(['status', '--porcelain', '--untracked-files=all'], repo)], ['main', '']);
+});
+
+test('a link the owner put where a tracked file had its folder is moved out of the way, with what it leads to, and the file comes back', async () => {
+  const repo = repoHolding(new Map([['docs/a.md', 'a\n']]));
+  const elsewhere = elsewhereHolding({ 'mine.md': MINE });
+
+  const stop = await stoppedAfter(repo, () => linkInPlace(repo, 'docs', elsewhere));
+
+  assert.deepEqual(contentsOf(elsewhere), { 'mine.md': MINE });
+  const folder = foundIn(repo);
+  assert.deepEqual([stop.message, stop.listed], [STOPPED, [ASIDE('docs', folder)]]);
+  assert.deepEqual([textAt(repo, 'docs/a.md'), git(['status', '--porcelain'], repo)], ['a\n', '']);
+});
+
+test("a link the kit's own installer put in place of a tracked file, to a tracked folder of the project, is moved out of the way and the folder stays whole", async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n'], ['.agents/skills/foo/SKILL.md', 'skill\n'], ['.claude/skills/foo', '../../.agents/skills/foo']]));
+  const script = "import { rmSync, symlinkSync } from 'node:fs';\nrmSync('.claude/skills/foo');\nsymlinkSync(`${process.cwd()}/.agents/skills/foo`, '.claude/skills/foo', 'junction');\nprocess.exit(3);\n";
+
+  const stop = await stoppedAfter(repo, (undo) => installByCommand(repo, scripted(repo, script), undo, () => {}));
+
+  const folder = foundIn(repo);
+  assert.deepEqual(stop.listed, [ASIDE('.claude/skills/foo', folder)]);
+  assert.equal(textAt(repo, '.agents/skills/foo/SKILL.md'), 'skill\n');
+  assert.deepEqual([headOf(repo), git(['status', '--porcelain', '--untracked-files=all'], repo)], ['main', '']);
+});
+
+test('a file that appeared under a link while the setup ran is not removed through it, and is named', async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n']]));
+  const elsewhere = elsewhereHolding({ 'a.md': 'kit\n' });
+
+  const stop = await stoppedAfter(repo, (undo) => {
+    symlinkSync(elsewhere, join(repo, 'kit'), 'junction');
+    undo.fresh = ['kit/a.md'];
+    undo.wrote = new Map([['kit/a.md', Buffer.from('kit\n')]]);
+  });
+
+  assert.deepEqual(contentsOf(elsewhere), { 'a.md': 'kit\n' });
+  assert.equal(stop.message, `${STOPPED}; the setup could not remove kit/a.md`);
+  noFound(repo);
+});
+
+test("a link to a folder outside the project that the kit's own installer made is not written through when a setup that went through switches back", async () => {
+  const { repo } = holding(mergedWithEnv(commandSpec(wholeKit())), { [NOTES]: '# Notes\n' });
+  const elsewhere = elsewhereHolding({ 'mine.md': MINE });
+
+  const run = await runSetup(repo, installing({ KIT_INSTALL_LINKS: { 'skills/shared': elsewhere } }).env, GO);
+
+  assert.deepEqual(contentsOf(elsewhere), { 'mine.md': MINE });
+  if (run.status === 0) assert.equal(headOf(repo), 'main');
+  else assert.equal(lines(run.stderr).at(-1), 'The kit is committed on creator/setup-kit, and nothing was pushed; the branch creator/setup-kit is kept, and a second run stops at it until the owner deletes it; the setup could not switch back to main, which would write through the link skills/shared; the owner removes it before switching', run.stderr);
+});

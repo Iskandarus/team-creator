@@ -1,4 +1,4 @@
-// What an undo finds where it writes or removes, kept in the project's git folder, since nothing tells the owner's save from the write of a kit's own installer: the bytes it writes over as copies, and the new files that are no file of the kit, moved there whole.
+// What an undo finds where it writes or removes, kept in the project's git folder, since nothing tells the owner's save from the write of a kit's own installer: the bytes it writes over as copies, the new files that are no file of the kit, moved there whole, and the links that stand where git writes, moved there before it does.
 
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
@@ -45,10 +45,11 @@ const tried = (work) => {
 export function foundCopies(root, common) {
   const copied = new Set();
   const taken = new Set();
+  const aside = new Set();
   let folder;
   let written = false;
   const at = (path) => join((folder ??= mkdtempSync(join(common, FOUND))), path);
-  const holds = (path) => copied.has(path) || taken.has(path);
+  const holds = (path) => copied.has(path) || taken.has(path) || aside.has(path);
   const holdsNow = (path) => holds(path) && sameAt(at(path), join(root, path));
 
   const mustBeFirst = (path) => {
@@ -69,7 +70,7 @@ export function foundCopies(root, common) {
     copied.add(path);
   };
 
-  const move = (path) => {
+  const moved = (into) => (path) => {
     if (!holdsNow(path)) mustBeFirst(path);
     mkdirSync(dirname(at(path)), { recursive: true });
     try {
@@ -80,8 +81,9 @@ export function foundCopies(root, common) {
       rmSync(join(root, path), { force: true });
     }
     copied.delete(path);
-    taken.add(path);
+    into.add(path);
   };
+  const move = moved(taken);
 
   /** Runs `keep` on the file or link at `path`, and moves the files of a folder there; a path under a linked folder is none of the project's. */
   const keeping = (path, keep) => tried(() => {
@@ -97,24 +99,30 @@ export function foundCopies(root, common) {
     copy: (path) => keeping(path, keepCopy),
     /** Moves what lies at `path` out of the project; answers whether it went. */
     take: (path) => keeping(path, move),
+    /** Moves the link at `path` out of the project, never what it leads to; answers whether it went. */
+    aside: (path) => tried(() => {
+      if (kindAt(join(root, path)) !== 'link') throw new Error(`${path} is no link`);
+      moved(aside)(path);
+    }),
     /** Says that git writes files of the project from now on, so that its bytes at a path are no find. */
     gitWrites() {
       written = true;
     },
-    /** Drops each copy of bytes that are in the project still and names the folder by what is left; answers the folder, the paths whose bytes it keeps (`back`) and those moved there (`away`), or null for none. */
+    /** Drops each copy of bytes and each link that are in the project still and names the folder by what is left; answers the folder, the paths whose bytes it keeps (`back`), the new files moved there (`away`) and the links (`aside`), or null for none. */
     settle() {
       if (folder === undefined) return null;
-      const back = [...copied].filter((path) => !sameAt(at(path), join(root, path))).sort();
+      const still = (paths) => [...paths].filter((path) => !sameAt(at(path), join(root, path))).sort();
+      const [back, links] = [still(copied), still(aside)];
       const away = [...taken].sort();
-      if (back.length + away.length === 0) {
+      if (back.length + away.length + links.length === 0) {
         dropFolder(folder);
         return null;
       }
-      tried(() => [...copied].filter((path) => !back.includes(path)).forEach((path) => rmSync(at(path), { force: true })));
+      tried(() => [...copied, ...aside].filter((path) => !back.includes(path) && !links.includes(path)).forEach((path) => rmSync(at(path), { force: true })));
       tried(() => {
-        folder = named(common, folder, [...back, ...away].sort());
+        folder = named(common, folder, [...back, ...away, ...links].sort());
       });
-      return { folder, back, away };
+      return { folder, back, away, aside: links };
     },
   };
 }

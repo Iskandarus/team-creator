@@ -10,6 +10,8 @@ const backLine = ({ folder, back }) => `The setup put back ${namedPaths(back)}, 
 
 const awayLine = ({ folder, away }) => `The setup took away ${namedPaths(away)}, which appeared while the kit's installer ran and ${away.length === 1 ? 'is no file of the kit, and keeps it' : 'are no files of the kit, and keeps them'} in ${folder}: the owner takes out what is theirs and removes the folder, which stops no later run.`;
 
+const asideLine = ({ folder, aside }) => `The setup moved ${aside.length === 1 ? 'the link' : 'the links'} ${namedPaths(aside)}, which stood where git writes the project, into ${folder}, and wrote nothing through ${aside.length === 1 ? 'it' : 'them'}: the owner puts back what is theirs and removes the folder, which stops no later run.`;
+
 /** The copies of one setup of the project at `root`. */
 export function copiesOf(root) {
   const common = gitCommonDir(root);
@@ -45,7 +47,7 @@ export function copiesOf(root) {
     /** Drops every copy the project needs no more; answers the lines on what the undo found and what stays of the copy from before, as `{folder, paths}` or null. */
     settle() {
       const left = found.settle();
-      const lines = left === null ? [] : [...(left.back.length > 0 ? [backLine(left)] : []), ...(left.away.length > 0 ? [awayLine(left)] : [])];
+      const lines = left === null ? [] : [[left.back, backLine], [left.away, awayLine], [left.aside, asideLine]].filter(([paths]) => paths.length > 0).map(([, line]) => line(left));
       return { lines, kept: kept.settle() };
     },
   };

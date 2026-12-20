@@ -1,9 +1,7 @@
 import { git, removeTempFolders } from '../../../../support.mjs';
-import { commitAll, stoppedAfter } from './support.mjs';
+import { commitAll, scripted, stoppedAfter } from './support.mjs';
 import { BROKE, MINE, PUT_BACK, SAVED, assertStopped, failingWith, foundIn, noFound, savingAtTasks, textsIn, wholeKit } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { forkSpec as describedFork, mergedTeam } from '../../../../build/described-kit/support.mjs';
 import { commitBoard } from '../../../../../setup/board/commit.mjs';
@@ -38,13 +36,6 @@ test('TC-flagged-bytes-copy-09 (a) with line ends git converts, what was saved i
   assert.equal(textAt(repo, 'CLAUDE.md'), before);
   assertClean(repo);
 });
-
-/** The options of a kit whose own installer, the script `text` beside `repo`, runs in it. */
-function scripted(repo, text) {
-  const script = join(repo, '..', 'install.mjs');
-  writeFileSync(script, text);
-  return { run: `node ${script.replaceAll('\\', '/')}`, source: 'kit', tag: 'v1', commit: 'a'.repeat(40) };
-}
 
 test('TC-flagged-bytes-copy-09 (b) with line ends git converts, what was saved in the configuration once its board number is committed is kept, and not what git wrote over it', async () => {
   const repo = repoHolding(new Map([...Object.entries(CRLF), [CONFIG, '{\n  "project": {}\n}\n']]));

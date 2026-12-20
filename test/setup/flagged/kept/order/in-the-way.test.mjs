@@ -1,8 +1,8 @@
 import { git, removeTempFolders, tempFolder } from '../../../../support.mjs';
 import { STOPPED, commitAll, stoppedAfter } from './support.mjs';
-import { MINE, NO_LINKS, PUT_BACK, foundIn, noFound, textsIn } from '../support.mjs';
+import { MINE, NO_LINKS, PUT_BACK, foundIn, textsIn } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { holdStateLine } from '../../../../../setup/install/manifest/state-line.mjs';
@@ -75,22 +75,6 @@ test('a repository the owner cloned where git tracks a file stays when the setup
 
   assert.equal(stop.message, `${STOPPED}; the setup could not put back lib`);
   assert.equal(textAt(repo, 'lib/mine.md'), MINE);
-});
-
-test('a link the owner put where a tracked file had its folder stays when the setup is undone, with what it leads to, and the file is named', async () => {
-  const repo = repoHolding(new Map([['docs/a.md', 'a\n']]));
-  const elsewhere = tempFolder('elsewhere-');
-  writeFileSync(join(elsewhere, 'mine.md'), MINE);
-
-  const stop = await stoppedAfter(repo, () => {
-    rmSync(join(repo, 'docs'), { recursive: true });
-    symlinkSync(elsewhere, join(repo, 'docs'), 'junction');
-  });
-
-  assert.equal(stop.message, `${STOPPED}; the setup could not put back docs/a.md`);
-  assert.equal(lstatSync(join(repo, 'docs')).isSymbolicLink(), true);
-  assert.deepEqual(readdirSync(elsewhere), ['mine.md']);
-  noFound(repo);
 });
 
 test('a file git ignores that the owner put where the branch took one away that main holds is not written over by the switch back', async () => {

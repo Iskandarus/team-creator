@@ -117,7 +117,7 @@ test('what the owner saved in a committed file of the kit that cannot be kept st
     undo.copies.found.copy = () => false;
   });
 
-  assert.equal(stop.message, `${KEPT_BRANCH}; the setup could not remove ${KIT}; the setup could not switch back to main; the setup could not delete the branch creator/setup-kit`);
+  assert.equal(stop.message, `${KEPT_BRANCH}; the setup could not remove ${KIT}; the setup could not switch back to main, which would write over ${KIT}; the setup could not delete the branch creator/setup-kit`);
   assert.equal(textAt(repo, KIT), MINE);
 });
 

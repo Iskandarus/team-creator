@@ -20,6 +20,13 @@ export function differingIn(root) {
   return differing;
 }
 
+/** The paths the commits of HEAD in `root` changed against `base`, which a switch there writes or removes. */
+export function changedSince(root, base) {
+  const listed = tryGit(['diff', '--name-only', '--no-renames', '-z', base, 'HEAD', '--'], root);
+  if (!listed.ok) throw new Error(`git diff failed: ${listed.stderr}`);
+  return listed.raw.split('\0').filter(Boolean);
+}
+
 /** Whether what lies at `path` of `root` is byte for byte what git writes there from the index, its line ends and filters applied. */
 export function fromGit(root, path) {
   const written = gitBytes(['cat-file', '--filters', `:0:${path}`], root);

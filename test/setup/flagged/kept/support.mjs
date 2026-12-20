@@ -78,6 +78,9 @@ const preloaded = (env, name) => ({ ...env, NODE_OPTIONS: `${env.NODE_OPTIONS ??
 /** `fake` whose setup meets, at the git add of the first tasks in `tasks`, an owner who saves `marked`, marks it assume-unchanged, saves `plain`, and a git add that fails. */
 export const savingAtTasks = (fake, tasks, marked, plain) => ({ ...fake, env: { ...preloaded(fake.env, 'save-at-tasks-hook.mjs'), SAVE_AT_TASKS: tasks, SAVE_MARKED: JSON.stringify(marked), SAVE_PLAIN: JSON.stringify(plain) } });
 
+/** `fake` whose setup meets, at the git add of the kit commit, an owner who saves `files`, by path to text, and stages them, and a git add of the first tasks in `tasks` that fails. */
+export const stagingAtKit = (fake, tasks, files) => ({ ...fake, env: { ...preloaded(fake.env, 'stage-at-kit-hook.mjs'), STAGE_AT_KIT: JSON.stringify(files), STAGE_FAIL_AT: tasks } });
+
 /** `fake` whose setup meets, right after the install wrote the kit's lock, an owner who saves `marked`, its path and its text, and marks it assume-unchanged unless `unmarked`. */
 export const savingAfterInstall = (fake, marked, unmarked = false) => ({ ...fake, env: { ...preloaded(fake.env, 'save-after-install-hook.mjs'), SAVE_INSTALLED: JSON.stringify(marked), ...(unmarked ? { SAVE_INSTALLED_BARE: '1' } : {}) } });
 

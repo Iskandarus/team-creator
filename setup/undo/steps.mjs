@@ -6,7 +6,7 @@ import { removed } from '../install/manifest/paths.mjs';
 import { listedAbove, namedPaths } from '../state.mjs';
 import { copiesOf } from './copies.mjs';
 import { kindAt } from './files.mjs';
-import { comparedAnew } from './git/index.mjs';
+import { changedSince, comparedAnew } from './git/index.mjs';
 import { trackedLeft } from './git/tracked.mjs';
 import { kitsIn } from './wrote.mjs';
 
@@ -88,17 +88,37 @@ function secureFlagged(root, flagged, risked, copies) {
   }
 }
 
-/** Puts back the tracked files of `root` from the index but those of `unread` and those nothing could be kept of, and none when it cannot tell which changed or are flagged; answers the paths it left that no other step names, as it does those of `stuck` and `unread`. */
-function indexBack(root, undo, { unread, stuck, isKits, copies, gitOk }, { failed }) {
+/** Puts back the tracked files of `root` from the index but those of `unread` and those nothing could be kept of, and none when it cannot tell which changed or are flagged; answers the paths it left, `alone`, and those of them no other step names, as it does those of `stuck` and `unread`. */
+function indexBack(root, base, undo, { unread, stuck, isKits, copies, gitOk }, { failed }) {
   let alone = null;
   try {
-    alone = unread === null ? null : trackedLeft(root, undo, isKits, copies);
+    alone = unread === null ? null : trackedLeft(root, undo, base, isKits, copies);
   } catch {
     failed.push('read what changed in the tracked files while it ran');
   }
   copies.found.gitWrites();
   if (alone === null || !trackedBack(root, undo.flagged, gitOk, [...alone, ...unread])) failed.push('put back the tracked files');
-  return (alone ?? []).filter((path) => !stuck.includes(path) && !(unread ?? []).includes(path));
+  return { alone: alone ?? [], unnamed: (alone ?? []).filter((path) => !stuck.includes(path) && !(unread ?? []).includes(path)) };
+}
+
+/** The paths the switch back to `base` would write over with nothing of them kept: those of the branch among `alone`, which the undo left alone. */
+function switchedOver(root, base, alone) {
+  try {
+    return changedSince(root, base).filter((path) => alone.includes(path));
+  } catch {
+    return [];
+  }
+}
+
+/** Switches `root` back to `base` unless that writes over `over`, naming why it did not; answers whether it did. */
+function switchedBack(base, over, { gitOk }, left) {
+  if (over.length > 0) {
+    left.name(over, (named) => `switch back to ${base}, which would write over ${named}`);
+    return false;
+  }
+  if (gitOk(switchTo(base))) return true;
+  left.failed.push(`switch back to ${base}`);
+  return false;
 }
 
 /** Has git compare the files of `root` put back by their bytes, whatever the undo could do before; one it cannot tell of stays changed for git. */
@@ -129,15 +149,15 @@ export function undoSteps(root, base, undo, before, gitOk) {
   failed.push(...flagsOff(gitOk, listed));
   const isKits = kitsIn(root, undo);
   const stuck = fresh.filter((path) => !takenAway(root, path, undo, { before, isKits, copies }));
-  const alone = indexBack(root, undo, { unread, stuck, isKits, copies, gitOk }, left);
+  const { alone, unnamed } = indexBack(root, base, undo, { unread, stuck, isKits, copies, gitOk }, left);
   const flagOk = refusedOnce(gitOk);
   failed.push(...flagsOn(flagOk, listed));
-  if (alone.length > 3) left.name(alone, (named) => `put back ${named}`);
-  else failed.push(...alone.map((path) => `put back ${path}`));
+  if (unnamed.length > 3) left.name(unnamed, (named) => `put back ${named}`);
+  else failed.push(...unnamed.map((path) => `put back ${path}`));
   left.name(stuck, (named) => `remove ${named}`);
   attempt("put back the files the kit's installer changed", putBack);
   lookedAtAnew(root, gitOk);
-  const switched = step(switchTo(base), `switch back to ${base}`);
+  const switched = switchedBack(base, switchedOver(root, base, [...alone, ...stuck.filter((path) => !isKits(path))]), { gitOk }, left);
   attempt('put back what the switch replaced', () => afterSwitch(switched));
   failed.push(...flagsOn(flagOk, listed), ...flaggedBack(root, flagged, risked, copies));
   lookedAtAnew(root, gitOk);

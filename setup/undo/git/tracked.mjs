@@ -1,8 +1,8 @@
-// What git would write over in the tracked files of a project at an undo, kept first or left alone.
+// What git would write over in the tracked files of a project at an undo, and the switch back after it, kept first or left alone.
 
 import { join } from 'node:path';
 import { filesIn, kindAt } from '../files.mjs';
-import { differingIn, trackedIn } from './index.mjs';
+import { changedSince, differingIn, trackedIn } from './index.mjs';
 
 const UNREADABLE = '\uFFFD';
 
@@ -25,7 +25,7 @@ function canWrite(root, path, { submodule, isKits, copies }) {
   return submodule || filesIn(join(root, path)).length === 0;
 }
 
-/** Whether git can write the tracked `path`, whose name is not UTF-8, so nothing here can read it: git says that nothing but the file itself is gone. */
+/** Whether git can write the tracked `path`, whose name is not UTF-8, so nothing here can read it: git says that nothing but the file itself is gone, and so it is no file the switch back writes over. */
 const canWriteUnread = (root, path, gone) => gone !== false && !path.slice(0, path.lastIndexOf('/') + 1).includes(UNREADABLE) && inTheWay(root, path) === undefined;
 
 const tried = (work) => {
@@ -36,12 +36,20 @@ const tried = (work) => {
   }
 };
 
-/** Keeps what git is about to write over in the tracked files of `root` that hold other bytes than the branch, the setup or the kit gave them, as git, `undo.changed` and the paths written tell; answers the paths it must leave alone, since nothing could be kept of them. */
-export function trackedLeft(root, undo, isKits, copies) {
+/** The tracked paths of `root` an undo asks about: those git sees differ, those the setup branch changed against `base`, which the switch back writes, and those the setup, the kit or its installer wrote, as `undo.changed` and the paths written tell, but the flagged ones and those surely the kit's; with all of them (`paths`), what git sees differ and those of the branch. */
+export function trackedAsked(root, undo, base, isKits = () => false) {
   const { fresh, flagged, wrote = new Map(), changed = () => [] } = undo;
   const tracked = trackedIn(root);
   const differing = differingIn(root);
   const written = [...changed(), ...wrote.keys(), ...fresh].filter((path) => tracked.has(path));
-  const asked = [...new Set([...differing.keys(), ...written])].filter((path) => !flagged.bytes.has(path) && !isKits(path));
-  return asked.filter((path) => !tried(() => (path.includes(UNREADABLE) ? canWriteUnread(root, path, differing.get(path)) : canWrite(root, path, { submodule: tracked.get(path), isKits, copies }))));
+  const branch = new Set(changedSince(root, base));
+  const paths = [...new Set([...differing.keys(), ...branch, ...written])];
+  return { paths, asked: paths.filter((path) => !flagged.bytes.has(path) && !isKits(path)), differing, tracked, branch };
+}
+
+/** Keeps what git is about to write over in the tracked files of `root` that hold other bytes than `base`, the branch, the setup or the kit gave them, as trackedAsked tells; answers the paths it must leave alone, since nothing could be kept of them. */
+export function trackedLeft(root, undo, base, isKits, copies) {
+  const { asked, differing, tracked, branch } = trackedAsked(root, undo, base, isKits);
+  const gone = (path) => (differing.has(path) || !branch.has(path) ? differing.get(path) : false);
+  return asked.filter((path) => !tried(() => (path.includes(UNREADABLE) ? canWriteUnread(root, path, gone(path)) : canWrite(root, path, { submodule: tracked.get(path), isKits, copies }))));
 }

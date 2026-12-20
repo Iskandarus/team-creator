@@ -57,6 +57,14 @@ test('a kit with several clouds names the page of each, and the pages are those 
   assert.deepEqual(ownersPages(filesOf({})), [GUIDE]);
 });
 
+test('a page whose file name is not plain is none, since the names reach the pull request', () => {
+  const names = ['a\nb.md', 'a`b.md', 'a b.md', 'a.md\n', 'c](d).md', 'plain_1.page-x.md'];
+  const files = filesOf(Object.fromEntries(names.map((name) => [`${PAGES}${name}`, EXAMPLE])));
+
+  assert.equal(cloudsIn(files).length, 1);
+  assert.deepEqual(ownersPages(files), [`${PAGES}plain_1.page-x.md`]);
+});
+
 test('a kit read with no manifest gives the texts of a folder asked for by its name', () => {
   const kit = loopKit({ paths: { list: 'pages/tasks.md' } });
   const { kit: files } = readPinned({ source: kit.url, pin: { commit: kit.commit }, install: { way: 'copy' } }, ['pages/']);

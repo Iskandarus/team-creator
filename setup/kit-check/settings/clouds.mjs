@@ -22,7 +22,7 @@ function cloudOn(file, title, { entryOf }) {
   return name === undefined || steps === '' ? null : { name, steps, file };
 }
 
-const isPage = (path) => path.endsWith('.md') && !path.slice(FOLDER.length).includes('/');
+const isPage = (path) => /^[\w.-]+\.md$/.test(path.slice(FOLDER.length));
 
 function pagesIn(files) {
   const pages = files.pathsIn(FOLDER).filter(isPage).sort();

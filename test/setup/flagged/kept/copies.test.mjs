@@ -85,7 +85,8 @@ test('an undo leaves a folder with files in it that stands where git tracks a fi
   assert.equal(textAt(repo, 'a.md/mine.md'), MINE);
 });
 
-test('an undo leaves the files of a changed submodule where they are', () => {
+/** A project with the tracked file a.md and the submodule lib, whose folder is `sub`. */
+function repoWithSubmodule() {
   const repo = repoHolding(new Map([['a.md', 'a\n']]));
   const sub = join(repo, 'lib');
   git(['init', '-q', '-b', 'main', sub], repo);
@@ -94,12 +95,30 @@ test('an undo leaves the files of a changed submodule where they are', () => {
   git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'Add x'], sub);
   git(['-c', 'advice.addEmbeddedRepo=false', 'add', 'lib'], repo);
   git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'Add lib'], repo);
+  return { repo, sub };
+}
+
+test('an undo leaves the files of a changed submodule where they are', () => {
+  const { repo, sub } = repoWithSubmodule();
 
   const { failed, lines, kept } = undoneAfter(repo, () => writeFileSync(join(sub, 'x.md'), MINE));
 
   assert.deepEqual([failed, lines, kept], [[], [], null]);
   assert.equal(readFileSync(join(sub, 'x.md'), 'utf8'), MINE);
   assert.equal(existsSync(join(sub, '.git')), true);
+});
+
+test('an undo that cannot tell which tracked files changed writes over none of them', () => {
+  const { repo, sub } = repoWithSubmodule();
+
+  const { failed } = undoneAfter(repo, () => {
+    writeFileSync(join(repo, 'a.md'), MINE);
+    rmSync(join(sub, '.git'), { recursive: true });
+    writeFileSync(join(sub, '.git'), 'gitdir: nowhere\n');
+  });
+
+  assert.equal(textAt(repo, 'a.md'), MINE);
+  assert.deepEqual(failed.slice(0, 2), ['read what changed in the tracked files while it ran', 'put back the tracked files']);
 });
 
 test('whatever the way of install, a flagged file an undo cannot put back keeps its copy on disk', () => {

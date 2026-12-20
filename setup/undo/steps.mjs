@@ -54,13 +54,13 @@ function canWriteOver(root, path, copies) {
   return kindAt(join(file, '.git')) !== undefined || filesIn(file).length === 0;
 }
 
-/** Keeps what git is about to write over in the tracked files of `root`; answers the paths it must leave alone, since nothing could be kept of them, and adds the step to `failed` when it cannot tell which files changed. */
+/** Keeps what git is about to write over in the tracked files of `root`; answers the paths it must leave alone, since nothing could be kept of them, or null, the step added to `failed`, when it cannot tell which files changed. */
 function trackedLeft(root, undo, isKits, copies, failed) {
   try {
     return changedTracked(root, undo, isKits).filter((path) => !canWriteOver(root, path, copies));
   } catch {
     failed.push('read what changed in the tracked files while it ran');
-    return [];
+    return null;
   }
 }
 
@@ -104,9 +104,9 @@ export function undoSteps(root, base, undo, before, gitOk) {
   const isKits = kitsIn(root, undo);
   const stuck = fresh.filter((path) => !takenAway(root, path, undo, { before, isKits, copies }));
   const left = trackedLeft(root, undo, isKits, copies, failed);
-  if (!trackedBack(root, flagged, gitOk, left)) failed.push('put back the tracked files');
+  if (left === null || !trackedBack(root, flagged, gitOk, left)) failed.push('put back the tracked files');
   const flagOk = refusedOnce(gitOk);
-  failed.push(...flagsOn(flagOk, listed), ...left.map((path) => `put back ${path}`));
+  failed.push(...flagsOn(flagOk, listed), ...(left ?? []).map((path) => `put back ${path}`));
   if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
   listed.push(...listedAbove(stuck));
   failed.push(...putBack());

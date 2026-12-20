@@ -6,6 +6,8 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, s
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { installByCommand } from '../../../../../setup/install/command/installer.mjs';
+import { pathsOnDisk } from '../../../../../setup/install/manifest/paths.mjs';
+import { SETUP_BRANCH, backToBase } from '../../../../../setup/kit-branch.mjs';
 import { GO, installing, repoHolding, textAt, writeFiles } from '../../../command-kit/instructions/support.mjs';
 import { commandSpec, mergedWithEnv } from '../../../command-kit/support.mjs';
 import { lines, runSetup } from '../../../support.mjs';
@@ -40,8 +42,18 @@ function linkInPlace(repo, path, target) {
 
 const PRECIOUS = { 'precious.txt': 'precious\n', 'sub/deep.txt': 'deep\n' };
 
+/** Why a test of a junction git reads as a folder is skipped, or false. */
+const THROUGH_OWNERS = process.platform === 'win32' ? false : 'only Windows has junctions git reads as folders';
+
 /** Two links of the kit in `repo` by path to target: one to `docs` by a relative path with a separator, one by its absolute path. */
 const nearAndFar = (repo) => ({ 'kit/near': '../docs', 'kit/far': join(repo, 'docs') });
+
+/** Makes `shared` of `repo` a junction to the folder `shared` and commits the files main reaches through it. */
+function sharedThrough(repo, shared) {
+  symlinkSync(shared, join(repo, 'shared'), 'junction');
+  commitAll(repo, 'Share a folder');
+  return { repo, shared };
+}
 
 test('TC-flagged-bytes-copy-13 a link that took the place of a tracked file while the setup ran is moved out of the way before git writes, and what it leads to stays whole', async () => {
   const repo = repoHolding(new Map([['README.md', 'r\n'], ['notes', 'n\n']]));
@@ -147,6 +159,50 @@ test('a setup that went through switches back past the links its kit committed a
 
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual([headOf(repo), textAt(repo, NOTES), git(['ls-tree', '--format=%(objectmode) %(path)', 'creator/setup-kit', '--', 'kit/'], repo)], ['main', '# Notes\n', '120000 kit/far\n120000 kit/near']);
+});
+
+test('a junction the project had before the setup, which main runs through, stays when the setup is undone, and the file of the kit written through it goes with the switch', { skip: THROUGH_OWNERS }, async () => {
+  const { repo, shared } = sharedThrough(repoHolding(new Map([['README.md', 'r\n']])), elsewhereHolding({ 'a.md': 'a\n' }));
+
+  const stop = await stoppedAfter(repo, (undo) => {
+    writeFiles(repo, [['shared/kit.md', 'kit\n']]);
+    undo.fresh = ['shared/kit.md'];
+    undo.wrote = new Map([['shared/kit.md', Buffer.from('kit\n')]]);
+    commitAll(repo);
+  });
+
+  assert.deepEqual([stop.message, stop.listed], [STOPPED, []]);
+  noFound(repo);
+  assertLinkTo(repo, 'shared', shared);
+  assert.deepEqual([contentsOf(shared), headOf(repo), git(['status', '--porcelain', '--untracked-files=all'], repo)], [{ 'a.md': 'a\n' }, 'main', '']);
+});
+
+test('a file of the kit written through a junction the project had before the setup, which the undo does not remove, is named, and the junction stays', { skip: THROUGH_OWNERS }, async () => {
+  const { repo, shared } = sharedThrough(repoHolding(new Map([['README.md', 'r\n']])), elsewhereHolding({ 'a.md': 'a\n' }));
+
+  const stop = await stoppedAfter(repo, (undo) => {
+    writeFiles(repo, [['shared/kit.md', 'kit\n']]);
+    undo.fresh = ['shared/kit.md'];
+    undo.wrote = new Map([['shared/kit.md', Buffer.from('kit\n')]]);
+  });
+
+  assert.deepEqual([stop.message, stop.listed], [`${STOPPED}; the setup could not remove shared/kit.md, written through a link the project had before the setup`, []]);
+  noFound(repo);
+  assertLinkTo(repo, 'shared', shared);
+  assert.deepEqual([contentsOf(shared), headOf(repo)], [{ 'a.md': 'a\n', 'kit.md': 'kit\n' }, 'main']);
+});
+
+test('a setup that went through switches back through a junction the project had before it, which main runs through, and the junction stays', { skip: THROUGH_OWNERS }, () => {
+  const { repo, shared } = sharedThrough(repoHolding(new Map([['README.md', 'r\n']])), elsewhereHolding({ 'a.md': 'a\n' }));
+  const before = pathsOnDisk(repo);
+  git(['switch', '-q', '-c', SETUP_BRANCH], repo);
+  writeFiles(repo, [['shared/kit.md', 'kit\n']]);
+  commitAll(repo);
+
+  assert.equal(backToBase(repo, 'main', before.links), null);
+
+  assertLinkTo(repo, 'shared', shared);
+  assert.deepEqual([headOf(repo), contentsOf(shared), git(['status', '--porcelain', '--untracked-files=all'], repo)], ['main', { 'a.md': 'a\n' }, '']);
 });
 
 /** Undoes the setup of `repo`, whose tracked docs/b.md is marked assume-unchanged and which the kit's own installer replaces with a junction to `elsewhere` before it fails; answers the stop and the installer's run. */

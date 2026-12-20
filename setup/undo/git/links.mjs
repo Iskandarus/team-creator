@@ -1,6 +1,7 @@
-// The links where git is about to write the project, at a path or on the way to it, which an undo moves out of the way first and a setup that went through does not switch back through, since git on Windows takes a junction for a folder and writes or removes through it.
+// The links where git is about to write the project, at a path or on the way to it, which an undo moves out of the way first and a setup that went through does not switch back through, since git on Windows takes a junction for a folder and writes or removes through it; but those git holds as links and those that stood there, to the same place, before the setup ran.
 
-import { join } from 'node:path';
+import { mkdirSync, readlinkSync, symlinkSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { tryGit } from '../../../build/git.mjs';
 import { kindAt } from '../files.mjs';
 import { changedSince, fromGit } from './index.mjs';
@@ -27,23 +28,60 @@ function firstLink(root, path, known) {
   return undefined;
 }
 
+/** The target of the link at `path` of `root`, or undefined. */
+function targetOf(root, path) {
+  try {
+    return readlinkSync(join(root, path));
+  } catch {
+    return undefined;
+  }
+}
+
+/** The first link on the way to each folder of `listed`, the paths of `root` as git lists them (a folder with a trailing slash), by its target. */
+export function linksAmong(root, listed) {
+  const known = new Map();
+  const folders = new Set(listed.map((path) => (path.endsWith('/') ? path.slice(0, -1) : path.slice(0, Math.max(path.lastIndexOf('/'), 0)))).filter(Boolean));
+  const links = new Set([...folders].map((folder) => firstLink(root, folder, known)).filter((link) => link !== undefined));
+  return new Map([...links].map((link) => [link, targetOf(root, link)]));
+}
+
+/** Those of the links `stood`, by target, that stand in `root` at the same path with the same target now: the owner's arrangement, which git writes through as a plain switch does. */
+export const standing = (root, stood = new Map()) => [...stood].filter(([link, target]) => target !== undefined && kindOf(root, link) === 'link' && targetOf(root, link) === target).map(([link]) => link);
+
+/** Puts back each of `owners`, by target in `stood`, that is gone, as git for Windows removes a junction it takes for a folder it leaves empty, a junction itself there; answers those not in place. */
+export function ownersBack(root, owners, stood) {
+  return owners.filter((link) => {
+    if (kindOf(root, link) !== undefined) return targetOf(root, link) !== stood.get(link);
+    try {
+      mkdirSync(dirname(join(root, link)), { recursive: true });
+      symlinkSync(stood.get(link), join(root, link), 'junction');
+      return false;
+    } catch {
+      return true;
+    }
+  });
+}
+
+/** The step that names the links `missing` ownersBack could not put back, as `named` puts them in words. */
+export const ownersMissing = (missing, named) => `put back ${missing.length === 1 ? 'the link' : 'the links'} ${named}, which the project had before the setup`;
+
 /** Whether the index of `root` holds `link` as a link to where it leads, which git writes and removes as a link. */
 function gitsOwn(root, link) {
   const entry = tryGit(['--literal-pathspecs', 'ls-files', '-s', '-z', '--', link], root);
   return entry.ok && entry.raw.startsWith('120000 ') && fromGit(root, link);
 }
 
-/** The links at or on the way to `paths` of `root`, each once, but those git holds as links. */
-export function linksOnTheWay(root, paths) {
+/** The links at or on the way to `paths` of `root`, each once, but those git holds as links and those of `owners`. */
+export function linksOnTheWay(root, paths, owners = []) {
   const known = new Map();
-  return [...new Set(paths.map((path) => firstLink(root, path, known)).filter((link) => link !== undefined))].filter((link) => !gitsOwn(root, link)).sort();
+  return [...new Set(paths.map((path) => firstLink(root, path, known)).filter((link) => link !== undefined))].filter((link) => !owners.includes(link) && !gitsOwn(root, link)).sort();
 }
 
-/** The step that says why a switch of `root` to `base` is not made where it would write through a link, or null where it would not. */
-export function throughLinks(root, base) {
+/** The step that says why a switch of `root` to `base` is not made where it would write through a link that did not stand as `stood` tells, by target, before the setup ran, or null where it would not. */
+export function throughLinks(root, base, stood) {
   let links;
   try {
-    links = linksOnTheWay(root, changedSince(root, base));
+    links = linksOnTheWay(root, changedSince(root, base), standing(root, stood));
   } catch {
     return null;
   }

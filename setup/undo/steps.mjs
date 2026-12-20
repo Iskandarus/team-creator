@@ -8,7 +8,7 @@ import { detailLines, listedAbove, namedPaths } from '../state.mjs';
 import { copiesOf } from './copies.mjs';
 import { kindAt } from './files.mjs';
 import { changedSince, comparedAnew, differingIn } from './git/index.mjs';
-import { linksOnTheWay, throughAny } from './git/links.mjs';
+import { linksOnTheWay, ownersBack, ownersMissing, standing, throughAny } from './git/links.mjs';
 import { trackedAsked, trackedLeft } from './git/tracked.mjs';
 import { kitsIn } from './wrote.mjs';
 
@@ -77,9 +77,9 @@ function writtenByGit(root, base, undo) {
   return [];
 }
 
-/** Moves out of the way of git each link at or on the way to a tracked path the undo or the switch back to `base` writes, so that nothing is written or removed through one; answers those it could not move, each named. */
-function linksAside(root, base, undo, { copies }, left) {
-  const stuck = linksOnTheWay(root, writtenByGit(root, base, undo)).filter((link) => !copies.found.aside(link));
+/** Moves out of the way of git each link at or on the way to a tracked path the undo or the switch back to `base` writes, so that nothing is written or removed through one, but those of `owners`, which stood there before the setup ran; answers those it could not move, each named. */
+function linksAside(root, base, undo, { copies, owners }, left) {
+  const stuck = linksOnTheWay(root, writtenByGit(root, base, undo), owners).filter((link) => !copies.found.aside(link));
   left.name(stuck, (named) => `move ${stuck.length === 1 ? 'the link' : 'the links'} ${named} out of the way of git`);
   return stuck;
 }
@@ -159,6 +159,15 @@ function seenChanged(root) {
   }
 }
 
+/** Whether something lies at `path` of `root`, or it cannot tell. */
+function onDisk(root, path) {
+  try {
+    return kindAt(join(root, path)) !== undefined;
+  } catch {
+    return true;
+  }
+}
+
 const nothing = () => [];
 
 /** Puts the project back on `base` as the setup branch found it. `undo` holds what the setup and the install left: `fresh`, the paths that were not on disk before, `flagged`, the flagged files as the setup read them last, `atRisk`, those of them the kit or its installer could have written, `wrote`, `shipped` and `changed`, which tell the kit's bytes from others, and the steps that put back the git folder (`gitBack`), the index flags the installer set (`flagsOff`) or cleared (`flagsOn`, again after the switch, which drops the one of an entry it replaces), the files its way kept (`putBack`) and what the switch leaves (`afterSwitch`). `said`, unless null, gives git's own words on the last call that failed. Answers the steps that failed, `listed`, the paths those steps name in short, each once, whether the branch is gone, and `changedLeft` where the last compare failed and git sees the project changed. */
@@ -166,6 +175,8 @@ export function undoSteps(root, base, undo, before, gitOk, said = null) {
   const { gitBack = nothing, flagsOff = nothing, flagsOn, putBack = nothing, afterSwitch = nothing, copies = copiesOf(root) } = undo;
   const left = failures();
   const { failed, listed, attempt } = left;
+  const stood = before?.links ?? new Map();
+  const owners = standing(root, stood);
   const unread = readFlagged(undo, left);
   const { fresh, flagged, atRisk = () => [...flagged.bytes.keys()] } = undo;
   const step = (args, what) => {
@@ -178,7 +189,7 @@ export function undoSteps(root, base, undo, before, gitOk, said = null) {
   attempt('put back the git folder', () => gitBack(gitOk));
   step(['restore', '-q', '--staged', '--ignore-skip-worktree-bits', '--', '.'], 'unstage the kit');
   failed.push(...flagsOff(gitOk, listed));
-  const links = linksAside(root, base, undo, { copies }, left);
+  const links = linksAside(root, base, undo, { copies, owners }, left);
   const isKits = kitsIn(root, undo);
   const stuck = fresh.filter((path) => !takenAway(root, path, undo, { before, isKits, copies }));
   const { alone, unnamed } = indexBack(root, base, undo, { unread, stuck, isKits, copies, gitOk }, left);
@@ -186,10 +197,13 @@ export function undoSteps(root, base, undo, before, gitOk, said = null) {
   failed.push(...flagsOn(flagOk, listed));
   if (unnamed.length > 3) left.name(unnamed, (named) => `put back ${named}`);
   else failed.push(...unnamed.map((path) => `put back ${path}`));
-  left.name(stuck, (named) => `remove ${named}`);
+  left.name(stuck.filter((path) => !throughAny(owners, path)), (named) => `remove ${named}`);
   attempt("put back the files the kit's installer changed", putBack);
   lookedAtAnew(root, gitOk);
   const switched = switchedBack(base, switchedOver(root, base, [...alone, ...stuck.filter((path) => !isKits(path))], links), { gitOk, said }, left);
+  const missing = ownersBack(root, owners, stood);
+  left.name(missing, (named) => ownersMissing(missing, named));
+  left.name(stuck.filter((path) => throughAny(owners, path) && onDisk(root, path)), (named) => `remove ${named}, written through a link the project had before the setup`);
   attempt('put back what the switch replaced', () => afterSwitch(switched));
   failed.push(...flagsOn(flagOk, listed), ...flaggedBack(root, flagged, risked, copies));
   const compared = lookedAtAnew(root, gitOk);

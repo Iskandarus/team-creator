@@ -23,8 +23,8 @@ The main chat is the Manager and the Lead. It takes the next rows of the roadmap
 | `ops` | Scripts, hooks, and the service in its own repository | Read, Grep, Glob, Edit, Write, Bash | the issue's suggestion | Added after general-purpose agents did the scripts and took 10% of a run (TEAM-05). Never touches the live server or real secrets |
 | `design` | The HTML mockups and the design docs | Read, Grep, Glob, Edit, Write, Bash | the issue's suggestion | The mockups are the source of the look (DES-01); a mismatch with the app is reported, not fixed, since only `flutter` writes the app |
 | `docs` | README and `docs/` | the same | small | A document that reads well but describes something other than the code is not a result; facts come from the code or from whoever measured |
-| `test-designer` | Nothing; proposes cases, a slug, files, a model and dependencies | Read, Grep, Glob, Bash (reads only) | middle, strongest on security paths | Cases before the work, by someone other than the author (TST-01); skipped for small tasks (TEAM-17) |
-| `reviewer` | Nothing; reports | Read, Grep, Glob, Bash (reads and checks) | middle, strongest on security paths | The case checklist, the tampering scan, the rules and lenses, severities and marks, the part of the kit's rule "Fix or known limit" for each finding, as the test designer and the testers name it too (TST-19, TEAM-19 to TEAM-21) |
+| `test-designer` | Nothing; proposes cases, a slug, files, a model and dependencies | Read, Grep, Glob, Bash (reads and the ledger of leftovers) | middle, strongest on security paths | Cases before the work, by someone other than the author (TST-01); skipped for small tasks (TEAM-17) |
+| `reviewer` | Nothing; reports | Read, Grep, Glob, Bash (reads, checks and the ledger of leftovers) | middle, strongest on security paths | The case checklist, the tampering scan, the rules and lenses, severities and marks, the part of the kit's rule "Fix or known limit" for each finding, as the test designer and the testers name it too (TST-19, TEAM-19 to TEAM-21) |
 | `fixer` | Only the listed fixes | Read, Grep, Glob, Edit, Write, Bash | small, low effort | Cheap rounds for mechanical findings; it skips anything that needs a choice or touches a test case (TEAM-19) |
 | `qa-desktop` | Nothing; tests the Windows build | Read, Grep, Glob, Bash, the backend's MCP server read-only | middle | Every screen is checked on the desktop build, which builds and drives faster than the emulator; never starts the emulator (TEAM-28) |
 | `qa-mobile` | Nothing; tests the APK on the emulator | the same | middle | Only what a phone alone shows; the only role that drives the emulator (TEAM-09, HOST-15) |
@@ -41,6 +41,7 @@ Each agent file has the same sections, in the same order, and each exists for a 
 - **Before every commit**: the exact checks of its area, the form check after the commit (TST-24), and committing from inside the worktree (REP-16).
 - **Test cases**: implement every unit and integration case by its ID, never change one, report a wrong case under Deviations (TST-08, TST-09, TST-11).
 - **Decide or escalate** (TEAM-10), **Task notes** (TEAM-12) and **Hand-back** in a fixed shape (TEAM-11).
+- **Temporary files**: what it makes outside its scratchpad and the task's worktree is recorded at once in the machine's ledger of leftovers, under the name of the repository, removed after the work and closed there; a path that could not be removed is named in the hand-back and in a Failure block. The testers are told their usual leftovers too (HOST-01).
 - **What it never touches**: other roles' folders, the live systems, real secrets (OWN-25, OWN-29).
 
 ## The rules of CLAUDE.md, annotated

@@ -4,6 +4,7 @@ import { EDIT_BRANCH, branches, buildAndPropose, git } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { buildOn, proposeOn } from '../../build/described-kit/support.mjs';
 
 export const FIRST_LINE = 'The creator changes no file of the team on main, so there is nothing to propose. What it left out:';
 export const TODAYS = 'The team on main is already what the creator would write: there is nothing to propose.';
@@ -21,6 +22,20 @@ export function commitText(repo, path, text, message) {
 export function mergeEdit(repo) {
   git(['merge', '-q', '--ff-only', EDIT_BRANCH], repo);
   git(['branch', '-q', '-D', EDIT_BRANCH], repo);
+}
+
+/** Builds and proposes `spec` on a described kit, with git kept off the network. */
+export function onDescribedKit(repo, spec) {
+  const built = buildOn(repo, spec);
+  const proposed = proposeOn(repo);
+  return { built, proposed, pulls: () => proposed.pulls, calls: () => [] };
+}
+
+/** Builds and proposes the edit `spec` and merges it. */
+export function mergedEdit(repo, spec, steps = buildAndPropose) {
+  const { built, proposed } = steps(repo, spec);
+  assert.deepEqual([built.status, proposed.status], [0, 0], `${built.stderr}${proposed.stderr}`);
+  mergeEdit(repo);
 }
 
 /** Builds and proposes `spec` where nothing is to be committed, and answers what the propose step printed and its message. */

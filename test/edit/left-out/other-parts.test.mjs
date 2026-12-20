@@ -1,12 +1,12 @@
-import { buildAndPropose, git, mergedProject, commitRecordHash, specOf } from '../support.mjs';
+import { git, mergedProject, commitRecordHash, specOf } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { buildOn, mergedTeam, proposeOn, specOn } from '../../build/described-kit/support.mjs';
+import { mergedTeam, specOn } from '../../build/described-kit/support.mjs';
 import { loopKit } from '../../setup/kit-profile/support.mjs';
 import { removeTempFolders } from '../../support.mjs';
-import { CARRY, EDITED, FIRST_LINE, OTHER_BYTES, TODAYS, commitText, listedUnder, mergeEdit, nothingProposed } from './support.mjs';
+import { CARRY, EDITED, FIRST_LINE, OTHER_BYTES, TODAYS, commitText, listedUnder, mergedEdit, nothingProposed, onDescribedKit } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -23,12 +23,6 @@ function leftOut(repo, spec, steps) {
   assert.ok(message.startsWith(`${FIRST_LINE}\n`), message);
   assert.ok(!message.includes(TODAYS), message);
   return message;
-}
-
-function mergedEdit(repo, spec, steps = buildAndPropose) {
-  const { built, proposed } = steps(repo, spec);
-  assert.deepEqual([built.status, proposed.status], [0, 0], `${built.stderr}${proposed.stderr}`);
-  mergeEdit(repo);
 }
 
 test('TC-edit-says-unapplied-04 (a) a file the project removed is named, with nothing to carry over', () => {
@@ -58,14 +52,9 @@ test('TC-edit-says-unapplied-04 (c) a state folder of the kit .gitignore does no
   const kit = loopKit();
   const { repo } = mergedTeam(specOn(kit));
   const spec = specOn(kit, { state: ['.loop/', 'var/kit/'] });
-  const steps = (root, given) => {
-    const built = buildOn(root, given);
-    const proposed = proposeOn(root);
-    return { built, proposed, pulls: () => proposed.pulls, calls: () => [] };
-  };
-  mergedEdit(repo, spec, steps);
+  mergedEdit(repo, spec, onDescribedKit);
 
-  const message = leftOut(repo, spec, steps);
+  const message = leftOut(repo, spec, onDescribedKit);
 
   assert.deepEqual(listedUnder(message, STATE), ['- `var/kit/`: the kit keeps the state of its runs there, and an edit writes no `.gitignore`; the owner adds this line to it.']);
   assert.ok(!message.includes('carries over by hand'), message);

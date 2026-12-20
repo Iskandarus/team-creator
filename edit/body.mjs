@@ -1,5 +1,6 @@
 // The description of the pull request that proposes an edit of the team: what the creator changed, and every file of the project's it kept, with what it would have changed there.
 
+import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { kitSection, leftOutSection, roleLines, section } from '../build/render/body.mjs';
 import { checkedBefore, formLine, proposedKit } from '../build/render/kit/proposal.mjs';
 import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
@@ -65,7 +66,7 @@ function leftOutSections({ edited = [], removed = [], stateNotIgnored = [] }) {
   ];
 }
 
-const changesNothing = ({ dropped, against, fields, diff }) => !dropped && against !== undefined && (fields === undefined ? diff === null : fields?.length === 0);
+const changesNothing = ({ path, dropped, against, fields, diff }) => !dropped && against !== undefined && (path === CONFIG_FILE ? fields?.length === 0 : diff === null);
 
 /** What an edit with nothing to commit says it left out, or null when the team is what the creator would write. */
 export function leftOutMessage(build) {

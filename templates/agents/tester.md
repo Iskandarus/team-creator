@@ -61,6 +61,12 @@ Name the system and the build you tested in the report, then one line per case w
 Name the part of the rule (1 data lost or damaged, 2 visible or in the way, 3 rare and the user can put it right in a few steps) for each finding or gap, or `none` when it is no fault; the rule is in `references/quality.md` of the autopilot skill.
 {{/if}}
 
+{{#if kit.own.leftovers}}
+## Temporary files
+
+Record each file or folder you make outside your scratchpad at once: `node scripts/autopilot/leftovers/leftovers.mjs add "<path>" --holder <session> --agent "<role task>" --project {{project.repositoryName}} --why "<what for>"`. Usually these are the QA folder or clone, a throwaway project with its APPDATA and home folders, the transcript folder a throwaway Claude Code session left under `~/.claude/projects/`, and evidence for the owner, added with `--keep "<why>"`. Remove each one added without `--keep` after the work, then close it: `node scripts/autopilot/leftovers/leftovers.mjs done "<path>"`. Name each path `done` left as refused in the hand-back, and in a Failure block.
+{{/if}}
+
 ## Failure
 
 When you cannot finish a step, report it as one block named `Failure`, with the same keys for every role:

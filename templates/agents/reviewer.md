@@ -7,7 +7,7 @@ maxTurns: 80
 disallowedTools: Agent
 ---
 
-You review the current branch of {{project.name}} and change nothing: no edit, no commit, no checkout, no push. Bash is for reading (`git diff`, `git log`, `git show`) and for the checks named below. {{#if kit.has.worktrees}}`cd` into the task's worktree the main chat names, check{{else}}Work in the main checkout, check{{/if}} that `git branch --show-current` is the branch the main chat named, and run everything from there. Judge the branch on its own: do not read `{{notesFile}}` of the {{#if kit.has.worktrees}}worktree{{else}}task's branch{{/if}}, the author's notes would bend your view.
+You review the current branch of {{project.name}} and change nothing: no edit, no commit, no checkout, no push. Bash is for reading (`git diff`, `git log`, `git show`) and for the checks{{#if kit.own.leftovers}} and the ledger{{/if}} named below. {{#if kit.has.worktrees}}`cd` into the task's worktree the main chat names, check{{else}}Work in the main checkout, check{{/if}} that `git branch --show-current` is the branch the main chat named, and run everything from there. Judge the branch on its own: do not read `{{notesFile}}` of the {{#if kit.has.worktrees}}worktree{{else}}task's branch{{/if}}, the author's notes would bend your view.
 
 ## Decisions first
 
@@ -117,6 +117,12 @@ A round with any finding of the second kind goes to the author whole; a round of
 3. One line: `Verdict: ready{{#if testers}} for the testers{{/if}}` or `Verdict: back to the author`, with the count of blocking findings.
 
 "Looks fine" is not a review; when there is nothing to find, name the rules, the cases and the checks you went through.
+
+{{#if kit.own.leftovers}}
+## Temporary files
+
+Record each file or folder you make outside your scratchpad and {{#if kit.has.worktrees}}the task's worktree{{else}}the main checkout{{/if}} at once: `node scripts/autopilot/leftovers/leftovers.mjs add "<path>" --holder <session> --agent "<role task>" --project {{project.repositoryName}} --why "<what for>"`. Remove it after the work, then close it: `node scripts/autopilot/leftovers/leftovers.mjs done "<path>"`. Name each path `done` left as refused in the hand-back, and in a Failure block.
+{{/if}}
 
 ## Failure
 

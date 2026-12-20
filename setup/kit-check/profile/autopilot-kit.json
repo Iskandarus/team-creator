@@ -114,7 +114,8 @@
     },
     "journal": {
       "files": [
-        "scripts/autopilot/run/decisions/archive.mjs"
+        "scripts/autopilot/run/decisions/archive.mjs",
+        "scripts/autopilot/leftovers/leftovers.mjs"
       ],
       "commands": [
         { "run": "node scripts/autopilot/skill.mjs log <event> '<json>'", "held": "scripts/autopilot/skill.mjs: step log" },

@@ -77,7 +77,10 @@ function takenAway(root, path, { flagged, shipped }, { before, isKits, copies })
 /** Makes the copy on disk hold the flagged files as `flagged` does, and what lies now at those of `risked` an undo writes over. */
 function secureFlagged(root, flagged, risked, copies) {
   const changed = new Set(flaggedChanged(root, flagged, risked));
-  for (const [path, content] of flagged.bytes) if (changed.has(path) || copies.kept.has(path)) copies.secure(path, content, flagged.modes.get(path));
+  for (const [path, content] of flagged.bytes) {
+    if (changed.has(path)) copies.secure(path, content, flagged.modes.get(path));
+    else if (copies.kept.has(path)) copies.remember(path, content, flagged.modes.get(path));
+  }
 }
 
 const nothing = () => [];

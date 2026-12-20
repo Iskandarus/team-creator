@@ -15,18 +15,21 @@ export function copiesOf(root) {
   const common = gitCommonDir(root);
   const kept = keptCopies(root, common);
   const found = foundCopies(root, common);
+  const remember = (path, before, mode) => {
+    try {
+      kept.keep(path, before, mode);
+      return true;
+    } catch {
+      return false;
+    }
+  };
   return {
     kept,
     found,
+    /** Makes the copy from before hold `before`, as contentAt answers it, with `mode` at `path`; answers whether it does. */
+    remember,
     /** Puts on disk what an undo is about to handle at `path`: `before`, as contentAt answers what it puts back there, with `mode`, unless undefined, and what lies there now; answers whether both are. */
-    secure(path, before, mode) {
-      try {
-        if (before !== undefined) kept.keep(path, before, mode);
-        return found.copy(path);
-      } catch {
-        return false;
-      }
-    },
+    secure: (path, before, mode) => (before === undefined || remember(path, before, mode)) && found.copy(path),
     /** Puts back the copy from before of `path`, once what lies there now is kept; answers whether it is back. */
     restore(path) {
       try {

@@ -153,8 +153,8 @@ async function makeBranch(root, base, raw, target, { state, save }, say) {
     copies: copiesOf(root),
     wrote: new Map(),
     flagged: holdFlagged(root),
-    hold: (index) => {
-      undo.flagged = heldSince(root, undo.flagged, undo.wrote, index);
+    hold: (index, unread) => {
+      undo.flagged = heldSince(root, undo.flagged, undo.wrote, index, unread);
     },
     flagsOn: (gitOk, listed) => clearedFlagsOn(root, undo.flagged, gitOk, listed),
     atRisk: () => flaggedAmong(root, [...undo.flagged.bytes.keys()], written),

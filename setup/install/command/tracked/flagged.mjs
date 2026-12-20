@@ -28,8 +28,16 @@ const markedIn = (index) => [...tagsOf(index)].filter(([, tag]) => flaggedTag(ta
 /** The tracked files the clone at `root` marks skip-worktree or assume-unchanged now. */
 export const flaggedPaths = (root) => markedIn(indexNow(root));
 
-/** What lies at `paths` of `root` now, each path with what contentAt answers. */
-const contentsAt = (root, paths) => paths.map((path) => [path, contentAt(root, path)]);
+/** What lies at `paths` of `root` now, each path with what contentAt answers; one that cannot be read goes into `unread`, or throws with none given. */
+const contentsAt = (root, paths, unread) => paths.flatMap((path) => {
+  try {
+    return [[path, contentAt(root, path)]];
+  } catch (error) {
+    if (unread === undefined) throw error;
+    unread.push(path);
+    return [];
+  }
+});
 
 /** `contents` as the maps `bytes`, of each path, and `modes`, the permission bits now of those that are files. */
 function heldOf(root, contents) {
@@ -46,11 +54,11 @@ export function holdFlagged(root) {
 /** The entries of the listing `index` that mark a file `held` does not have. */
 const markedSince = (index, held) => index.split('\0').filter((entry) => entry !== '' && flaggedTag(entry[0]) && !held.bytes.has(entry.slice(entry.indexOf('\t') + 1))).map((entry) => `${entry}\0`).join('');
 
-/** `held`, as holdFlagged answers it, brought up to now: what lies now at its files and at each one `index` marks since, with the flags of those; a file that holds what `wrote` has at its path, written there by the setup or the kit, is left as `held` has it, so an undo takes one it does not hold from git, and one whose bytes are as `held` has them keeps the mode held. */
-export function heldSince(root, held, wrote, index = indexNow(root)) {
+/** `held`, as holdFlagged answers it, brought up to now: what lies now at its files and at each one `index` marks since, with the flags of those; a file that holds what `wrote` has at its path, written there by the setup or the kit, is left as `held` has it, so an undo takes one it does not hold from git, and one whose bytes are as `held` has them keeps the mode held; one that cannot be read goes into `unread`, where `held` leaves it, or throws with none given. */
+export function heldSince(root, held, wrote, index = indexNow(root), unread = undefined) {
   const isLeft = leftBy(root, wrote);
   const isHeld = (path, content) => held.bytes.has(path) && sameContent(held.bytes.get(path), content);
-  const contents = contentsAt(root, [...new Set([...held.bytes.keys(), ...markedIn(index)])]);
+  const contents = contentsAt(root, [...new Set([...held.bytes.keys(), ...markedIn(index)])], unread);
   const now = heldOf(root, contents.filter(([path, content]) => !isHeld(path, content) && !isLeft(path, content)));
   const modes = [...held.modes].filter(([path]) => !now.bytes.has(path));
   return { index: `${held.index}${markedSince(index, held)}`, bytes: new Map([...held.bytes, ...now.bytes]), modes: new Map([...modes, ...now.modes]) };
@@ -65,10 +73,14 @@ function differs(root, flagged, path) {
   }
 }
 
-/** Whether the file at `path` of `root` has other permission bits than `flagged` holds. */
+/** Whether the file at `path` of `root` has other permission bits than `flagged` holds, one that cannot be read differing. */
 function modeDiffers(root, flagged, path) {
   const mode = flagged.modes.get(path);
-  return mode !== undefined && modeAt(root, path) !== mode;
+  try {
+    return mode !== undefined && modeAt(root, path) !== mode;
+  } catch {
+    return true;
+  }
 }
 
 /** The files of `paths` `flagged` holds whose bytes or permission bits differ from what lies there now. */

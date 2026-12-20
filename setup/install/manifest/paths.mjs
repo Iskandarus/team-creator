@@ -46,8 +46,9 @@ export function mustNotBeIgnored(root, paths) {
 
 /** Removes the file or link at `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a folder at `path` and a parent that cannot be read or removed stay. */
 function removeWithEmptyParents(root, path, before) {
-  if (lstatSync(join(root, path), { throwIfNoEntry: false })?.isDirectory()) return;
-  rmSync(join(root, path), { force: true });
+  const entry = lstatSync(join(root, path), { throwIfNoEntry: false });
+  if (entry?.isDirectory()) return;
+  if (entry !== undefined) rmSync(join(root, path), { force: true });
   try {
     for (let folder = dirname(path); folder !== '.' && plainPath(folder) && !before.present.has(fold(folder)); folder = dirname(folder)) {
       if (readdirSync(join(root, folder)).length > 0) return;

@@ -39,3 +39,19 @@ test('TC-tasks-at-once-06 the guide gives the field, the list of the settings an
   assert.deepEqual(headings.slice(-2), ['Settings', 'Kit']);
   assert.deepEqual(DOCUMENTS.flatMap(deadLinksOf), []);
 });
+
+test('TC-lifted-bans-06 one question of the Client level decides whether the team gets the one command that can do anything on GitHub', () => {
+  const { ask, decides } = clientRow('liftedBans');
+
+  assert.ok(ask.includes('No (recommended)'));
+  assert.ok(ask.indexOf('No (recommended)') < ask.indexOf('Yes:'), ask);
+  for (const words of ['the main version of the project', 'delete a branch or the whole project', 'merge its work without your press', 'The rules of the team still forbid all of that', 'every other lock stays', 'only after you merge']) assert.ok(ask.includes(words), words);
+  assertPlain(ask);
+  assert.match(decides, /only with the bot channel and on a kit that has the setting/);
+});
+
+test('TC-lifted-bans-06 the guide gives the field and leaves it out when it was not asked', () => {
+  const rows = specRow('liftedBans');
+  assert.equal(rows.length, 1);
+  assert.match(rows[0][1], /left out when it was not asked/);
+});

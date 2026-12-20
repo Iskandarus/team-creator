@@ -93,7 +93,7 @@ Everything the creator has no capability for goes here, so a new part of a kit r
 | `settings[].held` | yes | A list of at least one item that proves the kit has the setting |
 | `settings[].question` | yes | A text of at most 600 characters, in plain English for a person who is no developer |
 | `settings[].choices` | yes | A list of the answers offered, no two with the same value |
-| `settings[].choices[].value` | yes | Any JSON value, at most 200 characters long as JSON, its texts and names with no backtick, control or invisible character |
+| `settings[].choices[].value` | yes | Any JSON value, at most 200 characters long as JSON, its texts and names with no backtick, control or invisible character, and no number that is not finite: `1e999` is refused |
 | `settings[].choices[].leads` | yes | A text: what the choice brings |
 | `settings[].whole` | no | Only for `number`: `true` when the value is a whole number |
 | `settings[].above` | no | Only for `number`: the number the value must be above |

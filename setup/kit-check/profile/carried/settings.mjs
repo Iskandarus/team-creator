@@ -39,9 +39,12 @@ function partsOf(value) {
 
 const isBarred = (part) => typeof part === 'string' && (holdsUnsafe(part) || holdsHidden(part));
 
+const isNotFinite = (part) => typeof part === 'number' && !Number.isFinite(part);
+
 function plainValue(value, field) {
   const text = jsonOf(value);
   if (text === undefined || [...text].length > LONGEST_VALUE || partsOf(value).some(isBarred)) refuse(field, VALUE_PROBLEM);
+  if (partsOf(value).some(isNotFinite)) refuse(field, 'holds a number that is not finite');
   return value;
 }
 

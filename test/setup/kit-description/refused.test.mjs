@@ -17,6 +17,12 @@ const inSetting = (change) => inDescription(({ settings }) => change(settings[0]
 const asSetting = (fields) => inSetting((setting) => Object.assign(setting, fields));
 const choices = (...values) => values.map((value) => ({ value, leads: 'a' }));
 
+const LARGE = 'LARGE';
+const NOT_FINITE = 'holds a number that is not finite.';
+
+/** The description whose first setting offers `values` and takes `standard`, with a number past the largest one where LARGE stands. */
+const withNumber = (values, standard) => JSON.stringify(description(({ settings }) => Object.assign(settings[0], { default: standard, choices: choices(...values) }))).replaceAll('"LARGE"', '-1e999');
+
 const REFUSED = [
   ['broken JSON', { carried: '{"install": "hunter2"' }, 'the file is not valid JSON.'],
   ['a symlink', { carried: undefined, change: (tree) => tree.symlink(DESCRIPTION, 'kit/hunter2.json') }, 'the file is not a plain file.'],
@@ -45,6 +51,9 @@ const OTHERS = [
   ['a leads that changes direction', asSetting({ choices: [{ value: 'steady', leads: '\u202ehunter2' }] }), `settings[0].choices[0].leads ${textOf(200)}`],
   ['a value whose text hides a mark', asSetting({ choices: [{ value: { a: ['\u200bhunter2'] }, leads: 'a' }] }), 'settings[0].choices[0].value must be at most 200 characters of JSON with no backtick, control or invisible character.'],
   ['a value too deep to write', { carried: JSON.stringify(description()).replace('"default":"steady"', `"default":${'['.repeat(100000)}${']'.repeat(100000)}`) }, 'settings[0].default must be at most 200 characters of JSON with no backtick, control or invisible character.'],
+  ['a choice too large for a number', { carried: withNumber(['steady', LARGE], 'steady') }, `settings[0].choices[1].value ${NOT_FINITE}`],
+  ['a default too large for a number', { carried: withNumber([LARGE], LARGE) }, `settings[0].default ${NOT_FINITE}`],
+  ['a number too large inside a value', { carried: withNumber(['steady', { a: [LARGE] }], 'steady') }, `settings[0].choices[1].value ${NOT_FINITE}`],
   ['clouds on another field', asSetting({ clouds: [] }), 'settings[0].clouds is only for checks.runOn.'],
   ['a cloud with no section', asSetting({ field: 'checks.runOn', clouds: [{ name: 'Example Cloud', file: 'hunter2.md' }] }), 'settings[0].clouds[0].section is missing.'],
   ['a cloud whose file is a folder', asSetting({ field: 'checks.runOn', clouds: [{ name: 'Example Cloud', file: 'hunter2/', section: 'a' }] }), 'settings[0].clouds[0].file must be a path inside the kit.'],

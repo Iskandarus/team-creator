@@ -1,10 +1,12 @@
-// Where the heavy checks of a team run: the owner's choice, the checks marked to stay on this computer, and the cloud with the word on whether it is set up.
+// Where the heavy checks of a team run: the owner's choice, the limit of a run on this computer, the checks marked to stay on it, and the cloud with the word on whether it is set up.
 
 import { isDeepStrictEqual } from 'node:util';
+import { LOCAL_LIMIT_MINUTES } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { ownersPages } from '../../setup/kit-check/settings/clouds.mjs';
 import { object, refuse } from './fields.mjs';
 
 export const RUN_ON = 'checks.runOn';
+export const LOCAL_LIMIT = 'checks.localLimitMinutes';
 export const HEAVY_RUN_FIELDS = ['remote', 'cloudReady'];
 
 const HERE = 'local';
@@ -29,7 +31,7 @@ const isAway = (checks) => ![undefined, HERE].includes(checks?.runOn);
 /** The cloud of the raw spec as `{remote, ready}`, or null when it names none; the kit's loader checks the values of `remote`, and refuses a choice that needs it and has none. */
 export function cloudOf({ checks, remote, cloudReady }) {
   if (!isAway(checks)) {
-    for (const [field, value] of Object.entries({ remote, cloudReady })) if (value !== undefined) refuse(field, ONLY_AWAY);
+    for (const [field, value] of Object.entries({ remote, cloudReady, [LOCAL_LIMIT]: checks?.localLimitMinutes })) if (value !== undefined) refuse(field, ONLY_AWAY);
     return null;
   }
   if (remote === undefined) return null;
@@ -51,7 +53,10 @@ function holds(config, { standard }, choice, { checks, cloud }) {
 }
 
 /** The settings of this choice, as build/spec/settings.mjs describes them. */
-export const HEAVY_RUNS = [{ name: RUN_ON, standard: HERE, read: ({ checks }) => checks?.runOn, holds }];
+export const HEAVY_RUNS = [
+  { name: RUN_ON, standard: HERE, read: ({ checks }) => checks?.runOn, holds },
+  { name: LOCAL_LIMIT, standard: LOCAL_LIMIT_MINUTES, read: ({ checks }) => checks?.localLimitMinutes },
+];
 
 /** What the build answers on a cloud of `spec` that is not set up yet: the pages of its kit, read through `files`, with the owner's steps. */
 export const stepsOf = ({ cloud }, files) => (cloud?.ready === false ? { cloudSteps: ownersPages(files) } : {});

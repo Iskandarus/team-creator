@@ -1,8 +1,8 @@
 // What the pull request says of where the heavy checks of a team run.
 
 import { OWNERS_STEPS } from '../../../setup/kit-check/settings/clouds.mjs';
-import { RUN_ON, keptHere, runOnWritten } from '../../spec/heavy-runs.mjs';
-import { notAppliedLine } from '../../spec/settings.mjs';
+import { LOCAL_LIMIT, RUN_ON, keptHere, runOnWritten } from '../../spec/heavy-runs.mjs';
+import { isKitsOwn, notAppliedLine } from '../../spec/settings.mjs';
 import { codes, spoken } from '../context.mjs';
 import { standsInProject } from './form-check.mjs';
 import { IN_REPOSITORY } from './named.mjs';
@@ -28,6 +28,15 @@ function setUpLine({ account, image }, { cloudSteps: steps }, { install }) {
 
 const switchLine = (choice) => `- To switch, change \`${RUN_ON}\` in \`autopilot.config.json\` from \`local\` to \`${choice}\` in a pull request, or ask the creator to edit the team.`;
 
+function limitLine(spec) {
+  const { checks: { localLimitMinutes: limit }, cloudReady } = spec;
+  const later = cloudReady === false ? ' It counts once the cloud is switched on.' : '';
+  if (limit === false) return `- A run on this computer has no limit of its own and never moves to the cloud (\`${LOCAL_LIMIT}\` is \`false\`).${later}`;
+  const minutes = `${limit} minute${limit === 1 ? '' : 's'}`;
+  const [own, field] = isKitsOwn(spec, LOCAL_LIMIT) ? [", the kit's own limit", ''] : ['', ` (\`${LOCAL_LIMIT}\`)`];
+  return `- A run on this computer may take ${minutes}${own}; past that it is stopped and done once in the cloud${field}.${later}`;
+}
+
 function inForceLines({ checks, remote, cloudReady }, build, profile) {
   if (remote === undefined) return [HERE_LINE];
   if (!cloudReady) return [WAITING_LINE, setUpLine(remote, build, profile), switchLine(checks.runOn)];
@@ -47,6 +56,11 @@ function choiceGiven({ checks, remote, cloudReady }) {
 /** The lines on where the heavy checks of the raw `spec` run after `build`, on the kit of `profile`; none when the owner was not asked. */
 export function heavyRunLines(spec, build, profile) {
   if (spec.checks?.runOn === undefined) return [];
-  if (!build?.settingsNotApplied?.includes(RUN_ON)) return inForceLines(spec, build, profile);
-  return [notAppliedLine(choiceGiven(spec), build), ...(spec.cloudReady === false ? [setUpLine(spec.remote, build, profile)] : [])];
+  const isLeft = (name) => build?.settingsNotApplied?.includes(name) === true;
+  const limit = spec.checks.localLimitMinutes;
+  const left = [...(isLeft(RUN_ON) ? choiceGiven(spec) : []), ...(isLeft(LOCAL_LIMIT) ? [`${LOCAL_LIMIT}: ${JSON.stringify(limit)}`] : [])];
+  const choice = isLeft(RUN_ON) ? [] : inForceLines(spec, build, profile);
+  const setUp = isLeft(RUN_ON) && spec.cloudReady === false ? [setUpLine(spec.remote, build, profile)] : [];
+  const limited = limit === undefined || isLeft(RUN_ON) || isLeft(LOCAL_LIMIT) ? [] : [limitLine(spec)];
+  return [...choice, ...(left.length === 0 ? [] : [notAppliedLine(left, build)]), ...setUp, ...limited];
 }

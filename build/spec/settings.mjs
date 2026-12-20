@@ -42,6 +42,9 @@ export const standardOn = (kit, { standard }) => (isPinnedKit(kit ?? null) ? sta
 
 export const SETTING_FIELDS = WITH_LINE.map(({ name }) => name.split('.')[0]);
 
+/** Whether the answer of the raw `spec` on the setting `name` is the value its kit is known to take without it. */
+export const isKitsOwn = (spec, name) => isDeepStrictEqual(chosenSettings(spec)[name], standardOn(spec.kit, SETTINGS.find((setting) => setting.name === name)));
+
 /** The settings the raw `spec` holds, as a value by name; their values are checked by the kit's loader. */
 export const chosenSettings = (spec) => Object.fromEntries(SETTINGS.map(({ name, read }) => [name, read(spec)]).filter(([, value]) => value !== undefined));
 

@@ -11,6 +11,7 @@ export const KIT_SETTINGS = [
   { name: 'tasks.atOnce', items: [read('tasks'), step('tasks-at-once')], needs: 'worktrees' },
   { name: 'liftedBans', items: [read('liftedBans')], needs: 'longRuns' },
   { name: 'checks.runOn', items: [read('runOn')] },
+  { name: 'checks.localLimitMinutes', items: [read('localLimitMinutes')] },
 ];
 
 export const SETTING_NAMES = KIT_SETTINGS.map(({ name }) => name);

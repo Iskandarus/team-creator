@@ -28,6 +28,9 @@ export const cloudSpec = ({ checks = {}, ...fields } = {}) => heavySpec({ checks
 /** The cloud spec of an owner who has not set the cloud up. */
 export const waitingSpec = ({ image = OWN_IMAGE, ...fields } = {}) => cloudSpec({ remote: { account: 'main', image }, cloudReady: false, ...fields });
 
+/** The cloud spec with the limit `localLimitMinutes` of a run on this computer. */
+export const limitedSpec = (localLimitMinutes, fields = {}) => cloudSpec({ ...fields, checks: { localLimitMinutes } });
+
 /** The lines of the pull request `body` on where the heavy checks run, without their heading. */
 export const placeIn = (body) => sectionText(body, PLACE).split('\n').filter(Boolean).slice(1);
 

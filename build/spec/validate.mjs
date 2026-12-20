@@ -125,7 +125,7 @@ export function validSpec(raw) {
     roles: team,
     testers: testers(raw.testers, device, files),
     deviceCheck: device,
-    checks: object(raw.checks ?? {}, 'checks', ['always', 'areas', 'runOn']),
+    checks: object(raw.checks ?? {}, 'checks', ['always', 'areas', 'runOn', 'localLimitMinutes']),
     dependencies: raw.dependencies ?? [],
     testCases: raw.testCases,
     worktrees: raw.worktrees,

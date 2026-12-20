@@ -21,6 +21,11 @@ function assertHolds(text, words) {
   assert.deepEqual(words.filter((word) => !text.includes(word)), [], text);
 }
 
+function assertPlain(ask) {
+  const words = ask.toLowerCase().match(/[a-z]+/g);
+  assert.deepEqual(BANNED_AT_CLIENT_LEVEL.filter((word) => words.includes(word)), []);
+}
+
 test('TC-heavy-runs-06 one question decides where the long runs go and says what each choice leads to', () => {
   const { ask } = rowOf('checks.runOn');
 
@@ -32,10 +37,7 @@ test('TC-heavy-runs-06 every other question of the section waits for cloud or bo
 
   assert.ok(others.length >= 3, `${others.length} rows`);
   for (const { decides } of others) assert.match(decides, /Asked only after (?:"cloud" or "both"|"both"), in a later round/);
-  for (const { ask } of rows()) {
-    const words = ask.toLowerCase().match(/[a-z]+/g);
-    assert.deepEqual(BANNED_AT_CLIENT_LEVEL.filter((word) => words.includes(word)), []);
-  }
+  for (const { ask } of rows()) assertPlain(ask);
   assertHolds(rowOf('cloudReady').ask, ['Never send a key or a password here']);
 });
 
@@ -48,4 +50,14 @@ test('TC-heavy-runs-06 the guide says where the clouds come from, when nothing i
   assertHolds(specRow('checks')[0][1], ['`runOn`', '`"local": true`']);
   assert.deepEqual(DOCUMENTS.flatMap(deadLinksOf), []);
   assertHolds(readDocument('references/kit-contract.md'), ['offers no cloud until the reader is changed']);
+});
+
+test('TC-local-limit-05 one question decides the limit of a run here, and the spec table names the field', () => {
+  const { ask, decides } = rowOf('checks.localLimitMinutes');
+
+  assertHolds(ask, ['5 minutes (recommended): the computer is free again soon', 'More, such as 15: fewer runs go to the cloud and cost money', 'No limit: every run started here ends here']);
+  assertPlain(ask);
+  assert.match(decides, /Asked only after "cloud" or "both", in a later round, and on a kit that has the setting/);
+  const [, checks] = specRow('checks')[0];
+  assertHolds(checks, ['`localLimitMinutes`', '5', '`false`']);
 });

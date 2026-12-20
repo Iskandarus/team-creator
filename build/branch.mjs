@@ -4,19 +4,29 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { formCheck } from './form/check.mjs';
-import { gh, git, tryGit } from './git.mjs';
+import { gh, git, trackedFiles, tryGit } from './git.mjs';
+import { holdsSomething } from './ownership.mjs';
 
 /** A proposal that stops with one line for the owner. */
 export class Refusal extends Error {}
 
 export const under = (path, prefixes) => prefixes.some((prefix) => (prefix.endsWith('/') ? path.startsWith(prefix) : path === prefix));
 
+/** Stages `files`: the ones git tracks whatever its ignore rules say, the others only when git ignores none of them. */
+function stage(root, files) {
+  const index = new Set(trackedFiles(root));
+  const tracked = files.filter((path) => index.has(path));
+  const added = files.filter((path) => !index.has(path) && holdsSomething(root, path));
+  if (tracked.length > 0) git(['add', '-u', '--', ...tracked], root);
+  if (added.length > 0) git(['add', '--', ...added], root);
+}
+
 function commitGroups(root, paths, groups) {
   const commits = [];
   for (const { paths: prefixes, message } of groups) {
     const files = paths.filter((path) => under(path, prefixes));
     if (files.length === 0) continue;
-    git(['add', '--', ...files], root);
+    stage(root, files);
     if (tryGit(['diff', '--cached', '--quiet'], root).ok) continue;
     git(['commit', '-q', '-m', message], root);
     commits.push(git(['rev-parse', '--short', 'HEAD'], root));

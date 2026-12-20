@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE, onDisk } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { git, ignoredNames, trackedFiles, tryGit } from '../build/git.mjs';
+import { git, trackedFiles, tryGit } from '../build/git.mjs';
 import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { installByCommand } from './install/command/installer.mjs';
@@ -15,8 +15,8 @@ import { clearedFlagsOn } from './install/command/tracked/flags.mjs';
 import { copyKit } from './install/copy.mjs';
 import { flaggedAmong, refuseFlagged, refuseFlaggedWritten, writtenPaths } from './install/flagged-paths.mjs';
 import { MovedKit, installByManifest } from './install/manifest/installer.mjs';
-import { pathsOnDisk, removed } from './install/manifest/paths.mjs';
-import { bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
+import { mustNotBeIgnored, pathsOnDisk, removed } from './install/manifest/paths.mjs';
+import { bodyOf, kitCommit, titleOf } from './install/texts.mjs';
 import { withShipped } from './kit-tag.mjs';
 import { fileTasks, filedLine } from './task-list/append.mjs';
 import { SetupError, detailLines, listedAbove, mustGh, namedPaths } from './state.mjs';
@@ -60,12 +60,6 @@ export function undoSteps(root, base, { fresh: written, gitBack = () => [], flag
   failed.push(...flaggedBack(root, flagged, risked));
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
   return { failed: [...new Set(failed)], listed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
-}
-
-/** Refuses kit paths the project's ignore rules ignore, before git add, which refuses them. */
-function mustNotBeIgnored(root, paths) {
-  const ignored = ignoredNames(root, paths);
-  if (ignored.length > 0) throw ignoredStop(ignored);
 }
 
 /** Stages exactly `paths`, each taken as a name and never as a pattern. */

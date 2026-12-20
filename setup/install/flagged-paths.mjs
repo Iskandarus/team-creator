@@ -7,6 +7,7 @@ import { headBytes } from '../../build/git.mjs';
 import { byCodePoint } from '../kit-check/profile/project/places.mjs';
 import { SetupError, listedAbove, namedPaths } from '../state.mjs';
 import { flaggedPaths } from './command/tracked/flagged.mjs';
+import { stateLinePaths } from './manifest/state-line.mjs';
 import { stepsIn } from './reach.mjs';
 
 /** The stop at a write over a flagged file on the setup branch, which a second run meets before any write. */
@@ -40,10 +41,15 @@ function boardFiles(root, boardFile) {
   return lists(diskBytes(root, TEAM_RECORD), boardFile) || (committed !== null && lists(committed, boardFile)) ? [boardFile, TEAM_RECORD] : [boardFile];
 }
 
-/** The paths of the project at `root` the setup writes itself for the kit of a target: the files it copies (`files`) or its manifest `ships`, the seeds only where the disk has none, the lock, and of its own steps `boardFile`, which keeps the board number, and `taskFile`, which gets the first tasks, each null for none. */
-export function writtenPaths(root, { files, ships = { kit: [], seeds: [] } }, { boardFile, taskFile }) {
-  const seeds = ships.seeds.filter((path) => onDisk(root, path).kind === 'absent');
-  return [...boardFiles(root, boardFile), ...(files === undefined ? ships.kit : files.keys()), ...seeds, LOCK_FILE, ...(taskFile === null ? [] : [taskFile])];
+/** The paths an install of a kit by its manifest writes in `root`, of what it ships and the state line. */
+function manifestPaths(root, { kit, seeds }) {
+  return [...kit, ...seeds.filter((path) => onDisk(root, path).kind === 'absent'), ...stateLinePaths(root)];
+}
+
+/** The paths of the project at `root` the setup writes itself for the kit of a target: the files it copies (`files`) or its manifest `ships`, the seeds only where the disk has none and the line of `.gitignore` its installer adds, the lock, and of its own steps `boardFile`, which keeps the board number, and `taskFile`, which gets the first tasks, each null for none. */
+export function writtenPaths(root, { files, ships }, { boardFile, taskFile }) {
+  const kit = files?.keys() ?? (ships === undefined ? [] : manifestPaths(root, ships));
+  return [...boardFiles(root, boardFile), ...kit, LOCK_FILE, ...(taskFile === null ? [] : [taskFile])];
 }
 
 /** The paths among `flagged`, as git names them, that a write in `root` reaches, whatever stands on disk, in code-point order: those at the place of a path of `written`, which a write follows a link to, or of `made`, what an install left there, a link its own; those where such a path has a folder on the way; and those with a folder on the way where such a path is a file. */

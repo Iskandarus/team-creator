@@ -7,7 +7,8 @@ import { LOCK_FILE } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { isOwnersKit } from '../../kit-check/named.mjs';
 import { fromSnapshot, movedKit } from '../../kit-tag.mjs';
 import { SetupError } from '../../state.mjs';
-import { installedPaths, listedAs } from './paths.mjs';
+import { installedPaths, listedAs, mustNotBeIgnored } from './paths.mjs';
+import { committedOf, holdStateLine, stateLinePaths } from './state-line.mjs';
 
 /** A stop at an installed lock whose commit is not the checked one. */
 export class MovedKit extends SetupError {}
@@ -33,11 +34,14 @@ function kitPaths(root, out) {
   return [...new Set([LOCK_FILE, ...files, ...listedAs(out, 'replaced'), ...listedAs(out, 'seeded')])];
 }
 
-/** Runs the pinned installer on the kit of `target`; answers its lines and the paths the kit commit holds. */
-export function installByManifest(root, { source, tag, commit, snapshot }, before, undo) {
+/** Runs the pinned installer on the kit of `target`, after the stop at a kit file the project ignores; answers its lines and the paths the kit commit holds. */
+export function installByManifest(root, { source, tag, commit, snapshot, ships }, before, undo) {
+  mustNotBeIgnored(root, ships?.kit ?? []);
+  const stateLine = stateLinePaths(root);
+  undo.putBack = holdStateLine(root, stateLine);
   const { code, out, err } = runInstaller(root, source, tag, snapshot);
   if (code !== 0) throw new SetupError(err.join(' '));
-  Object.assign(undo, installedPaths(root, out, before));
+  Object.assign(undo, installedPaths(root, out, before, stateLine));
   mustBeChecked(root, { source, tag, commit });
-  return { out, paths: kitPaths(root, out), running: [] };
+  return { out, paths: [...kitPaths(root, out), ...committedOf(root, stateLine)], running: [] };
 }

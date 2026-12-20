@@ -3,8 +3,9 @@
 import { lstatSync, readFileSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { LOCK_FILE } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { git } from '../../../build/git.mjs';
+import { git, ignoredNames } from '../../../build/git.mjs';
 import { isDevice } from '../../kit-check/profile/project/places.mjs';
+import { ignoredStop } from '../texts.mjs';
 
 /** `path` folded past what any file system folds, so that a file system that ignores case or normalizes Unicode never tells apart two names whose folds differ. */
 const fold = (path) => path.normalize('NFC').toUpperCase().toLowerCase().normalize('NFC');
@@ -27,14 +28,20 @@ export const listedAs = (out, label) => out.filter((line) => line.startsWith(`${
 /** Whether `path` lies under a path git listed `before` as a whole: a folder it tracks nothing in, or a gitlink. */
 const underListedPath = (before, path) => parentsOf(fold(path)).some((parent) => before.folded.has(parent));
 
-/** The paths the pinned installer may have written, out of the lock, the seeds it lists and the kit files of the lock: `fresh`, surely not on disk `before` it ran, and `doubtful`, kept since git listed them, or a path they lie under, differently, or since their name is not plain (see plainPath), which file systems take in ways of their own. */
-export function installedPaths(root, out, before) {
+/** The paths the pinned installer may have written, out of the lock, the seeds it lists, the kit files of the lock and the `stateLine` paths: `fresh`, surely not on disk `before` it ran, and `doubtful`, kept since git listed them, or a path they lie under, differently, or since their name is not plain (see plainPath), which file systems take in ways of their own. */
+export function installedPaths(root, out, before, stateLine) {
   if (out[0]?.startsWith('already at ')) return { fresh: [], doubtful: [] };
   const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
   const everyKitFileWritten = Number(out[0]?.match(/^installed \S+: (\d+) kit files written/)?.[1]) === files.length;
-  const candidates = [...new Set([LOCK_FILE, ...listedAs(out, 'seeded'), ...files])].filter((path) => !before.exact.has(path));
+  const candidates = [...new Set([LOCK_FILE, ...listedAs(out, 'seeded'), ...files, ...stateLine])].filter((path) => !before.exact.has(path));
   const doubt = (path) => !plainPath(path) || before.folded.has(fold(path)) || (!everyKitFileWritten && underListedPath(before, path));
   return { fresh: candidates.filter((path) => !doubt(path)), doubtful: candidates.filter(doubt) };
+}
+
+/** Refuses kit paths the project's ignore rules ignore: before the installer, which refuses them in words of its own, and before git add, which refuses them too. */
+export function mustNotBeIgnored(root, paths) {
+  const ignored = ignoredNames(root, paths);
+  if (ignored.length > 0) throw ignoredStop(ignored);
 }
 
 /** Removes the file or link at `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a folder at `path` and a parent that cannot be read or removed stay. */

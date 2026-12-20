@@ -2,7 +2,7 @@
 
 A team the creator builds runs on the autopilot kit its project installs, and the setup installs that kit. This file lists what any kit must hold for that to work, whatever its source: the owner's kit at Iskandarus/autopilot-kit passes it, and a kit from any other source is checked against it before the creator reads or installs anything from it.
 
-`node setup/kit-check/check.mjs --from <source> --ref <tag>` checks a kit at a tag against this list and prints one line of JSON: `{"ok":true,"source":S,"ref":R,"commit":C}` with exit 0, `{"ok":false,"source":S,"ref":R,"missing":[...]}` with exit 1 when items are missing, or `{"ok":false,"source":S,"ref":R,"reason":...}` with exit 1 when the source or the tag cannot be read. Without both options it prints its usage on stderr and exits 2. The list it checks is `CONTRACT` in `setup/kit-check/contract.mjs`, kept in the order of the table below; the unit suite holds the two together.
+`node setup/kit-check/check.mjs --from <source> --ref <tag>` checks a kit at a tag against this list and prints one line of JSON: `{"ok":true,"source":S,"ref":R,"commit":C}` with exit 0, `{"ok":false,"source":S,"ref":R,"missing":[...]}` with exit 1 when items are missing, or `{"ok":false,"source":S,"ref":R,"reason":...}` with exit 1 when the source or the tag cannot be read, a fetch that fails after the source listed the tag included; the two are told apart by the code of the pinned reader's refusal, never by its words. Without both options it prints its usage on stderr and exits 2. The list it checks is `CONTRACT` in `setup/kit-check/contract.mjs`, kept in the order of the table below; the unit suite holds the two together.
 
 ## How the check reads a kit
 
@@ -183,7 +183,7 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 | `board` | - | `docs/workflow/team.md`: the task list is the state of the work |
 | `roadmap` | - | `CLAUDE.md`: the order of the work is the order of the task list |
 | `review` | - | `docs/workflow/team.md`: the Lead starts `reviewer` itself. `docs/workflow/autopilot/run-journal.md`: the Lead counts the rounds |
-| `cloudChecks` | - | -, since the default kit lacks it too |
+| `cloudChecks` | - | -, since the documents of the default team do not name the checks in the cloud either |
 | `longRuns` | `docs/workflow/autopilot/relay.md` | - |
 | `testers` | `docs/workflow/autopilot/testers.md` and the agent of every tester, also when the spec names some | `docs/workflow/team.md`: the cases are proven by the tests the checks run |
 | `journal` | `docs/workflow/autopilot/run-journal.md` | `docs/workflow/team.md`: the Lead writes a lasting decision into `common.md` itself |
@@ -312,15 +312,29 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 
 The project's own `kit.mjs install` is not in the contract: the creator installs with its pinned `runKit`, and no file of the creator relies on the project's `install`.
 
+## An older tag of the owner's kit
+
+The creator reads the kit at the tag `scripts/kit/kit.json` pins and writes the files of a team for it, while the setup installs the tag the owner names, in `kit.ref` of the spec or with `--ref`, and else the newest one. A kit of the owner older than v14.1 is not checked against the contract: the setup loads the project's `autopilot.config.json` with that tag's own loader, before any write, and goes by its answer.
+
+- **The loader takes the configuration:** v6 loads the configuration the creator writes, so v6 is installed, with its lock naming that tag.
+- **The loader refuses it:** v1 does not load the configuration, so the setup stops before any write with `the kit at v1 does not load this project's autopilot.config.json: roles.core.model is not a field`, and no branch is made. A setting only a newer kit knows stops an older one the same way, naming the field.
+
+Known limit: a text of the team may name a step the older kit does not have, since the texts are written for the pinned kit; the owner updates the project's kit with `node scripts/autopilot/kit/kit.mjs update --ref <tag>`.
+
+## What an install writes beside the kit
+
+- **The line of the state folder.** The installer adds `.autopilot/` to the project's `.gitignore`, or makes the file, when git does not ignore that folder yet (`setup/install/manifest/state-line.mjs`). The kit commit holds that file, a `.gitignore` the project itself ignores excepted, and the undo puts it back byte for byte.
+- **The queue command of the machine.** The installer also places the command every session of the computer takes turns through in `~/.claude/resources`, or in `resources/` of the folder `AUTOPILOT_RESOURCES_DIR` names, where only the number of the tag decides which copy stays. The owner's kit does so in a setup too, and the setup prints the installer's line `machine command placed <tag>: <path>`. A kit from any other source never writes there, since a fork with a high number would replace the command of every session: the setup points that variable at a temp folder for the length of the install and removes the folder after it (`setup/install/manifest/machine.mjs`), and before the install it prints the step for the owner, `node scripts/autopilot/resources/machine/place.mjs`, when the kit ships it.
+
 ## Out of the contract
 
 Only the creator's own tooling imports these, from its pinned `.kit/`, so a project's kit need not hold them:
 
 - the installer `kit/kit.mjs` (`runKit`), `kit/source.mjs` (`readTag`), `kit/git.mjs` and `kit/manifest.mjs`;
-- `kit/project.mjs` (`LOCK_FILE`, `sameContent`, `TEAM_RECORD`) and `kit/seed/mcp.mjs`;
+- `kit/project.mjs` (`LOCK_FILE`, `sameContent`, `TEAM_RECORD`), `kit/seed/mcp.mjs` and `kit/seed/state-folder.mjs`;
 - `config/load.mjs` and `config/active.mjs` running in the creator's own process;
 - `parallel/agent.mjs`, `parallel/fields/*` and `parallel/project.mjs`;
-- `service/api.mjs` and `shell.mjs`;
+- `service/api.mjs`, `shell.mjs` and `gh-burst/refusal.mjs`;
 - `check-repo-form.mjs` run on the built branch;
 - the kit's test helpers `temp.mjs` and `cli-shim.mjs`, and `strings.ru.json`.
 

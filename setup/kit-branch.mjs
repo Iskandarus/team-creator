@@ -1,89 +1,28 @@
 // The kit's pull request: the board number, in autopilot.config.json or the kit's own configuration, and the kit, installed at its tag, copied from its commit or put in place by its own installer, committed on creator/setup-kit, pushed, and proposed into main.
 
-import { lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
-import { runKit } from '../.kit/kit/scripts/autopilot/kit/kit.mjs';
 import { LOCK_FILE, onDisk } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { git, ignoredNames, trackedFiles, tryGit } from '../build/git.mjs';
+import { git, trackedFiles, tryGit } from '../build/git.mjs';
 import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
-import { isDevice } from './kit-check/profile/project/places.mjs';
 import { installByCommand } from './install/command/installer.mjs';
 import { contentAt } from './install/command/instructions/held.mjs';
 import { flaggedBack, heldSince, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
 import { clearedFlagsOn } from './install/command/tracked/flags.mjs';
 import { copyKit } from './install/copy.mjs';
 import { flaggedAmong, refuseFlagged, refuseFlaggedWritten, writtenPaths } from './install/flagged-paths.mjs';
-import { bodyOf, ignoredStop, kitCommit, titleOf } from './install/texts.mjs';
-import { fromSnapshot, movedKit, withShipped } from './kit-tag.mjs';
+import { MovedKit, installByManifest } from './install/manifest/installer.mjs';
+import { offMachine } from './install/manifest/machine.mjs';
+import { mustNotBeIgnored, pathsOnDisk, removed } from './install/manifest/paths.mjs';
+import { bodyOf, kitCommit, titleOf } from './install/texts.mjs';
+import { withShipped } from './kit-tag.mjs';
 import { fileTasks, filedLine } from './task-list/append.mjs';
 import { SetupError, detailLines, listedAbove, mustGh, namedPaths } from './state.mjs';
 
 export const SETUP_BRANCH = 'creator/setup-kit';
-
-/** A stop at an installed lock whose commit is not the checked one. */
-class MovedKit extends SetupError {}
-
-/** Refuses an installed lock whose commit is not the one the setup checked, before anything of the kit is staged or committed. */
-function mustBeChecked(root, { source, tag, commit }) {
-  if (commit === undefined) return;
-  const installed = JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).commit;
-  if (installed !== commit) throw new MovedKit(movedKit(source, tag, commit, installed));
-}
-
-/** `path` folded past what any file system folds, so that a file system that ignores case or normalizes Unicode never tells apart two names whose folds differ. */
-const fold = (path) => path.normalize('NFC').toUpperCase().toLowerCase().normalize('NFC');
-
-/** Whether `path` names one file on every file system: plain ASCII, with no segment Windows takes for another name (a trailing dot or space, a short name with `~`, a stream after `:`, a backslash, a device; see isDevice). */
-const plainPath = (path) => /^[ -~]*$/.test(path) && path.split('/').every((segment) => !/[. ]$|[~:\\]/.test(segment) && !isDevice(segment));
-
-const parentsOf = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
-
-/** The paths on disk in the project as git lists them, tracked or not (a folder it tracks nothing in as `folder/`, a gitlink as `folder`): `exact` as listed, `folded` case-folded without the trailing slash, and `present`, those and every folder they lie in, case-folded. */
-function pathsOnDisk(root) {
-  const exact = new Set(git(['ls-files', '-z', '--cached', '--others', '--directory'], root).split('\0').filter(Boolean));
-  const folded = new Set([...exact].map((path) => fold(path.replace(/\/$/, ''))));
-  return { exact, folded, present: new Set([...folded, ...[...folded].flatMap(parentsOf)]) };
-}
-
-const listedAs = (out, label) => out.filter((line) => line.startsWith(`${label} `)).map((line) => line.slice(label.length + 1));
-
-/** Whether `path` lies under a path git listed `before` as a whole: a folder it tracks nothing in, or a gitlink. */
-const underListedPath = (before, path) => parentsOf(fold(path)).some((parent) => before.folded.has(parent));
-
-/** The paths the pinned installer may have written, out of the lock, the seeds it lists and the kit files of the lock: `fresh`, surely not on disk `before` it ran, and `doubtful`, kept since git listed them, or a path they lie under, differently, or since their name is not plain (see plainPath), which file systems take in ways of their own. */
-function installedPaths(root, out, before) {
-  if (out[0]?.startsWith('already at ')) return { fresh: [], doubtful: [] };
-  const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
-  const everyKitFileWritten = Number(out[0]?.match(/^installed \S+: (\d+) kit files written/)?.[1]) === files.length;
-  const candidates = [...new Set([LOCK_FILE, ...listedAs(out, 'seeded'), ...files])].filter((path) => !before.exact.has(path));
-  const doubt = (path) => !plainPath(path) || before.folded.has(fold(path)) || (!everyKitFileWritten && underListedPath(before, path));
-  return { fresh: candidates.filter((path) => !doubt(path)), doubtful: candidates.filter(doubt) };
-}
-
-/** Removes the file or link at `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a folder at `path` and a parent that cannot be read or removed stay. */
-function removeWithEmptyParents(root, path, before) {
-  if (lstatSync(join(root, path), { throwIfNoEntry: false })?.isDirectory()) return;
-  rmSync(join(root, path), { force: true });
-  try {
-    for (let folder = dirname(path); folder !== '.' && plainPath(folder) && !before.present.has(fold(folder)); folder = dirname(folder)) {
-      if (readdirSync(join(root, folder)).length > 0) return;
-      rmdirSync(join(root, folder));
-    }
-  } catch {}
-}
-
-/** Whether removeWithEmptyParents took `path` away without an error. */
-function removed(root, path, before) {
-  try {
-    removeWithEmptyParents(root, path, before);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** Runs `work` with the git options that turn every hook off: an empty folder as core.hooksPath. */
 function withHooksOff(work) {
@@ -98,14 +37,16 @@ function withHooksOff(work) {
 /** The git arguments that switch to `base` from the setup branch, a mode on disk that differs from the commit's taken for no change. */
 const switchTo = (base) => ['-c', 'core.fileMode=false', 'switch', '-q', base];
 
-/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` and each path of `undo.fresh` removed before the tracked files, so that one whose name differs only in case from a fresh path is back, and the clone's own flags set again by `undo.flagsOn` after them and, when that went, once more after the switch, which drops the one of an entry it replaces, the files `undo.putBack` keeps put back by their bytes, the branch switched off, a mode on disk taken for no change, the flagged files `undo.atRisk` names before the first step, those the kit or its installer could have written, put back as held, whatever the switch answered, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
+/** Puts the project back on `base` as the setup branch found it, each step tried whatever the others did and every git call with hooks off: the index back to HEAD, its flagged entries too, and then the tracked files but those `undo.flagged` holds, after the refs and the local git settings `undo.gitBack` puts back, with the index flags the installer set cleared by `undo.flagsOff` and each path of `undo.fresh` removed before the tracked files, so that one whose name differs only in case from a fresh path is back, and the clone's own flags set again by `undo.flagsOn` after them and, when that went, once more after the switch, which drops the one of an entry it replaces, the files `undo.putBack` keeps put back by their bytes, the branch switched off, a mode on disk taken for no change, what `undo.afterSwitch` puts back, told whether git switched, the flagged files `undo.atRisk` names before the first step, those the kit or its installer could have written, put back as held, whatever the switch answered, and the branch deleted; answers the steps that failed, each once, `listed`, the paths those steps name in short, and whether the branch is gone. */
 const undoBranch = (root, base, undo, before) => withHooksOff((off) => undoSteps(root, base, undo, before, (args, input) => tryGit([...off, ...args], root, input).ok));
 
-export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn, putBack = () => [], flagged, atRisk = () => [...flagged.bytes.keys()] }, before, gitOk) {
+export function undoSteps(root, base, { fresh: written, gitBack = () => [], flagsOff = () => [], flagsOn, putBack = () => [], afterSwitch = () => [], flagged, atRisk = () => [...flagged.bytes.keys()] }, before, gitOk) {
   const risked = atRisk();
   const failed = gitBack(gitOk);
   const step = (args, what) => {
-    if (!gitOk(args)) failed.push(what);
+    const done = gitOk(args);
+    if (!done) failed.push(what);
+    return done;
   };
   step(['restore', '-q', '--staged', '--ignore-skip-worktree-bits', '--', '.'], 'unstage the kit');
   const listed = [];
@@ -117,31 +58,12 @@ export function undoSteps(root, base, { fresh: written, gitBack = () => [], flag
   if (stuck.length > 0) failed.push(`remove ${namedPaths(stuck)}`);
   listed.push(...listedAbove(stuck));
   failed.push(...putBack());
-  step(switchTo(base), `switch back to ${base}`);
+  const switched = step(switchTo(base), `switch back to ${base}`);
+  failed.push(...afterSwitch(switched));
   if (unset.length === 0) failed.push(...flagsOn(gitOk, listed));
   failed.push(...flaggedBack(root, flagged, risked));
   step(['branch', '-q', '-D', SETUP_BRANCH], `delete the branch ${SETUP_BRANCH}`);
   return { failed: [...new Set(failed)], listed, branchRemoved: !gitOk(['rev-parse', '--verify', '--quiet', `refs/heads/${SETUP_BRANCH}`]) };
-}
-
-/** Runs the pinned installer on the kit at `tag` while the lock names `source`, reading it from `snapshot`; only the owner's kit, which is not checked, installs with none. */
-function runInstaller(root, source, tag, snapshot) {
-  const run = () => runKit(['install', '--from', source, '--ref', tag], root);
-  if (snapshot !== undefined) return fromSnapshot(snapshot, source, run);
-  if (!isOwnersKit(source)) throw new SetupError(`the setup holds no snapshot of the checked kit at ${tag} of ${source}, and the kit was not installed`);
-  return run();
-}
-
-/** The paths the kit commit holds: the lock, every kit file the lock names, and the paths the installer says it replaced or seeded. */
-function kitPaths(root, out) {
-  const files = Object.keys(JSON.parse(readFileSync(join(root, LOCK_FILE), 'utf8')).files);
-  return [...new Set([LOCK_FILE, ...files, ...listedAs(out, 'replaced'), ...listedAs(out, 'seeded')])];
-}
-
-/** Refuses kit paths the project's ignore rules ignore, before git add, which refuses them. */
-function mustNotBeIgnored(root, paths) {
-  const ignored = ignoredNames(root, paths);
-  if (ignored.length > 0) throw ignoredStop(ignored);
 }
 
 /** Stages exactly `paths`, each taken as a name and never as a pattern. */
@@ -157,15 +79,6 @@ function chmodStaged(root, flag, paths) {
   if (!changed.ok) throw new Error(`git update-index --chmod=${flag} failed: ${changed.stderr.split('\n').slice(-3).join(' ')}`);
 }
 
-/** Runs the pinned installer on the kit of `target`; answers its lines and the paths the kit commit holds. */
-function installByManifest(root, { source, tag, commit, snapshot }, before, undo) {
-  const { code, out, err } = runInstaller(root, source, tag, snapshot);
-  if (code !== 0) throw new SetupError(err.join(' '));
-  Object.assign(undo, installedPaths(root, out, before));
-  mustBeChecked(root, { source, tag, commit });
-  return { out, paths: kitPaths(root, out), running: [] };
-}
-
 /** Copies the files of the kit of `target` and writes its lock, each path that was not on disk before taken away by an undo. */
 function installByCopy(root, { source, tag, commit, files }, undo) {
   undo.fresh = [...files.keys(), LOCK_FILE].filter((path) => onDisk(root, path).kind === 'absent');
@@ -173,11 +86,10 @@ function installByCopy(root, { source, tag, commit, files }, undo) {
   return { out: [`Copied the kit at ${commit} of ${source}: ${[...files.keys()].join(', ')}, with its lock ${LOCK_FILE}.`], paths: written, running };
 }
 
-/** Installs the kit of `target` by its way; answers its lines, the paths of the kit commit and those of them that run. */
+/** Installs the kit of `target` by its way, its installer kept off the machine's queue command unless the kit is the owner's; answers its lines, the paths of the kit commit and those of them that run. */
 async function installed(root, target, before, undo, say) {
   if (target.way === 'copy') return installByCopy(root, target, undo);
-  if (target.way === 'command') return { running: [], ...(await installByCommand(root, target, undo, say)) };
-  return installByManifest(root, target, before, undo);
+  return offMachine(target.source, async () => (target.way === 'command' ? { running: [], ...(await installByCommand(root, target, undo, say)) } : installByManifest(root, target, before, undo, say)));
 }
 
 /** Stages `paths` and commits what is staged with `message`, with the hooks off for a kit whose files the setup copied or whose own installer ran, since its hooks may be in place. */

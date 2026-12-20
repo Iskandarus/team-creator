@@ -2,7 +2,7 @@
 
 A team the creator builds runs on the autopilot kit its project installs, and the setup installs that kit. This file lists what any kit must hold for that to work, whatever its source: the owner's kit at Iskandarus/autopilot-kit passes it, and a kit from any other source is checked against it before the creator reads or installs anything from it.
 
-`node setup/kit-check/check.mjs --from <source> --ref <tag>` checks a kit at a tag against this list and prints one line of JSON: `{"ok":true,"source":S,"ref":R,"commit":C}` with exit 0, `{"ok":false,"source":S,"ref":R,"missing":[...]}` with exit 1 when items are missing, or `{"ok":false,"source":S,"ref":R,"reason":...}` with exit 1 when the source or the tag cannot be read. Without both options it prints its usage on stderr and exits 2. The list it checks is `CONTRACT` in `setup/kit-check/contract.mjs`, kept in the order of the table below; the unit suite holds the two together.
+`node setup/kit-check/check.mjs --from <source> --ref <tag>` checks a kit at a tag against this list and prints one line of JSON: `{"ok":true,"source":S,"ref":R,"commit":C}` with exit 0, `{"ok":false,"source":S,"ref":R,"missing":[...]}` with exit 1 when items are missing, or `{"ok":false,"source":S,"ref":R,"reason":...}` with exit 1 when the source or the tag cannot be read, a fetch that fails after the source listed the tag included; the two are told apart by the code of the pinned reader's refusal, never by its words. Without both options it prints its usage on stderr and exits 2. The list it checks is `CONTRACT` in `setup/kit-check/contract.mjs`, kept in the order of the table below; the unit suite holds the two together.
 
 ## How the check reads a kit
 
@@ -15,7 +15,7 @@ A team the creator builds runs on the autopilot kit its project installs, and th
 
 ## The profile
 
-A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. `node setup/kit-check/browse.mjs --from <source> (--ref <tag> | --commit <40 hex>) [--file <path>]` lists the regular files of a kit at a tag, or at a commit a branch or a tag of its source holds, and prints one file's text, as one line of JSON, so the creator can read a kit it has no profile for and write one; it skips symlinks and runs nothing of the kit. The files of a team are rendered from a profile ([its documents](#the-documents-of-a-team) and [the rest](#the-files-outside-the-templates)), and so are the texts of [its proposal](#the-proposal-of-a-team). A team spec gives the profile of its kit [inline](setup/kit-in-spec.md); a kit it names without one is checked against [the contract](#the-contract) with `check.mjs`, and the setup installs a described kit by its way ([its own page](setup/described-kit.md)).
+A kit profile describes one kit as data: where it comes from, how it is installed, and what it has and lacks. A profile is a claim, and the check verifies it against the kit. `node setup/kit-check/describe.mjs [--profile <file>]` reads a profile (the shipped `setup/kit-check/profile/autopilot-kit.json` of the default kit when none is given), reads the kit at the profile's source and pin without running it, and prints one line of JSON. `node setup/kit-check/browse.mjs --from <source> (--ref <tag> | --commit <40 hex>) [--file <path>]` lists the regular files of a kit at a tag, or at a commit a branch or a tag of its source holds, and prints one file's text, as one line of JSON, so the creator can read a kit it has no profile for and write one; it skips symlinks and runs nothing of the kit. The files of a team are rendered from a profile ([its documents](setup/team-on-kit.md#the-documents-of-a-team) and [the rest](setup/team-on-kit.md#the-files-outside-the-templates)), and so are the texts of [its proposal](setup/team-on-kit.md#the-proposal-of-a-team). A team spec gives the profile of its kit [inline](setup/kit-in-spec.md); a kit it names without one is checked against [the contract](#the-contract) with `check.mjs`, and the setup installs a described kit by its way ([its own page](setup/described-kit.md)).
 
 | Outcome | Exit | The line |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | `capabilities` | Every key of the table below, each the word `"lacks"` or an object with `commands`, `files` and `words`, at least one command or file among them |
 | `capabilities.<key>.commands` | A list of `{"run": ..., "held": ...}`: what the team types or says, and the item that proves it |
 | `capabilities.<key>.files` | A list of items |
-| `capabilities.<key>.words` | The kit's own words by a plain name, for example `{"done": "Done"}`; not checked against the kit. The documents of a team read `task` and `done` of `tasks` and every word of `board` ([below](#the-words-of-a-kit)) |
+| `capabilities.<key>.words` | The kit's own words by a plain name, for example `{"done": "Done"}`; not checked against the kit. The documents of a team read `task` and `done` of `tasks` and every word of `board` ([how](setup/team-on-kit.md#the-words-of-a-kit)) |
 | `capabilities.tasks.entry` | Optional: the line of a task in the kit's own task list, holding `{title}`, which the setup appends once per first task to the first plain file of `tasks.files` ([how](setup/described-kit.md#the-first-tasks-in-the-kits-own-file)); a text by the rules below, and refused without `{title}`, with no plain file in `tasks.files`, with `words.task` `issue`, and under any other capability |
 | `capabilities.config.file` | Optional: [the configuration file of the kit's own](#the-configuration-file-of-a-kit) the team gets, filled from the owner's answers |
 | `beyond` | Optional: what the kit has beyond the capabilities, a list of `name`, `sentence`, `run` and `held` |
@@ -42,7 +42,7 @@ A kit profile describes one kit as data: where it comes from, how it is installe
 | `marks` | Optional: paths of the project that show the kit is installed there, at least one, each a plain file or a folder with a slash at its end inside the project; not looked for in the kit, and never beside a configuration file that maps `board.number` or the board of the default kit ([a kit the project holds already](setup/installed-kit.md)) |
 
 - **An item** is `<path>`, `<folder>/`, or `<path>: <form> <name>`. The form is `step` (a key of `const steps`), `export`, `command` (a whole string literal) or `text` (words found in the file, comments included); the first three are found with comments dropped. Only a regular file counts as held, so a symlink or a submodule does not.
-- **Paths** are the project's for the way `manifest` and the source's own for the other two. With `manifest`, an item of `install.seeds` must be one of the manifest's seeds, and any other item may be a kit file or a seed. A path has printable ASCII only, with no backslash, colon, backtick or `*`, and no part of it starts with `-` or starts or ends with a space; it is not absolute, has no empty, `.` or `..` part, and lies in no `.git` folder. With `command`, the items keep the paths of the kit's tree, since the installer puts its files where it chooses and the check cannot see where; the documents name them as files of the kit's repository ([below](#the-documents-of-a-team)), and no field maps a tree folder to an installed one.
+- **Paths** are the project's for the way `manifest` and the source's own for the other two. With `manifest`, an item of `install.seeds` must be one of the manifest's seeds, and any other item may be a kit file or a seed. A path has printable ASCII only, with no backslash, colon, backtick or `*`, and no part of it starts with `-` or starts or ends with a space; it is not absolute, has no empty, `.` or `..` part, and lies in no `.git` folder. With `command`, the items keep the paths of the kit's tree, since the installer puts its files where it chooses and the check cannot see where; the documents name them as files of the kit's repository ([how](setup/team-on-kit.md#the-documents-of-a-team)), and no field maps a tree folder to an installed one.
 - **A copy keeps off the team's places.** Each item of `install.files` of `install.way` `copy`, at its path in the project, lies in none of the places of [the one list](#a-kit-copied-into-another-folder), under no shared file as if that file were a folder, and not at or under the kit's own configuration file `capabilities.config.file.path`; a folder item lies at, in or over none of those places. The shared files themselves, `.claude/CLAUDE.md`, `.mcp.json` and what lies under `.claude/rules/`, are taken. The first item that breaks it is refused before anything is fetched with `kit profile: install.files[<n>] lies where the team keeps its own files.` An item whose path in the project has a part that is not plain, a part ending in a dot or a space, holding `~<digit>` (a short name), a `:` or a backslash, a device name of Windows, or a character outside printable ASCII, is refused there too with `kit profile: install.files[<n>] is not a plain file of a project.`; the places are judged first, so `CLAUDE.md.` keeps the line above, and the setup stops at such a name under a copied folder by the same judgement ([how](setup/described-kit.md)). This is stricter than the stop at a kit's own installer, which may write the places the build writes: the profile is checked before the creator's record is read.
 - **Texts** (`run`, `name`, `sentence`, the values of `words`, the name in an item) are one line of at most 200 characters with no control character, no invisible or direction-changing character (Unicode's format characters), no lone surrogate and no backtick.
 - **A command proves itself.** When `held` has a form, `run` holds its name as a word of its own, between spaces, quotes, equals signs or the ends of the line.
@@ -162,125 +162,11 @@ An edit of a team on a described kit (`edit/`):
 
 The core is what no kit can lack: a pinned source, `start` and `tasks`. The shipped profile names every row of the contract below, `autopilot-kit.json` as its `install.way`, and its pin is the tag of `scripts/kit/kit.json`; the unit suite holds the page, the profile and the pin together. What other kits have and lack is in [kits.md](kits.md).
 
-### The documents of a team
-
-`teamFiles` of `build/render/files.mjs` takes a profile `validProfile` read, and the shipped one when none is given. The build and the edit give the profile of the spec, and an edit renders the earlier version with the profile of the recorded spec. `build/render/kit/value.mjs` turns the profile into the `kit` value of the templates, with `named.mjs` beside it for what a kit has under names of its own. The value tells the states of a capability apart:
-
-- **Lacked** (`kit.lacks.<key>`): the documents name nothing of it, the document of its own is not written, and the table below says what stands instead.
-- **Held by the default kit's own item** (`kit.own.<name>`): a sentence that names a command or a file of the default kit stays literal in the template, under the condition that the profile names exactly that item under the capability the sentence is about. `OWN` of `value.mjs` lists the items by capability; an item another capability names does not count, so an item two capabilities share gets an entry in each.
-- **Held by another kit's item** (`kit.others.<key>`, its commands and its files as one phrase): a sentence of its own names them, the sentences of the default kit are left out, and the sentence of a kit that lacks the capability is not said, except for the questions to the owner, the exemptions and the notes of a task below. The command of `update` is named nowhere, as for the default kit; what a kit that has it brings is the section Kit files of the team's `CLAUDE.md`, and of `.claude/CLAUDE.md` beside a project's own: a change the project needs in a kit file is a kit task or the project's task. Its words on `autopilot-kit.lock.json` and the refusal stand only for the default kit's own `update`, in a kit whose files stand in the project (`kit.locksFiles`); another kit's section names its source and pin. The source is the one the spec names (`kitSource` of `context.mjs`), so a team on a fork named with no profile sends a kit task to the fork. It is written also for a kit that ships the rule as `.claude/rules/autopilot-kit.md`, since an owner may name an older tag; the creator never writes or records a path under `.claude/rules/`, because that kit refuses every install and update over a path the creator's record lists.
-- **Held by both** (`kit.more`): the first item of a capability in `OWN` decides whose sentences stand in place, the default kit's when the profile names it and the other kit's when it does not, never both, since two first steps of a tester or two makers of a worktree contradict each other. What the kit has beside the default item is named once, as an addition, one line per capability in the section "What else the kit has" of `docs/workflow/team.md`.
-
-The core, `start` and `tasks`, cannot be lacked, so each of its sentences is either the default kit's or another kit's.
-
-| Capability | Not written when it is lacked | Said instead |
-| --- | --- | --- |
-| `update` | The section Kit files of `CLAUDE.md` and `.claude/CLAUDE.md` | - |
-| `config` | - | `CLAUDE.md`: the limits without the name of the file, and one bullet for each exemption of the spec |
-| `worktrees` | - | `docs/workflow/team.md`: tasks run one at a time in the main checkout. The author and the `fixer` work there on the branch the main chat names |
-| `formCheck` | - | `CLAUDE.md`: the author and the reviewer check the form rules by reading; their agents and the `fixer` say the same, and the `fixer` skips a fix that a form rule would carry into a file its list does not name |
-| `commitHooks` | - | `.claude/agents/reviewer.md`: the commit messages are checked by reading |
-| `board` | - | `docs/workflow/team.md`: the task list is the state of the work |
-| `roadmap` | - | `CLAUDE.md`: the order of the work is the order of the task list |
-| `review` | - | `docs/workflow/team.md`: the Lead starts `reviewer` itself. `docs/workflow/autopilot/run-journal.md`: the Lead counts the rounds |
-| `cloudChecks` | - | -, since the default kit lacks it too |
-| `longRuns` | `docs/workflow/autopilot/relay.md` | - |
-| `testers` | `docs/workflow/autopilot/testers.md` and the agent of every tester, also when the spec names some | `docs/workflow/team.md`: the cases are proven by the tests the checks run |
-| `journal` | `docs/workflow/autopilot/run-journal.md` | `docs/workflow/team.md`: the Lead writes a lasting decision into `common.md` itself |
-| `ownerQuestions` | `docs/ops/service.md` | `CLAUDE.md`: questions reach the owner in the chat, whatever channel the spec names. `docs/workflow/autopilot/relay.md`, when it is written: a question waits in the chat, and so does the work that needs its answer |
-
-- **A kit that asks the owner in its own way** gets neither the sentences on the bot nor the ones on the missing service of the default kit. With the channel `bot`, `CLAUDE.md` and `docs/workflow/team.md` say that the questions of a run go through the kit and name its command. With the channel `chat`, `CLAUDE.md` has the same bullet as for a kit that lacks `ownerQuestions`, which is true of any kit, and `docs/workflow/team.md` says that the kit's own way is not used; on that channel a way to ask beside the default one stands among the additions as not used.
-- **An autopilot run is described** in every team but one: the channel `chat` on a kit with the default `ask` step, whose autopilot asks only in the bot.
-- **The exemptions from the form rules** stand in `CLAUDE.md` for every kit whose configuration file is not the default one, since they are the spec's own and true of any kit, and one with `exact` says that it is the path itself and not what is under it; the ones the build adds for files of the default kit are not among them.
-- **A file of a kit that installs itself by its own command** (`install.way` `command`) is named `` `<path>` in the kit's repository ``, each one so, in every file of the team but the agents' and in the pull request, and `CLAUDE.md` says once that such a path belongs to the kit's source at its tag and that the project need not hold it there. A team on `copy` or `manifest` names the project's paths as before. A file the installer does put at the tree path is still named as the kit's, and `tasks.entry` keeps its fallback of printing the list when the file is no regular file after the install.
-- **A team without worktrees** works in the main checkout, where the notes of the other tasks stay. So each branch has its own notes file, `.scratch/task-notes-<slug>.md`, which a task that waits for the owner finds again, and a change that is not of the task stays out of its commits. On a kit with the default relay, the Lead commits what a task left there, unfinished work too, before the relay starts.
-- **The notes of a task stay out of git** by the default kit's `begin`, which excludes `.scratch/` in every worktree it opens. On any other kit, with worktrees of its own or with none, nobody can count on that: `docs/workflow/team.md` has the main chat add the line once, and the author, who may write only in its folders, checks the file with `git check-ignore` and reports when it is not ignored.
-- **A team without a board** whose kit has testers keeps them: a task goes to the testers with no column for it. A team with a board and no testers keeps the columns of the testers in the list of states, since they are the board's words.
-- **What a kit has `beyond`** goes into `docs/workflow/team.md` alone, as the profile has it. It is the text of another kit, so it is put in as a value, never read as a template, and never into `.claude/agents/`.
-- **The long runs, the journal and the cloud checks of another kit** stand together in the section "What the kit does in a run" of `docs/workflow/autopilot.md`, since such a kit gets no `relay.md` and no `run-journal.md`.
-- **The agents' files name no command and no file of another kit.** Their text is what every agent is told to do, so they point to `CLAUDE.md`, which names the kit's form check, and to `docs/workflow/autopilot/testers.md`, which names its step for a tester. The one thing they take from such a profile is its word for a task.
-- **The default team is recorded by its bytes** in `test/build/kit-profile/default-team.json`, the sha256 of every file of the model specs and the recorded runs. A change made to the default team on purpose records it again with `node test/build/kit-profile/default-team.mjs`, and the diff of the record shows which files of which team moved.
-- **The names of a capability** that may not stand in the documents of a team without it are in `test/build/kit-profile/names.mjs`, and a new sentence about a capability adds its names there.
-
-### The words of a kit
-
-| Word | What the documents do with it |
-| --- | --- |
-| `task` of `tasks` | The documents call a task by it. `issue` says that the tasks are GitHub issues: the agents read them with `gh issue view`, and the test cases stand in the issue. A profile of a kit whose tasks are elsewhere gives another word, or none for "task" |
-| `done` of `tasks` | How a finished task is marked in the task list, in code marks; "done" without it |
-| The words of `board` | The states of the work, in the order of the profile. The sentences on the default board are said only when the words are those of the shipped profile, so a kit with the default `status` step and other columns gets its own columns |
-
-- **The word for a task is used only when it is a word or two of Latin letters** (A to Z), at most 30 characters, so no letter of another script and none that nobody sees stands in an English file. It is the only text of another kit that reaches `.claude/agents/`, and a whole sentence there would be an instruction to an agent; any other value is read as no word.
-- **The other texts stand in code marks**, which a profile's text cannot close, since it holds no backtick.
-- **The test cases of a task that is not an issue** live in `docs/cases/<slug>.md` on the task's branch, written by the Lead before the work: a line of a task list has no room for a table, and the description of a pull request comes after the work. The owner's decision on an agreed case is written by the Lead into the same file, beside the case: there the reviewer looks for it, since it takes a case changed, loosened or removed without one as tampering. An added case is no tampering, since the Lead adds one for a bug found in the work. The folder gains a file with every task, so `CLAUDE.md` takes it out of the limit of files per folder, and the configuration of the default kit's loader exempts it from `folder-size`.
-- **The mark of a finished task** in a task list that is a file of the project is the Lead's last commit on the task's own branch, after the review and before the owner is asked to merge, and the row of a roadmap that is a file leaves in the same commit, unless that file belongs to the task list too, where the mark stands in the row. Nobody writes to `main`, so the merge is what puts the mark there: `main` shows a task as done exactly when it is merged, the last task is marked too, and two branches never carry one mark. It is not the first commit of the branch, since a loop that reads the list in the checkout would take an unfinished task for a done one. A list or a roadmap counts as a file when the profile names a file under the capability, whatever commands stand beside it: a command that marks a task writes into that file, and after the merge nobody commits such a change to `main`. Only a list with commands and no file is marked after the merge.
-
-### The files outside the templates
-
-"Own" means here that the profile names the default kit's item under that capability (`kit.own`).
-
-| In the profile | What the team gets |
-| --- | --- |
-| `config` lacked or of another kit | No `autopilot.config.json`. The answers of the spec are still checked by the pinned loader, since the documents and the settings are made from them, and a refusal names the field of the spec and not the file. With `config.file`, [that file](#the-configuration-file-of-a-kit) |
-| `commitHooks` without `.githooks/`, read at its path in the project | No `hooksPath` in the configuration, and `withHooksFolder` gives `.githooks/` to no role |
-| `formCheck` lacked or of another kit, with the default loader | The loader takes no configuration without a form check: the kit's own first line the settings may allow, else the default one |
-| `testers` lacked | No `testers`, no tester among `agents`, no `qa` and no `testCases.desktopPaths` |
-| `roadmap` or `ownerQuestions` not own | No `.mcp.json`: its one server is the autopilot service's |
-| `roadmap` lacked | The task template is "A piece of work" |
-| Tasks that are not GitHub issues | No `.github/ISSUE_TEMPLATE/`, `docs/workflow/test-cases.md` with the cases in `docs/cases/<slug>.md`, and the exemption of that folder in the configuration |
-| `tasks` without the default `ready` | The Lead ticks the list of the pull request and checks the tests of the cases itself |
-| `worktrees`, `board`, `review`, `journal`, `longRuns`, `update` | Nothing: only the documents speak of them |
-
-A profile with the default loader and no board is refused by the spec reader ([kit-in-spec.md](setup/kit-in-spec.md)), so the build no longer reaches a team of that shape; the cases that render one through `teamFiles` directly, the board example of TC-kit-fallbacks-01 and TC-kit-own-files-02, stay as they are.
-
-`service`, `worktrees`, `deviceCheck` and `project` stay in the configuration of a kit that lacks what they are for, since the default loader requires them; a kit without that loader has no such file, and its spec may leave the first two out.
-
-**Whose seeds.** A seed is the kit's own, from the checked commit, when `install.seeds` names it, the kit is not installed by its own installer, and it has the default `ready` and keeps its tasks in GitHub issues. Otherwise the creator writes its own version (`build/render/kit/seeds.mjs`), because the documents of a team rely on the Done list of the pull request and on the table of the cases. Its version of `docs/workflow/test-cases.md` is the template `templates/workflow/test-cases.md`; for the default kit it gives the same bytes as the pinned seed, which the unit suite holds, so a seed that changes with a new pin shows there. A kit's own `test-cases.md` without the two lines the build fills in stops the build in one line before any write.
-
-### The proposal of a team
-
-The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages (`build/render/kit/commits.mjs`), the form check (`build/form/check.mjs`) and the lines of `.gitignore` (`build/gitignore.mjs`) take a profile, and the shipped one when none is given; `build/propose.mjs` and `edit/propose.mjs` give the one of the spec the build kept. The sentences on the kit are in `build/render/kit/proposal.mjs`. A kit is the default one here only when its whole profile is the shipped one.
-
-| Place | For a kit that is not the default one |
-| --- | --- |
-| What changed | The files that are written, and no other |
-| The kit, a section of its own | The source and the pin, with the commit the check read for a tag; each form check command the settings do not allow, also one that starts the default check by another line than `node scripts/check-repo-form.mjs` and plain words after it, so one that starts a second command is named; the testers of the spec a kit without testers leaves out; the configuration files of the kit, which nobody writes, or with `config.file` that file, written from the answers or the project's and kept |
-| The roles | No tester the kit cannot serve |
-| Registering in the service, the Telegram bot | Only with the default `ask` |
-| The form line | With the default form check, as in a fork, `The creator's own copy of the form check on this branch: ...`, since nothing of that kit was run. With no form check, or one of the kit's own, that no tool checked the form rules on the branch |
-| Next | The kit is installed, and the team takes its first task from its task list |
-| Commit messages | Nothing of the default kit; the message of `.gitignore` names the state folders, and the kit's own configuration has a commit of its own |
-| Settings the kit needs | With `config.file` and a file the project already has there, each mapped key whose value in it is not the team's |
-
-- **The checks of the project the settings leave out stand in a section of their own for every kit**, `The checks the settings do not allow`, right after `The kit` or after `The roles`: `build/render/permissions/left-out.mjs` names each check `entryOf` gives no entry, once, with the advice to put it into a script file. It is no row of this table, since the default kit has it too.
-- **A form check that is not the default kit's is never run by the creator**, even when the project has the file: the proposal runs on the owner's machine before anyone there has read that code.
-- **An edit keeps its commit for the configuration files** on a kit that has none, since it may remove those a corrected profile no longer names. The heading follows what went, and what else changed in the commit: `Remove the autopilot kit configuration`, or `Remove the autopilot kit configuration and update the roadmap server`.
-- **An edit names every file it removes.** The agent of a dropped role or tester stands beside that role, and any other file, such as the run journal's guide on a kit that now lacks the journal, under "Files of the team the new spec no longer has".
-- **An edit that removes the issue templates**, since the tasks are no longer GitHub issues, says so in the heading of its commit: `Update the pull request template and remove the issue templates`.
-- **What a profile brings into a description stands in code marks**, which it cannot close. A commit message takes only the state folders.
-- **The texts of the default kit are recorded by their hashes** in `test/build/kit-profile/proposal/record.json`; a change made to them on purpose records them again with `node test/build/kit-profile/proposal/record.mjs`.
-
-### What the settings may allow
-
-`.claude/settings.json` of a team decides what its agents run without asking the owner, and a profile is a claim by whoever wrote it. So a profile gives the settings as little as it can (`build/render/settings.mjs`, `build/render/kit/form-check.mjs`).
-
-- **The two checks of the default kit**, `scripts/form/check-commit-messages.mjs` and `scripts/check-repo-form.mjs`, are allowed with any argument when the profile names them under `commitHooks` and `formCheck` and the kit is not installed by its own installer. This goes by the item, whatever the source of the kit: in a kit from another source the file is that kit's code, which can do without an argument all it can do with one, so a fixed line would hold nothing back.
-- **Of another kit only a command under `formCheck`**, because the agents run no other command of a kit themselves. Nothing of any other capability, of `install` or of `beyond` reaches the settings.
-- **The entry is the exact line**, with no `*`, so another argument is asked about.
-- **The words are plain**: split at single spaces, each has only letters, digits and `_ . / = @ , + -`. That leaves out wildcards, quotes, variables, substitutions, pipes, redirections, a second command and a placeholder.
-- **The program is the kit's own proven file**: `./` and the path of `held`, or `node`, `python`, `python3`, `bash` or `sh` with exactly that path as the next word, so no option such as `-e` or `--import` stands before it. The path without `./` counts only when it holds a `/` and no `=`: a shell looks a bare name up among the installed programs, so a kit with a file named `gh` would get the real one, and it reads `A=b/c` as a variable before another command. After `bash` or `sh` the path must hold a `/` too: a shell given a bare name that is not in the current folder looks it up in `PATH`, so `bash npx -y <package>` in a kit that names a file `npx` would start the installed one. `node` and `python` look nothing up in `PATH`. `node inspect` and `node debug` start a debugger on the next word, whatever file has that name.
-- **No word is `merge`, `push` or `force`**, in any case, also after dashes, a dot or a slash, and also as the start of a longer word at a sign, such as `--force-with-lease` or `--push=all`.
-- **The kit is installed by `manifest` or `copy`**, where the path of `held` is the project's, under `into.to` for a kit [copied into another folder](#a-kit-copied-into-another-folder). Its own installer may put the file anywhere.
-- **A command that does not pass is left out**, which is no refusal of the kit: Claude Code asks the owner when an agent runs it, and the team's pull request names it.
-- **The deny list is the same for every kit**, and no field of a profile adds to it or removes from it.
-
-**What this cannot stop.** An allowed script of the kit can do anything its author wrote, a merge included: the deny list reads the command line, not what a script does. With `copy`, the spec's reader refuses an item of any capability or of `beyond` that `install.files` does not copy, whether a command or `files` names it, so every script the settings allow is one of the kit's own files and not a path the project may fill with something else. A folder, such as `.githooks/`, passes with one file inside it copied, since no line of the settings runs a folder. The owner sees the entry in the team's pull request, which names the kit, and merges it or not.
-
 ## The contract
 
 | Item | Relied on by | How |
 | --- | --- | --- |
-| `autopilot-kit.json` | `setup/kit-branch.mjs`, `setup/kit-tag.mjs` | The pinned `runKit install` and `readTag` read the manifest (`root`, `files`, `exclude`, `seeds`; regular files only; nothing both a kit file and a seed) |
+| `autopilot-kit.json` | `setup/install/manifest/installer.mjs`, `setup/kit-tag.mjs` | The pinned `runKit install` and `readTag` read the manifest (`root`, `files`, `exclude`, `seeds`; regular files only; nothing both a kit file and a seed) |
 | `scripts/autopilot/skill.mjs` | `templates/claude.md`, `templates/workflow/autopilot.md`, `templates/workflow/autopilot/run-journal.md`, `templates/agents/tester.md`, `templates/workflow/autopilot/testers.md` | The team runs `node scripts/autopilot/skill.mjs <step>` |
 | `scripts/autopilot/skill.mjs: step begin` | `templates/claude.md` | A chat working alone opens its task with it |
 | `scripts/autopilot/skill.mjs: step done-here` | `templates/claude.md` | A chat working alone closes its task with it |
@@ -295,8 +181,8 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 | `scripts/autopilot/config/load.mjs` | `setup/kit-tag.mjs` | `checkTag` loads the project's configuration with it |
 | `scripts/autopilot/config/load.mjs: export validConfig` | `setup/kit-tag.mjs` | `checkTag` imports it |
 | `scripts/autopilot/config/load.mjs: export ConfigError` | `setup/kit-tag.mjs` | `checkTag` tells a refused configuration by this name |
-| `scripts/autopilot/kit/kit.mjs` | `setup/install/texts.mjs` | The pull request of the kit tells the owner to run it |
-| `scripts/autopilot/kit/kit.mjs: command update` | `setup/install/texts.mjs` | The pull request body names `kit.mjs update --ref <tag>` |
+| `scripts/autopilot/kit/kit.mjs` | `setup/install/texts.mjs` | The pull request of the owner's kit tells the owner to run it |
+| `scripts/autopilot/kit/kit.mjs: command update` | `setup/install/texts.mjs` | The pull request body of the owner's kit names `kit.mjs update --ref <tag>` |
 | `scripts/check-repo-form.mjs` | `build/render/config.mjs` | `FORM_CHECK`, the form check of the built configuration, which the settings allow |
 | `scripts/form/check-commit-messages.mjs` | `templates/agents/reviewer.md`, `build/render/settings.mjs` | The reviewer runs it, and the settings allow it |
 | `.githooks/` | `build/render/config.mjs`, `build/spec/project/hooks-folder.mjs` | `hooksPath` of the configuration, and the role that writes the hooks |
@@ -312,15 +198,33 @@ The descriptions (`build/render/body.mjs`, `edit/body.mjs`), the commit messages
 
 The project's own `kit.mjs install` is not in the contract: the creator installs with its pinned `runKit`, and no file of the creator relies on the project's `install`.
 
+## An older tag of the owner's kit
+
+The creator reads the kit at the tag `scripts/kit/kit.json` pins and writes the files of a team for it, while the setup installs the tag the owner names, in `kit.ref` of the spec or with `--ref`, and else the newest one. A kit of the owner older than v14.1 is not checked against the contract: the setup loads the project's `autopilot.config.json` with that tag's own loader, before any write, and goes by its answer.
+
+- **The loader takes the configuration:** v6 loads the configuration the creator writes, so v6 is installed, with its lock naming that tag.
+- **The loader refuses it:** v1 does not load the configuration, so the setup stops before any write with `the kit at v1 does not load this project's autopilot.config.json: roles.core.model is not a field`, and no branch is made. A setting only a newer kit knows stops an older one the same way, naming the field.
+
+Known limit: a text of the team may name a step the older kit does not have, since the texts are written for the pinned kit; the owner updates the project's kit with `node scripts/autopilot/kit/kit.mjs update --ref <tag>`.
+
+## What an install writes beside the kit
+
+- **The line of the state folder.** The installer adds `.autopilot/` to the project's `.gitignore`, or makes the file, when git does not ignore that folder yet (`setup/install/manifest/state-line.mjs`). The kit commit holds that file, a `.gitignore` the project itself ignores excepted, and the undo puts it back byte for byte after the switch back to `main`: once the kit commit holds the file, git refuses to switch over other bytes there.
+- **The queue command of the machine.** The installer also places the command every session of the computer takes turns through in `~/.claude/resources`, or in `resources/` of the folder `AUTOPILOT_RESOURCES_DIR` names, where only the number of the tag decides which copy stays. The owner's kit does so in a setup too, and the setup prints the installer's line `machine command placed <tag>: <path>` as soon as the installer answers, so a setup that fails after it has said it: the undo leaves the command, which is no part of the project.
+- **The setup of a kit from any other source** never writes there, since a fork with a high number would replace the command of every session: the setup points that variable at a temp folder for the length of the install and removes the folder after it (`setup/install/manifest/machine.mjs`). Before the install it prints the step for the owner, `node scripts/autopilot/resources/machine/place.mjs`, when the kit ships that file, and it leaves out the installer's line on the temp folder. This holds for the kit's own installer too (`install.way` `command`), which gets the variable in its environment.
+- **After the merge of such a kit** its own commands write there: `kit.mjs update`, also at the tag the project is at, and `place.mjs` each place the queue command of that kit. So its pull request names no update as a check, and the printed step says how the owner keeps the command off: with `AUTOPILOT_RESOURCES_DIR` at another folder for that command.
+
+Known limit: a kit's own installer that does not read `AUTOPILOT_RESOURCES_DIR` cannot be stopped by it and may write `~/.claude/resources`; what stands before it is the static check, which runs nothing, and the owner's go.
+
 ## Out of the contract
 
 Only the creator's own tooling imports these, from its pinned `.kit/`, so a project's kit need not hold them:
 
 - the installer `kit/kit.mjs` (`runKit`), `kit/source.mjs` (`readTag`), `kit/git.mjs` and `kit/manifest.mjs`;
-- `kit/project.mjs` (`LOCK_FILE`, `sameContent`, `TEAM_RECORD`) and `kit/seed/mcp.mjs`;
+- `kit/project.mjs` (`LOCK_FILE`, `sameContent`, `TEAM_RECORD`), `kit/seed/mcp.mjs` and `kit/seed/state-folder.mjs`;
 - `config/load.mjs` and `config/active.mjs` running in the creator's own process;
 - `parallel/agent.mjs`, `parallel/fields/*` and `parallel/project.mjs`;
-- `service/api.mjs` and `shell.mjs`;
+- `service/api.mjs`, `shell.mjs` and `gh-burst/refusal.mjs`;
 - `check-repo-form.mjs` run on the built branch;
 - the kit's test helpers `temp.mjs` and `cli-shim.mjs`, and `strings.ru.json`.
 

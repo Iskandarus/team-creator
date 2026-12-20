@@ -1,6 +1,7 @@
 import { DOCUMENTS, deadLinksOf, numberedItems, sectionIn } from './support.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CLONE, repoFiles } from '../../support.mjs';
 
 const HEADING = 'The kit at hand';
 const STOPS = '(references/kit-contract.md#a-described-kit-in-a-team-spec)';
@@ -21,6 +22,13 @@ test('TC-unknown-kit-01 the guide finds the kit at hand in order, names the read
 
 test('TC-unknown-kit-01 every link of guide.md, SKILL.md and references/questions.md resolves', () => {
   assert.deepEqual(DOCUMENTS.flatMap(deadLinksOf), []);
+});
+
+test('every link of the pages of references/, docs/ and README.md resolves', () => {
+  const pages = ['README.md', ...repoFiles(CLONE).filter((path) => /^(?:references|docs)\/.*\.md$/.test(path))];
+
+  assert.ok(pages.includes('references/setup/team-on-kit.md'), pages.join('\n'));
+  assert.deepEqual(pages.flatMap(deadLinksOf), []);
 });
 
 test('TC-unknown-kit-01 the summary has a Kit item on what the kit has, lacks, does instead and has beyond, for a kit other than the default one only', () => {

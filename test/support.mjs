@@ -23,7 +23,7 @@ export const builtConfig = (repo) => validConfig(withBoard(JSON.parse(readFileSy
 
 export const specOf = (name) => JSON.parse(readFileSync(join(CLONE, 'specs', `${name}.json`), 'utf8'));
 
-export const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+export const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 
 const made = [];
 

@@ -1,6 +1,6 @@
 // Reads a kit's source at the pin of its profile, a tag or a commit, with the installer's manifest or without one, and runs nothing of it.
 
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Refusal, git, lines, mustGit, refuse } from '../../.kit/kit/scripts/autopilot/kit/git.mjs';
@@ -57,14 +57,17 @@ function readInstalled(source, { tag }, folder) {
   return { commit, kit: new Map([...kit, ...seeds]), seeds };
 }
 
+/** Whether `error` came from a git call on a source git had listed, whose pin it then could not read. */
+const isPinUnread = (error, folder) => (error instanceof Refusal ? error.code === 'source-unreadable' && readdirSync(folder).length > 0 : GIT_FAILED.test(error.message));
+
 /** The kit of `profile` at its pin as `{commit, kit, seeds, skipped}` (`skipped`, read without a manifest, the paths that are not regular files), two maps of path to entry, whether it runs when its source holds it, with the bytes of `paths`: what the manifest installs, else every regular file of the source; or `{reason}` when it cannot be read. */
 export function readPinned({ source, pin, install }, paths) {
   const folder = mkdtempSync(join(tmpdir(), 'kit-profile-'));
   try {
     return install.way === 'manifest' ? readInstalled(source, pin, folder) : readSource(source, pin, paths, folder);
   } catch (error) {
+    if (isPinUnread(error, folder)) return { reason: pin.commit === undefined ? noTag(pin.tag, source) : noCommit(pin.commit, source) };
     if (error instanceof Refusal) return { reason: error.causes.join('; ') };
-    if (GIT_FAILED.test(error.message)) return { reason: pin.commit === undefined ? noTag(pin.tag, source) : noCommit(pin.commit, source) };
     throw error;
   } finally {
     rmSync(folder, { recursive: true, force: true, maxRetries: 3 });

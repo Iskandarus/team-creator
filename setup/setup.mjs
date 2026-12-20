@@ -26,6 +26,7 @@ import { INSTALLER_LIMIT } from './install/command/run/run.mjs';
 import { describedKit } from './install/described.mjs';
 import { refuseCaseClash, refuseLinks, refuseOtherBytes, refuseRecorded, sharedCopied } from './install/copy.mjs';
 import { refuseFlagged, writtenPaths } from './install/flagged-paths.mjs';
+import { machineLines } from './install/manifest/machine.mjs';
 import { NO_BOARD, OWN_BOARD, setsUpBoard, stepsOf } from './install/steps.mjs';
 import { copiedSharedLine, presentLine, presentRegistrationLine } from './install/texts.mjs';
 import { registrationBlock } from './register/block.mjs';
@@ -99,7 +100,7 @@ function kitToInstall(root, state, kit, { config, own, go, say }) {
     }
     refuseFlagged(root, writtenPaths(root, target, own));
     if (target.files !== undefined) refuseOtherBytes(root, target.files, target);
-    for (const line of outsideLines(kit.profile?.install.outside ?? [])) say(line);
+    for (const line of [...outsideLines(kit.profile?.install.outside ?? []), ...machineLines(target)]) say(line);
     if (target.way === 'command' && !go) throw new SetupError(noGo(target));
   } catch (error) {
     target.remove();

@@ -43,6 +43,7 @@ function assertSetUpOnFork({ repo }, fake, result, kit) {
   assert.ok(fake.model().pulls[0].body.includes(`The autopilot kit at \`v3\` from \`${kit.url}\``), fake.model().pulls[0].body);
   assert.ok(fake.model().pulls[0].body.includes(`- ${STATIC_CHECK_LINE} at \`${kit.commit}\` before any of its code ran, and the lock holds that commit.`), fake.model().pulls[0].body);
   git(['switch', '-q', BRANCH], repo);
+  assert.equal(runNode([join(repo, 'scripts/autopilot/resources/machine/place.mjs')], repo).status, 0);
   const update = runNode([join(repo, 'scripts/autopilot/kit/kit.mjs'), 'update', '--ref', 'v3'], repo);
   assert.equal(update.status, 0, update.stderr);
   assert.equal(update.stdout.trim(), 'already at v3');

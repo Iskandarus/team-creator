@@ -45,16 +45,34 @@ function crashedProposal(crash, message) {
   return { repo, form: result.form };
 }
 
-test('TC-form-check-crash-reason-01 a crash in node:fs is named by its error, with no stack line', () => {
+/** The team of go-cli built in a project whose main holds what `track` staged. */
+function builtBeside(track) {
   const { repo } = projectWithOrigin();
-  mkdirSync(join(repo, 'vendor', 'lib'), { recursive: true });
-  git(['update-index', '--add', '--cacheinfo', `160000,${git(['rev-parse', 'HEAD'], repo)},vendor/lib`], repo);
-  git(['commit', '-q', '-m', 'Track the vendored library'], repo);
+  track(repo);
+  git(['commit', '-q', '-m', 'Track the file of the case'], repo);
   git(['push', '-q', 'origin', 'main'], repo);
   const built = runBuild(specOf('go-cli'), repo);
   assert.equal(built.status, 0, built.stderr);
+  return repo;
+}
 
-  const { run, result, pulls } = proposeWithPulls(repo);
+test('a submodule, which the form check does not read, leaves the answer clean', () => {
+  const repo = builtBeside((project) => {
+    mkdirSync(join(project, 'vendor', 'lib'), { recursive: true });
+    git(['update-index', '--add', '--cacheinfo', `160000,${git(['rev-parse', 'HEAD'], project)},vendor/lib`], project);
+  });
+
+  assert.equal(proposeWithPulls(repo).result.form, 'clean');
+});
+
+test('TC-form-check-crash-reason-01 a crash in node:fs is named by its error, with no stack line', () => {
+  const repo = builtBeside((project) => {
+    mkdirSync(join(project, 'notes'));
+    writeFileSync(join(project, PLAN), '# Plan\n\nTidy the CSV files.\n');
+    git(['add', PLAN], project);
+  });
+
+  const { run, result, pulls } = proposeWithPulls(repo, { NODE_OPTIONS: `--import=${HOOK}`, CREATOR_CRASH: 'folder' });
 
   assert.equal(run.status, 0, run.stderr);
   assert.equal(result.form, EISDIR);

@@ -10,6 +10,7 @@ import { SetupError, listedAbove, namedPaths } from '../../state.mjs';
 import { ignoredStop } from '../texts.mjs';
 import { gitFolderBack, keepGitFolder } from './git-folder.mjs';
 import { heldBack, heldPaths, holdFiles, mustLeaveHeld } from './instructions/held.mjs';
+import { sayingOf } from '../manifest/machine.mjs';
 import { sharedWritten } from '../../kit-check/profile/project/places.mjs';
 import { programOf } from './program.mjs';
 import { differences, filesUnder, keepIgnored } from './project-files.mjs';
@@ -116,7 +117,7 @@ export async function installByCommand(root, target, undo, say) {
   let result;
   let found;
   try {
-    result = await runWithin(program, args, root, { seconds: limit, out: say, err: (line) => console.error(line) });
+    result = await runWithin(program, args, root, { seconds: limit, out: sayingOf(source, say), err: sayingOf(source, (line) => console.error(line)) });
   } finally {
     quiet();
     const after = filesUnder(root);

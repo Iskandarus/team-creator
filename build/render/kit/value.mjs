@@ -35,6 +35,7 @@ const OWN = {
     decide: `${SKILL}: step decide`,
     analyze: '.claude/skills/analyze-autopilot/SKILL.md',
   },
+  cloudChecks: { cloud: 'scripts/autopilot/checks/remote/section.mjs' },
   longRuns: { relay: 'scripts/autopilot/relay.mjs' },
 };
 

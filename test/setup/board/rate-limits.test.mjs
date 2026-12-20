@@ -4,7 +4,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { after, afterEach, test } from 'node:test';
 import { heldFile } from '../../../.kit/kit/scripts/autopilot/parallel/fields/held-values.mjs';
-import { SetupError } from '../../../setup/state.mjs';
+import { run as kitRun } from '../../../.kit/kit/scripts/autopilot/shell.mjs';
+import { waitOutRateLimits } from '../../../setup/github/rate-limits.mjs';
+import { SetupError, mustGh } from '../../../setup/state.mjs';
 
 afterEach(restoreEnvironment);
 after(removeTempFolders);
@@ -41,6 +43,15 @@ function stopOf(run) {
     return error;
   }
   assert.fail('the board step did not stop');
+}
+
+/** Whether the gh call `send` makes is refused, by its answer or by the stop it throws. */
+function refusedOf(send) {
+  try {
+    return send().ok === false;
+  } catch (error) {
+    return error instanceof SetupError;
+  }
 }
 
 function assertSentThreeTimesInARow(calls, call) {
@@ -104,6 +115,53 @@ for (const [call, sent, named, own] of [
     if (!own) assert.equal(error.message.split('\n').at(-1), PRIMARY, error.message);
     if (own) assert.ok(error instanceof SetupError && error.message === 'gh repo view failed: GraphQL: API rate limit exceeded for user ID 1.', error.stack);
   });
+}
+
+const BURSTS = ['was submitted too quickly', 'You have triggered an abuse detection mechanism'];
+const ITEM_LIST = `project item-list ${BOARD}`;
+
+for (const text of BURSTS) {
+  const refusing = (rule) => boardStep(namingBoard(), { projects: { [BOARD]: ownBoard() }, refusals: [{ stderr: text, ...rule }] });
+
+  test(`TC-kit-pin-v14-10 a project item-list refused every time with "${text}" is sent 7 times and then stops the step with gh's reason`, () => {
+    const { run, said, slept, fake } = refusing({ call: ITEM_LIST });
+
+    const error = stopOf(run);
+
+    const calls = ghCalls(fake.log);
+    assert.equal(calls.filter((logged) => logged.startsWith(ITEM_LIST)).length, 7, calls.join('\n'));
+    assert.deepEqual(slept, [15000, 30000, 60000, 90000, 120000, 180000]);
+    assert.equal(pausesSaid(said).length, 6);
+    assert.equal(error.message.split('\n').at(-1), text, error.message);
+  });
+
+  test(`TC-kit-pin-v14-10 a project item-list refused twice with "${text}" is answered after 15 and 30 s and the step finishes`, () => {
+    const { run, slept, fake, saved } = refusing({ call: ITEM_LIST, times: 2 });
+
+    run();
+
+    assert.equal(saved().board.number, BOARD);
+    assert.deepEqual(slept, [15000, 30000]);
+    assertSentThreeTimesInARow(ghCalls(fake.log), ghCalls(fake.log).find((logged) => logged.startsWith(ITEM_LIST)));
+  });
+
+  for (const [whose, args, send] of [
+    ["the setup's", ['issue', 'create', '--title', 'One'], (words, root) => mustGh(words, root)],
+    ["the kit's", ['issue', 'create', '--title', 'One'], (words, cwd) => kitRun('gh', words, { cwd })],
+    ["the kit's", ['project', 'item-list', String(BOARD)], (words, cwd) => kitRun('gh', words, { cwd, once: true })],
+  ]) {
+    test(`${whose} ${args.slice(0, 2).join(' ')} that is not to be sent twice is sent once when it is refused with "${text}"`, () => {
+      const { fake, root } = refusing({ call: args.slice(0, 2).join(' ') });
+      const slept = [];
+      const restore = waitOutRateLimits({ say: () => {}, sleep: (ms) => slept.push(ms) });
+      try {
+        assert.equal(refusedOf(() => send(args, root)), true);
+      } finally {
+        restore();
+      }
+      assert.deepEqual([ghCalls(fake.log).length, slept], [1, []]);
+    });
+  }
 }
 
 for (const [call, refusal, stop, board] of [

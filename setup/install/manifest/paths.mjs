@@ -1,10 +1,11 @@
 // The paths of a project around the pinned installer: what git lists on disk before it runs, which of them it surely wrote, and the removal of one with the folders it leaves empty.
 
-import { lstatSync, readFileSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { LOCK_FILE } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { git, ignoredNames } from '../../../build/git.mjs';
 import { isDevice } from '../../kit-check/profile/project/places.mjs';
+import { kindAt } from '../../undo/files.mjs';
 import { ignoredStop } from '../texts.mjs';
 
 /** `path` folded past what any file system folds, so that a file system that ignores case or normalizes Unicode never tells apart two names whose folds differ. */
@@ -46,9 +47,9 @@ export function mustNotBeIgnored(root, paths) {
 
 /** Removes the file or link at `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a folder at `path` and a parent that cannot be read or removed stay. */
 function removeWithEmptyParents(root, path, before) {
-  const entry = lstatSync(join(root, path), { throwIfNoEntry: false });
-  if (entry?.isDirectory()) return;
-  if (entry !== undefined) rmSync(join(root, path), { force: true });
+  const kind = kindAt(join(root, path));
+  if (kind === 'folder') return;
+  if (kind !== undefined) rmSync(join(root, path), { force: true });
   try {
     for (let folder = dirname(path); folder !== '.' && plainPath(folder) && !before.present.has(fold(folder)); folder = dirname(folder)) {
       if (readdirSync(join(root, folder)).length > 0) return;

@@ -6,9 +6,19 @@ import { dirname, isAbsolute, join } from 'node:path';
 
 const CHUNK = 1 << 20;
 
+/** The stat of `file` itself, undefined for nothing there, also where a folder on the way to it is a file. */
+function entryAt(file) {
+  try {
+    return lstatSync(file, { throwIfNoEntry: false });
+  } catch (error) {
+    if (error.code === 'ENOTDIR') return undefined;
+    throw error;
+  }
+}
+
 /** What lies at `file`: `file`, `link`, `folder`, `other` for a pipe or a socket, or undefined for nothing. */
 export function kindAt(file) {
-  const entry = lstatSync(file, { throwIfNoEntry: false });
+  const entry = entryAt(file);
   if (entry === undefined) return undefined;
   if (entry.isSymbolicLink()) return 'link';
   if (entry.isFile()) return 'file';

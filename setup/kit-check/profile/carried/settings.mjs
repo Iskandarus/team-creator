@@ -3,7 +3,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { isKey, under } from '../config-file.mjs';
 import { item, line, list, object, refuse } from '../format.mjs';
-import { PATH_PROBLEM, holdsUnsafe, readItem } from '../items.mjs';
+import { PATH_PROBLEM, holdsUnsafe, readItem, textProblem } from '../items.mjs';
+import { holdsHidden } from './hidden.mjs';
 
 /** The fields of a setting, of one of its choices and of one of its clouds, the required ones and then the optional. */
 export const SETTING_FIELDS = {
@@ -31,15 +32,22 @@ function jsonOf(value) {
   }
 }
 
-function textsOf(value) {
-  if (typeof value === 'string') return [value];
-  if (typeof value !== 'object' || value === null) return [];
-  return Object.entries(value).flatMap(([key, part]) => [key, ...textsOf(part)]);
+function partsOf(value) {
+  if (typeof value !== 'object' || value === null) return [value];
+  return Object.entries(value).flatMap(([key, part]) => [key, ...partsOf(part)]);
 }
+
+const isBarred = (part) => typeof part === 'string' && (holdsUnsafe(part) || holdsHidden(part));
 
 function plainValue(value, field) {
   const text = jsonOf(value);
-  if (text === undefined || [...text].length > LONGEST_VALUE || textsOf(value).some(holdsUnsafe)) refuse(field, VALUE_PROBLEM);
+  if (text === undefined || [...text].length > LONGEST_VALUE || partsOf(value).some(isBarred)) refuse(field, VALUE_PROBLEM);
+  return value;
+}
+
+function questionOf(value, field) {
+  line(value, field, LONGEST_QUESTION);
+  if (holdsHidden(value)) refuse(field, textProblem(LONGEST_QUESTION));
   return value;
 }
 
@@ -77,7 +85,7 @@ function setting(value, field) {
   const bounds = numberFields(value, field);
   const held = list(value.held, `${field}.held`, item);
   if (held.length === 0) refuse(`${field}.held`, 'must name at least one item');
-  const question = line(value.question, `${field}.question`, LONGEST_QUESTION);
+  const question = questionOf(value.question, `${field}.question`);
   const standard = plainValue(value.default, `${field}.default`);
   const choices = choicesOf(value, field);
   if (!choices.some((one) => isDeepStrictEqual(one.value, standard))) refuse(`${field}.default`, 'must be the value of one of its choices');

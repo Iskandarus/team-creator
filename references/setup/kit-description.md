@@ -37,7 +37,7 @@ One JSON object, a plain file of the commit: a symlink, a submodule or a folder 
 The source and the pin are what the reader read the file from, so they are no fields of it: a `source` or a `pin` written there is left out and named like any unknown field.
 
 - **An item** is a path in the kit, `<path>`, `<folder>/`, or `<path>: <form> <name>` with the form `step`, `export`, `command` or `text`, by [the rules of the profile](../kit-contract.md#its-fields). An item proves what it stands beside, since the kit must hold it.
-- **A text** is one line with no backtick, no control character and no invisible or direction-changing one, at most 200 characters long unless its row says another number.
+- **A text** is one line with no backtick, no control character and no invisible or direction-changing one, at most 200 characters long unless its row says another number. Invisible is every character Unicode calls default ignorable, so also a filler, a joiner and the variation selector that follows some emoji. The name in an item keeps the same rules.
 
 ### Fields of `install`
 

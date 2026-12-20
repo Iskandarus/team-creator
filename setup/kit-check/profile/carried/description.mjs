@@ -1,6 +1,7 @@
 // Reads the description a kit carries at the root of its repository (references/setup/kit-description.md): as data, with what this creator does not know left out, and the rest as strictly as any profile.
 
 import { ProfileError, validProfile } from '../format.mjs';
+import { refuseHidden } from './hidden.mjs';
 import { isObject, knownPart } from './known.mjs';
 import { settingsOf } from './settings.mjs';
 
@@ -36,7 +37,9 @@ export function readDescription(text, { source, pin }) {
   const { settings, install, ...rest } = known;
   try {
     const profile = validProfile({ source, pin, ...(install === undefined ? {} : { install: withTag(install, pin) }), ...rest });
-    return { profile, settings: settingsOf(settings), leftOut, placeOf };
+    const asked = settingsOf(settings);
+    refuseHidden(known);
+    return { profile, settings: asked, leftOut, placeOf };
   } catch (error) {
     if (error instanceof ProfileError) throw new DescriptionError(placeOf(error.field), error.problem);
     throw error;

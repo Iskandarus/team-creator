@@ -1,11 +1,12 @@
 import { git, removeTempFolders } from '../../support.mjs';
 import { MEMO, NOTES, REMOVED, WROTE_OVER, branchesOf, flag, headOf, holding } from './support.mjs';
 import assert from 'node:assert/strict';
-import { linkSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, linkSync, lstatSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
+import { heldSince, holdFlagged } from '../../../setup/install/command/tracked/flagged.mjs';
 import { flaggedAmong } from '../../../setup/install/flagged-paths.mjs';
-import { GO, installing, repoHolding, textAt } from '../command-kit/instructions/support.mjs';
+import { GO, flagAll, installing, repoHolding, textAt } from '../command-kit/instructions/support.mjs';
 import { commandKit, commandSpec, mergedWithEnv } from '../command-kit/support.mjs';
 import { lines, runSetup } from '../support.mjs';
 
@@ -147,6 +148,27 @@ test('the flagged files met are in code-point order, each as git names it', () =
   const repo = holdingOnly('b.md', 'a.md', 'C.md', 'other.md');
 
   assert.deepEqual(flaggedAmong(repo, ['a.md', 'b.md', 'C.md', 'other.md'], ['b.md', 'C.md', 'a.md', 'new.md']), ['C.md', 'a.md', 'b.md']);
+});
+
+test("bytes the kit wrote are not held as the owner's under a name of the same file that differs only in case", { skip: ONE_CASE }, () => {
+  const repo = holdingOnly(OURS, NOTES);
+  const held = holdFlagged(repo);
+  for (const path of [KITS, NOTES]) writeFileSync(join(repo, path), 'kit\n');
+  flagAll(repo, '--assume-unchanged');
+
+  assert.deepEqual([...heldSince(repo, held, new Map([[KITS, Buffer.from('kit\n')]])).bytes], [[NOTES, Buffer.from('kit\n')]]);
+});
+
+test("a flagged file whose mode alone the kit's installer changed is held with the mode it had", () => {
+  const repo = holdingOnly(NOTES);
+  flagAll(repo, '--skip-worktree');
+  const held = holdFlagged(repo);
+  const { mode } = lstatSync(join(repo, NOTES));
+  chmodSync(join(repo, NOTES), 0o444);
+  const { modes } = heldSince(repo, held, new Map());
+  chmodSync(join(repo, NOTES), mode);
+
+  assert.deepEqual([...modes], [[NOTES, mode & 0o777]]);
 });
 
 test("the undo of a kit's own installer that wrote a tracked file anew under a name that differs only in case leaves it as main holds it", { skip: ONE_CASE }, async () => {

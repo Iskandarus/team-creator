@@ -34,12 +34,12 @@ function pointed(root, raw, board, kitBoard) {
   return { path, text, message: kitBoardCommit(board, path) };
 }
 
-/** Commits the number of `target.board` into the file that keeps it, with its new hash in the creator's record, unless that file holds the number already; `commit` commits what is staged with a message. Answers the bytes of each file it wrote. */
+/** Commits the number of `target.board` into the file that keeps it, with its new hash in the creator's record, unless that file holds the number already; `commit` commits what is staged with a message. Answers the bytes of each file it wrote by its path. */
 export function commitBoard(root, raw, { board, kitBoard }, commit) {
   const { path, text, message } = pointed(root, raw, board, kitBoard);
   const recorded = recordHash(root, path, text);
   writeFileSync(join(root, path), text);
   git(['--literal-pathspecs', 'add', '--', path, ...(recorded === null ? [] : [TEAM_RECORD])], root);
   if (!tryGit(['diff', '--cached', '--quiet'], root).ok) commit(message);
-  return [text, recorded].filter((written) => written !== null).map((written) => Buffer.from(written, 'utf8'));
+  return new Map([[path, text], [TEAM_RECORD, recorded]].filter(([, written]) => written !== null).map(([file, written]) => [file, Buffer.from(written, 'utf8')]));
 }

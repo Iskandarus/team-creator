@@ -200,6 +200,47 @@ for (const [name, path, hook, when, prepared] of FLAGGED_LATE) {
   }
 }
 
+const THEIRS = 'the words of the owner\n';
+const WRITES_BOTH = ['tasks.md', NOTES].map((path) => `printf '${THEIRS.trimEnd()}\\n' > ${path}\n`).join('');
+
+const AFTER_THE_COMMIT = [
+  ['(a) bytes of the owner, assume-unchanged', '--assume-unchanged', WRITES_BOTH, '- [ ] one\n', [THEIRS, THEIRS]],
+  ['(b) bytes of the owner, skip-worktree', '--skip-worktree', WRITES_BOTH, '- [ ] one\n', [THEIRS, THEIRS]],
+  ['(c) the mark alone on the file the kit ships, assume-unchanged', '--assume-unchanged', '', '- [ ] ours\n', ['- [ ] ours\n', '# Notes\n']],
+  ['(c) the mark alone on the file the kit ships, skip-worktree', '--skip-worktree', '', '- [ ] ours\n', ['- [ ] ours\n', '# Notes\n']],
+];
+
+for (const [name, mark, writes, ours, left] of AFTER_THE_COMMIT) {
+  test(`TC-flagged-kit-paths-10 files marked once the kit is committed and before the first tasks go in hold after the undo what the owner wrote there, else what main holds: ${name}`, async () => {
+    const { repo } = listedProject({ [NOTES]: '# Notes\n' }, ours);
+    ownersHook(repo, 'post-commit', `${AFTER_THE_KIT}${writes}git update-index ${mark} tasks.md ${NOTES}`);
+    const before = branchesOf(repo);
+
+    const run = await runSetup(repo, namedSetup().env);
+
+    assert.equal(run.status, 1, run.stdout);
+    assert.equal(lines(run.stderr).at(-1), WROTE_OVER('tasks.md'), run.stderr);
+    assert.deepEqual([headOf(repo), branchesOf(repo)], ['main', before]);
+    assert.deepEqual(['tasks.md', NOTES].map((path) => textAt(repo, path)), left);
+    assert.deepEqual(git(['ls-files', '-v', '--', 'tasks.md', NOTES], repo).split('\n'), [marked(NOTES, mark), marked('tasks.md', mark)]);
+  });
+}
+
+test("TC-flagged-kit-paths-11 (a) a copy the owner made of the configuration with its board number in a file they mark stays when the setup is undone", async () => {
+  const { repo } = listedProject({ [NOTES]: '# Notes\n' });
+  refuseFirstTasks(repo, 'tasks.md');
+  ownersHook(repo, 'post-commit', `git cat-file -e HEAD:autopilot-kit.lock.json 2>/dev/null && exit 0\ncp ${CONFIG} ${NOTES}\ncp ${CONFIG} .git/copied\ngit update-index --assume-unchanged ${NOTES}`);
+
+  const run = await runSetup(repo, namedSetup().env);
+
+  assert.equal(run.status, 1, run.stdout);
+  assert.ok(lines(run.stderr).at(-1).endsWith(REMOVED), run.stderr);
+  assert.equal(headOf(repo), 'main');
+  assert.notEqual(textAt(repo, '.git/copied'), textAt(repo, CONFIG));
+  assert.equal(textAt(repo, NOTES), textAt(repo, '.git/copied'));
+  assert.equal(git(['ls-files', '-v', '--', NOTES], repo), `h ${NOTES}`);
+});
+
 test('TC-flagged-kit-paths-11 (b) the configuration marked once its board number is committed holds what main holds and keeps its mark after the undo, so a second run stops at it before any write', async () => {
   const { repo } = mergedProject(forkSpec(forkKit()));
   ownersHook(repo, 'post-commit', `git update-index --assume-unchanged ${CONFIG}`);

@@ -11,6 +11,7 @@ import { commitBoard } from './board/commit.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { isDevice } from './kit-check/profile/project/places.mjs';
 import { installByCommand } from './install/command/installer.mjs';
+import { contentAt } from './install/command/instructions/held.mjs';
 import { flaggedBack, heldSince, holdFlagged, trackedBack } from './install/command/tracked/flagged.mjs';
 import { clearedFlagsOn } from './install/command/tracked/flags.mjs';
 import { copyKit } from './install/copy.mjs';
@@ -187,11 +188,11 @@ function commitKit(root, target, message, paths = []) {
   else git(commit, root);
 }
 
-/** Installs the kit of `target` on the setup branch, the board number first and the first tasks last; before each of the three, and after the install, it stops at a flagged file one of them writes, `written` the paths known before, with what `undo` holds of the flagged files brought up to now. */
+/** Installs the kit of `target` on the setup branch, the board number first and the first tasks last; before each of the three, and after the install, it stops at a flagged file one of them writes, `written` the paths known before, with what `undo` holds of the flagged files brought up to now; `undo.wrote` gets what the setup and the install left at each path they wrote. */
 async function install(root, raw, target, before, undo, written, say) {
-  const stopAtFlagged = () => {
+  const stopAtFlagged = (made) => {
     undo.hold();
-    refuseFlaggedWritten(root, written);
+    refuseFlaggedWritten(root, written, made);
   };
   stopAtFlagged();
   if (target.board !== null) {
@@ -200,13 +201,14 @@ async function install(root, raw, target, before, undo, written, say) {
   }
   const done = await installed(root, target, before, undo, say);
   const { paths, running, still = [] } = done;
-  refuseFlaggedWritten(root, written, paths);
+  undo.wrote = new Map([...undo.wrote, ...paths.map((path) => [path, contentAt(root, path)])]);
+  stopAtFlagged(paths);
   mustNotBeIgnored(root, paths);
   stage(root, paths);
   chmodStaged(root, '+x', running);
   chmodStaged(root, '-x', still);
   commitKit(root, target, kitCommit(target));
-  if (target.list) refuseFlaggedWritten(root, [target.list.path]);
+  if (target.list) stopAtFlagged();
   return { ...done, tasks: target.list ? fileTasks(root, target.list, (paths, message) => commitKit(root, target, message, paths)) : null };
 }
 
@@ -246,7 +248,7 @@ async function makeBranch(root, base, raw, target, { state, save }, say) {
   const undo = {
     fresh: [],
     doubtful: [],
-    wrote: [],
+    wrote: new Map(),
     flagged: holdFlagged(root),
     hold: (index) => {
       undo.flagged = heldSince(root, undo.flagged, undo.wrote, index);

@@ -4,6 +4,7 @@ import { gitBytes, tryGit } from '../../../../build/git.mjs';
 import { SetupError, listedAbove, namedPaths } from '../../../state.mjs';
 import { contentAt, heldBack, modeAt, sameContent } from '../instructions/held.mjs';
 import { byCodePoint } from '../../../kit-check/profile/project/places.mjs';
+import { stepsIn } from '../../reach.mjs';
 import { FLAGS, tagsOf } from './flags.mjs';
 
 /** The stop at an installer that changed a flagged file, which a second run with it meets again while the flag holds. */
@@ -27,25 +28,38 @@ const markedIn = (index) => [...tagsOf(index)].filter(([, tag]) => flaggedTag(ta
 /** The tracked files the clone at `root` marks skip-worktree or assume-unchanged now. */
 export const flaggedPaths = (root) => markedIn(indexNow(root));
 
-/** What lies at `paths` of `root` now: `bytes`, what contentAt answers, and `modes`, the permission bits of those that are files, without a path that holds one of `wrote`. */
-function heldAt(root, paths, wrote) {
-  const bytes = new Map(paths.map((path) => [path, contentAt(root, path)]).filter(([, content]) => !wrote.some((written) => sameContent(written, content))));
-  const files = [...bytes.keys()].filter((path) => Buffer.isBuffer(bytes.get(path)));
-  return { bytes, modes: new Map(files.map((path) => [path, modeAt(root, path)])) };
+/** Answers whether `content` at a path of `root` is what the setup or the kit left there, by `wrote`, what each path they wrote held then; two names of one place on disk count as one path. */
+function leftBy(root, wrote) {
+  const stepsOf = stepsIn(root);
+  const placeOf = (path) => stepsOf(path).at(-1).at;
+  const left = new Map([...wrote].map(([path, content]) => [placeOf(path), content]));
+  return (path, content) => sameContent(left.get(placeOf(path)), content);
 }
 
-/** The `index` of `root` as indexNow lists it and what lies now at each tracked file its clone marks skip-worktree or assume-unchanged, `bytes` and `modes` as heldAt answers them. */
+/** What lies at `paths` of `root` now, each path with what contentAt answers. */
+const contentsAt = (root, paths) => paths.map((path) => [path, contentAt(root, path)]);
+
+/** `contents` as the maps `bytes`, of each path, and `modes`, the permission bits now of those that are files. */
+function heldOf(root, contents) {
+  const files = contents.filter(([, content]) => Buffer.isBuffer(content));
+  return { bytes: new Map(contents), modes: new Map(files.map(([path]) => [path, modeAt(root, path)])) };
+}
+
+/** The `index` of `root` as indexNow lists it and what lies now at each tracked file its clone marks skip-worktree or assume-unchanged, `bytes` and `modes` as heldOf answers them. */
 export function holdFlagged(root) {
   const index = indexNow(root);
-  return { index, ...heldAt(root, markedIn(index), []) };
+  return { index, ...heldOf(root, contentsAt(root, markedIn(index))) };
 }
 
 /** The entries of the listing `index` that mark a file `held` does not have. */
 const markedSince = (index, held) => index.split('\0').filter((entry) => entry !== '' && flaggedTag(entry[0]) && !held.bytes.has(entry.slice(entry.indexOf('\t') + 1))).map((entry) => `${entry}\0`).join('');
 
-/** `held`, as holdFlagged answers it, brought up to now: what lies now at its files and at each one `index` marks since, with the flags of those; a file that holds one of `wrote`, the bytes the setup wrote itself, is left as `held` has it, so an undo takes it from git. */
+/** `held`, as holdFlagged answers it, brought up to now: what lies now at its files and at each one `index` marks since, with the flags of those; a file that holds what `wrote` has at its path, written there by the setup or the kit, is left as `held` has it, so an undo takes one it does not hold from git, and one whose bytes are as `held` has them keeps the mode held. */
 export function heldSince(root, held, wrote, index = indexNow(root)) {
-  const now = heldAt(root, [...new Set([...held.bytes.keys(), ...markedIn(index)])], wrote);
+  const isLeft = leftBy(root, wrote);
+  const isHeld = (path, content) => held.bytes.has(path) && sameContent(held.bytes.get(path), content);
+  const contents = contentsAt(root, [...new Set([...held.bytes.keys(), ...markedIn(index)])]);
+  const now = heldOf(root, contents.filter(([path, content]) => !isHeld(path, content) && !isLeft(path, content)));
   const modes = [...held.modes].filter(([path]) => !now.bytes.has(path));
   return { index: `${held.index}${markedSince(index, held)}`, bytes: new Map([...held.bytes, ...now.bytes]), modes: new Map([...modes, ...now.modes]) };
 }

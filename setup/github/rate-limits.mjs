@@ -1,5 +1,6 @@
 // Waits out GitHub's rate limits: a gh call refused for one is sent again after each pause of the schedule, for the setup's own calls and, through the kit's runner, for the kit's.
 
+import { isBurstRefusal, isRepeatable } from '../../.kit/kit/scripts/autopilot/gh-burst/refusal.mjs';
 import { replaceRunner, systemRun } from '../../.kit/kit/scripts/autopilot/shell.mjs';
 
 export const PAUSES_S = [15, 30, 60, 90, 120, 180];
@@ -29,7 +30,14 @@ export function waitingOut(name, call, { say, sleep } = pacing) {
   return result;
 }
 
-const kitRunner = (command, args, options) => (command === 'gh' ? waitingOut(args.slice(0, 2).join(' '), () => systemRun(command, args, options)) : systemRun(command, args, options));
+/** `result` as the kit does not send its call again: a refusal the kit would wait out once more, after this schedule ran out, is marked timed out. */
+const waitedOut = (result, args, { input }) => (isBurstRefusal(result) && isRepeatable(args, input) ? { ...result, timedOut: true } : result);
+
+/** The runner the kit's calls go through: a gh call waits out rate limits here, except one the kit sends only `once`. */
+function kitRunner(command, args, options) {
+  const call = () => systemRun(command, args, options);
+  return command !== 'gh' || options.once ? call() : waitedOut(waitingOut(args.slice(0, 2).join(' '), call), args, options);
+}
 
 /** Makes every gh call wait out rate limits, saying each pause with `say` and pausing with `sleep`, until the answered restore runs; the outermost restore gives the kit its own runner back. */
 export function waitOutRateLimits({ say = console.log, sleep = sleepFor } = {}) {

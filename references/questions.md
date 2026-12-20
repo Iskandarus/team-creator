@@ -89,6 +89,7 @@ Each question is written as it can be asked. The right column says what the answ
 | Is there a budget for paid services or a plan limit to keep? | The services chosen, the model table, the plan thresholds (COST-13) |
 | Is there a date or an order that matters? | The roadmap order |
 | How much disk space and computer power can it use? | Where large files and emulators live (HOST-10) |
+| How many tasks may the team work on at the same time? 3 (recommended): a good pace for one computer. More, such as 5: the work is done sooner, but it uses up the limits of your plan faster and loads the computer more. 1 or 2: slower and lighter. Tasks that change the same files still go one after the other, and you can change the number later by telling the team | `tasks`, the limit the team keeps (TEAM-33). Asked only on a kit that has the setting ([guide.md](../guide.md#the-kit-at-hand)) |
 
 ### Done
 
@@ -140,7 +141,7 @@ The Developer level asks everything above, more briefly, and adds these. A Devel
 | Which paths are security paths for the strongest reviewer? | The model table (TEAM-22) |
 | Which areas the developer keeps writing personally, if any? | Roles left out, folders no agent writes |
 | An existing `CLAUDE.md`, agents or skills to keep? | What the creator reads and keeps instead of replacing |
-| How many tasks at once, and the round cap? | The parallel limits (TEAM-33) and the rounds rule (TEAM-26) |
+| The round cap? | The rounds rule (TEAM-26) |
 
 ### The autopilot
 

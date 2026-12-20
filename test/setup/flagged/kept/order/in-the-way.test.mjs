@@ -1,10 +1,11 @@
 import { git, removeTempFolders, tempFolder } from '../../../../support.mjs';
-import { STOPPED, commitAll, stoppedAfter } from './support.mjs';
+import { STOPPED, commitAll, scripted, stoppedAfter } from './support.mjs';
 import { MINE, NO_LINKS, PUT_BACK, foundIn, textsIn } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { installByCommand } from '../../../../../setup/install/command/installer.mjs';
 import { holdStateLine } from '../../../../../setup/install/manifest/state-line.mjs';
 import { copiesOf } from '../../../../../setup/undo/copies.mjs';
 import { repoHolding, textAt, writeFiles } from '../../../command-kit/instructions/support.mjs';
@@ -121,4 +122,15 @@ test('the undo puts .gitignore back in the place of a link the owner put there, 
 
   assert.deepEqual([textAt(repo, '.gitignore'), readFileSync(shared, 'utf8')], ['node_modules/\n', MINE]);
   assert.equal(lstatSync(join(repo, '.gitignore')).isSymbolicLink(), false);
+});
+
+test("a file of the team the kit's own installer renamed only by case comes back, and is not removed as a new file where the file system takes both names for one", async (t) => {
+  const repo = repoHolding(new Map([['README.md', 'r\n'], ['CLAUDE.md', 'c\n']]));
+  if (!existsSync(join(repo, '.GIT'))) return t.skip('this file system tells names apart by case');
+  const script = "import { renameSync } from 'node:fs';\nrenameSync('CLAUDE.md', 'claude.md');\nprocess.exit(3);\n";
+
+  const stop = await stoppedAfter(repo, (undo) => installByCommand(repo, scripted(repo, script), undo, () => {}));
+
+  assert.equal(stop.message.includes('could not'), false, stop.message);
+  assert.deepEqual([textAt(repo, 'CLAUDE.md'), git(['status', '--porcelain'], repo)], ['c\n', '']);
 });

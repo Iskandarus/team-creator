@@ -7,7 +7,8 @@ import { pathProblem } from '../../../../.kit/kit/scripts/autopilot/kit/manifest
 import { TEAM_RECORD, teamRecordPaths } from '../../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { SetupError } from '../../../state.mjs';
 import { linkTo } from '../../../undo/files.mjs';
-import { byCodePoint, localPlace, teamPlace } from '../../../kit-check/profile/project/places.mjs';
+import { byCodePoint, folded, localPlace, teamPlace } from '../../../kit-check/profile/project/places.mjs';
+import { stepsIn } from '../../reach.mjs';
 
 /** The stop at an installer that changed the team's own files, which a second run with it meets again. */
 class TeamFilesChanged extends SetupError {
@@ -88,12 +89,24 @@ function rewrite(file, before, now) {
   else linkTo(before.slice('link '.length), file);
 }
 
-/** Puts each of `paths` in `root` back as `held` holds it, by its bytes rather than by what git sees, with its permission bits where `held.modes` has them, and removes a file or link at those it did not hold, never a folder there nor a path under a linked folder, each only once `copies` holds on disk what it puts back and what it finds; answers those it could not put back. */
-export function heldBack(root, held, paths, copies) {
+/** Answers whether a path of `root` stands at the same place on disk as another of `paths`, a name the file system takes for the same, such as one that differs only in case. */
+function samePlaceAs(root, paths) {
+  return (path) => {
+    const named = paths.filter((other) => other !== path && folded(other) === folded(path));
+    if (named.length === 0) return false;
+    const stepsOf = stepsIn(root);
+    const placeOf = (one) => stepsOf(one).at(-1).at;
+    return named.some((other) => placeOf(other) === placeOf(path));
+  };
+}
+
+/** Puts each of `paths` in `root` back as `held` holds it, by its bytes rather than by what git sees, with its permission bits where `held.modes` has them, and removes a file or link at those it did not hold, never a folder there, a path under a linked folder nor one that stands where a held one or one of `kept` does, each only once `copies` holds on disk what it puts back and what it finds; answers those it could not put back. */
+export function heldBack(root, held, paths, copies, kept = []) {
   const failed = [];
+  const elsewhere = samePlaceAs(root, [...[...held.bytes].filter(([, content]) => content !== null).map(([path]) => path), ...kept]);
   for (const path of paths) {
     const before = held.bytes.get(path) ?? null;
-    if (before === 'folder') continue;
+    if (before === 'folder' || (before === null && elsewhere(path))) continue;
     const file = join(root, path);
     try {
       if (linkedParent(root, path)) throw new Error(`a folder of ${path} is a link`);

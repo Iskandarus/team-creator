@@ -128,7 +128,7 @@ export async function installByCommand(root, target, undo, say) {
   undo.putBack = () => {
     const { changed, unlisted } = changesSince(root, before);
     const seen = changed.filter((path) => !tracked.has(path) && !held.bytes.has(path) && !unlisted.some((folder) => folder === '' || path.startsWith(`${folder}/`)));
-    const heldFailed = heldBack(root, held, paths, { secure: (path, had, mode) => undo.copies.secure(path, tracked.has(path) ? undefined : had, mode) });
+    const heldFailed = heldBack(root, held, paths, { secure: (path, had, mode) => undo.copies.secure(path, tracked.has(path) ? undefined : had, mode) }, [...tracked]);
     return [...unlisted.map((folder) => `list the files of ${folderName(folder)}`), ...ignoredBack(root, undo, ignored, seen), ...heldFailed];
   };
   say(`Running the kit's own installer in the project: ${run}`);

@@ -1,6 +1,6 @@
 // The lines a project's .gitignore gains: those that let git see the team's files under .claude/ when it ignores them, so the pull request carries the team, and those that ignore the folders the kit keeps its state in.
 
-import { existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
 import { changedPaths, ignoredPaths, tryGit } from './git.mjs';
@@ -26,7 +26,11 @@ const bytesOf = (root) => (existsSync(join(root, GITIGNORE)) ? readFileSync(join
 /** Puts back the bytes `bytesOf` read, or removes the file when there was none. */
 const restore = (root, bytes) => (bytes === null ? rmSync(join(root, GITIGNORE), { force: true }) : writeFileSync(join(root, GITIGNORE), bytes));
 
-const append = (root, text, lines) => writeFileSync(join(root, GITIGNORE), `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}${lines.join('\n')}\n`);
+/** Appends `lines` after the project's own, whose bytes stay as they are. */
+function append(root, lines) {
+  const text = textOf(root);
+  appendFileSync(join(root, GITIGNORE), `${text === '' || text.endsWith('\n') ? '' : '\n'}${lines.join('\n')}\n`);
+}
 
 /** Whether the entry at `path` is missing or a plain file no other name shares, so a write to it changes nothing outside the project. */
 function plainOrMissing(path) {
@@ -54,7 +58,7 @@ function linesToSeeTeam(root, claude) {
 function letGitSeeTeam(root, claude, lines) {
   if (lines.length === 0) return [];
   const before = bytesOf(root);
-  append(root, textOf(root), lines);
+  append(root, lines);
   if (ignoredPaths(root, claude).length === 0) return lines;
   restore(root, before);
   return [];
@@ -104,7 +108,7 @@ export function teamGitignore(root, paths, { state } = shippedProfile()) {
   const before = bytesOf(root);
   try {
     const added = letGitSeeTeam(root, claude, seeTeam);
-    if (folders.length > 0) append(root, textOf(root), folders);
+    if (folders.length > 0) append(root, folders);
     return [...added, ...folders];
   } catch (error) {
     restore(root, before);

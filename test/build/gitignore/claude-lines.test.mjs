@@ -1,9 +1,11 @@
 import { git, removeTempFolders, runBuild, runPropose, specOf } from '../../support.mjs';
 import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { proposalBody } from '../../../build/render/body.mjs';
 import { keptFindings } from '../../../compare/files/kept.mjs';
-import { CLAUDE_LINES, STATE_LINE, projectWith, textIn } from './support.mjs';
+import { CLAUDE_LINES, GITIGNORE, STATE_LINE, projectWith, textIn } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -45,4 +47,16 @@ test('the pull request lists the lines the build added to .gitignore', () => {
 
   assert.match(body, /### Lines added to `\.gitignore`/);
   for (const line of CLAUDE_LINES) assert.ok(body.includes(`- \`${line}\``), line);
+});
+
+test("the lines are added after the project's own bytes, which stay as they are also where they are not UTF-8", () => {
+  const { repo } = projectWith();
+  const own = Buffer.concat([Buffer.from('# caf'), Buffer.from([0xe9]), Buffer.from('/\r\n.claude/*')]);
+  writeFileSync(join(repo, GITIGNORE), own);
+  git(['add', GITIGNORE], repo);
+  git(['commit', '-q', '-m', 'Ignore the local files'], repo);
+
+  const { gitignoreAdded } = JSON.parse(runBuild(specOf('go-cli'), repo).stdout);
+
+  assert.deepEqual(readFileSync(join(repo, GITIGNORE)), Buffer.concat([own, Buffer.from(`\n${gitignoreAdded.join('\n')}\n`)]));
 });

@@ -1,12 +1,10 @@
-import { projectWithOrigin, removeTempFolders, sectionOf, specOf } from '../../support.mjs';
+import { removeTempFolders, sectionOf, specOf } from '../../support.mjs';
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { validConfig } from '../../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { BOARD_TO_COME, withBoard } from '../../../build/render/config.mjs';
-import { git, sectionText } from '../../edit/support.mjs';
-import { CHOSEN, CONFIG, TEAM, assertStopped, proposedTeam, specWith } from './support.mjs';
+import { sectionText } from '../../edit/support.mjs';
+import { CHOSEN, CONFIG, TEAM, assertStopped, projectWithConfig, proposedTeam, specWith } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -74,19 +72,9 @@ for (const [tasks, line] of REFUSED) {
   });
 }
 
-/** A project whose main holds a configuration of its own, the one of a usual team with `changes`. */
-function projectWithConfig(changes) {
-  const project = projectWithOrigin();
-  writeFileSync(join(project.repo, CONFIG), `${JSON.stringify({ ...JSON.parse(usualTeam().texts.get(CONFIG)), ...changes }, null, 2)}\n`);
-  git(['add', '--', CONFIG], project.repo);
-  git(['commit', '-q', '-m', 'Configure the autopilot'], project.repo);
-  git(['push', '-q', 'origin', 'main'], project.repo);
-  return project;
-}
-
 test('a first build that keeps the configuration of the project says the limit is not applied, unless that file holds it already', () => {
   const spec = { ...specOf('go-cli'), tasks: { atOnce: 5 } };
-  const chosen = (changes) => sectionText(proposedTeam(spec, projectWithConfig(changes)).body, CHOSEN).split('\n').filter(Boolean).slice(1);
+  const chosen = (changes) => sectionText(proposedTeam(spec, projectWithConfig(usualTeam(), changes)).body, CHOSEN).split('\n').filter(Boolean).slice(1);
 
   assert.deepEqual(chosen({ tasks: { atOnce: 4 } }), ["- The project's own autopilot.config.json is kept, so these are not applied: tasks.atOnce: 5."]);
   assert.deepEqual(chosen({ tasks: { atOnce: 5 } }), ['- Tasks at once: at most 5 (`tasks.atOnce` of `autopilot.config.json`). A number set later with `tasks-at-once` wins until its `reset`.']);

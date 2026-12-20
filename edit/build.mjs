@@ -172,7 +172,7 @@ export function buildEdit({ raw, root, record, previous }) {
   const kept = memberNames(built);
   const droppedRoles = memberNames(record.spec).filter((name) => !kept.includes(name)).map((name) => ({ name, path: `.claude/agents/${name}.md` }));
   const { written, removed, deleted, edited, hashes } = done;
-  const notApplied = written.includes(CONFIG_FILE) ? [] : notInForce(spec.settings, existsSync(join(root, CONFIG_FILE)) ? readFileSync(join(root, CONFIG_FILE), 'utf8') : '');
+  const notApplied = written.includes(CONFIG_FILE) ? [] : notInForce(spec.settings, existsSync(join(root, CONFIG_FILE)) ? readFileSync(join(root, CONFIG_FILE), 'utf8') : '', spec.kit);
   return {
     spec: built,
     result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body', ...described, ...(notApplied.length === 0 ? {} : { settingsNotApplied: notApplied }) },

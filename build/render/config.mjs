@@ -91,7 +91,7 @@ export function configOf(spec, kit = kitOf(shippedProfile())) {
   };
   const answered = withSettings(raw, spec.settings);
   try {
-    return { raw: withSettings(raw, notStandard(spec.settings)), config: validConfig(answered.project.number === undefined ? withBoard(answered, BOARD_TO_COME) : answered) };
+    return { raw: withSettings(raw, notStandard(spec.settings, spec.kit)), config: validConfig(answered.project.number === undefined ? withBoard(answered, BOARD_TO_COME) : answered) };
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     throw new SpecError(refusal(error.message, kit));

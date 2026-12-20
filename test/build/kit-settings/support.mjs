@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { sectionText } from '../../edit/support.mjs';
 import { LOADER, OWNERS_SPELLINGS, SKILL, namedKitEnvironment, statusOf } from '../../setup/kit-check/named-kit.mjs';
 import { MARKER_PREFIX, markModules, swap } from '../../setup/kit-check/support.mjs';
 import { setupEnvironment } from '../../setup/support.mjs';
@@ -92,5 +93,18 @@ export function proposedTeam(spec, project = projectWithOrigin()) {
   assert.equal(proposed.status, 0, proposed.stderr);
   return { repo, texts, record, body: fake.model().pulls[0].body };
 }
+
+/** A project whose main holds a configuration of its own, the one `team` was given with `changes`. */
+export function projectWithConfig(team, changes) {
+  const project = projectWithOrigin();
+  writeFileSync(join(project.repo, CONFIG), `${JSON.stringify({ ...JSON.parse(team.texts.get(CONFIG)), ...changes }, null, 2)}\n`);
+  git(['add', '--', CONFIG], project.repo);
+  git(['commit', '-q', '-m', 'Configure the autopilot'], project.repo);
+  git(['push', '-q', 'origin', 'main'], project.repo);
+  return project;
+}
+
+/** The lines of the pull request `body` on the settings the owner chose, without their heading. */
+export const chosenIn = (body) => sectionText(body, CHOSEN).split('\n').filter(Boolean).slice(1);
 
 export const ranMarker = (marker) => existsSync(marker);

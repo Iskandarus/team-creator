@@ -20,11 +20,13 @@ Whether a kit has a setting is read as text from its files, never run and never 
 
 ## In the build and the edit
 
-- **A standard answer is recorded and not written**, as the regression kind `none` is: the configuration names only what differs from the kit's own value, and the record keeps the answer, so it is known that the owner was asked. The value is checked before it is dropped.
+- **A standard answer is recorded and not written**, as the regression kind `none` is: the configuration names only what differs from the kit's own value, and the record keeps the answer, so it is known that the owner was asked. The value is checked before it is dropped. This holds only for the creator's pinned copy, whose own values it knows. On any other kit, another tag of the default one included, every answer is written, since that kit may take another value without the field, and neither the pull request nor `docs/workflow/team.md` names a value as that kit's own.
 - **A spec that holds a field the kit lacks** stops the build before any write, the missing settings joined with `, `:
   - `the kit at <ref or commit> of <source> has no setting <name>, and nothing was written: leave it out of the team spec, or name a kit that has it`
   - `the kit installed in the project has no setting <name>, and nothing was written: the owner updates the kit first, or <name> is left out of the team spec`
-- **The pull request** has `### The settings the owner chose` with a line for each field the spec holds. When the project keeps its own `autopilot.config.json`, or removed it, the answer of the build names under `settingsNotApplied` the settings that file does not hold as chosen, and the section says that they are not applied; one the file holds already is in force and has its usual line.
+- **The pull request** has `### The settings the owner chose` with a line for each field the spec holds. When the project keeps its own `autopilot.config.json`, or removed it, the answer of the build names under `settingsNotApplied` the settings that file does not hold as chosen, and the section says that they are not applied; one the file holds already is in force and has its usual line. On a kit other than the pinned copy a setting that file does not name counts as not applied.
+
+Known limit: with no `kit` in the spec the setup installs the newest version of the default kit, so an answer equal to the pinned copy's own value is not written and would follow a later version that has another one.
 
 Known limit: the documents of the team are written from the answers, so `docs/workflow/team.md` names the number the owner chose also when the project keeps a configuration with another one; the pull request says so, and the owner carries the field over by hand.
 
@@ -40,4 +42,4 @@ The step is no item of [the contract](../kit-contract.md#the-contract), since a 
 
 ## A new setting
 
-It is one entry in `setup/kit-check/settings/table.mjs` (what the kit's files hold), one in `build/spec/settings.mjs` (how the spec gives it, the value the kit takes without it, the line of the pull request), a row of the table above, a question in [questions.md](../questions.md) and a row of the spec table of [guide.md](../../guide.md#the-team-spec).
+It is one entry in `setup/kit-check/settings/table.mjs` (what the kit's files hold), one in `build/spec/settings.mjs` (how the spec gives it, the value the pinned kit takes without it, the line of the pull request), a row of the table above, a question in [questions.md](../questions.md) and a row of the spec table of [guide.md](../../guide.md#the-team-spec).

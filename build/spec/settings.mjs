@@ -2,6 +2,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { DEFAULT_AT_ONCE } from '../../.kit/kit/scripts/autopilot/config/rules.mjs';
+import { isPinnedKit } from '../../setup/kit-check/profile/shipped.mjs';
 import { list, object } from './fields.mjs';
 
 const CONFIG = 'autopilot.config.json';
@@ -14,28 +15,33 @@ const AT_ONCE = {
   name: 'tasks.atOnce',
   standard: DEFAULT_AT_ONCE,
   read: ({ tasks }) => (tasks === undefined ? undefined : object(tasks, 'tasks', ['atOnce'], ['atOnce']).atOnce),
-  line: (number) => `- Tasks at once: at most ${number}${number === DEFAULT_AT_ONCE ? `, the kit's own number, so \`${CONFIG}\` names none` : ` ${inFile('tasks.atOnce')}`}. A number set later with \`tasks-at-once\` wins until its \`reset\`.`,
+  line: (number, standard) => `- Tasks at once: at most ${number}${number === standard ? `, the kit's own number, so \`${CONFIG}\` names none` : ` ${inFile('tasks.atOnce')}`}. A number set later with \`tasks-at-once\` wins until its \`reset\`.`,
 };
 
 const OPEN = `open ${inFile('liftedBans')}. A session nobody watches can then reach the whole GitHub API, and only the rules of the team and the settings of \`.claude/settings.json\` stand in the way. It counts once this is merged and fetched, and taking the field out closes it again.`;
+
+const closedBy = (standard) => (standard === undefined ? `closed ${inFile('liftedBans')}.` : 'closed, as the kit ships it.');
 
 const LIFTED_BANS = {
   name: 'liftedBans',
   standard: [],
   read: ({ liftedBans }) => (liftedBans === undefined ? undefined : [...new Set(list(liftedBans, 'liftedBans', (item) => item, { empty: true }))]),
-  line: (bans) => `- \`gh api\` in the sessions of the autopilot: ${bans.length === 0 ? 'closed, as the kit ships it.' : OPEN}`,
+  line: (bans, standard) => `- \`gh api\` in the sessions of the autopilot: ${bans.length === 0 ? closedBy(standard) : OPEN}`,
 };
 
-/** Each with its dotted `name`, the same in the spec and in the configuration, the `standard` value the kit takes without it, `read`, its value in a raw spec or undefined, and `line`, the pull request's line on a value in force. */
+/** Each with its dotted `name`, the same in the spec and in the configuration, the `standard` value the pinned kit takes without it, `read`, its value in a raw spec or undefined, and `line`, the pull request's line on a value in force beside the kit's own one. */
 const SETTINGS = [AT_ONCE, LIFTED_BANS];
+
+/** The value `kit`, as a spec names it, takes without the setting; undefined for a kit other than the pinned one, whose own value the creator does not know. */
+const standardOn = (kit, { standard }) => (isPinnedKit(kit ?? null) ? standard : undefined);
 
 export const SETTING_FIELDS = SETTINGS.map(({ name }) => name.split('.')[0]);
 
 /** The settings the raw `spec` holds, as a value by name; their values are checked by the kit's loader. */
 export const chosenSettings = (spec) => Object.fromEntries(SETTINGS.map(({ name, read }) => [name, read(spec)]).filter(([, value]) => value !== undefined));
 
-/** The settings of `chosen` a configuration has to name: those whose value is not the one the kit takes without them. */
-export const notStandard = (chosen) => Object.fromEntries(SETTINGS.filter(({ name, standard }) => name in chosen && !isDeepStrictEqual(chosen[name], standard)).map(({ name }) => [name, chosen[name]]));
+/** The settings of `chosen` a configuration for `kit` has to name: those whose value is not known to be the one the kit takes without them. */
+export const notStandard = (chosen, kit) => Object.fromEntries(SETTINGS.filter((setting) => setting.name in chosen && !isDeepStrictEqual(chosen[setting.name], standardOn(kit, setting))).map(({ name }) => [name, chosen[name]]));
 
 function withValue(config, [key, ...rest], value) {
   return { ...config, [key]: rest.length === 0 ? value : withValue(config[key] ?? {}, rest, value) };
@@ -54,23 +60,23 @@ function parsed(text) {
   }
 }
 
-/** The names of the settings of `chosen` that are not in force under the project's own configuration `text`, all of them when it is no configuration. */
-export function notInForce(chosen, text) {
+/** The names of the settings of `chosen` that are not known to be in force on `kit` under the project's own configuration `text`, all of them when it is no configuration. */
+export function notInForce(chosen, text, kit) {
   const config = parsed(text);
-  return SETTINGS.filter(({ name, standard }) => name in chosen && (config === null || !isDeepStrictEqual(valueIn(config, name) ?? standard, chosen[name]))).map(({ name }) => name);
+  return SETTINGS.filter((setting) => setting.name in chosen && (config === null || !isDeepStrictEqual(valueIn(config, setting.name) ?? standardOn(kit, setting), chosen[setting.name]))).map(({ name }) => name);
 }
 
-/** What the document of the team says of the number of tasks at once, or null when the spec names none. */
-export function tasksAtOnce({ 'tasks.atOnce': number }) {
+/** What the document of the team on `kit` says of the number of tasks at once, or null when the spec names none. */
+export function tasksAtOnce({ 'tasks.atOnce': number }, kit) {
   if (number === undefined) return null;
-  return { authors: `${number} author${number === 1 ? '' : 's'}`, tasks: `${number} task${number === 1 ? '' : 's'}`, standard: DEFAULT_AT_ONCE, step: AT_ONCE_STEP };
+  return { authors: `${number} author${number === 1 ? '' : 's'}`, tasks: `${number} task${number === 1 ? '' : 's'}`, standard: standardOn(kit, AT_ONCE), step: AT_ONCE_STEP };
 }
 
 /** The pull request's lines on the settings of the raw `spec`, after a `build` that kept or did not find the configuration of the project. */
 export function settingLines(spec, build) {
   const chosen = chosenSettings(spec);
   const left = (build?.settingsNotApplied ?? []).filter((name) => name in chosen);
-  const inForce = SETTINGS.filter(({ name }) => name in chosen && !left.includes(name)).map(({ name, line }) => line(chosen[name]));
+  const inForce = SETTINGS.filter(({ name }) => name in chosen && !left.includes(name)).map((setting) => setting.line(chosen[setting.name], standardOn(spec.kit, setting)));
   if (left.length === 0) return inForce;
   const why = (build.removed ?? []).includes(CONFIG) ? `The project removed ${CONFIG}` : `The project's own ${CONFIG} is kept`;
   return [`- ${why}, so these are not applied: ${left.map((name) => `${name}: ${JSON.stringify(chosen[name])}`).join(', ')}.`, ...inForce];

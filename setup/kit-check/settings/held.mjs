@@ -7,7 +7,7 @@ import { kitOf } from '../../../build/render/kit/value.mjs';
 import { holdsInside } from '../check.mjs';
 import { readPinned } from '../pin.mjs';
 import { kitPath } from '../profile/project/into.mjs';
-import { isOwnersKit, shippedProfile } from '../profile/shipped.mjs';
+import { isPinnedKit, shippedProfile } from '../profile/shipped.mjs';
 import { KIT_SETTINGS, SETTING_FILES, SETTING_NAMES } from './table.mjs';
 
 const PINNED = new URL('../../../.kit/kit/', import.meta.url);
@@ -24,9 +24,6 @@ function pinnedEntry(path) {
   const file = new URL(path, PINNED);
   return existsSync(file) ? { bytes: readFileSync(file) } : undefined;
 }
-
-/** Whether `kit`, as the spec reader gives it, is the copy the creator pins. */
-const isPinnedKit = (kit) => kit === null || (isOwnersKit(kit.source) && kit.ref === shippedProfile().pin.tag);
 
 /** The names among `names` the kit of `profile` cannot have whatever its files hold: all of them with a loader of its own, else those that need a capability it lacks. */
 export function lackedByProfile(names, profile) {

@@ -11,3 +11,6 @@ export const OWNERS_KIT = ['https://github.com/Iskandarus/autopilot-kit', 'https
 export const isOwnersKit = (source) => OWNERS_KIT.includes(source);
 
 export const shippedProfile = () => readProfile(SHIPPED_PROFILE);
+
+/** Whether `kit`, as the spec reader gives it, is the copy the creator pins. */
+export const isPinnedKit = (kit) => kit === null || (isOwnersKit(kit.source) && kit.ref === shippedProfile().pin.tag);

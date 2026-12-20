@@ -109,7 +109,7 @@ function firstBuild(raw, root, previous) {
   const files = teamFiles(spec, { aside: projectHas('CLAUDE.md') && !(previous?.written ?? []).includes('CLAUDE.md'), seed, profile });
   const readme = tracked.length === 0 && !projectHas('README.md') ? 'written' : 'body';
   if (readme === 'written') files.set('README.md', readmeOf(spec));
-  const notApplied = projectHas(CONFIG_FILE) ? notInForce(spec.settings, readText(join(root, CONFIG_FILE))) : [];
+  const notApplied = projectHas(CONFIG_FILE) ? notInForce(spec.settings, readText(join(root, CONFIG_FILE)), spec.kit) : [];
   const blocked = [...[...files.keys()].filter((path) => !projectHas(path)), ...(hasLinkedAncestor(root, TEAM_RECORD) ? [] : [TEAM_RECORD])].map((path) => blockingFile(root, path)).filter((path) => path !== null);
   if (blocked.length > 0) throw new SpecError(`${[...new Set(blocked)].join(', ')}: a file stands where the team needs a folder; move it, and run the build again. Nothing was written.`);
   const toWrite = [...files].filter(([path]) => !projectHas(path));

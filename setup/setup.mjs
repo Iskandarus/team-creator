@@ -15,7 +15,7 @@ import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
 import { kitBoardOnMain, setUpKitBoard } from './board/kit.mjs';
 import { waitOutRateLimits } from './github/rate-limits.mjs';
-import { KIT_SOURCE, checkTag, checkedCommit, newestTag, withShipped } from './kit-tag.mjs';
+import { KIT_SOURCE, checkTag, checkedCommit, withShipped } from './kit-tag.mjs';
 import { proposeKit, setupBranchExists } from './kit-branch.mjs';
 import { isOwnersKit } from './kit-check/named.mjs';
 import { marksTracked } from './kit-check/profile/project/marks.mjs';
@@ -26,6 +26,7 @@ import { describedKit } from './install/described.mjs';
 import { refuseCaseClash, refuseLinks, refuseOtherBytes, refuseRecorded, sharedCopied } from './install/copy.mjs';
 import { refuseFlagged, writtenPaths } from './install/flagged-paths.mjs';
 import { machineLines } from './install/manifest/machine.mjs';
+import { versionToInstall } from './install/manifest/version.mjs';
 import { NO_BOARD, OWN_BOARD, setsUpBoard, stepsOf } from './install/steps.mjs';
 import { copiedSharedLine, presentLine, presentRegistrationLine } from './install/texts.mjs';
 import { registrationBlock } from './register/block.mjs';
@@ -121,8 +122,7 @@ function chosenKit(root, state, kit, config) {
   if (trackedFiles(root).includes(LOCK_FILE)) return { source: kit.source, tag: null, ...NOT_INSTALLED };
   if (kit.profile !== undefined && marksTracked(kit.profile, trackedFiles(root))) return { source: kit.source, tag: kit.ref ?? null, ...NOT_INSTALLED, present: kit.profile.marks };
   if (checksProfile(kit)) return describedKit(kit, config);
-  const tag = kit.ref ?? newestTag(kit.source);
-  return { source: kit.source, tag, ...checkTag(kit.source, tag, config, checkedCommit(kit.source, tag)) };
+  return versionToInstall(root, kit, config);
 }
 
 /** `record` whose save gives the copy of `kit` the setup has just recorded the `shared` files every agent reads that it writes, and says them, so the kit's pull request lists them at its top, a second run's included. */

@@ -41,7 +41,7 @@ export function refuseByDescription(spec, root, profile, { source, tag }) {
 export function readKitOf(spec, root, settings, version) {
   const read = kitSeeds(spec.kit, settings, version);
   if (read.by === 'kit') refuseByDescription(spec, root, read.profile, read.version);
-  refuseShippedAgents(spec, read.ships, read.version ?? { source: spec.kit?.source, tag: spec.kit?.ref ?? read.commit });
+  refuseShippedAgents(spec, read.ships, read.version ?? { source: spec.kit?.source, tag: spec.kit?.ref ?? read.profile.pin.tag ?? read.profile.pin.commit });
   return read;
 }
 

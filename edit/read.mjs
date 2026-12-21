@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Reads the team a project already has, and changes nothing: its roles, testers and rule sections, the example kits installed in it, the folders no role and no kit covers, and which team files are as the creator's record holds them.
+// Reads the team a project already has, and changes nothing: its roles, testers and rule sections, the example kits installed in it, the version of the kit the team was written for and the one installed, the folders no role and no kit covers, and which team files are as the creator's record holds them.
 //   node edit/read.mjs [--target <project folder>]; prints one JSON line
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { BUILD_RESULT } from '../build/build.mjs';
 import { gitCommonDir, headPaths, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { isTeamPath } from '../build/render/files.mjs';
 import { kitLockOf } from './kit/lock.mjs';
+import { lockedVersion } from './kit/version.mjs';
 import { kitOf } from '../build/render/kit/value.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { givesProfile, readableProfile } from '../build/spec/kit/kit.mjs';
@@ -75,6 +76,12 @@ function uncovered(tracked, roles, others) {
   return [...new Set(outside.map((path) => `${path.split('/')[0]}/`))].sort();
 }
 
+/** The tag of the kit the team of `record` was written for and the tag of the one the project's lock on HEAD names, each null when there is none to tell. */
+function kitVersionOf(root, record, kitLock) {
+  const installed = lockedVersion(root)?.tag ?? (kitLock?.kind === 'other' ? kitLock.tag : null);
+  return { recorded: record?.kit?.tag ?? null, installed };
+}
+
 /** What the project at `root` holds of a team, read from its files and the creator's record on HEAD. */
 export function readTeam(root) {
   const record = committedRecord(root);
@@ -96,6 +103,7 @@ export function readTeam(root) {
     ruleSections: ruleSections(root),
     kits,
     kitLock,
+    kitVersion: kitVersionOf(root, record, kitLock),
     uncovered: uncovered(tracked, roles, others),
     edited: [...states].filter(([, item]) => item.state === 'edited').map(([path, { reason }]) => ({ path, reason })),
     removed: pathsIn(states, 'removed'),

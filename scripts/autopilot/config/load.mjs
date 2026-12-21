@@ -2,7 +2,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_FILE, ConfigError, ConfigMissing, flag, folder, folderPattern, list, object, pattern, refuse, relayName, text } from './fields.mjs';
+import { CONFIG_FILE, ConfigError, ConfigMissing, VARIABLE, flag, folder, folderPattern, list, object, pattern, refuse, sessionName, text } from './fields.mjs';
 import { PRIORITIES } from '../process-tree/priority.mjs';
 import { cleanSection } from './clean.mjs';
 import { formSection } from './form.mjs';
@@ -12,7 +12,6 @@ import { ROLE_KEYS, autoMerge, handoffTokens, liftedBans, releaseSection, roleRu
 
 export { CONFIG_FILE, ConfigError, ConfigMissing };
 
-const VARIABLE = /^[A-Z][A-Z0-9_]*$/;
 const NAME = /^[a-z][a-z0-9-]*$/;
 const WEB_URL = /^https?:\/\/\S+$/;
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
@@ -60,25 +59,28 @@ function runOn(value, hasRemote) {
 
 const marked = (value, field, key) => value[key] !== undefined && flag(value[key], `${field}.${key}`);
 
-function shortMark(value, field, { mode, cheap, local }) {
-  if (!marked(value, field, 'short')) return false;
-  if (mode === 'cloud') refuse(`${field}.short`, 'is not used with checks.runOn "cloud"');
-  if (cheap) refuse(`${field}.short`, 'is not used with cheap');
-  if (mode === 'hybrid' && !local) refuse(`${field}.short`, 'is used only with "local": true or checks.runOn "local"');
+/** Whether the check is marked with `key`, a kind of place for a check that runs on this machine; refused where no check of this machine is, and beside `short` when one is. */
+function placeMark(value, field, key, { mode, cheap, local, short = false }) {
+  if (!marked(value, field, key)) return false;
+  if (mode === 'cloud') refuse(`${field}.${key}`, 'is not used with checks.runOn "cloud"');
+  if (cheap) refuse(`${field}.${key}`, 'is not used with cheap');
+  if (short) refuse(`${field}.${key}`, 'is not used with short');
+  if (mode === 'hybrid' && !local) refuse(`${field}.${key}`, 'is used only with "local": true or checks.runOn "local"');
   return true;
 }
 
-/** The marks of a heavy or cheap check: `cheap`, `local` for one that stays on this machine, `short` for a local one that takes a short place first; `mode` is the one `checks.runOn` names or implies. */
+/** The marks of a heavy or cheap check: `cheap`, `local` for one that stays on this machine, `short` or `shared` for a local one that takes a short or a shared place; `mode` is the one `checks.runOn` names or implies. */
 function marksOf(value, field, mode) {
   const cheap = marked(value, field, 'cheap');
   const local = marked(value, field, 'local');
   if (local && mode === 'cloud') refuse(`${field}.local`, 'is not used with checks.runOn "cloud"');
   if (local && cheap) refuse(`${field}.local`, 'is not used with cheap');
-  const short = shortMark(value, field, { mode, cheap, local });
-  return { ...(cheap ? { cheap } : {}), ...(local ? { local } : {}), ...(short ? { short } : {}) };
+  const short = placeMark(value, field, 'short', { mode, cheap, local });
+  const shared = placeMark(value, field, 'shared', { mode, cheap, local, short });
+  return { ...(cheap ? { cheap } : {}), ...(local ? { local } : {}), ...(short ? { short } : {}), ...(shared ? { shared } : {}) };
 }
 
-const MARKS = ['cheap', 'local', 'short'];
+const MARKS = ['cheap', 'local', 'short', 'shared'];
 
 /** A check of `checks` under the mode `checks.runOn` names; the form check is always cheap, so only the others take marks. */
 function check(value, field, mode, { marks = true } = {}) {
@@ -169,9 +171,14 @@ function decisionFiles(value = LEAD_DECISIONS) {
   return [...new Set(names)];
 }
 
-const TOP = ['repository', 'relayName', 'project', 'service', 'secretVariables', 'handoffTokens', 'roles', 'agents', 'testers', 'securityPaths', 'secretFiles', 'decisionFiles', 'hooksPath', 'checks', 'dependencies', 'testCases', 'deviceCheck', 'worktrees', 'qa', 'clean', 'form', 'remote', 'tasks', 'liftedBans', 'autoMerge', 'release'];
+function refuseRelayName(raw) {
+  if (raw?.relayName !== undefined) refuse('relayName', 'is the old name of sessionName: rename it to sessionName');
+}
+
+const TOP = ['repository', 'sessionName', 'project', 'service', 'secretVariables', 'handoffTokens', 'roles', 'agents', 'testers', 'securityPaths', 'secretFiles', 'decisionFiles', 'hooksPath', 'checks', 'dependencies', 'testCases', 'deviceCheck', 'worktrees', 'qa', 'clean', 'form', 'remote', 'tasks', 'liftedBans', 'autoMerge', 'release'];
 
 export function validConfig(raw) {
+  refuseRelayName(raw);
   object(raw, '', TOP);
   const project = object(raw.project, 'project', ['owner', 'number']);
   if (!Number.isInteger(project.number) || project.number < 1) refuse('project.number', 'must be a whole number above 0');
@@ -185,7 +192,7 @@ export function validConfig(raw) {
   const device = deviceCheck(raw.deviceCheck);
   return {
     repository: text(raw.repository, 'repository', REPOSITORY),
-    relayName: raw.relayName === undefined ? null : relayName(raw.relayName, 'relayName'),
+    sessionName: raw.sessionName === undefined ? null : sessionName(raw.sessionName, 'sessionName'),
     project: { owner: text(project.owner, 'project.owner'), number: project.number },
     service: { urlVariable: variable(service.urlVariable, 'service.urlVariable'), tokenVariable: variable(service.tokenVariable, 'service.tokenVariable') },
     secretVariables: list(raw.secretVariables ?? [], 'secretVariables', variable, { empty: true }),

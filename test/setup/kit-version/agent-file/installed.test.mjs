@@ -1,4 +1,4 @@
-import { KIT_AGENT, KIT_HELPER, agentKitTeams, agentsChanged, assertKitAgentInstalled, copyOf, ignoredOnBranch, kitCommitOf, shippedBytes } from './support.mjs';
+import { KIT_AGENT, KIT_HELPER, LOCK, agentKitTeams, agentsChanged, assertKitAgentInstalled, copyOf, ignoredOnBranch, kitCommitOf, recordAt, shippedBytes } from './support.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -7,7 +7,7 @@ import { git, removeTempFolders, specOf } from '../../../support.mjs';
 import { shown } from '../../../edit/support.mjs';
 import { ownersHook } from '../../flagged/support.mjs';
 import { refuseCommit } from '../../kit-pin/support.mjs';
-import { BRANCH, namedSetup } from '../../named-kit/support.mjs';
+import { BRANCH, namedSetup, onBranch } from '../../named-kit/support.mjs';
 import { runSetup } from '../../support.mjs';
 
 after(removeTempFolders);
@@ -34,6 +34,7 @@ for (const path of [KIT_AGENT, KIT_HELPER]) {
     assert.equal(on16.built.kept.includes(path), false);
     assert.equal(on16.body.includes(path), false, on16.body);
     assertKitAgentInstalled(project.repo, kit, path);
+    assert.equal(JSON.parse(onBranch(project.repo, LOCK)).commit, recordAt(project.repo, 'main').kit.commit);
     assert.equal(ignoredOnBranch(project.repo, path), 1);
     assert.deepEqual(agentsChanged(project.repo), [path]);
   });

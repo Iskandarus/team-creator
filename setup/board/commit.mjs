@@ -11,8 +11,8 @@ import { TEAM_RECORD, recordText } from '../../edit/record.mjs';
 import { boardCommit, kitBoardCommit } from '../install/texts.mjs';
 import { SetupError } from '../state.mjs';
 
-/** Puts the hash of `text`, the new text of `path`, into the creator's record when the record lists that path; answers the new text of the record, or null when it does not. */
-function recordHash(root, path, text) {
+/** The text of the creator's record with the hash of `text`, the new text of `path`, or null when the record does not list that path. */
+function recordWithHash(root, path, text) {
   if (!trackedFiles(root).includes(TEAM_RECORD)) return null;
   let record;
   try {
@@ -21,9 +21,7 @@ function recordHash(root, path, text) {
     throw new SetupError(`${TEAM_RECORD} is not valid JSON; the owner fixes it on main, and runs the setup again.`);
   }
   if (typeof record?.files?.[path] !== 'string') return null;
-  const listed = recordText({ ...record, files: { ...record.files, [path]: hashOf(Buffer.from(text, 'utf8')) } });
-  writeFileSync(join(root, TEAM_RECORD), listed);
-  return listed;
+  return recordText({ ...record, files: { ...record.files, [path]: hashOf(Buffer.from(text, 'utf8')) } });
 }
 
 /** The file that keeps the number of `board`, its text with that number and the message of its commit: the kit's own configuration of `kitBoard`, else `autopilot.config.json` from `raw`. */
@@ -34,12 +32,13 @@ function pointed(root, raw, board, kitBoard) {
   return { path, text, message: kitBoardCommit(board, path) };
 }
 
-/** Commits the number of `target.board` into the file that keeps it, with its new hash in the creator's record, unless that file holds the number already; `commit` commits what is staged with a message. Answers the bytes of each file it wrote by its path. */
-export function commitBoard(root, raw, { board, kitBoard }, commit) {
+/** Commits the number of `target.board` into the file that keeps it, with its new hash in the creator's record, unless that file holds the number already; `wrote` gets the bytes of each file it writes by its path before the first write, and `commit` commits what is staged with a message. */
+export function commitBoard(root, raw, { board, kitBoard }, wrote, commit) {
   const { path, text, message } = pointed(root, raw, board, kitBoard);
-  const recorded = recordHash(root, path, text);
-  writeFileSync(join(root, path), text);
-  git(['--literal-pathspecs', 'add', '--', path, ...(recorded === null ? [] : [TEAM_RECORD])], root);
+  const recorded = recordWithHash(root, path, text);
+  const files = [[path, text], ...(recorded === null ? [] : [[TEAM_RECORD, recorded]])].map(([file, written]) => [file, Buffer.from(written, 'utf8')]);
+  wrote(new Map(files));
+  for (const [file, bytes] of files) writeFileSync(join(root, file), bytes);
+  git(['--literal-pathspecs', 'add', '--', ...files.map(([file]) => file)], root);
   if (!tryGit(['diff', '--cached', '--quiet'], root).ok) commit(message);
-  return new Map([[path, text], [TEAM_RECORD, recorded]].filter(([, written]) => written !== null).map(([file, written]) => [file, Buffer.from(written, 'utf8')]));
 }

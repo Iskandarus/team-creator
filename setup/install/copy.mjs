@@ -73,12 +73,12 @@ export function copiedFiles({ source, profile }, commit) {
   }
 }
 
-/** Whether each regular file of the tree of `commit` of `source` runs, by its path, read from a bare its source's branches and tags fill. */
-export function modesAt(source, commit) {
-  const folder = mkdtempSync(join(tmpdir(), 'creator-modes-'));
+/** Each regular file of the tree of `commit` of `source` by its path, as its `object` and whether it `runs`, read from a bare its source's branches and tags fill. */
+export function filesAt(source, commit) {
+  const folder = mkdtempSync(join(tmpdir(), 'creator-tree-'));
   try {
     const tree = treeOf(heldSource(source, commit, folder), commit);
-    return new Map([...tree].filter(([, { mode }]) => REGULAR.includes(mode)).map(([path, { mode }]) => [path, mode === '100755']));
+    return new Map([...tree].filter(([, { mode }]) => REGULAR.includes(mode)).map(([path, { mode, object }]) => [path, { object, runs: mode === '100755' }]));
   } finally {
     rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   }
@@ -199,14 +199,16 @@ export function refuseOtherBytes(root, files, { source, commit }) {
   if (differing.length > 0) throw new SetupError(`the project already has ${differing.join(', ')} with other bytes than the kit at ${commit} of ${source}, and nothing was written; the owner moves them aside on main and runs the setup again`);
 }
 
-/** Writes `files` into the project at `root`, each at its own path, with the lock that names `source`, `tag` and `commit`; answers the paths written, the lock last, and those of them that run. */
-export function copyKit(root, files, { source, tag, commit, lock }) {
+/** The bytes of the lock of `files` copied from `commit` of `source`, with its `tag`. */
+export const lockOfCopy = (files, { source, tag, commit }) => lockBytes({ source, tag, commit, files: Object.fromEntries([...files].map(([path, { bytes }]) => [path, sha256(bytes)])) });
+
+/** Writes `files` into the project at `root`, each at its own path, and `lock`, its path and its bytes, last; answers the paths written and those of them that run. */
+export function copyKit(root, files, [lock, lockText]) {
   for (const [path, { bytes, runs }] of files) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), bytes);
     if (runs) chmodSync(join(root, path), 0o755);
   }
-  const hashes = Object.fromEntries([...files].map(([path, { bytes }]) => [path, sha256(bytes)]));
-  writeFileSync(join(root, lock), lockBytes({ source, tag, commit, files: hashes }));
+  writeFileSync(join(root, lock), lockText);
   return { written: [...files.keys(), lock], running: [...files].filter(([, { runs }]) => runs).map(([path]) => path) };
 }

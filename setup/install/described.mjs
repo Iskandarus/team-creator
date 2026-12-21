@@ -5,7 +5,7 @@ import { describedStop } from '../kit-check/named.mjs';
 import { checkTag } from '../kit-tag.mjs';
 import { SetupError } from '../state.mjs';
 import { LACKS } from '../kit-check/profile/capabilities.mjs';
-import { copiedFiles, modesAt } from './copy.mjs';
+import { copiedFiles, filesAt } from './copy.mjs';
 
 /** The commit the static check of `profile` read with the files of the kit there; a kit that is not as its profile describes it stops with the build's line. */
 function checkedKit(profile) {
@@ -34,12 +34,12 @@ const ranFiles = ({ capabilities, beyond }) => [...Object.values(capabilities).f
   .filter((word) => word.includes('/'))
   .map((word) => word.replace(/^(\.\/)+/, ''));
 
-/** The kit of `kit` its own installer installs at the commit its check read, or at `recorded`: with the files the commands of its profile run, and `modes()`, whether each file of the kit's tree runs, read from the check's files, else fetched once, when asked for. */
+/** The kit of `kit` its own installer installs at the commit its check read, or at `recorded`: with the files the commands of its profile run, and `tree()`, each file of the kit's tree by its path as its `object` and whether it `runs`, read by the check, else fetched when asked for. */
 function commandKit({ source, ref, profile }, recorded) {
   const { commit, files } = recorded === undefined ? checkedKit(profile) : { commit: recorded };
-  let read = files && new Map([...files].map(([path, { runs }]) => [path, runs]));
-  const modes = () => (read ??= modesAt(source, commit));
-  return { source, tag: ref, way: 'command', commit, run: profile.install.run, state: profile.state, modes, runs: ranFiles(profile), remove: () => {} };
+  let read = files;
+  const tree = () => (read ??= filesAt(source, commit));
+  return { source, tag: ref, way: 'command', commit, run: profile.install.run, state: profile.state, tree, runs: ranFiles(profile), remove: () => {} };
 }
 
 /** The described kit `kit` of a spec to install, as `kitToInstall` answers it; `recorded` is the commit of a kit the record holds and installs again, which is not checked afresh. */

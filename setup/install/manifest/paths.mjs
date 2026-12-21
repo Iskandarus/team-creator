@@ -1,10 +1,12 @@
 // The paths of a project around the pinned installer: what git lists on disk before it runs, which of them it surely wrote, and the removal of one with the folders it leaves empty.
 
-import { lstatSync, readFileSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { LOCK_FILE } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { git, ignoredNames } from '../../../build/git.mjs';
 import { isDevice } from '../../kit-check/profile/project/places.mjs';
+import { kindAt } from '../../undo/files.mjs';
+import { linksAmong } from '../../undo/git/links.mjs';
 import { ignoredStop } from '../texts.mjs';
 
 /** `path` folded past what any file system folds, so that a file system that ignores case or normalizes Unicode never tells apart two names whose folds differ. */
@@ -15,11 +17,11 @@ const plainPath = (path) => /^[ -~]*$/.test(path) && path.split('/').every((segm
 
 const parentsOf = (path) => path.split('/').slice(0, -1).map((_, index, parts) => parts.slice(0, index + 1).join('/'));
 
-/** The paths on disk in the project as git lists them, tracked or not (a folder it tracks nothing in as `folder/`, a gitlink as `folder`): `exact` as listed, `folded` case-folded without the trailing slash, and `present`, those and every folder they lie in, case-folded. */
+/** The paths on disk in the project as git lists them, tracked or not (a folder it tracks nothing in as `folder/`, a gitlink as `folder`): `exact` as listed, `folded` case-folded without the trailing slash, `present`, those and every folder they lie in, case-folded, and `links`, the links on the way to them, by target. */
 export function pathsOnDisk(root) {
   const exact = new Set(git(['ls-files', '-z', '--cached', '--others', '--directory'], root).split('\0').filter(Boolean));
   const folded = new Set([...exact].map((path) => fold(path.replace(/\/$/, ''))));
-  return { exact, folded, present: new Set([...folded, ...[...folded].flatMap(parentsOf)]) };
+  return { exact, folded, present: new Set([...folded, ...[...folded].flatMap(parentsOf)]), links: linksAmong(root, [...exact]) };
 }
 
 /** The paths the installer's lines `out` name after `label`. */
@@ -46,8 +48,9 @@ export function mustNotBeIgnored(root, paths) {
 
 /** Removes the file or link at `path` and then each parent folder it leaves empty, up to `root` or a folder that was on disk `before`; a folder at `path` and a parent that cannot be read or removed stay. */
 function removeWithEmptyParents(root, path, before) {
-  if (lstatSync(join(root, path), { throwIfNoEntry: false })?.isDirectory()) return;
-  rmSync(join(root, path), { force: true });
+  const kind = kindAt(join(root, path));
+  if (kind === 'folder') return;
+  if (kind !== undefined) rmSync(join(root, path), { force: true });
   try {
     for (let folder = dirname(path); folder !== '.' && plainPath(folder) && !before.present.has(fold(folder)); folder = dirname(folder)) {
       if (readdirSync(join(root, folder)).length > 0) return;

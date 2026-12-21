@@ -21,7 +21,6 @@ import { isOwnersKit } from './kit-check/named.mjs';
 import { marksTracked } from './kit-check/profile/project/marks.mjs';
 import { quietGit } from './install/command/git-folder.mjs';
 import { noGo, outsideLines } from './install/command/installer.mjs';
-import { dropKeptCopies } from './install/command/project-files.mjs';
 import { INSTALLER_LIMIT } from './install/command/run/run.mjs';
 import { describedKit } from './install/described.mjs';
 import { refuseCaseClash, refuseLinks, refuseOtherBytes, refuseRecorded, sharedCopied } from './install/copy.mjs';
@@ -33,6 +32,7 @@ import { registrationBlock } from './register/block.mjs';
 import { REGISTER } from './register/register.mjs';
 import { fileRoadmap } from './roadmap.mjs';
 import { SetupError, detailLines, setupState, stopLines } from './state.mjs';
+import { dropKeptCopies } from './undo/kept.mjs';
 
 function readJson(path) {
   try {

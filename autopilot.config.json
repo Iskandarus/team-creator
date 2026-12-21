@@ -78,7 +78,8 @@
         "setup/kit-tag.mjs",
         "setup/roadmap.mjs",
         "setup/setup.mjs",
-        "setup/state.mjs"
+        "setup/state.mjs",
+        "setup/undo/"
       ]
     },
     {

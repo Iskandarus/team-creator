@@ -55,8 +55,8 @@ function fetchKit(source, tag, folder) {
   }
 }
 
-/** The paths a fetched tag gives a project: its `kit` files, the `seeds` written where the project has none, and those of both the kit's tree holds as files that run. */
-const shipsOf = ({ kit, seeds }) => ({ kit: [...kit.keys()], seeds: [...seeds.keys(), MCP_FILE], runs: [...kit, ...seeds].filter(([, { mode }]) => mode === '100755').map(([path]) => path) });
+/** The paths a fetched tag gives a project: its `kit` files, the `seeds` written where the project has none, those of both the kit's tree holds as files that run, and the hash of each of them. */
+const shipsOf = ({ kit, seeds }) => ({ hashes: new Map([...kit, ...seeds].map(([path, { hash }]) => [path, hash])), kit: [...kit.keys()], seeds: [...seeds.keys(), MCP_FILE], runs: [...kit, ...seeds].filter(([, { mode }]) => mode === '100755').map(([path]) => path) });
 
 /** `target`, the default kit an earlier run recorded, with the paths its tag `ships` now, and that tag's commit when the record holds none. */
 export function withShipped(target) {

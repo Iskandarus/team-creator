@@ -102,7 +102,7 @@ test('a copy a stopped run left whose files the project lacks or holds otherwise
   const run = await runSetup(project.repo, fake.env, GO);
 
   assert.equal(run.status, 1, run.stdout);
-  assert.equal(lines(run.stderr).at(-1), `A setup stopped before its end left its copy of the ignored files the project had before the kit's installer ran, and the project lacks those files or holds them otherwise: ${ENV_LOCAL}, config/local.json in ${stale}. Nothing was changed: the owner puts back what is needed from there, removes the folder and runs the setup again.`);
+  assert.equal(lines(run.stderr).at(-1), `A setup stopped before its end left its copy of files of the project that git ignores or this clone marks as unchanged, and the project lacks those files or holds them otherwise: ${ENV_LOCAL}, config/local.json in ${stale}. Nothing was changed: the owner puts back what is needed from there, removes the folder and runs the setup again.`);
   assert.deepEqual(shimCalls(fake.shimLog), []);
   assertNothingWritten(project, fake);
   assert.deepEqual([readFileSync(join(stale, ENV_LOCAL), 'utf8'), readFileSync(join(stale, 'config', 'local.json'), 'utf8')], ['TOKEN_NAME=the-only-copy\n', '{}\n']);

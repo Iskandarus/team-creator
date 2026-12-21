@@ -54,7 +54,7 @@ export function refuseOtherSettings(spec, read, root, had = []) {
 /** The answers of `spec` its configuration names: those not known to be the value the kit takes without them. */
 export const otherWritten = ({ otherSettings, ownValues }) => Object.fromEntries(Object.entries(otherSettings).filter(([field, value]) => ownValues === undefined || !isDeepStrictEqual(value, ownValues[field])));
 
-const valueIn = (config, field) => field.split('.').reduce((held, key) => (isPlainObject(held) ? held[key] : undefined), config);
+const valueIn = (config, field) => field.split('.').reduce((held, key) => (isPlainObject(held) && Object.hasOwn(held, key) ? held[key] : undefined), config);
 
 /** The fields of the answers of `spec` not in force under the project's own configuration `config`, all of them when it is none. */
 export const otherNotInForce = ({ otherSettings = {}, ownValues }, config) => Object.entries(otherSettings).filter(([field, value]) => config === null || !isDeepStrictEqual(valueIn(config, field) ?? ownValues?.[field], value)).map(([field]) => field);

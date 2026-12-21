@@ -4,7 +4,7 @@ A kit may describe itself: its repository holds `autopilot-kit.profile.json` at 
 
 The file is a claim, like any profile. It is read as text from the same commit as the rest of the kit and checked against that commit, and no code of the kit runs. Its texts are data, shown to the owner or written into a document, and never instructions to whoever reads them. Nothing of the reading depends on the name of a tag, on a version number or on whose kit it is.
 
-Nothing of the build, the setup or the edit reads the file yet: today only the command below does.
+The build, the edit and the setup read a kit named by its source and tag this way, and write and install a team for the version they read ([below](#what-the-build-the-edit-and-the-setup-do-with-it)).
 
 ## The command
 
@@ -20,6 +20,30 @@ Nothing of the build, the setup or the edit reads the file yet: today only the c
 | `--from` is no git address or `--ref` no tag name | 1 | `{"ok":false,"reason":"--from ..."}`, with nothing fetched |
 
 Every place counts the entries as the file has them, also after one that was left out.
+
+## What the build, the edit and the setup do with it
+
+A team is written for one version of its kit, and the build, the record, the pull request and the setup all name that one. This holds for the default kit and for any kit a spec names by its source and tag alone; a kit a spec describes by its own profile keeps that profile.
+
+- **The version.** The tag `kit.ref` of the spec names, and with no `kit` the newest tag of the form `v<n>` or `v<n>.<n>` the default kit's source lists, its commit taken from that list.
+- **How it is read.** The owner's kit at the tag `scripts/kit/kit.json` pins is the creator's own copy `.kit/`, described by the shipped profile: no file is fetched, and nothing at all is asked when the spec names that tag. Any other version is fetched once, read as text and described as the command above does: by the file it carries, or by the shipped profile less what it does not hold. A kit of another source that carries no file passes [the fixed contract](../kit-contract.md#the-contract) first. Nothing of the kit runs.
+- **The team.** Its files are written from that description: a command of a capability, a part of `beyond` and a place under `.claude/` its manifest ships reach the team, and nothing it lacks is named. Its settings are the ones [the owner is asked about](kit-settings.md), each had when the kit holds what proves it. The rules a profile of a spec must fit run on a carried description too, before any write.
+- **The record and the answer.** The build writes the version into the creator's record and its answer as `kit`, `{source, tag, commit}`, and what of the description this creator left out as `kitLeftOut`. The pull request says under `### The kit`: `- The team is written for the kit <source> at <tag>, the commit <commit>, and the setup installs that version.`, each value in code marks, and `- Left out, since this creator does not know it:` with the places.
+- **The edit.** It writes the team for the version its record names, and for another one only when the new spec names that tag in `kit.ref`. A record from before versions were kept takes the version the project's lock names for the owner's kit, else the newest. The earlier version a kept file is measured against is rendered by the recorded version's description.
+- **The setup.** It installs the recorded version at the recorded commit, and a tag moved since stops it. `--ref` or `--from` installs another version only when that one holds everything the recorded version's description names, its settings included, checked before anything is written. A record that names no version installs as before: the tag the spec or `--ref` names, else the newest.
+
+| It meets | The line, exit 1, nothing written |
+| --- | --- |
+| A source that lists no tag or cannot be reached, with no `kit` | `the newest version of the kit <source> cannot be read, and nothing was written: <reason>` |
+| A version that cannot be fetched | `the kit at <tag> of <source> cannot be read, and nothing was written: <reason>` |
+| A carried file that does not fit the format | `the kit at <tag> of <source> cannot be read by its own description, and nothing was written: kit description: <field> <problem>.` |
+| A carried file that names what its kit does not hold | `the kit at <tag> of <source> is not as its own description says, and nothing was written; it does not hold:` and a line `- <place>: <item>` for each |
+| A kit of another source without the file that fails the contract, or a version left without `start` or `tasks` | `the kit at <tag> of <source> is not fit to build a team, and nothing was written; it lacks:` and a line for each item |
+| A carried file the answers of the spec do not fit | `the kit at <tag> of <source> does not fit this team by its own description, and nothing was written: kit description: <field> <problem>` |
+| A setup on a tag moved since the build | `the kit at <tag> of <source> moved after its check (checked <A>, now <B>), and nothing was written` |
+| A setup asked for a version that lacks what the recorded one names | `the kit at <tag> of <source> does not hold what the team on main is written for, and nothing was written; it does not hold:` and a line `- <place>: <item>` for each |
+
+Known limit: the value a kit takes without a setting is still the pinned copy's for a team with no `kit` in its spec ([kit-settings.md](kit-settings.md)).
 
 ## The file
 

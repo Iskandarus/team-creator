@@ -75,7 +75,7 @@ The list reads the text an agent types and nothing else.
 
 `liftedBans` with `["gh api"]` in `autopilot.config.json` takes the entry `Bash(gh api *)` out of the list the kit's relay gives its sessions and nothing out of this one, so every `gh api` of the gaps above is then open to a session nobody watches, while the four merge spellings here stay denied.
 
-Known limit: the reviewer, the test-designer and the testers have no Edit or Write tool, but their Bash can still write; the kit ships no guard their files could declare, since Claude Code skips an agent's hook in a folder that is not trusted. A kit tag that ships one brings it with the move of the pin.
+Known limit: the reviewer, the test-designer and the testers have no Edit or Write tool, but their Bash can still write; the kit ships no guard their files could declare, since Claude Code skips an agent's hook in a folder that is not trusted. A version of the kit that ships one reaches these agents only once the creator writes it into their files, which it does not yet do for any version.
 
 Known limit: `gh issue view N --comments` does not mark where the body of a comment ends, so on a public repository one comment of an outsider can look like two, the second with `association: owner`, and the test designer would follow it; it changes nothing itself, and the cases it writes are reviewed.
 

@@ -266,14 +266,22 @@ test("a flagged file the kit's own installer replaced with a junction is put bac
   assertFlaggedBack(repo, elsewhere, await flaggedLinked(repo, elsewhere));
 });
 
+/** stoppedAfter with every rename of docs/b.md failing with `code`. */
+const renameRefused = (code) => (repo, work) => locking('renameSync', repo, (lock) => {
+  lock('docs/b.md');
+  return stoppedAfter(repo, work);
+}, code);
+
 test("a flagged file the kit's own installer replaced with a junction is put back where the junction cannot be renamed into the git folder, which lies on another drive", async () => {
   const repo = repoHolding(new Map([['README.md', 'r\n'], ['docs/b.md', 'b\n']]));
   const elsewhere = elsewhereHolding(PRECIOUS);
 
-  const crossing = (path, work) => locking('renameSync', path, (lock) => {
-    lock('docs/b.md');
-    return stoppedAfter(path, work);
-  }, 'EXDEV');
+  assertFlaggedBack(repo, elsewhere, await flaggedLinked(repo, elsewhere, renameRefused('EXDEV')));
+});
 
-  assertFlaggedBack(repo, elsewhere, await flaggedLinked(repo, elsewhere, crossing));
+test("a flagged file the kit's own installer replaced with a junction is put back where the junction cannot be renamed at all, and the junction is kept whole and not named as a link the undo could not move", async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n'], ['docs/b.md', 'b\n']]));
+  const elsewhere = elsewhereHolding(PRECIOUS);
+
+  assertFlaggedBack(repo, elsewhere, await flaggedLinked(repo, elsewhere, renameRefused('EPERM')));
 });

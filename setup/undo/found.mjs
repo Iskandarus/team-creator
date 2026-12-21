@@ -70,15 +70,7 @@ export function foundCopies(root, common) {
     copied.add(path);
   };
 
-  const dropSameLink = (path) => {
-    if (kindAt(at(path)) !== 'link') return;
-    rmSync(at(path), { force: true });
-    [copied, taken, aside].forEach((paths) => paths.delete(path));
-  };
-
-  const moved = (into) => (path) => {
-    if (!holdsNow(path)) mustBeFirst(path);
-    else dropSameLink(path);
+  const renamed = (path) => {
     mkdirSync(dirname(at(path)), { recursive: true });
     try {
       renameSync(join(root, path), at(path));
@@ -87,6 +79,15 @@ export function foundCopies(root, common) {
       if (!holds(path)) copy(path);
       rmSync(join(root, path), { force: true });
     }
+  };
+
+  const moved = (into) => (path) => {
+    const held = holdsNow(path);
+    if (!held) mustBeFirst(path);
+    if (held && kindAt(at(path)) === 'link') {
+      rmSync(join(root, path));
+      [taken, aside].forEach((paths) => paths.delete(path));
+    } else renamed(path);
     copied.delete(path);
     into.add(path);
   };

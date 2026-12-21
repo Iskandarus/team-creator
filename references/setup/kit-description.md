@@ -45,6 +45,8 @@ A team is written for one version of its kit, and the build, the record, the pul
 
 Known limit: the value a kit takes without a setting is still the pinned copy's for a team with no `kit` in its spec ([kit-settings.md](kit-settings.md)).
 
+Known limit: the steps of the setup (the board, the roadmap rows and where the first tasks go) follow the shipped profile for a team whose spec gives no profile, whatever version it is written for, so a version whose own description drops or changes one of them still gets that step as the shipped profile has it.
+
 ## The file
 
 One JSON object, a plain file of the commit: a symlink, a submodule or a folder at its path is refused.

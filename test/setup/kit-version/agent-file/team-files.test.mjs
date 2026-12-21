@@ -1,6 +1,6 @@
 import { BRANCH, EXTRA_WRITES, KIT_AGENT, agentKitTeams, copyOf, trackedBytes } from './support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { git, removeTempFolders } from '../../../support.mjs';
@@ -32,3 +32,20 @@ for (const [example, path] of [['a team agent changed', '.claude/agents/reviewer
     assert.equal(existsSync(join(project.repo, KIT_AGENT)), false);
   });
 }
+
+test("the version's own installer that changes a personal file of Claude Code has the install undone and the owner's bytes put back", async () => {
+  const { kit, on16 } = teams();
+  const project = copyOf(on16);
+  const local = join(project.repo, '.claude', 'settings.local.json');
+  const owners = '{ "permissions": { "allow": ["Bash(go test:*)"] } }\n';
+  writeFileSync(local, owners);
+  const fake = namedSetup({ standIn: kit.url }, { [EXTRA_WRITES]: JSON.stringify({ '.claude/settings.local.json': '{}\n' }) });
+
+  const result = await runSetup(project.repo, fake.env);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.ok(lines(result.stderr).at(-1).includes("the kit's installer of v16 changed .claude/settings.local.json, personal files of Claude Code that no kit writes, which the setup does not take"), result.stderr);
+  assert.equal(readFileSync(local, 'utf8'), owners);
+  assert.equal(statusOf(project.repo), '');
+  assert.equal(existsSync(join(project.repo, KIT_AGENT)), false);
+});

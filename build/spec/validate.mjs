@@ -10,7 +10,7 @@ import { isDescribed, specKit } from './kit/kit.mjs';
 import { regression } from './regression.mjs';
 import { refuseSecrets } from './refuse/secrets.mjs';
 import { refuseTaskReferences } from './refuse/task-references.mjs';
-import { otherSettingsOf } from './other-settings.mjs';
+import { otherSettingsOf } from './kit/other-settings.mjs';
 import { SETTING_FIELDS, chosenSettings } from './settings.mjs';
 import { roles, testers } from './team.mjs';
 

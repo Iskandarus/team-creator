@@ -6,7 +6,7 @@ import { isPinnedKit } from '../../setup/kit-check/profile/shipped.mjs';
 import { lackedByProfile } from '../../setup/kit-check/settings/held.mjs';
 import { list, object } from './fields.mjs';
 import { HEAVY_RUNS, RUN_ON, hasMarks, partsLeft } from './heavy-runs.mjs';
-import { otherLines, otherNotInForce } from './other-settings.mjs';
+import { otherLines, otherNotInForce } from './kit/other-settings.mjs';
 
 const CONFIG = 'autopilot.config.json';
 

@@ -4,7 +4,7 @@ import { CONFIG_FILE, ConfigError, validConfig } from '../../.kit/kit/scripts/au
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { SPEC, SpecError } from '../spec/fields.mjs';
 import { asWritten, withCloud } from '../spec/heavy-runs.mjs';
-import { otherWritten } from '../spec/other-settings.mjs';
+import { otherWritten } from '../spec/kit/other-settings.mjs';
 import { notStandard, withSettings } from '../spec/settings.mjs';
 import { kitOf } from './kit/value.mjs';
 

@@ -11,7 +11,7 @@ import { SPEC_COPY } from '../build/build.mjs';
 import { git, gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
-import { withoutFields } from '../build/spec/other-settings.mjs';
+import { withoutFields } from '../build/spec/kit/other-settings.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
 import { kitBoardOnMain, setUpKitBoard } from './board/kit.mjs';

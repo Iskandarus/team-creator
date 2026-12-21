@@ -1,11 +1,11 @@
 // The settings a kit's own description names that the creator has no field for: how the spec gives the answers, their check against the description before any write, what the configuration names of them, and the lines of the pull request.
 
 import { isDeepStrictEqual } from 'node:util';
-import { isKey } from '../../setup/kit-check/profile/config-file.mjs';
-import { refuseInstalledLacks, refuseLacked } from '../../setup/kit-check/named.mjs';
-import { describedNotInstalled } from '../../setup/kit-check/settings/held.mjs';
-import { SETTING_NAMES } from '../../setup/kit-check/settings/table.mjs';
-import { refuse } from './fields.mjs';
+import { isKey } from '../../../setup/kit-check/profile/config-file.mjs';
+import { refuseInstalledLacks, refuseLacked } from '../../../setup/kit-check/named.mjs';
+import { describedNotInstalled } from '../../../setup/kit-check/settings/held.mjs';
+import { SETTING_NAMES } from '../../../setup/kit-check/settings/table.mjs';
+import { refuse } from '../fields.mjs';
 
 const FIELD = 'otherSettings';
 const CONFIG = 'autopilot.config.json';

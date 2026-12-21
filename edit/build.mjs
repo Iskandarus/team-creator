@@ -15,7 +15,7 @@ import { SpecError } from '../build/spec/fields.mjs';
 import { profileIn } from '../build/spec/kit/kit.mjs';
 import { readKitOf, refuseBeforeFetch, versionAnswer } from '../build/spec/project/described-kit.mjs';
 import { stepsOf } from '../build/spec/heavy-runs.mjs';
-import { answeredFields, refuseOtherSettings } from '../build/spec/other-settings.mjs';
+import { answeredFields, refuseOtherSettings } from '../build/spec/kit/other-settings.mjs';
 import { besideKept, usedSettings, withOwnValues } from '../build/spec/settings.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { refuseNotInstalled } from '../setup/kit-check/named.mjs';

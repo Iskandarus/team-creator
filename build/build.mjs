@@ -17,7 +17,7 @@ import { configFileOf, kitFieldsToSet } from './render/kit/config/file.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
 import { stepsOf } from './spec/heavy-runs.mjs';
-import { refuseOtherSettings } from './spec/other-settings.mjs';
+import { refuseOtherSettings } from './spec/kit/other-settings.mjs';
 import { besideKept, usedSettings, withOwnValues } from './spec/settings.mjs';
 import { refuseWideDocsExemptions } from './spec/refuse/exemptions.mjs';
 import { validSpec } from './spec/validate.mjs';

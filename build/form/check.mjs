@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { BOARD_TO_COME, withBoard } from '../render/config.mjs';
 import { kitOf } from '../render/kit/value.mjs';
-import { withoutFields } from '../spec/other-settings.mjs';
+import { withoutFields } from '../spec/kit/other-settings.mjs';
 import { errorLine, withoutMachinePaths } from './reason.mjs';
 
 const FORM_CHECK = fileURLToPath(new URL('../../.kit/kit/scripts/check-repo-form.mjs', import.meta.url));

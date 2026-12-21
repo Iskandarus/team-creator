@@ -15,7 +15,7 @@ import { OWNER_REASONS, committedOf, hashOf, ownersOf, recordedHashes, unsettled
 import { proposalBody } from './render/body.mjs';
 import { teamCommits } from './render/kit/commits.mjs';
 import { SpecError } from './spec/fields.mjs';
-import { answeredFields } from './spec/other-settings.mjs';
+import { answeredFields } from './spec/kit/other-settings.mjs';
 import { builtProfile } from './spec/kit/kit.mjs';
 
 export const BRANCH = BUILD_BRANCH;

@@ -1,4 +1,4 @@
-import { CLONE, commonDir, emptyRepo, git, removeTempFolders, runBuild, runBuildFrom, specOf, tempFolder } from './support.mjs';
+import { CLONE, commonDir, emptyRepo, git, pinnedKitEnvironment, removeTempFolders, runBuild, runBuildFrom, specOf, tempFolder } from './support.mjs';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -63,7 +63,7 @@ test('the build runs when it is started through a link to the skill folder, as t
   const spec = join(repo, 'autopilot-team-spec.json');
   writeFileSync(spec, JSON.stringify(specOf('go-cli')));
 
-  const result = spawnSync(process.execPath, [join(link, 'build', 'build.mjs'), '--spec', spec, '--target', repo], { cwd: repo, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [join(link, 'build', 'build.mjs'), '--spec', spec, '--target', repo], { cwd: repo, env: pinnedKitEnvironment(), encoding: 'utf8' });
 
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).ok, true);

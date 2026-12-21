@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tells which of the settings the creator asks about the team's kit has and which clouds its heavy checks can run in, reading the kit's files as text and never running them; a setting the kit installed in the project lacks is lacked too.
+// Tells which of the settings the creator asks about the team's kit has and which clouds its heavy checks can run in, reading the kit's files as text and never running them: the kit of a profile, or the version a source and a tag name, by default the newest of the owner's kit, by the description it carries; a setting the kit installed in the project lacks is lacked too.
 //   node setup/kit-check/settings/list.mjs [--target <project folder>] [--from <source> --ref <tag> | --profile <file>] [--account <entry>]
 // Prints one line of JSON: the settings, the ones the kit lacks, the clouds, and with --account whether that entry of this computer's accounts file is whole (exit 0), or why it cannot tell (exit 1).
 
@@ -12,7 +12,9 @@ import { LACKS } from '../profile/capabilities.mjs';
 import { ProfileError, readProfile } from '../profile/format.mjs';
 import { accountAnswer } from './account.mjs';
 import { cloudsIn } from './clouds.mjs';
-import { lackedByInstalled, lackedByKit } from './held.mjs';
+import { namedVersion } from '../named.mjs';
+import { readVersion } from '../version/read.mjs';
+import { lackedByInstalled, lackedByKit, lackedInVersion } from './held.mjs';
 import { SETTING_NAMES } from './table.mjs';
 
 export const USAGE = 'usage: node setup/kit-check/settings/list.mjs [--target <project folder>] [--from <source> --ref <tag> | --profile <file>] [--account <entry>]';
@@ -40,12 +42,19 @@ function kitNamed({ from, ref, profile: file }) {
   return from === undefined ? null : specKit({ source: from, ref });
 }
 
-/** The answer on the kit the arguments name, the pinned one for none, in the project at `target`: the settings it has and lacks, the clouds it offers and the state of the entry `account` when one is named, or the reason it cannot tell. */
+/** What the kit `kit` the arguments name lacks of the settings, as `{lacks, profile, files}` or `{reason}`: by its profile, or at the version it names, the newest of the owner's kit for none. */
+function lackedByNamed(kit) {
+  if (kit?.profile !== undefined) return lackedByKit(SETTING_NAMES, kit);
+  const read = readVersion(namedVersion(kit));
+  return { lacks: lackedInVersion(SETTING_NAMES, read), profile: read.profile, files: read.files };
+}
+
+/** The answer on the kit the arguments name, the newest version of the owner's kit for none, in the project at `target`: the settings it has and lacks, the clouds it offers and the state of the entry `account` when one is named, or the reason it cannot tell. */
 export function listSettings({ target, account, ...named }) {
   const root = repositoryRoot(resolve(target));
   if (root === null) return { ok: false, reason: 'the target is not a git repository' };
   try {
-    const { lacks, profile, files, reason } = lackedByKit(SETTING_NAMES, kitNamed(named));
+    const { lacks, profile, files, reason } = lackedByNamed(kitNamed(named));
     if (reason !== undefined) return { ok: false, reason };
     const all = [...lacks, ...lackedByInstalled(SETTING_NAMES, root)];
     const inCloud = !all.includes('checks.runOn') && profile.capabilities.cloudChecks !== LACKS;

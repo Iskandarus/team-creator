@@ -7,7 +7,7 @@ import { Refusal, proposeOnBranch } from '../build/branch.mjs';
 import { changedPaths, git, ignoredNames } from '../build/git.mjs';
 import { OWNER_REASONS, hashOf, holdsSomething } from '../build/ownership.mjs';
 import { editCommits } from '../build/render/kit/commits.mjs';
-import { profileIn } from '../build/spec/kit/kit.mjs';
+import { builtProfile } from '../build/spec/kit/kit.mjs';
 import { editBody, leftOutMessage } from './body.mjs';
 import { EDIT_BRANCH, TEAM_RECORD, openBranches, openMessage } from './record.mjs';
 
@@ -56,7 +56,7 @@ export function proposeEdit(root, base, build, spec) {
   const ignored = ignoredNames(root, [...team].filter((path) => holdsSomething(root, path)));
   if (ignored.length > 0) throw new Refusal(`Files at the paths the build wrote are the owner's, not the team's: ${ignored.map((path) => `${path} (${OWNER_REASONS.ignored})`).join(', ')}. Nothing was committed; the owner stops ignoring them in .gitignore, and runs the build again.`);
   if (changed.length === 0) return { ok: true, nothingToPropose: true, message: leftOutMessage(build) ?? ALREADY_WRITTEN };
-  const profile = profileIn(spec);
+  const profile = builtProfile(spec, build);
   const paths = changed.map(({ path }) => path);
   return proposeOnBranch(root, { base, branch: EDIT_BRANCH, paths, groups: editCommits(profile, build.deleted ?? [], paths), title: TITLE, bodyOf: (form) => editBody({ spec, build, form, profile }), profile });
 }

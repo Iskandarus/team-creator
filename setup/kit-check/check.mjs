@@ -62,13 +62,19 @@ export function missingItems(fetched) {
   return missing;
 }
 
+/** What a kit lacks by `error`, a refusal of the pinned installer's rules on its manifest, or undefined for any other error. */
+export function unfitLacks(error) {
+  if (!(error instanceof Refusal) || !UNFIT.includes(error.code)) return undefined;
+  return error.code === 'manifest-missing' ? [MANIFEST_FILE] : error.causes;
+}
+
 function readKit(source, ref) {
   const folder = mkdtempSync(join(tmpdir(), 'kit-check-'));
   try {
     return { fetched: readTag(source, ref, folder) };
   } catch (error) {
-    if (error instanceof Refusal && !UNFIT.includes(error.code)) return { reason: error.causes.join('; ') };
-    if (error instanceof Refusal) return { missing: error.code === 'manifest-missing' ? [MANIFEST_FILE] : error.causes };
+    if (unfitLacks(error) !== undefined) return { missing: unfitLacks(error) };
+    if (error instanceof Refusal) return { reason: error.causes.join('; ') };
     if (GIT_FAILED.test(error.message)) return { reason: error.message };
     throw error;
   } finally {

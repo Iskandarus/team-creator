@@ -1,10 +1,10 @@
 // A project whose team the build made and the owner merged, the kit sources it installs from, and the setup run as a child process with a stand-in gh.
 
-import { KIT, TEMP, commonDir, ghCalls, git, projectWithOrigin, runBuild, runPropose, specOf, tempFolder } from '../support.mjs';
+import { KIT, TEMP, bareSource, commonDir, ghCalls, git, kitFilesRepo, pinnedKitWork, projectWithOrigin, runBuild, runPropose, specOf, tempFolder } from '../support.mjs';
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { childEnvironment } from '../../.kit/kit/scripts/autopilot/test/support/cli-shim.mjs';
 
 export { TEMP, ghCalls, git, specOf };
@@ -13,34 +13,11 @@ const SETUP = fileURLToPath(new URL('../../setup/setup.mjs', import.meta.url));
 export const REGISTER = fileURLToPath(new URL('../../setup/register/register.mjs', import.meta.url));
 const FAKE_GH = readFileSync(new URL('./fake-gh.mjs', import.meta.url), 'utf8');
 const KIT_ROOT = join(KIT, '..');
-const KIT_SOURCE_FILES = ['kit', 'autopilot-kit.json'];
 const OLD_KIT_ROOT = join(KIT_ROOT, 'old');
-const keepLineEndings = ['-c', 'core.autocrlf=false'];
-const commitIdentity = ['-c', 'user.name=t', '-c', 'user.email=t@t', ...keepLineEndings];
-let kitWork;
+export { bareSource };
 
-function kitFilesRepo(root) {
-  const work = join(tempFolder('kit-work-'), 'work');
-  mkdirSync(work);
-  for (const name of KIT_SOURCE_FILES) cpSync(join(root, name), join(work, name), { recursive: true });
-  git(['init', '-q', '-b', 'main'], work);
-  git([...keepLineEndings, 'add', '-A'], work);
-  execFileSync('git', [...commitIdentity, 'commit', '-q', '-m', 'kit'], { cwd: work });
-  return work;
-}
-
-const kitWorkRepo = () => (kitWork ??= kitFilesRepo(KIT_ROOT));
-
-/** A bare clone of the work folder `work` whose only tag is `tag` on its HEAD, and its file URL. */
-export function bareSource(work, tag) {
-  const bare = join(tempFolder('kit-source-'), 'kit.git');
-  execFileSync('git', ['clone', '-q', '--bare', '--no-local', '--no-tags', pathToFileURL(work).href, bare]);
-  git(['tag', tag, 'HEAD'], bare);
-  return { bare, url: pathToFileURL(bare).href };
-}
-
-/** A bare repository of the pinned kit tag's files whose only tag is `tag`, and its file URL. */
-export const releaseSource = (tag) => bareSource(kitWorkRepo(), tag);
+/** A bare repository of the pinned kit tag's files whose only tag is `tag`, at the commit of every stand-in of the pinned tag, and its file URL. */
+export const releaseSource = (tag) => bareSource(pinnedKitWork(), tag);
 
 /** A bare repository of the real first kit tag's files (fetched into `.kit/old`) whose only tag is `tag`, and its file URL. */
 export const oldKitSource = (tag) => bareSource(kitFilesRepo(OLD_KIT_ROOT), tag);

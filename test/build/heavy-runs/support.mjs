@@ -1,6 +1,6 @@
 // The specs of a team whose heavy checks run in the cloud, the section of its pull request on it, and a stand-in for the cloud's own command that logs its calls.
 
-import { CLONE, ghCalls, projectWithOrigin, specOf, tempFolder } from '../../support.mjs';
+import { CLONE, ghCalls, pinnedKitSource, projectWithOrigin, specOf, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, writeFileSync } from 'node:fs';
@@ -78,8 +78,8 @@ export function callsOfAws(use) {
   return ghCalls(log).map((line) => line.trim());
 }
 
-/** What `list.mjs` answers for `args` on a new project, its machine's folder `machine`, with the whole text it printed. */
-export function listedWith(args = [], { machine = tempFolder('no-accounts-'), standIn } = {}) {
+/** What `list.mjs` answers for `args` on a new project, its machine's folder `machine` and the owner's kit sent to `standIn`, by default the stand-in of the pinned tag, with the whole text it printed. */
+export function listedWith(args = [], { machine = tempFolder('no-accounts-'), standIn = pinnedKitSource().url } = {}) {
   const { env } = namedKitEnvironment({ ...process.env, AUTOPILOT_RESOURCES_DIR: machine }, { standIn });
   const { repo } = projectWithOrigin();
   const list = join(CLONE, 'setup', 'kit-check', 'settings', 'list.mjs');

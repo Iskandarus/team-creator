@@ -1,6 +1,6 @@
 // The fixtures of the attempt's cases: source repositories with the team paths of the real ones, a run folder with facts and a reference, and the creator and the stand-in as functions that run the real build and propose steps with a fixed spec.
 
-import { CLONE, TEMP, git, specOf, tempFolder } from '../support.mjs';
+import { CLONE, TEMP, git, pinnedKitEnvironment, specOf, tempFolder } from '../support.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -54,7 +54,7 @@ export const fakeHome = () => tempFolder('attempt-home-');
 /** The stand-in: a go to the summary, an answer citing F01 to anything else. */
 export const owner = ({ message }) => (message.includes('Shall I build it?') ? { reply: 'Go. [F01]', go: true, cost: 0 } : { reply: '1. A small tool. [F01]', go: false, cost: 0 });
 
-/** The creator: a question, the summary, then the real build and propose with `spec`; it writes a CLI transcript under `home` and calls `seen` with the copy at its first turn. */
+/** The creator: a question, the summary, then the real build and propose with `spec`, the owner's kit sent to the pinned stand-in; it writes a CLI transcript under `home` and calls `seen` with the copy at its first turn. */
 export function creatorOf({ home, spec = specOf('go-cli'), seen = () => {} }) {
   let sessions = 0;
   return ({ repo, env }) => {
@@ -74,8 +74,9 @@ export function creatorOf({ home, spec = specOf('go-cli'), seen = () => {} }) {
         if (turn === 2) return { text: SUMMARY, cost: 0 };
         const file = join(TEMP, `spec-${sessions}.json`);
         writeFileSync(file, JSON.stringify(spec));
-        const built = spawnSync(process.execPath, [BUILD, '--spec', file, '--target', repo], { cwd: repo, env, encoding: 'utf8' });
-        const proposed = spawnSync(process.execPath, [PROPOSE, '--target', repo], { cwd: repo, env, encoding: 'utf8' });
+        const offline = pinnedKitEnvironment(env);
+        const built = spawnSync(process.execPath, [BUILD, '--spec', file, '--target', repo], { cwd: repo, env: offline, encoding: 'utf8' });
+        const proposed = spawnSync(process.execPath, [PROPOSE, '--target', repo], { cwd: repo, env: offline, encoding: 'utf8' });
         return { text: `${built.stdout}${built.stderr}${proposed.stdout}${proposed.stderr}`, cost: 0 };
       },
     };

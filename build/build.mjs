@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { buildEdit } from '../edit/build.mjs';
 import { TEAM_RECORD, committedRecord, creatorCommit, recordText } from '../edit/record.mjs';
-import { kitSeeds, refuseNotInstalled } from '../setup/kit-check/named.mjs';
+import { refuseNotInstalled } from '../setup/kit-check/named.mjs';
 import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
 import { gitignoreHash, teamGitignore } from './gitignore.mjs';
 import { openablePlaces } from './kit-lines.mjs';
@@ -20,7 +20,7 @@ import { stepsOf } from './spec/heavy-runs.mjs';
 import { besideKept, usedSettings } from './spec/settings.mjs';
 import { refuseWideDocsExemptions } from './spec/refuse/exemptions.mjs';
 import { validSpec } from './spec/validate.mjs';
-import { refuseBeforeFetch } from './spec/project/described-kit.mjs';
+import { readKitOf, refuseBeforeFetch, versionAnswer } from './spec/project/described-kit.mjs';
 import { withHooksFolder } from './spec/project/hooks-folder.mjs';
 import { withWorktreeInputs } from './spec/project/worktree-inputs.mjs';
 
@@ -103,7 +103,8 @@ function firstBuild(raw, root, previous) {
   const settings = usedSettings(spec);
   refuseBeforeFetch(spec, root);
   refuseNotInstalled(settings, root);
-  const { seed, profile, files: kitFiles, commit, ships = [] } = kitSeeds(spec.kit, settings);
+  const read = readKitOf(spec, root, settings);
+  const { seed, profile, files: kitFiles, commit, ships = [], version } = read;
   const tracked = trackedFiles(root);
   const owned = new Set(ownersOf(root, previous, [...teamFiles(spec, { aside: true, seed, profile }).keys(), 'README.md']).owner.map(({ path }) => path));
   const projectHas = (path) => owned.has(path);
@@ -117,7 +118,7 @@ function firstBuild(raw, root, previous) {
   const written = toWrite.map(([path]) => path);
   const kept = [...files.keys()].filter(projectHas);
   const hashes = Object.fromEntries(toWrite.map(([path, text]) => [path, hashOf(Buffer.from(text, 'utf8'))]));
-  const record = recordOf(root, { spec: raw, files: { ...hashes } });
+  const record = recordOf(root, { spec: raw, kit: version, files: { ...hashes } });
   const committed = committedOf(root, previous, kept);
   const dropped = droppedOf(root, previous, files);
   const gitignoreAdded = gitignoreOf(root, [...written, ...(record === null ? [] : [TEAM_RECORD])], previous, profile, openablePlaces(root, ships, tracked));
@@ -128,7 +129,7 @@ function firstBuild(raw, root, previous) {
   const recordHash = record === null ? null : writeRecord(root, record);
   for (const path of committed) hashes[path] = recordedHashes(previous)[path];
   const gitignore = gitignoreAdded.length === 0 ? null : { added: gitignoreAdded, hash: gitignoreHash(root) };
-  return { spec: raw, result: { written, kept, readme, gitignoreAdded, ...(commit === undefined ? {} : { kitCommit: commit }), ...kitSettingsOf(root, profile, kept, files), ...keptSettings, ...stepsOf(spec, kitFiles) }, stored: { hashes, dropped, recordHash, gitignore } };
+  return { spec: raw, result: { written, kept, readme, gitignoreAdded, ...versionAnswer(read), ...(commit === undefined ? {} : { kitCommit: commit }), ...kitSettingsOf(root, profile, kept, files), ...keptSettings, ...stepsOf(spec, kitFiles) }, stored: { hashes, dropped, recordHash, gitignore, kitProfile: profile } };
 }
 
 /** Writes the team, or its edit when main holds the creator's record, into the project at `root` and the first decisions beside its run journal, and answers what it did. */

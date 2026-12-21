@@ -16,6 +16,7 @@ import { keptOf, readReference, stackWordsOf } from './reference.mjs';
 import { scoreTeam } from './score.mjs';
 import { teamOn } from './team.mjs';
 import { creatorTexts } from './texts.mjs';
+import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
 
 const CREATOR = fileURLToPath(new URL('../', import.meta.url));
 export const RUNS = join(CREATOR, 'runs');
@@ -42,13 +43,16 @@ function startCommit(repo, base) {
   return git;
 }
 
-/** The build and the propose steps of the current clone on a new repository holding the `base` files, if any: the team ends on `creator/build-team`. */
+/** `spec` with the owner's kit at the tag the creator pins when it names no kit, so a run is built on the same kit whatever the source has released since, and with no network. */
+export const onPinnedKit = (spec) => (spec?.kit === undefined ? { ...spec, kit: { source: shippedProfile().source, ref: shippedProfile().pin.tag } } : spec);
+
+/** The build and the propose steps of the current clone on a new repository holding the `base` files, if any, the spec on the pinned kit unless it names another: the team ends on `creator/build-team`. */
 export function renderTeam(spec, folder, base = null) {
   const repo = join(folder, 'project');
   mkdirSync(repo, { recursive: true });
   const git = startCommit(repo, base);
   const specFile = join(folder, 'team-spec.json');
-  writeFileSync(specFile, JSON.stringify(spec));
+  writeFileSync(specFile, JSON.stringify(onPinnedKit(spec)));
   const built = spawnSync(process.execPath, [join(CREATOR, 'build', 'build.mjs'), '--spec', specFile, '--target', repo], { cwd: repo, encoding: 'utf8' });
   if (built.status !== 0) throw new Error(`the build refused the recorded spec: ${(built.stdout + built.stderr).trim().split('\n').at(-1)}`);
   spawnSync(process.execPath, [join(CREATOR, 'build', 'propose.mjs'), '--target', repo], { cwd: repo, encoding: 'utf8' });

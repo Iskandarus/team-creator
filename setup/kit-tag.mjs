@@ -5,16 +5,16 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Refusal, git, lines } from '../.kit/kit/scripts/autopilot/kit/git.mjs';
+import { Refusal, git } from '../.kit/kit/scripts/autopilot/kit/git.mjs';
 import { MCP_FILE } from '../.kit/kit/scripts/autopilot/kit/seed/mcp.mjs';
 import { readTag } from '../.kit/kit/scripts/autopilot/kit/source.mjs';
 import { checkKit } from './kit-check/check.mjs';
 import { isOwnersKit, kitStop } from './kit-check/named.mjs';
+import { listedVersions, newerFirst } from './kit-check/version/listed.mjs';
 import { SetupError } from './state.mjs';
 
 export const KIT_SOURCE = 'https://github.com/Iskandarus/autopilot-kit.git';
 
-const VERSION_TAG = /^refs\/tags\/v(\d+(?:\.\d+)*)$/;
 const LOADER = 'scripts/autopilot/config/load.mjs';
 const REFUSED = 3;
 const CHECK = `
@@ -30,20 +30,12 @@ try {
 }
 `;
 
-const newer = (a, b) => {
-  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
-    if ((a[index] ?? 0) !== (b[index] ?? 0)) return (b[index] ?? 0) - (a[index] ?? 0);
-  }
-  return 0;
-};
-
 /** The newest tag of the form v<n> or v<n>.<n> in the source. */
 export function newestTag(source) {
-  const listed = git(['ls-remote', '--tags', source]);
-  if (!listed.ok) throw new SetupError(`the kit source ${source} does not exist or cannot be read`);
-  const versions = lines(listed.stdout).map((line) => line.split('\t')[1]?.match(VERSION_TAG)?.[1]).filter(Boolean).map((version) => version.split('.').map(Number));
-  if (versions.length === 0) throw new SetupError(`the kit source ${source} has no tag of the form v<n>; name the tag with --ref <tag>`);
-  return `v${versions.sort(newer)[0].join('.')}`;
+  const { tags, reason } = listedVersions(source);
+  if (reason !== undefined) throw new SetupError(`the kit source ${source} does not exist or cannot be read`);
+  if (tags.size === 0) throw new SetupError(`the kit source ${source} has no tag of the form v<n>; name the tag with --ref <tag>`);
+  return [...tags.keys()].sort(newerFirst)[0];
 }
 
 function fetchKit(source, tag, folder) {
@@ -88,15 +80,15 @@ function snapshotOf(folder, tag, commit) {
   return bare;
 }
 
-/** Loads `config`, unless null for a kit without the default loader, with the loader of the kit at `tag`, refusing a commit other than `checked` when given, and refuses, naming the field, when it does not load; answers the tag's commit, the paths it `ships`, with `checked` the local `snapshot` that holds exactly that commit at the tag, and `remove`, which takes what it fetched away. */
+/** Loads `config`, unless null for a kit without the default loader, with the loader of the kit at `tag`, refusing a commit other than `checked` when given, and refuses, naming the field, when it does not load; answers the tag's commit, the paths it `ships`, `fetchedFiles`, its files as `{kit, seeds}` with their bytes, with `checked` for a kit other than the owner's the local `snapshot` that holds exactly that commit at the tag, and `remove`, which takes what it fetched away. */
 export function checkTag(source, tag, config, checked) {
   const folder = mkdtempSync(join(tmpdir(), 'creator-kit-'));
   const remove = () => rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
   try {
     const fetched = fetchKit(source, tag, folder);
     if (checked !== undefined && fetched.commit !== checked) throw new SetupError(`${movedKit(source, tag, checked, fetched.commit)}, and nothing was written`);
-    const snapshot = checked === undefined ? undefined : snapshotOf(folder, tag, fetched.commit);
-    const answer = { commit: fetched.commit, ships: shipsOf(fetched), snapshot, remove };
+    const snapshot = checked === undefined || isOwnersKit(source) ? undefined : snapshotOf(folder, tag, fetched.commit);
+    const answer = { commit: fetched.commit, ships: shipsOf(fetched), fetchedFiles: { kit: new Map([...fetched.kit, ...fetched.seeds]), seeds: fetched.seeds }, snapshot, remove };
     if (config === null) return answer;
     const kit = join(folder, 'kit');
     for (const [path, entry] of fetched.kit) {

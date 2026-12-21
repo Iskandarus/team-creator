@@ -40,11 +40,15 @@ export function filesOf(read, { install: { into } }) {
   };
 }
 
-/** The names among `names` the kit of `profile` cannot have whatever its files hold: all of them with a loader of its own, else those that need a capability it lacks. */
-export function lackedByProfile(names, profile) {
+/** The names among `names` the kit of `profile` cannot have whatever its files hold: all of them with a loader of its own, else those that need a capability it lacks, unless the kit's own description lists them among its `listed` settings. */
+export function lackedByProfile(names, profile, listed = []) {
   const kit = kitOf(profile);
-  return KIT_SETTINGS.filter(({ name, needs }) => names.includes(name) && (!kit.own.config || kit.lacks[needs] === true)).map(({ name }) => name);
+  const fields = listed.map(({ field }) => field);
+  return KIT_SETTINGS.filter(({ name, needs }) => names.includes(name) && (!kit.own.config || (kit.lacks[needs] === true && !fields.includes(name)))).map(({ name }) => name);
 }
+
+/** The names among `names` the kit at a version, as `readVersion` gives it, lacks: by its profile and its listed settings, then by its files. */
+export const lackedInVersion = (names, { profile, settings, files }) => inOrder(lackedByProfile(names, profile, settings), notHeld(names, files.entryOf));
 
 /** The paths of the files that show the settings and the clouds in the tree of the kit of `profile`. */
 export const settingFilesOf = ({ install }) => [...SETTING_FILES, ...CLOUD_PATHS].map((path) => kitPath(install.into, path));

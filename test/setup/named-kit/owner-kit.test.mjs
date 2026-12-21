@@ -1,7 +1,8 @@
-import { git, mergedProject, runSetup, specOf } from '../support.mjs';
+import { git, runSetup, specOf } from '../support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { removeTempFolders } from '../../support.mjs';
+import { mergedOn } from '../copied-kit/support.mjs';
 import { fakeKit } from '../kit-check/support.mjs';
 import { LOCK, STATIC_CHECK_LINE, assertNothingWritten, namedSetup, onBranch } from './support.mjs';
 
@@ -24,9 +25,9 @@ const OWNERS = [
 ];
 
 for (const [name, args, source] of OWNERS) {
-  test(`TC-named-kit-setup-04 a spelling of the owner's kit keeps today's path, its newest tag and no check: ${name}`, async () => {
+  test(`TC-named-kit-setup-04 a spelling of the owner's kit keeps today's path, the tag its team is written for and no check: ${name}`, async () => {
     const kit = standInOnce();
-    const project = mergedProject(specOf('go-cli'));
+    const project = mergedOn(specOf('go-cli'), kit.url);
     const fake = namedSetup({ standIn: kit.url });
 
     const result = await runSetup(project.repo, fake.env, args);
@@ -52,7 +53,7 @@ for (const lookalike of LOOKALIKES) {
   test(`TC-named-kit-setup-04 a lookalike of the owner's kit is checked and stops with nothing written: ${lookalike ?? "the stand-in's own file URL"}`, async () => {
     const kit = standInOnce();
     const source = lookalike ?? kit.url;
-    const project = mergedProject(specOf('go-cli'));
+    const project = mergedOn(specOf('go-cli'), kit.url);
     const fake = namedSetup({ standIn: kit.url, also: lookalike ? [lookalike] : [] });
 
     const result = await runSetup(project.repo, fake.env, ['--from', source]);

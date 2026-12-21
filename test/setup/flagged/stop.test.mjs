@@ -10,6 +10,7 @@ import { commandKit, commandProfile, commandSetup, commandSpec, mergedWithEnv, s
 import { COPIED, FROM, TEXTS, TO, intoKit, intoSpec } from '../copied-into/support.mjs';
 import { KIT_FILE, boardSpec } from '../kit-board/support.mjs';
 import { forkKit } from '../kit-check/named-kit.mjs';
+import { mergedOn } from '../copied-kit/support.mjs';
 import { fakeKit } from '../kit-check/support.mjs';
 import { listedTasks } from '../kit-task-list/support.mjs';
 import { assertNothingWritten, droppingBranch, flaggingAfterGh, forkSpec, namedSetup } from '../named-kit/support.mjs';
@@ -150,8 +151,9 @@ test('a file of the kit the owner flags while the setup makes the board stops it
 });
 
 test('the default kit whose branch goes during a second run stops at its flagged file before it is installed again', async () => {
-  const { repo, origin, main } = holding(mergedProject(specOf('go-cli')), { [HOOK]: 'theirs\n' });
-  const fake = namedSetup({ standIn: fakeKit('v10').url });
+  const kit = fakeKit('v10');
+  const { repo, origin, main } = holding(mergedOn(specOf('go-cli'), kit.url), { [HOOK]: 'theirs\n' });
+  const fake = namedSetup({ standIn: kit.url });
   git(['remote', 'remove', 'origin'], repo);
   assert.equal((await runSetup(repo, fake.env)).status, 0);
   git(['remote', 'add', 'origin', origin], repo);

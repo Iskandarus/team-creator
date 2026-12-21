@@ -13,11 +13,12 @@ import { valuesIn } from '../build/render/kit/config/values.mjs';
 import { pinnedSeed } from '../build/render/kit/seeds.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { profileIn } from '../build/spec/kit/kit.mjs';
-import { refuseBeforeFetch } from '../build/spec/project/described-kit.mjs';
+import { readKitOf, refuseBeforeFetch, versionAnswer } from '../build/spec/project/described-kit.mjs';
 import { stepsOf } from '../build/spec/heavy-runs.mjs';
 import { besideKept, usedSettings } from '../build/spec/settings.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
-import { kitSeeds, refuseNotInstalled } from '../setup/kit-check/named.mjs';
+import { refuseNotInstalled } from '../setup/kit-check/named.mjs';
+import { earlierKit, editVersion } from './kit/version.mjs';
 import { fieldsToSet, fileDiff, sectionsNotApplied } from './compare.mjs';
 import { EDIT_BRANCH, TEAM_RECORD, creatorCommit, openBranches, openMessage, recordText, refuseAnotherKit, refuseMovedCopy, sameRecord } from './record.mjs';
 import { EDIT_REASONS, teamState } from './state.mjs';
@@ -65,10 +66,13 @@ const orPinned = (seed) => (path) => {
   }
 };
 
-/** The files as the creator wrote them from the recorded spec, on the kit that spec names, or null when it no longer fits. */
-function earlierFiles(record, seed) {
+/** Whether the edit writes the team for another version of its kit than the one `record` names, or names one for a record that holds none. */
+const movesKit = ({ kit: recorded }, { version }) => version !== undefined && (recorded === null || recorded.source !== version.source || recorded.tag !== version.tag);
+
+/** The files as the creator wrote them from the recorded spec, on the version of the kit the record names, `earlier` as `earlierKit` gives it, or on the kit that spec names; null when they no longer fit. */
+function earlierFiles(record, seed, earlier) {
   try {
-    return teamFiles(validSpec(record.spec), { aside: typeof record.files[LANGUAGE_ASIDE] === 'string', seed: orPinned(seed), profile: profileIn(record.spec) });
+    return teamFiles(validSpec(record.spec), { aside: typeof record.files[LANGUAGE_ASIDE] === 'string', seed: orPinned(earlier?.seed ?? seed), profile: earlier?.profile ?? profileIn(record.spec) });
   } catch {
     return null;
   }
@@ -147,8 +151,10 @@ export function buildEdit({ raw, root, record, previous }) {
   const settings = usedSettings(answered);
   refuseBeforeFetch(answered, root);
   refuseNotInstalled(settings, root);
-  const { seed, profile, files: kitFiles, commit } = kitSeeds(answered.kit, settings);
-  const earlier = earlierFiles(record, seed);
+  const version = editVersion(root, record, answered.kit);
+  const read = readKitOf(answered, root, settings, version);
+  const { seed, profile, files: kitFiles, commit } = read;
+  const earlier = earlierFiles(record, seed, earlierKit(record, read));
   const built = withBoardOnMain(raw, boardOnMain(root, profile, record, earlier));
   const spec = validSpec(built);
   const files = teamFiles(spec, { aside: keepsOwnClaude(root, record), seed, profile });
@@ -165,8 +171,8 @@ export function buildEdit({ raw, root, record, previous }) {
   } finally {
     rmSync(proposed, { recursive: true, force: true, maxRetries: 3 });
   }
-  const unchanged = sameRecord(record, { spec: built, files: done.recorded });
-  const text = unchanged ? record.text : recordText({ creator: creatorCommit(), spec: built, files: done.recorded });
+  const unchanged = sameRecord(record, { kit: read.version, spec: built, files: done.recorded });
+  const text = unchanged ? record.text : recordText({ creator: creatorCommit(), kit: read.version, spec: built, files: done.recorded });
   const linked = hasLinkedAncestor(root, TEAM_RECORD);
   applyEdit(root, files, done);
   if (!linked) writeFile(root, TEAM_RECORD, text);
@@ -176,7 +182,7 @@ export function buildEdit({ raw, root, record, previous }) {
   const keptSettings = written.includes(CONFIG_FILE) ? {} : besideKept(spec, existsSync(join(root, CONFIG_FILE)) ? readFileSync(join(root, CONFIG_FILE), 'utf8') : '');
   return {
     spec: built,
-    result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body', ...described, ...keptSettings, ...stepsOf(spec, kitFiles) },
-    stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base },
+    result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body', ...versionAnswer(read), ...(movesKit(record, read) ? { kitMoved: true } : {}), ...described, ...keptSettings, ...stepsOf(spec, kitFiles) },
+    stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base, kitProfile: profile },
   };
 }

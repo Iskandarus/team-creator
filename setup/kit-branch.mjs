@@ -17,6 +17,7 @@ import { copyKit, lockOfCopy } from './install/copy.mjs';
 import { flaggedAmong, refuseFlagged, refuseFlaggedWritten, writtenPaths } from './install/flagged-paths.mjs';
 import { installByManifest } from './install/manifest/installer.mjs';
 import { offMachine } from './install/manifest/machine.mjs';
+import { refuseShippedAgents } from './install/manifest/own-installer.mjs';
 import { mustNotBeIgnored, pathsOnDisk } from './install/manifest/paths.mjs';
 import { bodyOf, kitCommit, titleOf } from './install/texts.mjs';
 import { withShipped } from './kit-tag.mjs';
@@ -228,6 +229,7 @@ export async function proposeKit({ root, base, raw, target, record, guide, regis
   else {
     const shipped = target.installs === false && isOwnersKit(target.source) ? withShipped(target) : target;
     try {
+      refuseShippedAgents(root, shipped);
       await makeBranch(root, base, raw, shipped, record, say);
     } finally {
       if (shipped !== target) shipped.remove();

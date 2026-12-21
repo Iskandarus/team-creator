@@ -53,14 +53,14 @@ function answerOf(result, tag) {
   return { code: result.status ?? 1, out, err: own !== -1 ? err.slice(own) : [`the kit's installer of ${tag} ${result.error ? `could not start: ${result.error.message}` : `exited with ${result.status ?? result.signal}: ${err.at(-1) ?? 'no line'}`}`] };
 }
 
-/** Runs the installer of the owner's kit of `target`, `{source, tag, installer, ships}`, in the project at `root`; answers its exit code and lines, `written`, what it left at each file of the team's places and the personal ones it created or changed, and `mustLeaveTeam`, which stops at any of those but the agent files the version ships it created with the kit's bytes; `undo.putBack` gets the call that puts the others it changed outside git back as they were. */
+/** Runs the installer of the owner's kit of `target`, `{source, tag, installer, ships}`, in the project at `root`; answers its exit code and lines, `written`, what it left at each file of the team's places and the personal ones it created or changed, and `mustLeaveTeam`, which stops at any of those but the agent files the version ships it created with the kit's bytes where the creator's record lists none; `undo.putBack` gets the call that puts the others it changed outside git back as they were. */
 export function runOwnInstaller(root, { source, tag, installer, ships }, undo) {
   const held = holdFiles(root, guardedFiles(root));
   const result = spawnSync(process.execPath, [realpathSync(installer), 'install', '--from', source, '--ref', tag], { cwd: root, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 28 });
   const paths = heldPaths(held, guardedFiles(root));
   const written = new Map(paths.map((path) => [path, contentAt(root, path)]).filter(([path, content]) => !sameContent(held.bytes.get(path) ?? null, content)));
   const agents = new Set(agentsOf(ships));
-  const shipped = (path) => agents.has(path) && (held.bytes.get(path) ?? null) === null && Buffer.isBuffer(written.get(path)) && hasHash(written.get(path), ships.hashes.get(path));
+  const shipped = (path) => agents.has(path) && !held.record.has(path) && (held.bytes.get(path) ?? null) === null && Buffer.isBuffer(written.get(path)) && hasHash(written.get(path), ships.hashes.get(path));
   const tracked = new Set(trackedFiles(root));
   undo.putBack = () => heldBack(root, held, [...written.keys()].filter((path) => !tracked.has(path) && !shipped(path)), { secure: (path, had, mode) => undo.copies.secure(path, had, mode) });
   const mustLeaveTeam = () => mustLeaveHeld(root, `of ${tag}`, held, paths.filter((path) => !shipped(path)), { changed: [] });

@@ -15,7 +15,8 @@ import { SpecError } from '../build/spec/fields.mjs';
 import { profileIn } from '../build/spec/kit/kit.mjs';
 import { readKitOf, refuseBeforeFetch, versionAnswer } from '../build/spec/project/described-kit.mjs';
 import { stepsOf } from '../build/spec/heavy-runs.mjs';
-import { besideKept, usedSettings } from '../build/spec/settings.mjs';
+import { answeredFields, refuseOtherSettings } from '../build/spec/kit/other-settings.mjs';
+import { besideKept, usedSettings, withOwnValues } from '../build/spec/settings.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { refuseNotInstalled } from '../setup/kit-check/named.mjs';
 import { earlierKit, editVersion } from './kit/version.mjs';
@@ -72,7 +73,8 @@ const movesKit = ({ kit: recorded }, { version }) => version !== undefined && (r
 /** The files as the creator wrote them from the recorded spec, on the version of the kit the record names, `earlier` as `earlierKit` gives it, or on the kit that spec names; null when they no longer fit. */
 function earlierFiles(record, seed, earlier) {
   try {
-    return teamFiles(validSpec(record.spec), { aside: typeof record.files[LANGUAGE_ASIDE] === 'string', seed: orPinned(earlier?.seed ?? seed), profile: earlier?.profile ?? profileIn(record.spec) });
+    const spec = validSpec(record.spec);
+    return teamFiles(earlier ? withOwnValues(spec, earlier) : spec, { aside: typeof record.files[LANGUAGE_ASIDE] === 'string', seed: orPinned(earlier?.seed ?? seed), profile: earlier?.profile ?? profileIn(record.spec) });
   } catch {
     return null;
   }
@@ -153,10 +155,11 @@ export function buildEdit({ raw, root, record, previous }) {
   refuseNotInstalled(settings, root);
   const version = editVersion(root, record, answered.kit);
   const read = readKitOf(answered, root, settings, version);
+  refuseOtherSettings(answered, read, root, answeredFields(record.spec));
   const { seed, profile, files: kitFiles, commit } = read;
   const earlier = earlierFiles(record, seed, earlierKit(record, read));
   const built = withBoardOnMain(raw, boardOnMain(root, profile, record, earlier));
-  const spec = validSpec(built);
+  const spec = withOwnValues(validSpec(built), read);
   const files = teamFiles(spec, { aside: keepsOwnClaude(root, record), seed, profile });
   const states = teamState(root, record.files, [...new Set([...files.keys(), ...Object.keys(record.files)])], previous);
   const writes = [...files.keys()].filter((path) => ['new', 'unchanged'].includes(states.get(path).state));
@@ -183,6 +186,6 @@ export function buildEdit({ raw, root, record, previous }) {
   return {
     spec: built,
     result: { mode: 'edit', branch: EDIT_BRANCH, written, kept: done.kept, removed, deleted, droppedRoles: droppedRoles.map(({ name }) => name), readme: 'body', ...versionAnswer(read), ...(movesKit(record, read) ? { kitMoved: true } : {}), ...described, ...keptSettings, ...stepsOf(spec, kitFiles) },
-    stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base, kitProfile: profile },
+    stored: { hashes, edited, droppedRoles, recordHash: linked ? null : hashOf(Buffer.from(text, 'utf8')), base, kitProfile: profile, kitOwnValues: spec.ownValues },
   };
 }

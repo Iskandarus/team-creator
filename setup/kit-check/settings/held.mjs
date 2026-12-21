@@ -77,3 +77,15 @@ export function lackedByInstalled(names, root) {
   if (names.length === 0 || headBytes(root, LOCK_FILE) === null) return [];
   return notHeld(names, (path) => ({ bytes: headBytes(root, path) }));
 }
+
+function heldOnHead(root, item) {
+  if (item.kind === 'folder') return true;
+  const bytes = headBytes(root, item.path);
+  return bytes !== null && (item.name === undefined || holdsInside({ bytes }, item));
+}
+
+/** The fields of the `described` settings of a kit's own description whose items the kit installed in the project at `root` does not hold, read from the commit HEAD; none when HEAD holds no lock of a kit. */
+export function describedNotInstalled(described, root) {
+  if (described.length === 0 || headBytes(root, LOCK_FILE) === null) return [];
+  return described.filter(({ held }) => !held.every((item) => heldOnHead(root, item))).map(({ field }) => field);
+}

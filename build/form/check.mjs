@@ -1,4 +1,4 @@
-// The kit's form check over the files of a branch and its result in one line; a configuration that names no board yet is read by the check with the stand-in number.
+// The kit's form check over the files of a branch and its result in one line; a configuration that names no board yet is read by the check with the stand-in number, and one that holds settings only the kit's own description names is read without them.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { BOARD_TO_COME, withBoard } from '../render/config.mjs';
 import { kitOf } from '../render/kit/value.mjs';
+import { withoutFields } from '../spec/kit/other-settings.mjs';
 import { errorLine, withoutMachinePaths } from './reason.mjs';
 
 const FORM_CHECK = fileURLToPath(new URL('../../.kit/kit/scripts/check-repo-form.mjs', import.meta.url));
@@ -19,23 +20,26 @@ const CHECK_TO_COME = "not checked: the kit's own check runs once it is installe
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The configuration text with the stand-in board added before its closing brace; null when it names a board or is no JSON object. */
-export function standInText(text) {
+/** The configuration text without the dotted fields `leaveOut` and with the stand-in board added before its closing brace; null when it names a board and none of those fields, or is no JSON object. */
+export function standInText(text, leaveOut = []) {
   let raw;
   try {
     raw = JSON.parse(text);
   } catch {
     return null;
   }
-  if (!isObject(raw) || !(raw.project === undefined || isObject(raw.project)) || raw.project?.number !== undefined) return null;
-  const end = text.lastIndexOf('}');
-  const project = `"project":${JSON.stringify(withBoard(raw, BOARD_TO_COME).project)}`;
-  return `${text.slice(0, end)}${Object.keys(raw).length === 0 ? '' : ','}${project}${text.slice(end)}`;
+  if (!isObject(raw) || !(raw.project === undefined || isObject(raw.project))) return null;
+  const kept = withoutFields(raw, leaveOut);
+  const read = kept === raw ? text : `${JSON.stringify(kept, null, 2)}\n`;
+  if (kept.project?.number !== undefined) return kept === raw ? null : read;
+  const end = read.lastIndexOf('}');
+  const project = `"project":${JSON.stringify(withBoard(kept, BOARD_TO_COME).project)}`;
+  return `${read.slice(0, end)}${Object.keys(kept).length === 0 ? '' : ','}${project}${read.slice(end)}`;
 }
 
-function standInOf(root) {
+function standInOf(root, leaveOut) {
   const file = join(root, CONFIG);
-  return existsSync(file) ? standInText(readFileSync(file, 'utf8')) : null;
+  return existsSync(file) ? standInText(readFileSync(file, 'utf8'), leaveOut) : null;
 }
 
 function runCheck(root, standIn) {
@@ -53,11 +57,11 @@ function runCheck(root, standIn) {
 
 const linesOf = (text) => (text ?? '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
-/** `clean`, the check's FAILED line with what it means for the team, or `it did not run: ` and the check's error line with no path of the machine; `not checked: ` and why for a `profile` whose kit has no form check or one of its own, which is never run. */
-export function formCheck(root, profile = shippedProfile()) {
+/** `clean`, the check's FAILED line with what it means for the team, or `it did not run: ` and the check's error line with no path of the machine; `not checked: ` and why for a `profile` whose kit has no form check or one of its own, which is never run; the fields `leaveOut` of the configuration are not shown to the check. */
+export function formCheck(root, profile = shippedProfile(), leaveOut = []) {
   const kit = kitOf(profile);
   if (!kit.own.form) return kit.lacks.formCheck ? NO_CHECK : CHECK_TO_COME;
-  const result = runCheck(root, standInOf(root));
+  const result = runCheck(root, standInOf(root, leaveOut));
   if (result.status === 0) return 'clean';
   const findings = linesOf(result.stdout).find((line) => line.startsWith('FAILED'));
   if (findings !== undefined) return `${findings} ${FINDINGS_SUFFIX}`;

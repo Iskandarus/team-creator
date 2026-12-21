@@ -7,6 +7,7 @@ import { Refusal, proposeOnBranch } from '../build/branch.mjs';
 import { changedPaths, git, ignoredNames } from '../build/git.mjs';
 import { OWNER_REASONS, hashOf, holdsSomething } from '../build/ownership.mjs';
 import { editCommits } from '../build/render/kit/commits.mjs';
+import { answeredFields } from '../build/spec/kit/other-settings.mjs';
 import { builtProfile } from '../build/spec/kit/kit.mjs';
 import { editBody, leftOutMessage } from './body.mjs';
 import { EDIT_BRANCH, TEAM_RECORD, openBranches, openMessage } from './record.mjs';
@@ -58,5 +59,5 @@ export function proposeEdit(root, base, build, spec) {
   if (changed.length === 0) return { ok: true, nothingToPropose: true, message: leftOutMessage(build) ?? ALREADY_WRITTEN };
   const profile = builtProfile(spec, build);
   const paths = changed.map(({ path }) => path);
-  return proposeOnBranch(root, { base, branch: EDIT_BRANCH, paths, groups: editCommits(profile, build.deleted ?? [], paths), title: TITLE, bodyOf: (form) => editBody({ spec, build, form, profile }), profile });
+  return proposeOnBranch(root, { base, branch: EDIT_BRANCH, paths, groups: editCommits(profile, build.deleted ?? [], paths), title: TITLE, bodyOf: (form) => editBody({ spec, build, form, profile }), profile, leaveOut: answeredFields(spec) });
 }

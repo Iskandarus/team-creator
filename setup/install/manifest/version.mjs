@@ -1,4 +1,4 @@
-// The version of a kit named by its tag that the setup installs: the one the team's record names, at the commit the team was written for, or another one the spec or --from and --ref name, taken only when it holds everything the recorded version's description names; a kit of another source is checked statically first, and the loader of the version checks the configuration before anything is written.
+// The version of a kit named by its tag that the setup installs: the one the team's record names, at the commit the team was written for, or another one the spec or --from and --ref name, taken only when it holds everything the recorded version's description names at the commit the team was written for; a kit of another source is checked statically first, and the loader of the version checks the configuration before anything is written.
 
 import { SpecError } from '../../../build/spec/fields.mjs';
 import { committedRecord } from '../../../edit/record.mjs';
@@ -21,17 +21,20 @@ function asSetup(read) {
 /** The version of the kit the team on main was written for, as its record names it, or null for a record from before versions were kept. */
 export const recordedVersion = (root) => asSetup(() => committedRecord(root)?.kit ?? null);
 
+const movedStop = ({ source, tag }, checked, now) => new SetupError(`${movedKit(source, tag, checked, now)}, and nothing was written`);
+
 /** The commit the static check of a kit of another source passed at its tag, by the description it carries or the fixed contract, which must be `recorded` when that is given; the owner's kit is not checked and keeps `recorded`. */
 function checkedAt({ source, tag }, recorded) {
   if (isOwnersKit(source)) return recorded;
   const { commit } = asSetup(() => readVersion({ source, tag }));
-  if (recorded !== undefined && commit !== recorded) throw new SetupError(`${movedKit(source, tag, recorded, commit)}, and nothing was written`);
+  if (recorded !== undefined && commit !== recorded) throw movedStop({ source, tag }, recorded, commit);
   return commit;
 }
 
-/** What `files`, a kit the setup fetched as `{kit, seeds}`, does not hold of the description of the version `recorded`. */
+/** What `files`, a kit the setup fetched as `{kit, seeds}`, does not hold of the description of the version `recorded`, which stops when its tag left the commit the team was written for. */
 function notHeld(recorded, files) {
-  const { profile, settings } = asSetup(() => readVersion(recorded, recorded.commit));
+  const { profile, settings, commit } = asSetup(() => readVersion(recorded, recorded.commit));
+  if (recorded.commit !== undefined && commit !== recorded.commit) throw movedStop(recorded, recorded.commit, commit);
   return missingOf(placesOf(profile, settings), files);
 }
 

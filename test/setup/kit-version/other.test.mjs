@@ -62,3 +62,19 @@ test('TC-kit-describes-itself-06 a setup whose recorded version moved since the 
   assert.equal(result.stderr, `the kit at v15 of ${OWNERS_KIT} moved after its check (checked ${checked}, now ${team.kit.commits.v15}), and nothing was written\n`);
   assertNothingWritten(project, fake);
 });
+
+test('a setup asked for another version stops with nothing written when the recorded version moved since the build: --ref v16', async () => {
+  const team = teamOnVersion();
+  addVersion(team.kit, 'v16', relayTree());
+  const project = copyOf(team);
+  const checked = team.kit.commits.v15;
+  addVersion(team.kit, 'v15', describedTree(versionDescription((own) => own.beyond.push({ ...own.beyond[0], name: 'Hosted again' }))));
+  const fake = namedSetup({ standIn: team.kit.url });
+
+  const result = await runSetup(project.repo, fake.env, ['--ref', 'v16']);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.equal(result.stdout, '');
+  assert.equal(result.stderr, `the kit at v15 of ${OWNERS_KIT} moved after its check (checked ${checked}, now ${team.kit.commits.v15}), and nothing was written\n`);
+  assertNothingWritten(project, fake);
+});

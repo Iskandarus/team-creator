@@ -15,7 +15,13 @@ So when the configuration on disk parses and names no number, the check runs wit
 - A copy of the branch's tree for the check was not taken: a new team is often built on a large project, and a copy of every tracked file on every proposal costs more than one file read through a hook. Running the check against the project's git with a copied work tree would also leave git commands of a later kit able to write the project's index.
 - The hook depends on the check reading the configuration through `readFileSync` of `node:fs`. A kit that reads it another way makes the check stop on the missing number again, and the propose tests of a team with no board fail on the new pin.
 
-A configuration that names a board, one that is not JSON, and a missing one go to the check as they are.
+## A setting only the kit describes
+
+A configuration may hold the answer on a setting that only the kit's own description lists, such as `pace`, which the pinned loader does not know and refuses with exit code 2. The proposal gives the check the fields its spec holds under `otherSettings`, and the stand-in is then the configuration without them, a part they leave empty taken out too, written again as two-space JSON, with the stand-in board added as above when it names none. A configuration that holds none of those fields keeps the stand-in above.
+
+Known limit: the check's own scan of the file then reads the stand-in too, so it does not see the values of those fields; each is one of the kit's choices or a number, and the kit's own check reads them once it is installed.
+
+A configuration that names a board and none of those fields, one that is not JSON, and a missing one go to the check as they are.
 
 ## The result line
 

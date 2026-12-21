@@ -33,7 +33,7 @@ for (const [example, path] of [['a team agent changed', '.claude/agents/reviewer
   });
 }
 
-test("the version's own installer that changes a personal file of Claude Code has the install undone and the owner's bytes put back", async () => {
+test("TC-kit-agent-file-07 the version's own installer that changes a personal file of Claude Code has the install undone and the owner's bytes put back", async () => {
   const { kit, on16 } = teams();
   const project = copyOf(on16);
   const local = join(project.repo, '.claude', 'settings.local.json');

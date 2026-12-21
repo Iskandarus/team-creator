@@ -32,13 +32,23 @@ const LINK = 'link ';
 /** The target of a link as git keeps it, with forward slashes on Windows, where the system reads one with backslashes. */
 const asGitKeeps = (target) => (process.platform === 'win32' ? target.replaceAll('\\', '/') : target);
 
-/** Whether what lies at `path` of `root` is byte for byte what git writes there from the index, its line ends and filters applied, or a link to where the index has it lead. */
+/** Whether git itself sees at `path` of `root` the link its index holds there, with no flag that would hide a change, unchanged on disk: git for Windows sees a junction as a folder, and the entry as gone. */
+function linkForGit(root, path) {
+  const entries = tryGit(['--literal-pathspecs', 'ls-files', '-v', '-s', '-z', '--', path], root);
+  if (!entries.ok) return false;
+  const listed = entries.raw.split('\0').filter(Boolean);
+  if (listed.length !== 1 || !listed[0].startsWith('H 120000 ') || !listed[0].endsWith(`\t${path}`)) return false;
+  const status = tryGit(['--literal-pathspecs', 'status', '--porcelain=v1', '-z', '--untracked-files=no', '--no-renames', '--', path], root);
+  return status.ok && status.raw.split('\0').filter(Boolean).every((entry) => entry[1] === ' ');
+}
+
+/** Whether what lies at `path` of `root` is byte for byte what git writes there from the index, its line ends and filters applied, or a link to where the index has it lead that git itself sees unchanged. */
 export function fromGit(root, path) {
   const written = gitBytes(['cat-file', '--filters', `:0:${path}`], root);
   if (written === null) return false;
   const now = contentAt(root, path);
   if (Buffer.isBuffer(now)) return now.equals(written);
-  return typeof now === 'string' && now.startsWith(LINK) && asGitKeeps(now.slice(LINK.length)) === written.toString('utf8');
+  return typeof now === 'string' && now.startsWith(LINK) && asGitKeeps(now.slice(LINK.length)) === written.toString('utf8') && linkForGit(root, path);
 }
 
 /** Makes git tell by their bytes whether the tracked files of `root` it sees differ are changed, where it goes by the size it noted when it wrote one, so that line ends it converts itself are no change; the entries are fed as git listed them, so a name that is not UTF-8 stays whole. Answers whether git did. */

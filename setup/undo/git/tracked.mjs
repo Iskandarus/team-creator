@@ -17,7 +17,7 @@ function inTheWay(root, path) {
   return undefined;
 }
 
-/** Whether git can write the tracked `path` of `root` with nothing lost: what lies there is kept, and so is a file where its folder was, or it is a submodule, which git leaves, or a folder with no file in it, or a link the index holds as a link to where it leads, which git writes as a link; never where another link stands, since git would write through it. */
+/** Whether git can write the tracked `path` of `root` with nothing lost: what lies there is kept, and so is a file where its folder was, or it is a submodule, which git leaves, or a folder with no file in it, or a link the index holds as a link to where it leads that git itself sees unchanged, which git writes as a link; never where another link stands, since git would write through it. */
 function canWrite(root, path, { submodule, isKits, copies }) {
   const blocking = inTheWay(root, path);
   if (blocking !== undefined) return kindAt(join(root, blocking)) === 'file' && (isKits(blocking) || copies.found.copy(blocking));

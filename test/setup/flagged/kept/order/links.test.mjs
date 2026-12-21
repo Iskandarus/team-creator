@@ -2,7 +2,7 @@ import { filesUnder, git, removeTempFolders, tempFolder } from '../../../../supp
 import { STOPPED, commitAll, locking, scripted, stoppedAfter } from './support.mjs';
 import { MINE, NO_LINKS, foundIn, noFound, wholeKit } from '../support.mjs';
 import assert from 'node:assert/strict';
-import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { installByCommand } from '../../../../../setup/install/command/installer.mjs';
@@ -11,7 +11,7 @@ import { SETUP_BRANCH, backToBase } from '../../../../../setup/kit-branch.mjs';
 import { GO, installing, repoHolding, textAt, writeFiles } from '../../../command-kit/instructions/support.mjs';
 import { commandSpec, mergedWithEnv } from '../../../command-kit/support.mjs';
 import { lines, runSetup } from '../../../support.mjs';
-import { NOTES, headOf, holding } from '../../support.mjs';
+import { NOTES, REMOVED, headOf, holding } from '../../support.mjs';
 
 after(removeTempFolders);
 
@@ -47,6 +47,16 @@ const THROUGH_OWNERS = process.platform === 'win32' ? false : 'only Windows has 
 
 /** Two links of the kit in `repo` by path to target: one to `docs` by a relative path with a separator, one by its absolute path. */
 const nearAndFar = (repo) => ({ 'kit/near': '../docs', 'kit/far': join(repo, 'docs') });
+
+/** Commits in `repo`, on the branch it is on, `kit/far` as git holds a link to the absolute `target`, with forward slashes as git for Windows keeps one, and has git write it as this clone does: a plain file where links are off. */
+function farLinkCommitted(repo, target) {
+  const held = join(repo, '..', 'far-target');
+  writeFileSync(held, target.replaceAll('\\', '/'));
+  git(['update-index', '--add', '--cacheinfo', `120000,${git(['hash-object', '-w', '--no-filters', '--', held], repo)},kit/far`], repo);
+  git(['checkout', '--', 'kit/far'], repo);
+  commitAll(repo, 'Link a far folder');
+  assert.match(git(['ls-files', '-s', '--', 'kit/far'], repo), /^120000 /);
+}
 
 /** Makes `shared` of `repo` a junction to the folder `shared` and commits the files main reaches through it. */
 function sharedThrough(repo, shared) {
@@ -159,6 +169,35 @@ test('a setup that went through switches back past the links its kit committed a
 
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual([headOf(repo), textAt(repo, NOTES), git(['ls-tree', '--format=%(objectmode) %(path)', 'creator/setup-kit', '--', 'kit/'], repo)], ['main', '# Notes\n', '120000 kit/far\n120000 kit/near']);
+});
+
+test('a link main holds to an absolute folder, which a junction to the same folder took the place of while the setup ran, is moved out of the way before git writes, and the folder stays whole', { skip: THROUGH_OWNERS }, async () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n']]));
+  const elsewhere = elsewhereHolding(PRECIOUS);
+  farLinkCommitted(repo, elsewhere);
+  const kit = scripted(repo, `import { rmSync, symlinkSync } from 'node:fs';\nrmSync('kit/far');\nsymlinkSync(${JSON.stringify(elsewhere)}, 'kit/far', 'junction');\nprocess.exit(3);\n`);
+
+  const stop = await stoppedAfter(repo, (undo) => installByCommand(repo, kit, undo, () => {}));
+
+  assert.deepEqual(contentsOf(elsewhere), PRECIOUS);
+  const folder = foundIn(repo);
+  assert.deepEqual([stop.message, stop.listed], [`the kit's installer ${kit.run} exited with 3: no reason given${REMOVED}`, [ASIDE('kit/far', folder)]]);
+  assertLinkTo(folder, 'kit/far', elsewhere);
+  assert.deepEqual([headOf(repo), git(['status', '--porcelain', '--untracked-files=all'], repo)], ['main', '']);
+});
+
+test('a setup that went through does not switch back through a junction that stands where its commit holds a link to the same absolute folder', { skip: THROUGH_OWNERS }, () => {
+  const repo = repoHolding(new Map([['README.md', 'r\n']]));
+  const elsewhere = elsewhereHolding(PRECIOUS);
+  const before = pathsOnDisk(repo);
+  git(['switch', '-q', '-c', SETUP_BRANCH], repo);
+  farLinkCommitted(repo, elsewhere);
+  linkInPlace(repo, 'kit/far', elsewhere);
+
+  assert.deepEqual(backToBase(repo, 'main', before.links), { step: 'switch back to main, which would write through the link kit/far; the owner removes it before switching', listed: [] });
+
+  assertLinkTo(repo, 'kit/far', elsewhere);
+  assert.deepEqual([headOf(repo), contentsOf(elsewhere)], [SETUP_BRANCH, PRECIOUS]);
 });
 
 test('a junction the project had before the setup, which main runs through, stays when the setup is undone, and the file of the kit written through it goes with the switch', { skip: THROUGH_OWNERS }, async () => {

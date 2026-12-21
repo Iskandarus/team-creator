@@ -65,7 +65,7 @@ export function ownersBack(root, owners, stood) {
 /** The step that names the links `missing` ownersBack could not put back, as `named` puts them in words. */
 export const ownersMissing = (missing, named) => `put back ${missing.length === 1 ? 'the link' : 'the links'} ${named}, which the project had before the setup`;
 
-/** Whether the index of `root` holds `link` as a link to where it leads, which git writes and removes as a link. */
+/** Whether the index of `root` holds `link` as a link to where it leads and git itself sees it unchanged, so that git writes and removes it as a link. */
 function gitsOwn(root, link) {
   const entry = tryGit(['--literal-pathspecs', 'ls-files', '-s', '-z', '--', link], root);
   return entry.ok && entry.raw.startsWith('120000 ') && fromGit(root, link);

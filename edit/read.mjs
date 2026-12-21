@@ -82,15 +82,15 @@ function kitVersionOf(root, record, kitLock) {
   return { recorded: record?.kit?.tag ?? null, installed };
 }
 
-/** What the project at `root` holds of a team, read from its files and the creator's record on HEAD. */
+/** What the project at `root` holds of a team, read from its files and the creator's record on HEAD; a file of the kit's lock is the team's only where the record lists it. */
 export function readTeam(root) {
   const record = committedRecord(root);
   const files = record?.files ?? {};
   const tracked = trackedFiles(root);
-  const paths = [...new Set([...Object.keys(files), ...tracked.filter(isTeamPath)])].sort();
+  const kit = readJson(join(root, LOCK_FILE))?.files ?? {};
+  const paths = [...new Set([...Object.keys(files), ...tracked.filter((path) => isTeamPath(path) && !Object.hasOwn(kit, path))])].sort();
   const states = teamState(root, files, paths, readJson(join(gitCommonDir(root), BUILD_RESULT)));
   const { roles, testers } = membersOf(root, record?.spec);
-  const kit = readJson(join(root, LOCK_FILE))?.files ?? {};
   const kitLock = kitLockOf(tracked.includes(LOCK_FILE) ? readText(join(root, LOCK_FILE)) : null);
   const kits = installedKits(headPaths(root));
   const others = new Set([...paths, TEAM_RECORD, LOCK_FILE, ...Object.keys(kit), ...kits.flatMap(({ marks }) => kitFilesOf(marks, tracked))]);

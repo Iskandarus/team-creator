@@ -11,6 +11,11 @@ import { DescriptionError } from '../profile/carried/description.mjs';
 import { startingText } from '../profile/carried/places.mjs';
 import { isOwnersKit, shippedProfile } from '../profile/shipped.mjs';
 import { PINNED_FILES, filesOf as cloudFilesOf, settingFilesOf } from '../settings/held.mjs';
+import { textUnder } from '../settings/clouds.mjs';
+import { isTeamsField } from '../settings/table.mjs';
+import { projectPath } from '../profile/project/into.mjs';
+
+const RUN_ON = 'checks.runOn';
 import { ownDescriptionStop, lacksStop, unreadStop } from './stops.mjs';
 
 /** Whether `{source, tag}` is the owner's kit at the tag the creator pins, which is read from its own copy. */
@@ -59,6 +64,18 @@ function fromOpened(opened) {
   return describeOpened(opened, settingFilesOf);
 }
 
+/** The settings of the description `read` gives that the owner may be asked about, and its places left out with those on a field the team's own answers fill. */
+function askedOf({ settings = [], leftOut = [], placeOf }) {
+  const onTeamFields = settings.flatMap(({ field }, index) => (isTeamsField(field) ? [placeOf(`settings[${index}]`)] : []));
+  return { settings: settings.filter(({ field }) => !isTeamsField(field)), leftOut: [...leftOut, ...onTeamFields] };
+}
+
+/** The clouds the description's setting of where the checks run names, each with its page as a path of the project and the text of its section in `files`, a map of a path of the kit to its entry. */
+function describedClouds(settings, files, { install: { into } }) {
+  const clouds = settings.find(({ field }) => field === RUN_ON)?.clouds ?? [];
+  return clouds.map(({ name, file, section }) => ({ name, steps: textUnder(files.get(file), section), file: projectPath(into, file) }));
+}
+
 /** The pinned copy of the owner's kit, at the commit the source listed for its tag when it was asked. */
 const pinnedVersion = (named, commit) => ({ ...named, ...(commit === undefined ? {} : { commit }), by: 'pinned', profile: shippedProfile(), settings: [], leftOut: [], seed: pinnedSeed, files: PINNED_FILES, ships: pinnedPaths() });
 
@@ -75,15 +92,16 @@ export function readVersion(named, commit) {
   if (read.missing !== undefined && read.by === 'kit') throw new SpecError(ownDescriptionStop(named, { missing: read.missing }));
   if (read.missing !== undefined) throw new SpecError(lacksStop(named, read.missing));
   const profile = read.by === 'shipped' ? withWholeSeeds(read.profile) : read.profile;
+  const { settings, leftOut } = askedOf(read);
   return {
     ...named,
     commit: read.commit,
     by: read.by,
     profile,
-    settings: read.settings,
-    leftOut: read.leftOut ?? [],
+    settings,
+    leftOut,
     seed: readerOf(read.files, [...profile.install.seeds, ...startingText(profile.capabilities)]),
-    files: cloudFilesOf(read.files, profile),
+    files: { ...cloudFilesOf(read.files, profile), clouds: describedClouds(settings, read.files, profile) },
     ships: shipsOf(named, profile, read.files),
   };
 }

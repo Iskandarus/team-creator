@@ -19,7 +19,7 @@ function byItsOwn(kit, text, extraOf) {
   const places = placesOf(profile, settings);
   const files = filesOf(kit, profile.install.way, [...pathsToRead(profile, places), ...extraOf(profile)]);
   const missing = missingOf(places, files, placeOf);
-  return missing.length > 0 ? { missing } : { profile, settings, leftOut, files: files.kit };
+  return missing.length > 0 ? { missing } : { profile, settings, leftOut, placeOf, files: files.kit };
 }
 
 function byTheShipped(kit, extraOf) {
@@ -29,7 +29,7 @@ function byTheShipped(kit, extraOf) {
   return missing === undefined ? { profile, settings: [], without, files: files.kit } : { missing };
 }
 
-/** How the opened kit `kit`, `{source, pin, commit, entries, bytesOf}` as `withKitAt` gives it, is described, `by` itself (`kit`) or by the `shipped` profile: `{commit, by, profile, settings, files}` with `leftOut`, the places of its own file this creator does not know, or `without`, the items of the shipped profile it lacks; `files` has the bytes of the seeds and of the paths `extraOf(profile)` names. Else `{commit, by, missing}` with the items it does not hold, or `{commit, by, reason}` for a description that does not fit. */
+/** How the opened kit `kit`, `{source, pin, commit, entries, bytesOf}` as `withKitAt` gives it, is described, `by` itself (`kit`) or by the `shipped` profile: `{commit, by, profile, settings, files}` with `leftOut`, the places of its own file this creator does not know, and `placeOf`, the reader of a place of the settings as its place in the file, or `without`, the items of the shipped profile it lacks; `files` has the bytes of the seeds and of the paths `extraOf(profile)` names. Else `{commit, by, missing}` with the items it does not hold, or `{commit, by, reason}` for a description that does not fit. */
 export function describeOpened(kit, extraOf = () => []) {
   const { commit } = kit;
   try {

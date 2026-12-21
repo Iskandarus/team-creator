@@ -18,3 +18,11 @@ export const SETTING_NAMES = KIT_SETTINGS.map(({ name }) => name);
 
 /** The files of a kit that show its settings, at their paths in a project. */
 export const SETTING_FILES = [...new Set(KIT_SETTINGS.flatMap(({ items }) => items.map(({ path }) => path)))];
+
+/** The fields of the configuration a team's own answers fill: a setting a kit describes on one of them, or on a field over or under one the creator asks about, is not asked. */
+export const TEAM_FIELDS = ['repository', 'project', 'service', 'secretVariables', 'secretFiles', 'roles', 'agents', 'testers', 'decisionFiles', 'securityPaths', 'hooksPath', 'checks', 'dependencies', 'testCases', 'deviceCheck', 'worktrees', 'qa', 'form', 'remote'];
+
+const overOrUnder = (field, other) => field === other || field.startsWith(`${other}.`) || other.startsWith(`${field}.`);
+
+/** Whether the dotted `field` of a kit's setting is one the team's own answers fill rather than one the owner is asked about. */
+export const isTeamsField = (field) => !SETTING_NAMES.includes(field) && (TEAM_FIELDS.includes(field.split('.')[0]) || SETTING_NAMES.some((name) => overOrUnder(field, name)));

@@ -17,6 +17,7 @@ import { copyKit, lockOfCopy } from './install/copy.mjs';
 import { flaggedAmong, refuseFlagged, refuseFlaggedWritten, writtenPaths } from './install/flagged-paths.mjs';
 import { installByManifest } from './install/manifest/installer.mjs';
 import { offMachine } from './install/manifest/machine.mjs';
+import { refuseShippedAgents } from './install/manifest/own-installer.mjs';
 import { mustNotBeIgnored, pathsOnDisk } from './install/manifest/paths.mjs';
 import { bodyOf, kitCommit, titleOf } from './install/texts.mjs';
 import { withShipped } from './kit-tag.mjs';
@@ -225,7 +226,15 @@ export async function proposeKit({ root, base, raw, target, record, guide, regis
   const exists = setupBranchExists(root);
   if (exists && !state.kit) throw new SetupError(`The branch ${SETUP_BRANCH} already exists and this setup did not make it; delete it or merge its pull request first.`);
   if (exists) mustHoldRecordedKit(root, state.kit);
-  else await makeBranch(root, base, raw, target.installs === false && isOwnersKit(target.source) ? withShipped(target) : target, record, say);
+  else {
+    const shipped = target.installs === false && isOwnersKit(target.source) ? withShipped(target) : target;
+    try {
+      refuseShippedAgents(root, shipped);
+      await makeBranch(root, base, raw, shipped, record, say);
+    } finally {
+      if (shipped !== target) shipped.remove();
+    }
+  }
   if (!tryGit(['remote', 'get-url', 'origin'], root).ok) {
     say(`The project has no remote origin: the branch ${SETUP_BRANCH} holds the kit, and the owner pushes it and opens the pull request.`);
     return;

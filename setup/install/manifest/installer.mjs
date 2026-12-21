@@ -1,4 +1,4 @@
-// The install of a kit by its manifest: the pinned installer run on the kit at its tag, the check that the lock names the checked commit, and the paths the kit commit holds.
+// The install of a kit by its manifest: the owner's kit by the installer of the version it installs, any other by the pinned installer run on the kit at its tag, the check that the lock names the checked commit, and the paths the kit commit holds.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +9,7 @@ import { isOwnersKit } from '../../kit-check/named.mjs';
 import { fromSnapshot, movedKit } from '../../kit-tag.mjs';
 import { SetupError } from '../../state.mjs';
 import { isPlaced, sayingOf } from './machine.mjs';
+import { runOwnInstaller } from './own-installer.mjs';
 import { installedPaths, listedAs, mustNotBeIgnored } from './paths.mjs';
 import { committedOf, holdStateLine, stateLineWrites } from './state-line.mjs';
 
@@ -22,8 +23,10 @@ function mustBeChecked(root, { source, tag, commit }) {
   if (installed !== commit) throw new MovedKit(movedKit(source, tag, commit, installed));
 }
 
-/** Runs the pinned installer on the kit at `tag` while the lock names `source`, reading it from `snapshot`; only the owner's kit, which is not checked, installs with none. */
-function runInstaller(root, source, tag, snapshot) {
+/** Runs the installer on the kit of `target` at its tag while the lock names its source: the owner's kit's own of that version when the target holds it, else the pinned one reading the kit from its `snapshot`, which only the owner's kit, not checked, installs with none. */
+function runInstaller(root, target, undo) {
+  const { source, tag, snapshot } = target;
+  if (target.installer !== undefined) return runOwnInstaller(root, target, undo);
   const run = () => runKit(['install', '--from', source, '--ref', tag], root);
   if (snapshot !== undefined) return fromSnapshot(snapshot, source, run);
   if (!isOwnersKit(source)) throw new SetupError(`the setup holds no snapshot of the checked kit at ${tag} of ${source}, and the kit was not installed`);
@@ -54,17 +57,23 @@ function leftByInstall(root, out, ships, planned) {
   return new Map([...hashes, ...planned, [LOCK_FILE, lockBytes(lock)]]);
 }
 
-/** Runs the pinned installer on the kit of `target`, after the stop at a kit file the project ignores, and says at once the line on the machine's queue command, which no undo takes back; answers its other lines, the paths the kit commit holds and those of them that run. */
-export function installByManifest(root, { source, tag, commit, snapshot, ships }, before, undo, say) {
+/** Runs the installer on the kit of `target`, after the stop at a kit file the project ignores, and says at once the line on the machine's queue command, which no undo takes back; a file of the team the installer of the owner's kit wrote stops it once the undo knows every path it wrote. Answers its other lines, the paths the kit commit holds and those of them that run. */
+export function installByManifest(root, target, before, undo, say) {
+  const { source, tag, commit, ships } = target;
   mustNotBeIgnored(root, ships?.kit ?? []);
   const writes = stateLineWrites(root);
   const stateLine = writes.map(({ path }) => path);
   const planned = [...serversToCome(root), ...writes.map(({ path, bytes }) => [path, bytes])];
   undo.afterSwitch = holdStateLine(root, writes, undo.copies);
-  const { code, out, err } = runInstaller(root, source, tag, snapshot);
-  if (code !== 0) throw new SetupError(err.join(' '));
+  const { code, out, err, written = new Map(), mustLeaveTeam = () => {} } = runInstaller(root, target, undo);
+  undo.wrote = new Map([...undo.wrote, ...written]);
+  if (code !== 0) {
+    undo.fresh = [...written.keys()].filter((path) => !before.exact.has(path));
+    throw new SetupError(err.join(' '));
+  }
   out.filter(isPlaced).forEach(sayingOf(source, say));
-  Object.assign(undo, installedPaths(root, out, before, stateLine), { wrote: new Map([...undo.wrote, ...leftByInstall(root, out, ships, planned)]) });
+  Object.assign(undo, installedPaths(root, out, before, [...stateLine, ...written.keys()]), { wrote: new Map([...undo.wrote, ...leftByInstall(root, out, ships, planned)]) });
+  mustLeaveTeam();
   mustBeChecked(root, { source, tag, commit });
   const paths = [...kitPaths(root, out), ...committedOf(root, stateLine)];
   return { out: out.filter((line) => !isPlaced(line)), paths, running: (ships?.runs ?? []).filter((path) => paths.includes(path)) };

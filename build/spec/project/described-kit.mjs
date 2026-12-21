@@ -7,6 +7,7 @@ import { kitOf } from '../../render/kit/value.mjs';
 import { kitSeeds } from '../../../setup/kit-check/named.mjs';
 import { SpecError } from '../fields.mjs';
 import { refuseMisfit } from '../kit/fit.mjs';
+import { refuseShippedAgents } from './kit-agents.mjs';
 
 const PROFILE_FIELD = 'team spec: kit.profile.';
 
@@ -36,10 +37,11 @@ export function refuseByDescription(spec, root, profile, { source, tag }) {
   }
 }
 
-/** The kit of `spec` read, with the refusals of a kit's own description run on it before any write. */
+/** The kit of `spec` read, with the refusals of a kit's own description and of a member whose agent file the kit ships run on it before any write. */
 export function readKitOf(spec, root, settings, version) {
   const read = kitSeeds(spec.kit, settings, version);
   if (read.by === 'kit') refuseByDescription(spec, root, read.profile, read.version);
+  refuseShippedAgents(spec, read.ships, read.version ?? { source: spec.kit?.source, tag: spec.kit?.ref ?? read.profile.pin.tag ?? read.profile.pin.commit });
   return read;
 }
 

@@ -23,13 +23,17 @@ export function describedStop({ source, pin, missing, reason }) {
   return [`the kit at ${pin.tag ?? pin.commit} of ${source} is not as its profile describes it, and nothing was written; it does not hold:`, ...missing.map((item) => `- ${item}`)].join('\n');
 }
 
-function refuseLacked({ source, ref, commit }, lacks) {
+/** Stops with a SpecError when `lacks`, names of settings the kit at `ref` or `commit` of `source` has not, holds any. */
+export function refuseLacked({ source, ref, commit }, lacks) {
   if (lacks.length > 0) throw new SpecError(`the kit at ${ref ?? commit} of ${source} has no setting ${lacks.join(', ')}, and nothing was written: leave it out of the team spec, or name a kit that has it`);
 }
 
 /** Stops with a SpecError when the kit installed in the project at `root` has not every one of `settings`, names of the table of the settings. */
-export function refuseNotInstalled(settings, root) {
-  const lacks = lackedByInstalled(settings, root).join(', ');
+export const refuseNotInstalled = (settings, root) => refuseInstalledLacks(lackedByInstalled(settings, root));
+
+/** Stops with a SpecError when `lacks`, names of settings the kit installed in the project has not, holds any. */
+export function refuseInstalledLacks(lacked) {
+  const lacks = lacked.join(', ');
   if (lacks !== '') throw new SpecError(`the kit installed in the project has no setting ${lacks}, and nothing was written: the owner updates the kit first, or ${lacks} is left out of the team spec`);
 }
 
@@ -66,10 +70,10 @@ export function versionSeeds(named, settings = []) {
   const read = readVersion({ source: named.source, tag: named.tag }, named.commit);
   refuseLacked({ source: named.source, ref: named.tag }, lackedInVersion(settings, read));
   const { source, tag, commit, seed, profile, files, ships, leftOut } = read;
-  return { seed, profile, files, ships, leftOut, by: read.by, described: read.settings, version: { source, tag, ...(commit === undefined ? {} : { commit }) } };
+  return { seed, profile, files, ships, leftOut, by: read.by, settings: read.settings, version: { source, tag, ...(commit === undefined ? {} : { commit }) } };
 }
 
-/** What a team takes from the spec's `kit`, as `{seed, profile, files, ships}`: the reader of its seeds and of the starting text of its configuration, its profile, its files as the reader of the clouds takes them, and for the default kit alone the paths it ships; a kit its spec describes also with `commit`, the one the check read when the profile names a tag, and any other with `version`, the one read, `leftOut`, what of its own description this creator does not know, and `described`, the settings that description lists. `version` overrides the one the spec names. A kit that fails its check, or has not every one of `settings`, stops with a SpecError. */
+/** What a team takes from the spec's `kit`, as `{seed, profile, files, ships}`: the reader of its seeds and of the starting text of its configuration, its profile, its files as the reader of the clouds takes them, and for the default kit alone the paths it ships; a kit its spec describes also with `commit`, the one the check read when the profile names a tag, and any other with `version`, the one read, `leftOut`, what of its own description this creator does not know, `by`, how it is described, and `settings`, the settings that description lists. `version` overrides the one the spec names. A kit that fails its check, or has not every one of `settings`, stops with a SpecError. */
 export function kitSeeds(kit, settings = [], version = undefined) {
   if (kit?.profile !== undefined) return describedSeeds(kit, settings);
   return versionSeeds(version ?? namedVersion(kit), settings);

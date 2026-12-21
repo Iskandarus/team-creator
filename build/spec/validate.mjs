@@ -10,10 +10,11 @@ import { isDescribed, specKit } from './kit/kit.mjs';
 import { regression } from './regression.mjs';
 import { refuseSecrets } from './refuse/secrets.mjs';
 import { refuseTaskReferences } from './refuse/task-references.mjs';
+import { otherSettingsOf } from './other-settings.mjs';
 import { SETTING_FIELDS, chosenSettings } from './settings.mjs';
 import { roles, testers } from './team.mjs';
 
-const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', ...HEAVY_RUN_FIELDS, ...SETTING_FIELDS];
+const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', 'otherSettings', ...HEAVY_RUN_FIELDS, ...SETTING_FIELDS];
 const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
@@ -139,6 +140,7 @@ export function validSpec(raw) {
     ...(raw.regression === undefined ? {} : { regression: regression(raw.regression) }),
     cloud: cloudOf(raw),
     settings: chosenSettings(raw),
+    otherSettings: otherSettingsOf(raw.otherSettings),
     form: { ...formLimits(form), exemptions: form.exemptions ?? [], owners: form.owners ?? [] },
     readme: raw.readme === undefined ? null : text(raw.readme, 'readme'),
     kit: described ?? specKit(raw.kit),

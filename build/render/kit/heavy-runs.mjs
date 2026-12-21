@@ -35,12 +35,12 @@ function switchLine(choice, build) {
   return `- To switch,${first} change \`${RUN_ON}\` in \`autopilot.config.json\` from \`local\` to \`${choice}\` in a pull request${orEdit}.`;
 }
 
-function limitLine(spec) {
+function limitLine(spec, build) {
   const { checks: { localLimitMinutes: limit }, cloudReady } = spec;
   const later = cloudReady === false ? ' It counts once the cloud is switched on.' : '';
   if (limit === false) return `- A run on this computer has no limit of its own and never moves to the cloud (\`${LOCAL_LIMIT}\` is \`false\`).${later}`;
   const minutes = `${limit} minute${limit === 1 ? '' : 's'}`;
-  const [own, field] = isKitsOwn(spec, LOCAL_LIMIT) ? [", the kit's own limit", ''] : ['', ` (\`${LOCAL_LIMIT}\`)`];
+  const [own, field] = isKitsOwn(spec, LOCAL_LIMIT, build) ? [", the kit's own limit", ''] : ['', ` (\`${LOCAL_LIMIT}\`)`];
   return `- A run on this computer may take ${minutes}${own}; past that it is stopped and done once in the cloud${field}.${later}`;
 }
 
@@ -70,6 +70,6 @@ export function heavyRunLines(spec, build, profile) {
   const left = [...(isLeft(RUN_ON) ? choiceGiven(spec, build.heavyRunsNotApplied) : []), ...(isLeft(LOCAL_LIMIT) ? [`${LOCAL_LIMIT}: ${JSON.stringify(limit)}`] : [])];
   const choice = isLeft(RUN_ON) ? [] : inForceLines(spec, build, profile);
   const setUp = isLeft(RUN_ON) && spec.cloudReady === false ? [setUpLine(spec.remote, build, profile)] : [];
-  const limited = limit === undefined || isLeft(RUN_ON) || isLeft(LOCAL_LIMIT) ? [] : [limitLine(spec)];
+  const limited = limit === undefined || isLeft(RUN_ON) || isLeft(LOCAL_LIMIT) ? [] : [limitLine(spec, build)];
   return [...choice, ...(left.length === 0 ? [] : [notAppliedLine(left, build)]), ...setUp, ...limited];
 }

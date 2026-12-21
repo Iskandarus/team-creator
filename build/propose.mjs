@@ -15,6 +15,7 @@ import { OWNER_REASONS, committedOf, hashOf, ownersOf, recordedHashes, unsettled
 import { proposalBody } from './render/body.mjs';
 import { teamCommits } from './render/kit/commits.mjs';
 import { SpecError } from './spec/fields.mjs';
+import { answeredFields } from './spec/other-settings.mjs';
 import { builtProfile } from './spec/kit/kit.mjs';
 
 export const BRANCH = BUILD_BRANCH;
@@ -88,7 +89,7 @@ export function propose(root, base) {
   const spec = readJson(join(common, SPEC_COPY));
   const profile = builtProfile(spec, build);
   const gitignoreAdded = team.includes(GITIGNORE) && Array.isArray(build.gitignoreAdded) ? build.gitignoreAdded : [];
-  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: teamCommits(gitignoreAdded, profile), title: TITLE, bodyOf: (form) => proposalBody({ spec, build: { ...build, gitignoreAdded }, form, profile }), profile });
+  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: teamCommits(gitignoreAdded, profile), title: TITLE, bodyOf: (form) => proposalBody({ spec, build: { ...build, gitignoreAdded }, form, profile }), profile, leaveOut: answeredFields(spec) });
 }
 
 function main(args) {

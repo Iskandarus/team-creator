@@ -26,6 +26,7 @@ import { describedKit } from './install/described.mjs';
 import { refuseCaseClash, refuseLinks, refuseOtherBytes, refuseRecorded, sharedCopied } from './install/copy.mjs';
 import { refuseFlagged, writtenPaths } from './install/flagged-paths.mjs';
 import { machineLines } from './install/manifest/machine.mjs';
+import { refuseShippedAgents } from './install/manifest/own-installer.mjs';
 import { versionToInstall } from './install/manifest/version.mjs';
 import { NO_BOARD, OWN_BOARD, setsUpBoard, stepsOf } from './install/steps.mjs';
 import { copiedSharedLine, presentLine, presentRegistrationLine } from './install/texts.mjs';
@@ -88,7 +89,7 @@ const NOT_INSTALLED = { ...NOTHING_FETCHED, installs: false };
 /** Whether `kit`, the spec's, is checked against its profile rather than taken as the default kit is: every described kit but the default kit's source installed by its manifest. */
 const checksProfile = (kit) => kit?.profile !== undefined && !(isOwnersKit(kit.source) && kit.profile.install.way === 'manifest');
 
-/** The kit the setup installs, checked with `config` unless the record or main holds it, its lock or every mark of its profile; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first, after none of its files is found on a path the creator's record lists, no path of the project differs from one it writes or needs only in case, and the folders on the way to where it is copied and the paths it writes are found to be no links. A path the setup writes, `own` its own steps' (see writtenPaths), that the clone marks for git to take as unchanged stops it too. Before an install the steps outside the project are said, and a kit its own installer installs stops there without the owner's `go`. */
+/** The kit the setup installs, checked with `config` unless the record or main holds it, its lock or every mark of its profile; a recorded foreign kit installed again is checked afresh against its recorded commit, and a kit to copy is compared with the project's files first, after none of its files is found on a path the creator's record lists, no path of the project differs from one it writes or needs only in case, and the folders on the way to where it is copied and the paths it writes are found to be no links. A path the setup writes, `own` its own steps' (see writtenPaths), that the clone marks for git to take as unchanged stops it too, and so does an agent file the owner's kit ships that the creator's record lists or the project tracks with other bytes. Before an install the steps outside the project are said, and a kit its own installer installs stops there without the owner's `go`. */
 function kitToInstall(root, state, kit, { config, own, go, say }) {
   const target = chosenKit(root, state, kit, config);
   if (target.installs === false) return target;
@@ -100,6 +101,7 @@ function kitToInstall(root, state, kit, { config, own, go, say }) {
       refuseLinks(root, kit.profile?.install.into, target.files, written);
     }
     refuseFlagged(root, writtenPaths(root, target, own));
+    refuseShippedAgents(root, target);
     if (target.files !== undefined) refuseOtherBytes(root, target.files, target);
     for (const line of [...outsideLines(kit.profile?.install.outside ?? []), ...machineLines(target)]) say(line);
     if (target.way === 'command' && !go) throw new SetupError(noGo(target));

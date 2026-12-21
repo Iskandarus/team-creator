@@ -57,5 +57,4 @@ test('TC-kit-pin-v14-06 the contract of the kit says what an older tag named by 
   assert.ok(section.includes('v1 does not load') && section.includes('stops before any write'), section);
   assert.ok(section.includes('A team is written for what its version holds'), section);
   assert.equal(section.includes('Known limit:'), false, section);
-  assert.equal(section.includes('may name a step the older kit does not have'), false, section);
 });

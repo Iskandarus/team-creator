@@ -13,15 +13,16 @@ import { contentAt, heldBack, heldPaths, holdFiles, mustLeaveHeld, recordPaths, 
 
 const guarded = (path) => teamPlace(path) || localPlace(path);
 
-/** The files and links of `root` in the team's places and among the personal files of Claude Code, read under the top names of the project that hold them. */
+/** The files and links of `root` in the team's places and among the personal files of Claude Code, read only in the folders that are such places or lie on the way to one. */
 function guardedFiles(root) {
   const found = new Map();
   const walk = (path) => {
     const stat = lstatSync(join(root, path), { throwIfNoEntry: false });
-    if (stat?.isDirectory()) for (const name of readdirSync(join(root, path))) walk(`${path}/${name}`);
-    else if (stat !== undefined && guarded(path)) found.set(path, true);
+    if (stat === undefined || !guarded(path)) return;
+    if (stat.isDirectory()) for (const name of readdirSync(join(root, path))) walk(`${path}/${name}`);
+    else found.set(path, true);
   };
-  for (const name of readdirSync(root)) if (name !== '.git' && guarded(name)) walk(name);
+  for (const name of readdirSync(root)) walk(name);
   return found;
 }
 

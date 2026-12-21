@@ -129,12 +129,12 @@ export const pinnedKitSource = () => (pinnedStandIn ??= bareSource(pinnedKitWork
 
 const require = createRequire(import.meta.url);
 
-/** The environment of a build whose test names none: the owner's kit sent to the pinned stand-in by `namedKitEnvironment`, loaded when first asked, after this module. */
-const pinnedEnvironment = () => require('./setup/kit-check/named-kit.mjs').namedKitEnvironment(process.env, { standIn: pinnedKitSource().url }).env;
+/** `base` with the owner's kit sent to the pinned stand-in by `namedKitEnvironment`, loaded when first asked, after this module: the environment of a build whose test names no kit. */
+export const pinnedKitEnvironment = (base = process.env) => require('./setup/kit-check/named-kit.mjs').namedKitEnvironment(base, { standIn: pinnedKitSource().url }).env;
 
-export const runBuild = (spec, repo, env) => node(BUILD, ['--spec', specFile(spec), '--target', repo], repo, env ?? pinnedEnvironment());
+export const runBuild = (spec, repo, env) => node(BUILD, ['--spec', specFile(spec), '--target', repo], repo, env ?? pinnedKitEnvironment());
 
-export const runBuildFrom = (file, repo) => node(BUILD, ['--spec', file, '--target', repo], repo);
+export const runBuildFrom = (file, repo, env) => node(BUILD, ['--spec', file, '--target', repo], repo, env ?? pinnedKitEnvironment());
 
 export const runPropose = (repo, env, args = []) => node(PROPOSE, ['--target', repo, ...args], repo, env);
 

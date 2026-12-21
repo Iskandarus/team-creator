@@ -1,4 +1,4 @@
-import { emptyRepo, git, removeTempFolders, runBuild, specOf } from '../../support.mjs';
+import { emptyRepo, git, pinnedKitEnvironment, removeTempFolders, runBuild, specOf } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ after(removeTempFolders);
 
 const CORE = '.claude/agents/core.md';
 const OWNER_WEB = { path: '.claude/agents/web.md', text: '# The web agent of the owner\n' };
-const RUSSIAN = { ...process.env, LANGUAGE: 'ru', LC_ALL: 'ru_RU.UTF-8' };
+const russian = () => ({ ...pinnedKitEnvironment(), LANGUAGE: 'ru', LC_ALL: 'ru_RU.UTF-8' });
 
 const OWNER_FILES = [
   {
@@ -76,5 +76,5 @@ test(`TC-failing-git-show-02 (iii) a build on a repository with no commit ("inva
 test('TC-failing-git-show-02 (iv) a first build under a Russian locale reads the missing record as no record', () => {
   const repo = emptyRepo();
 
-  assertFirstBuild(repo, runBuild(specOf('go-cli'), repo, RUSSIAN));
+  assertFirstBuild(repo, runBuild(specOf('go-cli'), repo, russian()));
 });

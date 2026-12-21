@@ -1,4 +1,4 @@
-import { git, removeTempFolders, runBuild, specOf } from '../../../support.mjs';
+import { git, pinnedKitEnvironment, removeTempFolders, runBuild, specOf } from '../../../support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,7 +25,7 @@ function submoduleAt(repo, path) {
 function unreadable(repo, code) {
   mkdirSync(join(repo, PRIVATE), { recursive: true });
   writeFileSync(join(repo, PRIVATE, 'notes.md'), 'private\n');
-  return { ...process.env, NODE_OPTIONS: `--import=${HOOK}`, CREATOR_UNREADABLE: PRIVATE, CREATOR_UNREADABLE_CODE: code };
+  return { ...pinnedKitEnvironment(), NODE_OPTIONS: `--import=${HOOK}`, CREATOR_UNREADABLE: PRIVATE, CREATOR_UNREADABLE_CODE: code };
 }
 
 const SITUATIONS = [

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const STAMP = '.fetched-tag';
-const KEPT = ['kit', 'autopilot-kit.json'];
+const KEPT = ['kit', 'autopilot-kit.json', 'autopilot-kit.profile.json'];
 const ADD_PROJECT = 'scripts/add-project';
 const KIT_ONLY = 'kit only';
 const NO_KIT = 'no kit';

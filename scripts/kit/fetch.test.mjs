@@ -293,3 +293,27 @@ test('TC-fetch-failure-cause-03 with no git on PATH the add-project fetch and th
   assert.equal(existsSync(cache), false);
   assert.equal(existsSync(`${cache}.partial`), false);
 });
+
+function sourceWithProfile() {
+  const described = join(TEMP, 'described-source');
+  mkdirSync(join(described, 'kit'), { recursive: true });
+  git(['init', '-q', '-b', 'main'], described);
+  writeFileSync(join(described, 'kit', 'name.txt'), 'described');
+  writeFileSync(join(described, 'autopilot-kit.json'), '{}');
+  writeFileSync(join(described, 'autopilot-kit.profile.json'), '{"described":true}');
+  git(['add', '-A'], described);
+  commit(described, 'described');
+  git(['tag', 'described'], described);
+  return described;
+}
+
+test('a fetch keeps the description at the root of a kit that carries it and fetches a kit without it as before', () => {
+  const withProfile = join(TEMP, 'profile-cache');
+  assert.equal(fetchKit({ source: sourceWithProfile(), tag: 'described', into: withProfile }), true);
+  assert.equal(readFileSync(join(withProfile, 'autopilot-kit.profile.json'), 'utf8'), '{"described":true}');
+  assert.equal(existsSync(join(withProfile, 'autopilot-kit.json')), true);
+  const without = join(TEMP, 'no-profile-cache');
+  assert.equal(fetchKit({ source, tag: 'v1', into: without }), true);
+  assert.equal(existsSync(join(without, 'autopilot-kit.profile.json')), false);
+  assert.equal(readFileSync(join(without, 'kit', 'name.txt'), 'utf8'), 'first');
+});

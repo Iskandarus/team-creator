@@ -16,6 +16,10 @@ const NOTHING_ELSE = '; nothing else\nof .claude/ is.';
 const SEE_KIT = "Let git see the kit's files under .claude/";
 const IGNORE_STATE = "Ignore the autopilot's state folder .autopilot/\n\nThe relay keeps its lock in .autopilot/ of the main folder, and the\nkit's start and baseline need that folder clean.";
 const ALSO_STATE = "It also ignores .autopilot/, where the relay keeps its lock, since the\nkit's start and baseline need the main folder clean.";
+const IGNORE_RUNS = "Ignore the autopilot's state folder .autopilot/\n\nThe kit keeps the state of its runs in .autopilot/ of the main folder,\nand its start and baseline need that folder clean.";
+const ALSO_RUNS = "It also ignores .autopilot/, where the kit keeps the state of its runs,\nsince the kit's start and baseline need the main folder clean.";
+const DEFAULT_DOCS = 'The team, the autopilot stages, the test case rules, the testers, the\nrun journal, the relay and the service, as the kit skills link to them.';
+const DEFAULT_DOCS_NO_RELAY = 'The team, the autopilot stages, the test case rules, the testers, the\nrun journal and the service, as the kit skills link to them.';
 
 const OTHER_DOCS = 'The team, its stages and the test case rules, as CLAUDE.md and the\nagents link to them.';
 const PULL_REQUESTS = 'Every pull request of the team follows it.';
@@ -32,9 +36,10 @@ const ignoreEarlier = (folders) => `Ignore the state folder${folders.length === 
 const alsoEarlier = (folders) => `It also ignores ${spoken(folders)}, where the kit an earlier build\nwas made for keeps the state of its runs.`;
 
 /** The messages on the lines `folders` for a kit, alone and after others. */
-function stateMessages(folders, { isDefault, state }) {
+function stateMessages(folders, { isDefault, state, own }) {
   if (folders.some((folder) => !state.includes(folder))) return { alone: ignoreEarlier(folders), also: alsoEarlier(folders) };
-  return isDefault ? { alone: IGNORE_STATE, also: ALSO_STATE } : { alone: ignoreFolders(folders), also: alsoFolders(folders) };
+  if (isDefault) return own.relay ? { alone: IGNORE_STATE, also: ALSO_STATE } : { alone: IGNORE_RUNS, also: ALSO_RUNS };
+  return { alone: ignoreFolders(folders), also: alsoFolders(folders) };
 }
 
 const seeKit = (lines) => `${spoken(lines)} ${lines.length === 1 ? 'lets' : 'let'} git see\nthe files of the kit there, which the setup installs.`;
@@ -111,7 +116,7 @@ export function teamCommits(added, profile = shippedProfile()) {
     { paths: ['.gitignore'], message: gitignoreMessage(added, kit) },
     { paths: ['.claude/'], message: "Add the team's agents and its Claude Code settings\n\nEach role of the team spec gets its agent, beside the test designer,\nthe reviewer and the fixer every team has, and the creator's record\nholds the hash of every file it wrote." },
     { paths: ['CLAUDE.md'], message: 'Add the rules of the work in CLAUDE.md\n\nThe rules and traps every chat and agent of the project reads first.' },
-    { paths: DOC_PATHS, message: `Add the workflow docs of the team\n\n${kit.isDefault ? 'The team, the autopilot stages, the test case rules, the testers, the\nrun journal, the relay and the service, as the kit skills link to them.' : OTHER_DOCS}` },
+    { paths: DOC_PATHS, message: `Add the workflow docs of the team\n\n${kit.isDefault ? (kit.own.relay ? DEFAULT_DOCS : DEFAULT_DOCS_NO_RELAY) : OTHER_DOCS}` },
     { paths: ['.github/'], message: kit.inIssues ? 'Add the issue and pull request templates\n\nEvery task and every pull request of the team follows them.' : `Add the pull request template\n\n${PULL_REQUESTS}` },
     ...newConfig(kit),
     ...newKitConfig(profile),

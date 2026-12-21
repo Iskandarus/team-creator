@@ -1,10 +1,10 @@
-// The creator's record of the team it wrote, committed with the team: the clone's commit, the spec and the hash of every file it wrote.
+// The creator's record of the team it wrote, committed with the team: the clone's commit, the version of the kit it was written for, the spec and the hash of every file it wrote.
 
 import { fileURLToPath } from 'node:url';
 import { TEAM_RECORD } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
 import { headBytes, tryGit } from '../build/git.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
-import { gitAddress } from '../build/spec/kit/address.mjs';
+import { commitHash, gitAddress, tagName } from '../build/spec/kit/address.mjs';
 import { givesProfile } from '../build/spec/kit/kit.mjs';
 import { isOwnersKit } from '../setup/kit-check/named.mjs';
 import { shippedProfile } from '../setup/kit-check/profile/shipped.mjs';
@@ -20,10 +20,10 @@ const byPath = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
 
 const canonical = (value) => (Array.isArray(value) ? value.map(canonical) : value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(byPath).map(([key, item]) => [key, canonical(item)])) : value);
 
-/** Whether two records hold the same spec and files, whatever the order of their keys. */
-export const sameRecord = (a, b) => JSON.stringify(canonical({ spec: a.spec, files: a.files })) === JSON.stringify(canonical({ spec: b.spec, files: b.files }));
+/** Whether two records hold the same version of the kit, spec and files, whatever the order of their keys. */
+export const sameRecord = (a, b) => JSON.stringify(canonical({ kit: a.kit ?? null, spec: a.spec, files: a.files })) === JSON.stringify(canonical({ kit: b.kit ?? null, spec: b.spec, files: b.files }));
 
-export const recordText = ({ creator, spec, files }) => `${JSON.stringify({ creator, spec, files: Object.fromEntries(Object.entries(files).sort(byPath)) }, null, 2)}\n`;
+export const recordText = ({ creator, kit, spec, files }) => `${JSON.stringify({ creator, ...(kit === undefined || kit === null ? {} : { kit }), spec, files: Object.fromEntries(Object.entries(files).sort(byPath)) }, null, 2)}\n`;
 
 /** The commit of the creator's clone, or null when it is not a git repository. */
 export function creatorCommit() {
@@ -44,7 +44,19 @@ export function committedRecord(root) {
     throw new SpecError(`${TEAM_RECORD} is not valid JSON; the owner fixes or removes it on main, and runs the build again.`);
   }
   if (!plainObject(record) || !plainObject(record.files) || Object.values(record.files).some((hash) => typeof hash !== 'string')) throw new SpecError(`${TEAM_RECORD} is not a record of the creator: it needs the files it wrote with their hashes.`);
-  return { creator: record.creator ?? null, spec: plainObject(record.spec) ? record.spec : null, files: record.files, text: bytes.toString('utf8') };
+  return { creator: record.creator ?? null, kit: recordedVersion(record.kit), spec: plainObject(record.spec) ? record.spec : null, files: record.files, text: bytes.toString('utf8') };
+}
+
+const notRecorded = (field, problem) => {
+  throw new SpecError(`${TEAM_RECORD}: ${field} ${problem}; the owner fixes it on main, and runs the creator again.`);
+};
+
+/** The version of the kit a record names, `{source, tag, commit}` with `commit` when it holds one, or null for a record from before versions were kept; one that does not fit refuses. */
+function recordedVersion(kit) {
+  if (kit === undefined) return null;
+  if (!plainObject(kit) || Object.keys(kit).some((key) => !['source', 'tag', 'commit'].includes(key))) notRecorded('kit', 'is not a version of a kit');
+  const version = { source: gitAddress(kit.source, 'kit.source', notRecorded), tag: tagName(kit.tag, 'kit.tag', notRecorded) };
+  return kit.commit === undefined ? version : { ...version, commit: commitHash(kit.commit, 'kit.commit', notRecorded) };
 }
 
 const sourceOf = (kit) => (kit === null || kit === undefined || isOwnersKit(kit.source) ? shippedProfile().source : gitAddress(kit.source, 'kit.source'));

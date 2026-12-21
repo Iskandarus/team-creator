@@ -1,9 +1,8 @@
 // What the proposal of a team and the one of its edit say of the team's kit, worked out from the profile of that kit.
 
-import { isDeepStrictEqual } from 'node:util';
 import { LACKS } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
-import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
+import { isOwnersKit } from '../../../setup/kit-check/profile/shipped.mjs';
 import { codes, spoken } from '../context.mjs';
 import { IN_REPOSITORY } from './named.mjs';
 import { askedLine } from '../permissions/left-out.mjs';
@@ -14,14 +13,14 @@ const namesOf = (texts, suffix = '') => spoken([...new Set(codes(texts).map((tex
 
 const filesOf = (capability) => (capability === LACKS ? [] : capability.files.map(({ path }) => path));
 
-/** The `kit` value of `kitOf` with what only a proposal reads: whether it is the default kit as the creator ships it, its source and pin, its state folders, the files of a configuration of its own and the one of them the team gets. */
+/** The `kit` value of `kitOf` with what only a proposal reads: whether it is the default kit, the owner's installed by its manifest, its source and pin, its state folders, the files of a configuration of its own and the one of them the team gets. */
 export function proposedKit(profile) {
   const { state } = profile;
   const { capabilities } = atProjectPaths(profile);
   const kit = kitOf(profile);
   return {
     ...kit,
-    isDefault: isDeepStrictEqual(profile, shippedProfile()),
+    isDefault: isOwnersKit(profile.source) && profile.install.way === 'manifest',
     state,
     configFiles: kit.own.config ? [] : filesOf(capabilities.config),
     configFile: configFileOf(profile),
@@ -41,12 +40,22 @@ function configLines({ configFile: file, configFiles, inProject }, build) {
   return [`${named} is the project's and stays as it is${(build?.kitSettings ?? []).length === 0 ? '.' : ': the settings the team needs in it are under "Settings the kit needs".'}`];
 }
 
-/** The lines on a kit that is not the default one, for a team whose spec names `testers`, after `build`, with the commit the check of a kit named by a tag read. */
-export function kitLines(kit, testers, build) {
-  if (kit.isDefault) return [];
+const atCommit = (commit) => (commit === undefined ? '' : `, the commit \`${commit}\``);
+
+/** The lines on the version of the kit `build` read, with what of its own description this creator left out, in a proposal of a new team or, `inEdit`, of an edit, which names the version only when it moves the team to it. */
+function versionLines({ kit: version, kitLeftOut = [], kitMoved = false }, inEdit) {
+  const installs = inEdit ? '.' : ', and the setup installs that version.';
+  const head = inEdit && !kitMoved ? [] : [`- The team is written for the kit \`${version.source}\` at \`${version.tag}\`${atCommit(version.commit)}${installs}`];
+  return [...head, ...(kitLeftOut.length === 0 ? [] : [`- Left out, since this creator does not know it: ${codes(kitLeftOut).join(', ')}.`])];
+}
+
+/** The lines on the kit of a team whose spec names `testers`, after `build`: the version it read, and on a kit that is not the default one, the commit the check of a kit its spec describes by a tag read. */
+export function kitLines(kit, testers, build, inEdit = false) {
+  const version = build?.kit === undefined ? [] : versionLines(build, inEdit);
+  if (kit.isDefault) return version;
   const commit = build?.kitCommit;
   return [
-    `- The team runs on the kit \`${kit.source}\` at \`${kit.pin}\`${commit === undefined ? '' : `, the commit \`${commit}\``}. A static check found in it everything its profile names, and none of its code was run.`,
+    ...(build?.kit === undefined ? [`- The team runs on the kit \`${kit.source}\` at \`${kit.pin}\`${atCommit(commit)}. A static check found in it everything its profile names, and none of its code was run.`] : version),
     ...kit.formChecksAsked.map(askedLine),
     ...testersLeftOut(kit, testers),
     ...configLines(kit, build),

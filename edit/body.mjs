@@ -85,7 +85,7 @@ export function editBody({ spec, build, form, profile = shippedProfile() }) {
     '',
     `The autopilot creator's edit of the team of agents of ${name}, from the owner's new answers. The team files the project left as the creator wrote them are rewritten; the files the project edited or removed since then are kept as they are and listed below. The creator's record \`${TEAM_RECORD}\` holds the hash of every file it wrote. Nothing of the product is changed.`,
     ...(spec ? section('The roles', roleLines(spec, kit)) : []),
-    ...kitSection(spec, kit, build),
+    ...kitSection(spec, kit, build, true),
     ...leftOutSection(spec),
     ...settingsSection(spec, build),
     ...heavyRunsSection(spec, build, profile),

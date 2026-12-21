@@ -46,6 +46,9 @@ export function specKit(value) {
 /** The profile a raw spec gives for its kit, the shipped one for a spec that gives none; one that does not fit stops with a SpecError. */
 export const profileIn = (spec) => (givesProfile(spec?.kit) ? profileOf(spec.kit.profile) : shippedProfile());
 
+/** The profile the build of `spec` wrote the team by, kept in its `build` result, else the one the spec gives. */
+export const builtProfile = (spec, build) => (build?.kitProfile !== null && typeof build?.kitProfile === 'object' ? build.kitProfile : profileIn(spec));
+
 /** The same, with null for a profile that does not fit, whose line the reader of the spec gives. */
 export function readableProfile(spec) {
   try {

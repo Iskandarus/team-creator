@@ -32,12 +32,13 @@ function registration(spec, board) {
 
 const SEE_TEAM = "The project's `.gitignore` ignores `.claude/*`; the lines for `.claude/` let git see the team's files there.";
 const seeKit = (lines) => `${spoken(codes(lines))} ${lines.length === 1 ? 'lets' : 'let'} git see the files of the kit there, which the setup installs.`;
-const IGNORE_STATE = "`.autopilot/` keeps the autopilot's state, such as the relay's lock, out of git, so the main folder stays clean for the kit's checks.";
+const ignoreState = ({ own }) => `\`.autopilot/\` keeps the autopilot's state${own.relay ? ", such as the relay's lock," : ''} out of git, so the main folder stays clean for the kit's checks.`;
 
 /** Why the line `folder` is there; one the kit of the team does not name comes from a build on an earlier kit. */
-function stateReason(folder, { isDefault, state }) {
+function stateReason(folder, kit) {
+  const { isDefault, state } = kit;
   if (!state.includes(folder)) return `${code(folder)} keeps the state of the kit an earlier build was made for out of git.`;
-  return isDefault ? IGNORE_STATE : `${code(folder)} keeps the state of the kit's runs out of git.`;
+  return isDefault ? ignoreState(kit) : `${code(folder)} keeps the state of the kit's runs out of git.`;
 }
 
 function gitignoreLines(added, kit) {
@@ -60,8 +61,8 @@ export const settingsSection = (spec, build) => section('The settings the owner 
 /** The section on where the heavy checks of `spec` run after `build`, on the kit of `profile`. */
 export const heavyRunsSection = (spec, build, profile) => section('Where the heavy checks run', spec ? heavyRunLines(spec, build, profile) : []);
 
-/** The section on a kit that is not the default one, with the commit `build` read it at and what it did with the kit's own configuration. */
-export const kitSection = (spec, kit, build) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build));
+/** The section on the kit: the version `build` read, and on a kit that is not the default one the commit it read it at and what it did with the kit's own configuration; `inEdit` for the proposal of an edit. */
+export const kitSection = (spec, kit, build, inEdit = false) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build, inEdit));
 
 function asideSentence(spec, kit) {
   const regression = regressionBullet(spec?.regression) === null ? '' : ', and the Regression section with the rule the owner chose';

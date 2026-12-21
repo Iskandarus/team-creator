@@ -1,8 +1,8 @@
-// The heavy part of ready and of checks: each check that needs the processor runs, in configuration order and only after every cheap gate passed, where `checks.runOn` and the mark of the check send it: remotely, or in a cpu place of its own in the machine's queue, exclusive or first a short one, given back the moment the check ends.
+// The heavy part of ready and of checks: each check that needs the processor runs, in configuration order and only after every cheap gate passed, where `checks.runOn` and the mark of the check send it: remotely, or in a cpu place of its own in the machine's queue, exclusive, shared or first a short one, given back the moment the check ends.
 
 import { runOneAsync } from '../checks/run.mjs';
 import { claimMinutes } from '../gates.mjs';
-import { cpuPlace, noPlaceFor, parentPlace, placeFields, runWithin, takePlace } from '../heavy/run/places.mjs';
+import { cpuPlace, noPlaceFor, parentPlace, placeFields, runWithin, sharedPlace, takePlace } from '../heavy/run/places.mjs';
 import { runHeavyChecks } from '../heavy/run/remote.mjs';
 import { runShort } from '../heavy/run/short.mjs';
 import { openQueue } from '../resources/queue.mjs';
@@ -24,19 +24,21 @@ function openPlaces(context, { step, joinsParent = false }) {
   }
 }
 
-/** Runs `check` in a place of its own claimed for what its history says it takes, kept by a heartbeat however long it runs, and released as soon as it ends, or with no queue in the place its parent holds; a check marked `short` goes first in a short place, unless the cloud fell back; an abort of `signal` ends the wait and the run. */
-async function runInPlace({ queue, parent }, task, check, plan, signal, { fellBack = false } = {}) {
-  const run = (place) => runOneAsync(check, plan.log, { history: plan.history, lessons: plan.lessons, signal, place });
+/** Runs `check` in a place of its own claimed for what its history says it takes, kept by a heartbeat however long it runs, and released as soon as it ends, or with no queue in the place its parent holds; a check marked `short` goes first in a short place and one marked `shared` in a shared place, unless the cloud fell back; `goes` holds the place already joined for a check the gate chose to run here, its limit and its reason; an abort of `signal` ends the wait and the run. */
+async function runInPlace({ queue, parent }, task, check, plan, signal, { fellBack = false, goes = null } = {}) {
+  const run = (place) => runOneAsync(check, plan.log, { history: plan.history, lessons: plan.lessons, signal, place, here: goes?.limit, why: goes?.why });
   if (!queue) return run(parent);
-  const exclusive = async () => {
+  const inPlace = async (kind) => {
     let place;
     try {
-      place = await takePlace(queue, cpuPlace(named(task, check, plan)), { signal });
+      place = await takePlace(queue, kind(named(task, check, plan)), { signal, joined: goes?.joined });
     } catch (error) {
       return { refusal: noPlaceFor(task.step, check.name, error.message), why: error.message };
     }
     return runWithin(place, () => run(place), signal);
   };
+  const exclusive = () => inPlace(cpuPlace);
+  if (check.shared && !fellBack) return inPlace(sharedPlace);
   if (!check.short || fellBack) return exclusive();
   return runShort(queue, named(task, check, plan), check, { log: plan.log, history: plan.history, lessons: plan.lessons, signal, exclusive });
 }
@@ -45,10 +47,10 @@ async function runInPlace({ queue, parent }, task, check, plan, signal, { fellBa
 export async function runHeavy(context, task, plan) {
   if (plan.heavy.length === 0) return { failures: [], timedOut: [], runs: [] };
   let opened = null;
-  const local = async (check, signal, { fellBack, log } = {}) => {
-    opened ??= openPlaces(context, task);
-    return opened.refusal ? opened : runInPlace(opened, task, check, log ? { ...plan, log } : plan, signal, { fellBack });
+  const local = async (check, signal, { fellBack, log = plan.log, goes } = {}) => {
+    const places = goes?.joined ? { queue: goes.place.queue } : (opened ??= openPlaces(context, task));
+    return places.refusal ? places : runInPlace(places, task, check, { ...plan, log }, signal, { fellBack, goes });
   };
   const cloud = (check) => ({ queue: context.queue, ...placeFields(named(task, check, plan)) });
-  return runHeavyChecks(plan.heavy, { choice: plan.remote ?? null, root: plan.root, log: plan.log, history: plan.history, local, cloud, clock: context.remoteClock, toEnd: plan.toEnd });
+  return runHeavyChecks(plan.heavy, { choice: plan.remote ?? null, root: plan.root, log: plan.log, history: plan.history, local, cloud, joinsParent: task.joinsParent, clock: context.remoteClock, toEnd: plan.toEnd });
 }

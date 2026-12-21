@@ -6,16 +6,18 @@ import { historyOf } from '../heavy/history/store.mjs';
 import { runFields } from '../heavy/run/places.mjs';
 import { commitChoice } from '../heavy/run/remote.mjs';
 import { sessionData } from '../owner/ask.mjs';
+import { splitWord } from '../owner/flags.mjs';
 import { runHeavy } from '../owner/heavy.mjs';
 import { begunTask } from '../push/task.mjs';
-import { logEvent } from '../run/events.mjs';
+import { logEvent, logOwnerEvent } from '../run/events.mjs';
 import { mainFolderTask, tryRead } from '../service/state.mjs';
-import { git } from '../shell.mjs';
+import { git, must } from '../shell.mjs';
 import { currentBranch } from '../solo/guard.mjs';
 import { changedFiles, namedFiles, tellGate } from './changes.mjs';
+import { changedPathsArgs, diffEnvironment, pathsOf } from '../task-diff/args.mjs';
 import { checksConfigHash, logHeader, sha256, writeRecord } from './record.mjs';
 
-const USAGE = 'checks <issue>';
+const USAGE = 'checks <issue> [--here "<why>" | --cloud "<why>"]';
 
 /** The task begun for `issue` as `{task}`, null when there is none, or `{unread}` when the state that may hold it could not be read. */
 function taskOf({ root, stateDir, stateLock }, issue) {
@@ -37,7 +39,7 @@ function taskRefusal(issue, task) {
 
 const headOf = (worktree) => ({ commit: git(['rev-parse', 'HEAD'], worktree), tree: git(['rev-parse', 'HEAD^{tree}'], worktree) });
 
-const changedPaths = (worktree) => git(['diff', '--name-only', 'refs/remotes/origin/main...HEAD'], worktree).split('\n').map((line) => line.trim()).filter(Boolean);
+const changedPaths = (worktree) => pathsOf(must('git', changedPathsArgs('refs/remotes/origin/main...HEAD'), { cwd: worktree, env: diffEnvironment() }));
 
 /** Why the worktree no longer matches `head`: the changed files named, an empty text when only HEAD moved, or null when it does match. */
 function movedFrom(worktree, head) {
@@ -66,14 +68,14 @@ function tellOfChanges(worktree, log, heavy) {
 }
 
 /** Runs every check of the plan into `log`, past a failure too: the cheap ones first, then the heavy ones; answers their runs in the order of the plan, or why they did not all end, with `remote` as the choice gives it. */
-async function runAll(context, { issue, worktree, commit, log, header }) {
+async function runAll(context, { issue, worktree, commit, log, header, word }) {
   const plan = readyChecks(worktree, changedPaths(worktree));
   const history = historyOf(worktree, { dir: context.queue?.dir, commit, fields: runFields('checks') });
   const cheap = plan.filter((check) => check.cheap);
   const heavy = plan.filter((check) => !check.cheap);
   const first = runChecks(cheap, log, { header, history });
   tellOfChanges(worktree, log, heavy);
-  const { refusal, why, stopped, remote, runs, notRun = heavy.slice(runs.length), overLocalLimit } = await runHeavy(context, { step: 'checks', what: `checks ${issue}`, joinsParent: true }, { heavy, root: worktree, log, history, remote: commitChoice(commit), toEnd: true });
+  const { refusal, why, stopped, remote, runs, notRun = heavy.slice(runs.length), overLocalLimit } = await runHeavy(context, { step: 'checks', what: `checks ${issue}`, joinsParent: true }, { heavy, root: worktree, log, history, remote: commitChoice(commit, word), toEnd: true });
   const withRemote = { ...(remote ? { remote } : {}), ...(overLocalLimit ? { overLocalLimit } : {}) };
   const failed = () => [...first.runs, ...runs].filter((run) => run.failed);
   if (remote?.noVerdict && refusal) return { reason: noVerdict({ failed: failed(), refusal, log }), ...withRemote };
@@ -83,7 +85,9 @@ async function runAll(context, { issue, worktree, commit, log, header }) {
   return { runs: plan.map((check) => ended.get(check)), ...withRemote };
 }
 
-export async function checksStep(context, [number, ...rest]) {
+export async function checksStep(context, args) {
+  const { word, rest: [number, ...rest] = [], error } = splitWord(args);
+  if (error) return { ok: false, reason: error };
   if (!/^[1-9]\d*$/.test(number ?? '') || rest.length > 0) return { ok: false, reason: `Name the issue by its number: ${USAGE}.` };
   const issue = Number(number);
   const { task, unread } = taskOf(context, issue);
@@ -93,7 +97,7 @@ export async function checksStep(context, [number, ...rest]) {
   const { branch, worktree } = task;
   const head = headOf(worktree);
   const log = logPath(worktree, `checks-${issue}-${shortHead(worktree)}.log`);
-  const { reason, runs, ...remote } = await runAll(context, { issue, worktree, commit: head.commit, log, header: logHeader({ issue, worktree, ...head }) });
+  const { reason, runs, ...remote } = await runAll(context, { issue, worktree, commit: head.commit, log, header: logHeader({ issue, worktree, ...head }), word });
   if (reason) return { ok: false, reason, ...remote };
   const moved = movedFrom(worktree, head);
   if (moved !== null) return { ok: false, reason: `The worktree ${worktree} changed while the checks ran${moved}, so no record was written. The output is in ${log}. Commit or drop the change and run checks again.`, ...remote };
@@ -102,7 +106,7 @@ export async function checksStep(context, [number, ...rest]) {
   const failed = runs.filter((run) => run.failed);
   const failures = failed.map(({ row }) => row.name);
   const result = failures.length === 0 ? 'pass' : 'fail';
-  logEvent(context.root, 'checks', { issue, tree: head.tree, commit: head.commit, result, ...(failures.length > 0 ? { failed: failures } : {}), log, ...sessionData() });
+  logOwnerEvent(() => logEvent(context.root, 'checks', { issue, tree: head.tree, commit: head.commit, result, ...(failures.length > 0 ? { failed: failures } : {}), log, ...sessionData() }), `checks event of issue ${issue}`, 'The record of the run is kept all the same; the figures of the run miss it.');
   if (failures.length > 0) {
     return { ok: false, reason: `Failed on the worktree head: ${namesOf(failed)}. The output is in ${log}. Fix on the branch, commit and run checks again.`, timedOut: failed.filter(({ timedOut }) => timedOut).map(({ row }) => row.name), ...head, checks, ...remote };
   }

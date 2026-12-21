@@ -1,7 +1,7 @@
 // Appends the events of a run to the log beside the journal; the Lead's judgments and the steps that know a fact. run_finished also clears the run's logs.
 
 import { appendFileSync } from 'node:fs';
-import { clearLogs } from '../relay/clear/logs.mjs';
+import { clearLogs } from './clear/logs.mjs';
 import { releaseChatLock } from '../service/lock.mjs';
 import { currentJournal, eventsPathOf, markFinished } from './journal.mjs';
 import { limitsData } from './limits.mjs';
@@ -49,7 +49,7 @@ export function logEvent(root, event, data = {}, journal = currentJournal(root),
   return true;
 }
 
-export function logStep({ root, stateDir, relay, ledgerLock, stateLock }, [name, text = '{}']) {
+export function logStep({ root, stateDir, host, ledgerLock, stateLock }, [name, text = '{}']) {
   if (!JUDGMENT_EVENTS.includes(name)) return { ok: false, reason: `"${name}" is not an event. Events: ${JUDGMENT_EVENTS.join(', ')}.` };
   let data;
   try {
@@ -64,7 +64,7 @@ export function logStep({ root, stateDir, relay, ledgerLock, stateLock }, [name,
   const ledger = journal && MARKS_SESSION.includes(name) ? markSession({ lock: ledgerLock }) : null;
   if (!logEvent(root, name, data, journal, ledgerLock)) return { ok: false, reason: 'There is no run journal: run start first.' };
   if (name !== 'run_finished') return { ok: true, ...(ledger ? { ledger } : {}), ...(gate.unasked ? { unasked: gate.unasked } : {}), ...(name === 'handoff' ? questionsWaiting({ stateDir, stateLock }) : {}) };
-  if (!relay && stateDir) releaseChatLock(stateDir);
+  if (!host && stateDir) releaseChatLock(stateDir);
   const logs = clearLogs(root, journal);
   return logs.ok ? { ok: true, ledger, logsRemoved: logs.removed.length, busy: logs.busy } : { ok: true, ledger, logsRefused: logs.reason };
 }

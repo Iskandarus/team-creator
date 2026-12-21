@@ -7,7 +7,8 @@ import { ConfigMissing, loadConfig } from '../../config/load.mjs';
 import { catalogue } from '../../heavy/catalogue/entries.mjs';
 import { consultHere } from '../../heavy/history/consult.mjs';
 import { runQueued } from '../run.mjs';
-import { LIMIT_MINUTES, NotForCloud, cloudVerdict, headOf, insideOf, refuseCommand, repositoryOf } from './run.mjs';
+import { waitsNow } from './choice.mjs';
+import { LIMIT_MINUTES, NotForCloud, cloudVerdict, headOf, insideOf, projectNameOf, refuseCommand, repositoryOf } from './run.mjs';
 import { worktreeTree } from './snapshot.mjs';
 
 /** This module by its path from the main folder of a project: a project whose kit lacks it has no limit here. */
@@ -16,8 +17,8 @@ export const LIMIT_MODULE = 'scripts/autopilot/resources/cloud/move.mjs';
 const MINUTE_MS = 60 * 1000;
 const STAYS = 'the run stays here with no limit';
 
-/** Whether a run stays here to its own end whatever the project says: a short or alone place, a reason given with --why, or a check marked local or cheap. */
-const keptHere = ({ options, marks = {} }) => Boolean(options.short || options.alone || options.why !== undefined || marks.local || marks.cheap);
+/** Whether a run stays here to its own end whatever the project says: a short, alone or whole place, a reason given with --why, or a check marked local or cheap. */
+const keptHere = ({ options, marks = {} }) => Boolean(options.short || options.alone || options.whole || options.why !== undefined || marks.local || marks.cheap);
 
 const sameWords = (one, other) => one.length === other.length && one.every((word, at) => word === other[at]);
 
@@ -74,7 +75,7 @@ export async function runWithLimit(spec, extra, run, cloud = {}) {
   const err = extra.err ?? ((text) => process.stderr.write(`${text}\n`));
   const project = spec.place.resource !== 'cpu' || keptHere(run) ? null : projectOf(run, err);
   if (!project || endsBeforeLimit(spec, project)) return runQueued(spec, extra);
-  const asked = consultHere({ root: project.root, check: run.check, queue: extra.queue, limitMs: project.limitMs }, err);
+  const asked = consultHere({ root: project.root, check: run.check, queue: extra.queue, limitMs: project.limitMs, waits: () => waitsNow(extra.queue, project.config.remote, projectNameOf(project.config)) }, err);
   if (asked.code !== undefined) return asked.code;
   if (asked.stay) return runQueued(spec, extra);
   let start = null;

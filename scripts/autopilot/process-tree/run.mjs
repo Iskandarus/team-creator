@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { endedLine } from './names.mjs';
-import { endAndAwaitGone, endAndAwaitHolders, endOrphan, GONE_BOUND_MS } from './end.mjs';
+import { endLeft } from './table/left.mjs';
+import { endOrphan } from './table/orphan.mjs';
+import { awaitGone, endAndAwaitHolders, GONE_BOUND_MS } from './end.mjs';
 
 const SUPERVISOR = fileURLToPath(new URL('./supervise.mjs', import.meta.url));
 const SUPERVISOR_MARGIN_MS = 60 * 1000;
@@ -18,26 +20,32 @@ function launchSupervisor(request, options) {
   return spawnSync(process.execPath, [SUPERVISOR, JSON.stringify(request)], options);
 }
 
-function launchSupervisorAsync(request, options) {
+/** Runs the supervisor as a child process, which an abort of `over` asks through its standard input to end the command. */
+function launchSupervisorAsync(request, { over = null, ...options }) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [SUPERVISOR, JSON.stringify(request)], options, (error, stdout, stderr) => {
+    const askToStop = () => child.stdin?.end('stop');
+    const child = execFile(process.execPath, [SUPERVISOR, JSON.stringify({ ...request, stopsOnInput: over !== null })], options, (error, stdout, stderr) => {
+      over?.removeEventListener('abort', askToStop);
       const status = error ? (Number.isInteger(error.code) ? error.code : null) : 0;
       resolve({ status, stdout: stdout ?? '', stderr: stderr ?? '', ...(error && status === null ? { error } : {}) });
     });
+    child.stdin?.on('error', () => {});
+    if (over?.aborted) askToStop();
+    else over?.addEventListener('abort', askToStop, { once: true });
   });
 }
 
-function survivorLine(ended) {
-  return ended?.stillRunning ? `the check with pid ${ended.pid} was still running after its tree was ended\n` : '';
+function survivorLine(waited) {
+  return waited?.stillRunning ? `the check with pid ${waited.pid} was still running after its tree was ended\n` : '';
 }
 
-function unanswered(result, ended) {
+function unanswered(result, orphan) {
   return {
     ok: false,
     status: result.status,
-    timedOut: Boolean(ended),
+    timedOut: Boolean(orphan),
     stdout: result.stdout ?? '',
-    stderr: `${result.stderr ?? ''}${result.error ? `${result.error.message}\n` : ''}${survivorLine(ended)}`,
+    stderr: `${result.stderr ?? ''}${result.error ? `${result.error.message}\n` : ''}${orphan?.note ?? ''}`,
   };
 }
 
@@ -53,6 +61,12 @@ function endHeldOpen({ heldOpen, ...outcome }, waits) {
   return { ...outcome, ok: outcome.status === 0, stderr: `${stderr}the tree of ${named(heldOpen.holders)}, which held the output open, was ended\n` };
 }
 
+/** Ends what a check that exited by itself at its limit left running, and names it in the answer. */
+function endLeftRunning({ gone, unlisted: unread, ...outcome }, waits) {
+  const { ended, unlisted, note } = endLeft({ ...gone, unlisted: unread }, waits);
+  return { ok: false, ...outcome, ended, ...(unlisted ? { unlisted } : {}), stderr: `${outcome.stderr ?? ''}${endedLine(ended, unlisted)}${note}` };
+}
+
 function answerOf(result, pidFile, waits) {
   let outcome;
   try {
@@ -60,9 +74,10 @@ function answerOf(result, pidFile, waits) {
   } catch {
     return unanswered(result, endOrphan(pidFile, waits));
   }
+  if (outcome.timedOut && outcome.gone) return endLeftRunning(outcome, waits);
   if (outcome.timedOut) {
-    const ended = endAndAwaitGone(pidFile, waits);
-    return { ok: false, ...outcome, stderr: `${outcome.stderr ?? ''}${endedLine(outcome.ended, outcome.unlisted)}${survivorLine(ended)}` };
+    const waited = awaitGone(pidFile, waits);
+    return { ok: false, ...outcome, stderr: `${outcome.stderr ?? ''}${endedLine(outcome.ended, outcome.unlisted)}${survivorLine(waited)}` };
   }
   if (outcome.heldOpen) return endHeldOpen(outcome, waits);
   return { ok: outcome.status === 0, ...outcome };
@@ -94,11 +109,11 @@ export function runEndingTree(command, args, options = {}, { launch = launchSupe
   }
 }
 
-/** The answer of `runEndingTree` as a promise, its supervisor running as a child process meanwhile; an abort of `options.signal` ends the command's tree. */
+/** The answer of `runEndingTree` as a promise, its supervisor running as a child process meanwhile; an abort of `options.signal` ends the command's tree at once and loses its output, and one of `options.over` is a time limit reached: answered as one, unless the command has exited by then. */
 export async function runEndingTreeAsync(command, args, options = {}, { launch = launchSupervisorAsync, ...waits } = {}) {
   const pid = pidPlace();
   try {
-    return answerOf(await launch(requestOf(command, args, options, pid.file), { ...launchOptionsOf(options), ...(options.signal ? { signal: options.signal } : {}) }), pid.file, waits);
+    return answerOf(await launch(requestOf(command, args, options, pid.file), { ...launchOptionsOf(options), ...(options.signal ? { signal: options.signal } : {}), ...(options.over ? { over: options.over } : {}) }), pid.file, waits);
   } finally {
     pid.remove();
   }

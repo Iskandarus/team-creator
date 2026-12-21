@@ -2,9 +2,10 @@
 
 import { TEMP } from '../.kit/kit/scripts/autopilot/test/support/temp.mjs';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { childEnvironment } from '../.kit/kit/scripts/autopilot/test/support/cli-shim.mjs';
 import { validConfig } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';
@@ -94,7 +95,44 @@ export function specFile(spec) {
 
 const node = (script, args, cwd, env) => spawnSync(process.execPath, [script, ...args], { cwd, env: env ?? process.env, encoding: 'utf8' });
 
-export const runBuild = (spec, repo, env) => node(BUILD, ['--spec', specFile(spec), '--target', repo], repo, env);
+export const PINNED_TAG = JSON.parse(readFileSync(join(CLONE, 'scripts', 'kit', 'kit.json'), 'utf8')).tag;
+const KIT_SOURCE_FILES = ['kit', 'autopilot-kit.json'];
+const keepLineEndings = ['-c', 'core.autocrlf=false'];
+
+/** A work repository whose one commit holds the source files of the kit in `root`, the pinned `.kit` by default. */
+export function kitFilesRepo(root = join(KIT, '..')) {
+  const work = join(tempFolder('kit-work-'), 'work');
+  mkdirSync(work);
+  for (const name of KIT_SOURCE_FILES) cpSync(join(root, name), join(work, name), { recursive: true });
+  git(['init', '-q', '-b', 'main'], work);
+  git([...keepLineEndings, 'add', '-A'], work);
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...keepLineEndings, 'commit', '-q', '-m', 'kit'], { cwd: work });
+  return work;
+}
+
+/** A bare clone of the work folder `work` whose only tag is `tag` on its HEAD, and its file URL. */
+export function bareSource(work, tag) {
+  const bare = join(tempFolder('kit-source-'), 'kit.git');
+  execFileSync('git', ['clone', '-q', '--bare', '--no-local', '--no-tags', pathToFileURL(work).href, bare]);
+  git(['tag', tag, 'HEAD'], bare);
+  return { bare, url: pathToFileURL(bare).href };
+}
+
+let pinnedWork;
+let pinnedStandIn;
+
+/** The work repository of the pinned kit's files, made once in this process, so every stand-in of the pinned tag holds the same commit. */
+export const pinnedKitWork = () => (pinnedWork ??= kitFilesRepo());
+
+/** A bare of the pinned kit's files whose only tag is the pinned one, made once in this process. */
+export const pinnedKitSource = () => (pinnedStandIn ??= bareSource(pinnedKitWork(), PINNED_TAG));
+
+const require = createRequire(import.meta.url);
+
+/** The environment of a build whose test names none: the owner's kit sent to the pinned stand-in by `namedKitEnvironment`, loaded when first asked, after this module. */
+const pinnedEnvironment = () => require('./setup/kit-check/named-kit.mjs').namedKitEnvironment(process.env, { standIn: pinnedKitSource().url }).env;
+
+export const runBuild = (spec, repo, env) => node(BUILD, ['--spec', specFile(spec), '--target', repo], repo, env ?? pinnedEnvironment());
 
 export const runBuildFrom = (file, repo) => node(BUILD, ['--spec', file, '--target', repo], repo);
 

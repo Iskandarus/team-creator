@@ -46,7 +46,7 @@ test("TC-kit-pin-v14-06 an older tag of the owner's kit that refuses the team's 
   assertNothingWritten(project, fake);
 });
 
-test('TC-kit-pin-v14-06 the contract of the kit says what an older tag named by the owner gets and its known limit', () => {
+test('TC-kit-pin-v14-06 the contract of the kit says what an older tag named by the owner gets, and that a team is written for what its version holds', () => {
   const text = readFileSync(join(CLONE, 'references', 'kit-contract.md'), 'utf8').replace(/\r\n/g, '\n');
   const start = text.indexOf("\n## An older tag of the owner's kit\n");
   const section = text.slice(start + 1, text.indexOf('\n## ', start + 1));
@@ -55,6 +55,7 @@ test('TC-kit-pin-v14-06 the contract of the kit says what an older tag named by 
   assert.ok(section.includes(`older than ${PINNED_TAG}`), section);
   assert.ok(section.includes('v6 loads') && section.includes('is installed'), section);
   assert.ok(section.includes('v1 does not load') && section.includes('stops before any write'), section);
-  const [limit] = section.split('\n').filter((line) => line.startsWith('Known limit:'));
-  assert.ok(limit?.includes('may name a step the older kit does not have'), section);
+  assert.ok(section.includes('A team is written for what its version holds'), section);
+  assert.equal(section.includes('Known limit:'), false, section);
+  assert.equal(section.includes('may name a step the older kit does not have'), false, section);
 });

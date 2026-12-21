@@ -1,6 +1,6 @@
 // Kits with a setting cut out of the two files that show it, a project that holds such a kit, and the build and the list of the settings run with git kept off the owner's kit.
 
-import { CLONE, KIT, commonDir, filesUnder, git, projectWithOrigin, runBuild, runPropose, specOf } from '../../support.mjs';
+import { CLONE, KIT, commonDir, filesUnder, git, pinnedKitSource, projectWithOrigin, runBuild, runPropose, specOf } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -57,15 +57,15 @@ export function installWithout(repo, settings, marker) {
   git(['commit', '-q', '-m', 'Install the kit at v12'], repo);
 }
 
-/** Runs the build of `spec` with the owner's kit sent to the bare URL `standIn`, or to one that does not exist. */
-export function buildWith(spec, repo, standIn) {
+/** Runs the build of `spec` with the owner's kit sent to the bare URL `standIn`, or to the one that holds only the pinned tag. */
+export function buildWith(spec, repo, standIn = pinnedKitSource().url) {
   const { env, temp } = namedKitEnvironment(process.env, { standIn });
   const { status, stdout, stderr } = runBuild(spec, repo, env);
   return { status, stdout, stderr, left: readdirSync(temp) };
 }
 
-/** What the list of the settings answers on the settings for `args` on the project `repo`, the owner's kit sent to `standIn` or to one that does not exist. */
-export function listed(repo, args = [], standIn) {
+/** What the list of the settings answers on the settings for `args` on the project `repo`, the owner's kit sent to `standIn` or to the one that holds only the pinned tag. */
+export function listed(repo, args = [], standIn = pinnedKitSource().url) {
   const { env, temp } = namedKitEnvironment(process.env, { standIn });
   const run = spawnSync(process.execPath, [LIST, '--target', repo, ...args], { cwd: CLONE, env, encoding: 'utf8', windowsHide: true });
   assert.deepEqual(readdirSync(temp), []);

@@ -25,7 +25,7 @@ function assertBuilds(spec, repo, standIn) {
   assert.equal(run.status, 0, run.stderr);
 }
 
-test('TC-tasks-at-once-04 (a) the default kit at an older tag without the setting stops the build, and a spec without the field fetches nothing', () => {
+test('TC-tasks-at-once-04 (a) the default kit at an older tag without the setting stops the build, and a spec without the field is read at that tag and builds', () => {
   const marker = newMarker();
   const { url } = fakeKit('v12', { change: without(CUT, marker) });
   const kit = { source: OWNERS_KIT, ref: 'v12' };
@@ -34,7 +34,7 @@ test('TC-tasks-at-once-04 (a) the default kit at an older tag without the settin
 
   const { repo } = projectWithOrigin();
   assert.deepEqual(listed(repo, ['--from', OWNERS_KIT, '--ref', 'v12'], url), { status: 0, ok: true, settings: others(CUT), lacks: CUT });
-  assertBuilds(specWith({ kit }), repo);
+  assertBuilds(specWith({ kit }), repo, url);
   assert.equal(ranMarker(marker), false);
 });
 
@@ -77,13 +77,17 @@ for (const [name, projectOf] of [['a first build', projectWithOrigin], ['an edit
   });
 }
 
-test('TC-tasks-at-once-04 the pinned kit, also named by its own tag, has every setting and nothing is fetched', () => {
+test('TC-tasks-at-once-04 the pinned kit has every setting: named by its own tag it asks nothing, and with no kit named only its tag list is asked', () => {
+  const marker = newMarker();
+  const { url } = fakeKit(PINNED_TAG, { change: without(CUT, marker) });
   const { repo } = projectWithOrigin();
 
   for (const args of [[], ['--from', OWNERS_KIT, '--ref', PINNED_TAG], ['--profile', profileFile(shippedProfile())]]) {
-    assert.deepEqual(listed(repo, args), { status: 0, ok: true, settings: ASKED, lacks: [] }, args.join(' '));
+    assert.deepEqual(listed(repo, args, url), { status: 0, ok: true, settings: ASKED, lacks: [] }, args.join(' '));
   }
-  assertBuilds(specWith({ kit: { source: OWNERS_KIT, ref: PINNED_TAG }, ...TASKS }), repo);
+  assertBuilds(specWith({ kit: { source: OWNERS_KIT, ref: PINNED_TAG }, ...TASKS }), repo, url);
+  assertBuilds(specWith(TASKS), projectWithOrigin().repo, url);
+  assert.equal(ranMarker(marker), false);
 });
 
 test('a kit at a tag that cannot be read stops a build with the field by its own line, and the list says why', () => {

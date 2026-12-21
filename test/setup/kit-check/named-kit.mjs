@@ -77,9 +77,9 @@ export function namedKitEnvironment(base = process.env, { standIn, also = [] } =
   return { env, temp };
 }
 
-/** Runs the build of `spec` on `repo` in a named-kit environment; answers what it printed and what it left in its temp folder. */
-export function runNamedBuild(spec, repo) {
-  const { env, temp } = namedKitEnvironment();
+/** Runs the build of `spec` on `repo` in a named-kit environment, with `options` as namedKitEnvironment takes them; answers what it printed and what it left in its temp folder. */
+export function runNamedBuild(spec, repo, options = {}) {
+  const { env, temp } = namedKitEnvironment(process.env, options);
   const run = runBuild(spec, repo, env);
   return { status: run.status, stdout: run.stdout, stderr: run.stderr, left: readdirSync(temp) };
 }

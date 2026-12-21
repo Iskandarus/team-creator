@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { absentKit, buildOn, forkSpec, mergedTeam, specOn } from '../../build/described-kit/support.mjs';
 import { creatorFolder, forkKit, moveForkTag, statusOf } from '../../setup/kit-check/named-kit.mjs';
-import { loopKit } from '../../setup/kit-profile/support.mjs';
+import { loopKit, noSuchSource } from '../../setup/kit-profile/support.mjs';
 import { filesUnder, removeTempFolders, tempFolder } from '../../support.mjs';
 
 after(removeTempFolders);
@@ -17,11 +17,11 @@ function stateOf(repo) {
   return { status: statusOf(repo), main: git(['rev-parse', 'main'], repo), record: readFileSync(join(repo, TEAM_RECORD)), creator: filesUnder(folder).map((path) => [path, readFileSync(join(folder, path), 'utf8')]) };
 }
 
-/** Builds `spec` on the merged team of `repo` and holds the run to a stop with `text` alone and nothing written. */
-function assertStops(repo, spec, text) {
+/** Builds `spec` on the merged team of `repo`, the owner's kit sent to `standIn` when given, and holds the run to a stop with `text` alone and nothing written. */
+function assertStops(repo, spec, text, standIn) {
   const before = stateOf(repo);
 
-  const run = buildOn(repo, spec);
+  const run = buildOn(repo, spec, standIn);
 
   assert.deepEqual([run.status, run.stdout, run.stderr], [1, '', `${text}\n`]);
   assert.deepEqual(stateOf(repo), before);
@@ -54,5 +54,5 @@ test('an edit does not move a team on the default kit to a described one, and it
   const described = { ...forkSpec({ url: ownKit.source }).kit, ...ownKit };
 
   assertStops(repo, specOn(absentKit()), otherKit(DEFAULT_SOURCE));
-  assertStops(repo, { ...specOf('go-cli'), kit: described }, `the kit at v3 of ${ownKit.source} cannot be read, and nothing was written: the source ${ownKit.source} does not exist or cannot be read`);
+  assertStops(repo, { ...specOf('go-cli'), kit: described }, `the kit at v3 of ${ownKit.source} cannot be read, and nothing was written: the source ${ownKit.source} does not exist or cannot be read`, noSuchSource());
 });

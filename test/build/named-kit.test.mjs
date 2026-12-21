@@ -7,7 +7,7 @@ import { teamFiles } from '../../build/render/files.mjs';
 import { contractRows } from '../setup/kit-check/support.mjs';
 import { SpecError } from '../../build/spec/fields.mjs';
 import { validSpec } from '../../build/spec/validate.mjs';
-import { projectWithOrigin, removeTempFolders, specOf, tempFolder } from '../support.mjs';
+import { PINNED_TAG, git, projectWithOrigin, removeTempFolders, specOf, tempFolder } from '../support.mjs';
 
 after(removeTempFolders);
 
@@ -33,15 +33,25 @@ test('TC-named-kit-build-01 a spec naming a fit fork gets the fork seeds of its 
   assert.deepEqual(run.left, []);
 });
 
-test('TC-named-kit-build-02 a spec with no kit builds from the pinned kit and fetches nothing', () => {
+/** The owner's kit as a stand-in whose only tag `tag` holds the fork's seeds, so a build that fetched its files would write them. */
+function ownersStandIn(tag) {
+  const kit = forkKit();
+  git(['tag', '-d', 'v3'], kit.bare);
+  git(['tag', tag, kit.commit], kit.bare);
+  return kit;
+}
+
+test('TC-named-kit-build-02 a spec with no kit asks the source only for its tags and, the newest being the pin, builds from the pinned kit and fetches no file', () => {
+  const standIn = ownersStandIn(PINNED_TAG);
   const { repo } = projectWithOrigin();
 
-  const run = runNamedBuild(specOf('go-cli'), repo);
+  const run = runNamedBuild(specOf('go-cli'), repo, { standIn: standIn.url });
 
   assert.equal(run.status, 0, run.stderr);
   for (const path of TEMPLATE_SEEDS) assert.equal(written(repo, path).toString('utf8'), pinnedSeed(path), path);
   assert.equal(written(repo, TEST_CASES).toString('utf8'), teamFiles(validSpec(specOf('go-cli'))).get(TEST_CASES));
   assert.equal('kit' in specCopy(repo), false);
+  assert.deepEqual(JSON.parse(run.stdout).kit, { source: OWNERS_SPELLINGS[1], tag: PINNED_TAG, commit: standIn.commit });
   assert.deepEqual(run.left, []);
 });
 
@@ -85,15 +95,17 @@ for (const [name, kitOf, line] of MALFORMED) {
   });
 }
 
-test('a spec naming the owner kit at another tag builds from the pinned kit and fetches nothing', () => {
+test('a spec naming the owner kit at another tag builds from that tag', () => {
+  const standIn = ownersStandIn('v1');
   for (const source of OWNERS_SPELLINGS) {
     const { repo } = projectWithOrigin();
 
-    const run = runNamedBuild(withKit({ source, ref: 'v1' }), repo);
+    const run = runNamedBuild(withKit({ source, ref: 'v1' }), repo, { standIn: standIn.url });
 
     assert.equal(run.status, 0, run.stderr);
-    for (const path of TEMPLATE_SEEDS) assert.equal(written(repo, path).toString('utf8'), pinnedSeed(path), `${source} ${path}`);
+    for (const path of TEMPLATE_SEEDS) assert.deepEqual(written(repo, path), seedAt(standIn.bare, 'v1', path), `${source} ${path}`);
     assert.deepEqual(specCopy(repo).kit, { source, ref: 'v1' });
+    assert.deepEqual(JSON.parse(run.stdout).kit, { source, tag: 'v1', commit: standIn.commit });
     assert.deepEqual(run.left, []);
   }
 });

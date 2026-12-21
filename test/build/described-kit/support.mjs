@@ -1,6 +1,6 @@
 // The specs of a team on a kit they describe by a profile, and the build, the propose step and the owner's merge run on them with a stand-in gh and git kept off the network.
 
-import { git, projectWithOrigin, runBuild, runPropose, specOf, tempFolder } from '../../support.mjs';
+import { git, pinnedKitSource, projectWithOrigin, runBuild, runPropose, specOf, tempFolder } from '../../support.mjs';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setupEnvironment } from '../../setup/support.mjs';
@@ -59,15 +59,15 @@ export function goProject() {
   return project;
 }
 
-/** A step run with the stand-in gh, only file transport and an own empty TEMP: what it printed, what it left there and what gh was asked. */
-function runStep(step, given, repo) {
+/** A step run with the stand-in gh, only file transport, the owner's kit sent to `standIn`, by default the stand-in of its pinned tag, and an own empty TEMP: what it printed, what it left there and what gh was asked. */
+function runStep(step, given, repo, standIn = pinnedKitSource().url) {
   const fake = setupEnvironment();
-  const { env, temp } = namedKitEnvironment(fake.env);
+  const { env, temp } = namedKitEnvironment(fake.env, { standIn });
   const { status, stdout, stderr } = step(given, repo, env);
   return { status, stdout, stderr, left: readdirSync(temp), pulls: fake.model().pulls ?? [] };
 }
 
-export const buildOn = (repo, spec) => runStep(runBuild, spec, repo);
+export const buildOn = (repo, spec, standIn) => runStep(runBuild, spec, repo, standIn);
 
 export const proposeOn = (repo) => runStep((_, root, env) => runPropose(root, env), null, repo);
 

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { forkKit } from '../kit-check/named-kit.mjs';
+import { mergedOn } from '../copied-kit/support.mjs';
 import { fakeKit } from '../kit-check/support.mjs';
 import { BRANCH, LOCK, forkSpec, namedSetup } from '../named-kit/support.mjs';
 import { ghCalls, lines, mergedProject, runSetup, specOf } from '../support.mjs';
@@ -94,9 +95,10 @@ test('TC-flagged-kit-paths-04 a second run over flagged files of the kit: (b) sa
 });
 
 test('TC-flagged-kit-paths-04 a second run over flagged files of the kit: (c) stops where it would install the recorded default kit again', async () => {
-  const project = holding(mergedProject(specOf('go-cli')), { [HOOK]: 'theirs\n' });
+  const kit = fakeKit('v10');
+  const project = holding(mergedOn(specOf('go-cli'), kit.url), { [HOOK]: 'theirs\n' });
   const { repo } = project;
-  const fake = namedSetup({ standIn: fakeKit('v10').url });
+  const fake = namedSetup({ standIn: kit.url });
   await unpushed(project, fake);
   git(['branch', '-q', '-D', BRANCH], repo);
   flag(repo, HOOK, ASSUME, MINE);

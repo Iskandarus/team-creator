@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { commonDir, removeTempFolders } from '../../support.mjs';
 import { forkKit } from '../kit-check/named-kit.mjs';
+import { mergedOn } from '../copied-kit/support.mjs';
 import { fakeKit } from '../kit-check/support.mjs';
 import { BRANCH, LOCK, droppingBranch, forkSpec, namedSetup, onBranch } from './support.mjs';
 
@@ -23,19 +24,19 @@ const branchesOf = (repo) => git(['branch', '--list', '--format=%(refname:short)
 
 const pullRequestsOpened = (fake) => ghCalls(fake.log).filter((call) => call.startsWith('pr create'));
 
-/** The fork's project and its stand-in gh, or with `owners` the owner's kit sent to its stand-in: the kit at its tag and commit, and the spec and the setup environment of its project. */
+/** The fork's project and its stand-in gh, or with `owners` the owner's kit sent to its stand-in: the kit at its tag and commit, and the spec, the stand-in its team is built on and the setup environment of its project. */
 function kitCase(owners) {
   if (!owners) {
     const kit = forkOnce();
     return { source: kit.url, tag: 'v3', commit: kit.commit, spec: forkSpec(kit), fake: namedSetup() };
   }
   const kit = standInOnce();
-  return { source: OWNERS_KIT, tag: 'v10', commit: kit.commit, spec: specOf('go-cli'), fake: namedSetup({ standIn: kit.url }) };
+  return { source: OWNERS_KIT, tag: 'v10', commit: kit.commit, spec: specOf('go-cli'), standIn: kit.url, fake: namedSetup({ standIn: kit.url }) };
 }
 
 /** State R: a first run with no origin recorded the kit and made the setup branch, unpushed, and origin was then added back. */
-async function stateR({ spec, fake }) {
-  const project = mergedProject(spec);
+async function stateR({ spec, standIn, fake }) {
+  const project = standIn === undefined ? mergedProject(spec) : mergedOn(spec, standIn);
   git(['remote', 'remove', 'origin'], project.repo);
   const first = await runSetup(project.repo, fake.env);
   assert.equal(first.status, 0, first.stdout + first.stderr);

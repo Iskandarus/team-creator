@@ -5,6 +5,7 @@ import { CLONE } from '../support.mjs';
 export const PAGE = 'docs/ops/remote-checks.md';
 export const LOCAL_CHECK = 'unit suite (this computer only)';
 export const WHOLE_CHECK = 'unit suite';
+export const IDLE_CHECK = 'paths outside the check of this computer';
 export const pageText = () => readFileSync(join(CLONE, PAGE), 'utf8');
 export const rawConfig = () => JSON.parse(readFileSync(join(CLONE, 'autopilot.config.json'), 'utf8'));
 export const imageTag = (page) => /The tag is `([^`]+)`/.exec(page)?.[1];
@@ -27,7 +28,7 @@ export const listedFiles = (check) => check.run.slice(2);
 /** What is wrong in the table of `page` against the configuration, each named by its check or file. */
 export function tableProblems(page, config) {
   const rows = rowsOf(page);
-  const checks = config.checks.always;
+  const checks = [...config.checks.always, ...config.checks.areas.flatMap((area) => area.checks)];
   const problems = [];
   const needRow = (name, reasonAt) => {
     const row = rows.get(name);

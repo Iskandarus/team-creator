@@ -6,6 +6,9 @@ import { LOCK_FILE, TEAM_RECORD } from '../../../../.kit/kit/scripts/autopilot/k
 /** The folders whose files are the team's, as a state folder of a kit may not hide them. */
 export const TEAM_FOLDERS = ['.claude/agents/', '.github/', '.github/issue_template/', 'docs/workflow/', 'docs/workflow/autopilot/', 'docs/ops/', 'docs/cases/'];
 
+/** The team's files in a folder that is otherwise the project's own. */
+export const TEAM_FILES = ['docs/ux/profile.md'];
+
 /** `path` as Windows takes it: each part without its trailing dots and spaces, folded past what any file system folds for case and Unicode form. */
 export const folded = (path) => path.normalize('NFC').split('/').map((part) => part.replace(/[. ]+$/, '')).join('/').toUpperCase().toLowerCase().normalize('NFC');
 
@@ -21,15 +24,15 @@ export const plainParts = (path) => !path.split('/').some((part) => ANOTHER_NAME
 const TEAM = { files: ['claude.md', CONFIG_FILE.toLowerCase()], folders: ['.claude/agents/'], kept: ['.claude', '.claude/agents'] };
 const LOCAL = { files: ['.claude/settings.local.json', 'claude.local.md'], folders: [] };
 const SHARED = { files: ['.claude/claude.md', '.mcp.json'], folders: ['.claude/rules/'] };
-const BUILT = { files: ['.claude/settings.json', '.gitignore', LOCK_FILE, TEAM_RECORD], folders: ['.github/', 'docs/workflow/', 'docs/ops/', 'docs/cases/'] };
+const BUILT = { files: ['.claude/settings.json', '.gitignore', LOCK_FILE, TEAM_RECORD, ...TEAM_FILES], folders: ['.github/', 'docs/workflow/', 'docs/ops/', 'docs/cases/'] };
 
 const atOrUnder = (low, file) => low === file || low.startsWith(`${file}/`);
 
 /** Whether the folded `low` lies at or under a file of `place`, or under one of its folders. */
 const inPlace = (low, place) => place.files.some((file) => atOrUnder(low, file)) || place.folders.some((folder) => low.startsWith(folder));
 
-/** Whether the folded `low` is a folder on the way to a folder of `place`, which a file there would block. */
-const onTheWay = (low, place) => place.folders.some((folder) => folder.startsWith(`${low}/`));
+/** Whether the folded `low` is a folder on the way to a folder or a file of `place`, which a file there would block. */
+const onTheWay = (low, place) => [...place.folders, ...place.files].some((path) => folded(path).startsWith(`${low}/`));
 
 /** What the file a kit writes at `path` is: `team`, `local`, `shared`, `built`, or `none` for a file apart from them all. */
 export function placeOf(path) {

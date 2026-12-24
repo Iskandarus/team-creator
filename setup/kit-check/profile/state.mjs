@@ -2,7 +2,7 @@
 
 import { LACKS } from './capabilities.mjs';
 import { isGitFolder } from './items.mjs';
-import { TEAM_FOLDERS } from './project/places.mjs';
+import { TEAM_FILES, TEAM_FOLDERS } from './project/places.mjs';
 
 const PART = String.raw`\.?[A-Za-z0-9_][A-Za-z0-9._-]*`;
 const FOLDER = new RegExp(`^${PART}/(?:${PART}/)?$`);
@@ -29,7 +29,7 @@ export function covers(folder, owned) {
 
 const isFolder = (value) => typeof value === 'string' && FOLDER.test(value) && !value.split('/').some(isGitFolder);
 
-const ofTheTeam = (folder) => TEAM_FOLDERS.some((team) => hides(folder, team) || folder.toLowerCase().startsWith(team));
+const ofTheTeam = (folder) => TEAM_FOLDERS.some((team) => hides(folder, team) || folder.toLowerCase().startsWith(team)) || TEAM_FILES.some((file) => hides(folder, file));
 
 const namesHidden = (folder, capability) => capability !== LACKS && capability.files.some(({ path }) => hides(folder, path));
 

@@ -1,9 +1,12 @@
 // A target made up beside Claude Code, the commits of a proposal by their files, and the state of a project a refused proposal leaves alone.
 
-import { commonDir, filesUnder, git } from '../../support.mjs';
+import { commonDir, filesUnder, git, specOf } from '../../support.mjs';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { teamFiles } from '../../../build/render/files.mjs';
+import { claudeCode } from '../../../build/render/targets/claude-code.mjs';
+import { validSpec } from '../../../build/spec/validate.mjs';
 
 export const NOTES_FILE = 'notes/team.md';
 export const NOTES_COMMIT = 'Add the notes of the team';
@@ -18,6 +21,8 @@ export const NOTES = {
   phrases: ['the notes of `notes/`'],
   sections: () => [],
 };
+
+export const TARGETS = [claudeCode, NOTES];
 
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -37,6 +42,9 @@ export function addToRecord(repo, files, record = JSON.parse(readFileSync(record
   mkdirSync(dirname(recordFile(repo)), { recursive: true });
   writeFileSync(recordFile(repo), JSON.stringify(listed));
 }
+
+/** Writes the files of go-cli for both targets into `repo`, with a build record of them. */
+export const writeForTargets = (repo) => addToRecord(repo, teamFiles(validSpec(specOf('go-cli')), { targets: TARGETS }), {});
 
 /** The commits `branch` has beside main, oldest first, each with its title and its files. */
 export const commitsOf = (repo, branch) => git(['log', '--reverse', '--format=%H', `main..${branch}`], repo).split('\n').map((commit) => ({

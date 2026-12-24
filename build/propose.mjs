@@ -82,14 +82,15 @@ export function proposalOf(root, base) {
   return { common, build, team };
 }
 
-export function propose(root, base) {
+/** Proposes the team built in the project at `root`, or its edit, for `targets`, the default ones for none. */
+export function propose(root, base, { targets } = {}) {
   const { edit, done, common, build, team } = proposalOf(root, base);
-  if (edit) return proposeEdit(root, base, build, readJson(join(common, SPEC_COPY)));
+  if (edit) return proposeEdit(root, base, build, readJson(join(common, SPEC_COPY)), { targets });
   if (done) return done;
   const spec = readJson(join(common, SPEC_COPY));
   const profile = builtProfile(spec, build);
   const gitignoreAdded = team.includes(GITIGNORE) && Array.isArray(build.gitignoreAdded) ? build.gitignoreAdded : [];
-  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: teamCommits(gitignoreAdded, profile), title: TITLE, bodyOf: (form) => proposalBody({ spec, build: { ...build, gitignoreAdded }, form, profile }), profile, leaveOut: answeredFields(spec) });
+  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: teamCommits(gitignoreAdded, profile, { targets }), title: TITLE, bodyOf: (form) => proposalBody({ spec, build: { ...build, gitignoreAdded }, form, profile, targets }), profile, leaveOut: answeredFields(spec) });
 }
 
 function main(args) {

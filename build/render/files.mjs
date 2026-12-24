@@ -3,14 +3,13 @@
 import { CONFIG_FILE } from '../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { mcpOf } from '../../.kit/kit/scripts/autopilot/kit/seed/mcp.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
-import { configOf } from './config.mjs';
-import { contextOf } from './context.mjs';
 import { configFileOf, kitConfigText } from './kit/config/file.mjs';
 import { KIT_SEEDS, TEST_CASES, pinnedSeed, seededFiles } from './kit/seeds.mjs';
-import { kitOf } from './kit/value.mjs';
-import { regressionBullet } from '../spec/regression.mjs';
-import { settingsOf } from './settings.mjs';
+import { modelOf } from './model.mjs';
+import { DEFAULT_TARGETS } from './targets/default.mjs';
 import { renderFile } from './template.mjs';
+
+export { LANGUAGE_ASIDE } from './targets/claude-code.mjs';
 
 const DOCS = {
   'docs/workflow/team.md': 'workflow/team.md',
@@ -29,51 +28,32 @@ const uxFile = ({ scenarios, ...ux }) => renderFile('ux-profile.md', { ...ux, sc
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
-const AGENTS = '.claude/agents/';
+const SERVER = '.mcp.json';
+const SHARED = [SERVER, CONFIG_FILE, TEST_CASES, UX_PROFILE, ...Object.keys(DOCS), ...KIT_SEEDS];
 
-/** Where the team's language rules and its rule on kit files go when the project keeps its own `CLAUDE.md`. */
-export const LANGUAGE_ASIDE = '.claude/CLAUDE.md';
+/** Whether `path` is where a team built for `targets` keeps one of its files, whatever its spec: a file of a target, a workflow doc, a template or the configuration. */
+export const isTeamPath = (path, { targets = DEFAULT_TARGETS } = {}) => SHARED.includes(path) || targets.some(({ owns }) => owns(path));
 
-const sectionIn = (text, heading) => {
-  const start = text.indexOf(`\n## ${heading}\n`);
-  if (start === -1) return '';
-  const next = text.indexOf('\n## ', start + 1);
-  return text.slice(start + 1, next === -1 ? undefined : next + 1).trimEnd();
-};
-
-const STRINGS_RULE = /no interface string/i;
-
-function languageAside(spec, claude, kit) {
-  const strings = spec.rules.filter((rule) => [rule.title, ...rule.bullets].some((text) => STRINGS_RULE.test(text))).map(({ title, bullets }) => [`## ${title}`, '', ...bullets.map((bullet) => `- ${bullet}`)].join('\n'));
-  const bullet = regressionBullet(spec.regression);
-  const regression = bullet === null ? [] : [`## Regression\n\n- ${bullet}`];
-  const kitFiles = kit.has.update ? [sectionIn(claude, 'Kit files')] : [];
-  const [title, rules] = bullet === null ? ['The language rules of the team', 'language rules'] : ['The language and regression rules of the team', 'language rules and its regression rule'];
-  const intro = `The project keeps its own \`CLAUDE.md\`, and it stays as it is; Claude Code reads this file beside it, so the team's ${rules} hold here.`;
-  return `${[`# ${title}`, intro, sectionIn(claude, 'Language'), ...strings, ...kitFiles, ...regression].join('\n\n')}\n`;
-}
-
-/** Whether `path` is where a team keeps one of its files, whatever its spec: an agent, the settings, the rules, a workflow doc, a template or the configuration. */
-export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', LANGUAGE_ASIDE, CONFIG_FILE, TEST_CASES, UX_PROFILE, ...Object.keys(DOCS), ...KIT_SEEDS].includes(path);
-
-/** The team's files, the seeds and the starting text of the kit's own configuration read by `seed`; with `aside` the language rules and the rule on kit files go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`; `profile`, as `validProfile` gives it, is the kit every file is written for. */
-export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = shippedProfile() } = {}) {
-  const kit = kitOf(profile);
-  const { raw, config } = configOf(spec, kit);
-  const context = contextOf(spec, config, kit);
-  const files = new Map();
-  for (const role of context.roles) files.set(`.claude/agents/${role.name}.md`, renderFile('agents/author.md', { ...context, member: role }));
-  for (const name of ['test-designer', 'reviewer', 'fixer']) files.set(`.claude/agents/${name}.md`, renderFile(`agents/${name}.md`, context));
-  for (const tester of context.testers) files.set(`.claude/agents/${tester.name}.md`, renderFile('agents/tester.md', { ...context, member: tester }));
-  files.set('.claude/settings.json', json(settingsOf(config, kit)));
-  if (kit.roadmapServer) files.set('.mcp.json', json(mcpOf(config)));
-  files.set('CLAUDE.md', renderFile('claude.md', context));
-  if (aside) files.set(LANGUAGE_ASIDE, languageAside(spec, files.get('CLAUDE.md'), kit));
-  for (const [path, template] of Object.entries(DOCS).filter(([path]) => !kit.unwritten.includes(path))) files.set(path, renderFile(template, context));
+/** The files every target shares, after those of the targets. */
+function sharedFiles(spec, model, { seed, profile }) {
+  const { kit, config, rawConfig } = model;
+  const files = new Map(Object.entries(DOCS).filter(([path]) => !kit.unwritten.includes(path)).map(([path, template]) => [path, renderFile(template, model)]));
   if (spec.ux) files.set(UX_PROFILE, uxFile(spec.ux));
-  for (const [path, text] of seededFiles(context, seed)) files.set(path, text);
-  if (kit.own.config) files.set(CONFIG_FILE, json(raw));
+  for (const [path, text] of seededFiles(model, seed)) files.set(path, text);
+  if (kit.own.config) files.set(CONFIG_FILE, json(rawConfig));
   const kitConfig = configFileOf(profile);
   if (kitConfig !== null) files.set(kitConfig.path, kitConfigText(kitConfig, spec, config, seed));
   return files;
+}
+
+/** The team's files for `targets`, the seeds and the starting text of the kit's own configuration read by `seed`; with `aside` the language rules and the rule on kit files go to a file beside the rules too, for a project that keeps its own; `profile`, as `validProfile` gives it, is the kit every file is written for. */
+export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = shippedProfile(), targets = DEFAULT_TARGETS } = {}) {
+  const model = modelOf(spec, { profile, aside });
+  const written = targets.map(({ files }) => files(model));
+  return new Map([
+    ...written.flatMap(({ agents }) => [...agents]),
+    ...(model.kit.roadmapServer ? [[SERVER, json(mcpOf(model.config))]] : []),
+    ...written.flatMap(({ rules }) => [...rules]),
+    ...sharedFiles(spec, model, { seed, profile }),
+  ]);
 }

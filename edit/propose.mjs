@@ -43,8 +43,8 @@ function notAsBuilt(root, build) {
   return owner;
 }
 
-/** Commits what the edit build wrote on creator/edit-team and opens its pull request into `base`, or refuses with nothing committed. */
-export function proposeEdit(root, base, build, spec) {
+/** Commits what the edit build wrote for `targets` on creator/edit-team and opens its pull request into `base`, or refuses with nothing committed. */
+export function proposeEdit(root, base, build, spec, { targets } = {}) {
   const open = openBranches(root);
   if (open.length > 0) throw new Refusal(openMessage(open, 'Nothing was committed.'));
   if (git(['rev-parse', 'HEAD'], root) !== build.base) throw new Refusal(`${base} has moved since the build: run the build again; nothing was committed.`);
@@ -59,5 +59,5 @@ export function proposeEdit(root, base, build, spec) {
   if (changed.length === 0) return { ok: true, nothingToPropose: true, message: leftOutMessage(build) ?? ALREADY_WRITTEN };
   const profile = builtProfile(spec, build);
   const paths = changed.map(({ path }) => path);
-  return proposeOnBranch(root, { base, branch: EDIT_BRANCH, paths, groups: editCommits(profile, build.deleted ?? [], paths), title: TITLE, bodyOf: (form) => editBody({ spec, build, form, profile }), profile, leaveOut: answeredFields(spec) });
+  return proposeOnBranch(root, { base, branch: EDIT_BRANCH, paths, groups: editCommits(profile, build.deleted ?? [], paths, { targets }), title: TITLE, bodyOf: (form) => editBody({ spec, build, form, profile }), profile, leaveOut: answeredFields(spec) });
 }

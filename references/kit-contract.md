@@ -94,7 +94,7 @@ A kit with a JSON or a TOML configuration of its own names it under `capabilitie
 ```
 
 - **`path`** is where the file is in the project: in a folder, and in none another tool or the team reads.
-- **`format`** is `json` or `toml`, the two the kits of [kits.md](kits.md) use; YAML and the rest have no reader here, so such a profile leaves `file` out.
+- **`format`** is `json` or `toml`, the two the kits of [kits.md](setup/kits.md) use; YAML and the rest have no reader here, so such a profile leaves `file` out.
 - **`from`**, optional, is a plain file of the kit at its pin whose text the build starts from, so the kit's other values stay. The check looks it up as an item of the place `config`: `"missing":["config: <from>"]` when the kit does not hold it.
 - **`answer`** is one of `project.name`, `project.repository`, `owner.language`, `board.owner`, `board.number`, `form.maxCodePoint`, `form.maxFileLines`, `form.maxFilesPerFolder`, `worktrees.folder`, `roles` (the names) and `checks` (the command lines of `checks.always`, then of the areas whose `folder` is `.`). An answer the spec does not give, such as a board number before the board exists, leaves its key out, or as `from` has it.
 - **`key`** is 1 to 5 dotted parts, each `[A-Za-z][A-Za-z0-9_-]{0,39}`, read with `Object.hasOwn`, so `constructor` reads nothing inherited.
@@ -160,7 +160,7 @@ An edit of a team on a described kit (`edit/`):
 | `cloudChecks` | no | Checks run in the cloud |
 | `longRuns` | no | One session after another without the owner |
 
-The core is what no kit can lack: a pinned source, `start` and `tasks`. The shipped profile names every row of the contract below, `autopilot-kit.json` as its `install.way`, and its pin is the tag of `scripts/kit/kit.json`; the unit suite holds the page, the profile and the pin together. What other kits have and lack is in [kits.md](kits.md).
+The core is what no kit can lack: a pinned source, `start` and `tasks`. The shipped profile names every row of the contract below, `autopilot-kit.json` as its `install.way`, and its pin is the tag of `scripts/kit/kit.json`; the unit suite holds the page, the profile and the pin together. What other kits have and lack is in [kits.md](setup/kits.md).
 
 Known limit: the list of clouds the creator offers is the pages of the kit with the section "What the owner sets up": `.claude/skills/autopilot/references/remote-checks.md` when its title is `# Remote checks on <name>`, and every page of `.claude/skills/autopilot/references/clouds/`, named by its title, whose file name holds only Latin letters, digits, `.`, `_` and `-`. A kit that keeps its clouds elsewhere or words the section or the title otherwise offers no cloud until the reader is changed.
 

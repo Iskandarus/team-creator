@@ -35,6 +35,13 @@ Each question is written as it can be asked. The right column says what the answ
 | Who uses it: only you, people you know, or anyone? | Accounts, access rules, privacy, how strict the review of sign-in is |
 | In which languages should it speak to them? | The localization rule and the languages of the strings files |
 | Should it work for people who make text bigger or use a screen reader? | The large-text and contrast rules and their tests (DES-10, DES-11) |
+| What are the three things people will do with it most? For each: who does it and what they get done. Asked only of a project with screens, and exactly three | `ux.scenarios` of the spec, in English, and the order of the first tasks ([the UX profile](#the-ux-profile)) |
+
+### The UX profile
+
+A project has a UI when people use it through a screen of its own: a page in a browser, an app on a phone or a computer. A command line tool, a library, a service or a data pipeline has none; when the call and the files do not settle it, ask "Will people use it through screens of its own, such as pages or an app?". A project with a UI gets `ui: true` and `ux`, which the build writes as `docs/ux/profile.md`; a project without one gets `ui: false`, is asked nothing for the profile and gets no such file. The questions above on who uses it and on what it runs give `ux.users` and `ux.platforms`, and the three scenarios give `ux.scenarios`; users and platforms are asked for every project, since they decide more than the profile.
+
+Take what the repository (a `docs/ux/profile.md` of the project's own among it), the call, an earlier answer or the record's `spec.ux` already says, and ask only what is left. Three means three: when the files or the owner give more, ask which three matter most; when fewer, ask for the rest, and never make one up. The playback lists the users, the three scenarios and the platforms, so the owner corrects them before the build.
 
 ### Where it runs
 

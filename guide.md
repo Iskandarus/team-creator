@@ -1,6 +1,6 @@
 # The creator's guide
 
-How the `/autopilot-creator` skill goes from the first question to the pull request: where it starts, the checklist before the summary, the summary, and the team spec the build step renders. What to ask is in [references/questions.md](references/questions.md); how to choose roles, checks and testers is in [references/decision-table.md](references/decision-table.md).
+How the `/autopilot-creator` skill goes from the first question to the pull request: where it starts, the checklist before the summary, the summary, and the team spec the build step renders. The course of the interview, with what is done in which order, is in [references/interview.md](references/interview.md). What to ask is in [references/questions.md](references/questions.md); how to choose roles, checks and testers is in [references/decision-table.md](references/decision-table.md).
 
 ## Where it starts
 

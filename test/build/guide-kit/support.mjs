@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { posix } from 'node:path';
 import { CLONE, sectionOf } from '../../support.mjs';
 
-export const DOCUMENTS = ['guide.md', 'SKILL.md', 'references/questions.md'];
+export const DOCUMENTS = ['guide.md', 'SKILL.md', 'references/questions.md', 'references/interview.md'];
 
 const inClone = (path) => `${CLONE}${path}`;
 

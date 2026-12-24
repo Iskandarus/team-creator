@@ -8,6 +8,7 @@ This folder sits at the root of the creator's own repository: the kit is what a 
 
 | File | Read it when | What it gives |
 | --- | --- | --- |
+| [interview.md](interview.md) | Before the first question, by whoever holds the interview | The course of the interview: what it needs, what is read, asked and done, in order, and what is never done |
 | [questions.md](questions.md) | Before anything is built, and in every round of questions | What to ask the owner at the Client level and at the Developer level, what each answer decides, and how to ask |
 | [decision-table.md](decision-table.md) | After the answers, to choose the team | A kind of project and stack leads to the roles with their folders and tools, the checks per area, how a feature is proven end to end, the design source and the form rules |
 | [lessons/](lessons/) | When writing the agents, `CLAUDE.md`, the workflow docs and the configuration | One line per lesson, with its reason and the kind of source it came from |

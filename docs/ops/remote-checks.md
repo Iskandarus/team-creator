@@ -7,10 +7,24 @@ The unit suite of this repository runs in a one-off container on AWS Fargate Spo
 | Check | Mark | Where | Why |
 | --- | --- | --- | --- |
 | `check-repo-form` | none | this computer | the form check is always local, takes seconds and reads the files git knows |
-| `unit suite (this computer only)` | `local` | this computer | it runs the eleven test files below, which cannot pass in the container or prove their point only on Windows |
+| `unit suite (this computer only)` | `local`, `shared` | this computer, only for the changes below | it runs the eleven test files below, which cannot pass in the container or prove their point only on Windows |
 | `unit suite` | none | cloud | the whole suite, `node scripts/test.mjs`, which needs only the committed files and fetches the kit itself |
 
-The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these eleven files too, where they skip or hold, so every test runs at least once where it can.
+The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these eleven files too, where they skip or hold, so every change runs every test that can run there.
+
+## When the check of this computer runs
+
+The form check and the suite in the cloud are in `checks.always` or are the form check, so they run for every change. The check of this computer is the one check of an area of `checks.areas`, whose `folder` is the root, and `ready` and `checks N` choose it only when a changed path matches the area's `paths`:
+
+- anything under `setup/` or `edit/`, and `autopilot.config.json`;
+- the eleven test files themselves;
+- their helpers under `test/edit/` and `test/setup/`: every `*support.mjs` there, `test/setup/fake-gh.mjs`, `test/setup/kit-check/named-kit.mjs`, `test/setup/kit-check/tree.mjs` and `test/setup/named-kit/hooks/`.
+
+A file added to the check's `run` is added to the area's `paths` too, and so is a helper it imports that none of these lines match. `baseline` on `main` runs the check whatever changed.
+
+Known limit: a Windows fault that comes from `build/`, also from `build/git.mjs` and `build/branch.mjs`, which setup and edit use, is not seen by this check; nor is one from any other path the lines above do not match, `scripts/`, `test/support.mjs` and the helpers under `test/build/` among them. These folders are the owner's choice, so that other changes do not wait for this computer.
+
+The check takes a shared place of the machine's queue: it starts beside the shared and short runs of other sessions and still waits for an exclusive one. Its `timeoutMinutes` is 60, since on a loaded computer runs have been ended after 37 to 38 minutes with no red test.
 
 | Test file | Why it stays here |
 | --- | --- |

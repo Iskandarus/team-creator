@@ -4,6 +4,7 @@ import { boardKind, setsUpBoard } from '../../setup/install/steps.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { GITIGNORE_LINES, opensPlace } from '../gitignore.mjs';
 import { regressionBullet } from '../spec/regression.mjs';
+import { UX_PROFILE } from './files.mjs';
 import { settingLines } from '../spec/settings.mjs';
 import { addProjectLines } from './add-project.mjs';
 import { codes, spoken } from './context.mjs';
@@ -76,7 +77,7 @@ export function proposalBody({ spec, build, form, profile = shippedProfile() }) 
   const lines = [
     '## What changed',
     '',
-    `The team of agents of ${name}, built by the autopilot creator from the owner's answers: ${writtenFiles(kit, build?.kept)}. Nothing of the product is changed.`,
+    `The team of agents of ${name}, built by the autopilot creator from the owner's answers: ${writtenFiles(kit, build?.kept, (build?.written ?? []).includes(UX_PROFILE) ? UX_PROFILE : null)}. Nothing of the product is changed.`,
     ...(spec ? section('The roles', roleLines(spec, kit)) : []),
     ...kitSection(spec, kit, build),
     ...leftOutSection(spec),

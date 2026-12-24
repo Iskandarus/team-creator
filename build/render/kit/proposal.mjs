@@ -62,12 +62,13 @@ export function kitLines(kit, testers, build, inEdit = false) {
   ];
 }
 
-/** The files of a new team, as one phrase, without the kit's own configuration when the project keeps its file as `kept` names it. */
-export const writtenFiles = ({ own, inIssues, roadmapServer, configFile }, kept = []) => spoken([
+/** The files of a new team, as one phrase, without the kit's own configuration when the project keeps its file as `kept` names it; `ux` is the path of the UX profile the team gets, if any. */
+export const writtenFiles = ({ own, inIssues, roadmapServer, configFile }, kept = [], ux = null) => spoken([
   'the agents of `.claude/agents/` with the settings',
   'the rules of the work in `CLAUDE.md`',
   own.ask ? 'the workflow docs of `docs/workflow/` and `docs/ops/`' : 'the workflow docs of `docs/workflow/`',
   inIssues ? 'the issue and pull request templates' : 'the pull request template',
+  ...(ux === null ? [] : [`the UX profile \`${ux}\``]),
   ...(own.config ? ['the configuration of the autopilot kit'] : []),
   ...(roadmapServer ? ['the roadmap server of `.mcp.json`'] : []),
   ...(configFile === null || kept.includes(configFile.path) ? [] : [`the kit's own configuration \`${configFile.path}\``]),

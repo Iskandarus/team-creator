@@ -1,4 +1,4 @@
-// The ready step, for a pull request whose head is a 40-character lowercase commit: the gates a pull request passes before the owner sees it, the cheap ones before the heavy checks queue for the processor, then, while the checked commit is still the head of the pull request, the card in the bot naming that commit, the one the owner's Merge merges, or with --solo only the board, for a chat alone; a card whose checks passed in a clean worktree at the head but which was not posted runs every gate but the checks on the next call for the same head.
+// The ready step, for a pull request whose head is a 40-character lowercase commit: the gates a pull request passes before the owner sees it, the cheap ones before the heavy checks queue for the processor, then, while the checked commit is still the head of the pull request, the card in the bot naming that commit, the one the owner's Merge merges, or no card when every rule of a merge by the session holds, or with --solo only the board, for a chat alone; a card whose checks passed in a clean worktree at the head but which was not posted runs every gate but the checks on the next call for the same head.
 
 import { beginGate, recordGate } from '../checks/covers.mjs';
 import { CARD_HEAD, headRefusal, replacedHead, settledPull, short } from '../checks/pull-head.mjs';
@@ -8,6 +8,7 @@ import { runFields } from '../heavy/run/places.mjs';
 import { readyChoice } from '../heavy/run/remote.mjs';
 import { containsMain, pullRequest, readyPlan, runChecks, untickedItems } from '../gates.mjs';
 import { casesRefusal } from '../parallel/cases.mjs';
+import { uxGate, uxLine } from '../parallel/testing/ux/gate.mjs';
 import { REOPENED_LABEL, issueBody, issueView, removeLabel } from '../parallel/issues.mjs';
 import { handOverOrRetry, moveTask } from '../parallel/tasks.mjs';
 import { openWorktree } from '../parallel/worktrees.mjs';
@@ -17,6 +18,7 @@ import { currentBranch } from '../solo/guard.mjs';
 import { logPost } from './ask.mjs';
 import { retryBeforePost } from './before-post.mjs';
 import { splitFlags, splitWord } from './flags.mjs';
+import { dropApproval, readyDecision } from './merge/step.mjs';
 import { runHeavy } from './heavy.mjs';
 
 function flagsRefusal({ words, flags }) {
@@ -33,6 +35,10 @@ const refused = ({ refusal, timedOut, remote }) => ({ ok: false, reason: refusal
 
 const withNotKept = ({ stateNotKept }) => (stateNotKept ? { stateNotKept } : {});
 
+const withSessionMerge = ({ sessionMerge }) => (sessionMerge ? { sessionMerge } : {});
+
+const withUx = ({ ux }) => (ux ? { ux } : {});
+
 const withReused = (reused = []) => (reused.length > 0 ? { reused } : {});
 
 const reusedOf = (entry) => (Array.isArray(entry.reused) ? entry.reused : []);
@@ -48,7 +54,7 @@ const stoppedOn = ({ stopped, remote }, log) => ({
   remote,
 });
 
-function passPullGates(root, number, pull) {
+function passPullGates(root, number, pull, { solo }) {
   if (!pull.open) return { refusal: `Pull request #${pull.number} is not open.` };
   if (!pull.mergeable) return { refusal: `Pull request #${pull.number} conflicts with main: rebase on origin/main and push.` };
   const opened = currentBranch(root) === pull.branch ? { path: root } : openWorktree(root, pull.branch);
@@ -59,12 +65,14 @@ function passPullGates(root, number, pull) {
   if (!containsMain(path)) return { refusal: 'The branch head does not contain the current origin/main: rebase on origin/main and push, then call ready again.' };
   const unticked = untickedItems(pull.body);
   if (unticked.length > 0) return { refusal: `The pull request description has unticked items: ${unticked.join('; ')}. Do them or tick them, then call ready again.` };
-  const refusal = casesRefusal(path, issueBody(root, number), number);
-  return refusal ? { refusal } : { pull, path };
+  const noCases = casesRefusal(path, issueBody(root, number), number);
+  if (noCases) return { refusal: noCases };
+  const { refusal, ux } = uxGate(root, pull, number, { solo });
+  return refusal ? { refusal } : { pull, path, ...withUx({ ux }) };
 }
 
-function passCheapGates({ root, queue }, number, pr, word) {
-  const gated = passPullGates(root, number, pullRequest(pr, root));
+function passCheapGates({ root, queue }, number, pr, { solo, word }) {
+  const gated = passPullGates(root, number, pullRequest(pr, root), { solo });
   if (gated.refusal) return gated;
   const { pull, path } = gated;
   const begun = beginGate(path, pull);
@@ -72,11 +80,11 @@ function passCheapGates({ root, queue }, number, pr, word) {
   const plan = readyPlan(path, pull, number, new Set(reused.map(({ name }) => name)), { dir: queue?.dir, fields: runFields('ready') });
   const cheap = runChecks(plan.cheap, plan.log, { history: plan.history, lessons: plan.lessons });
   if (cheap.failures.length > 0) return failedOn(cheap, plan.log);
-  return { pull, path, begun, reused, plan: { ...plan, root: path, remote: plan.heavy.length > 0 ? readyChoice(path, pull, word) : null } };
+  return { pull, path, begun, reused, ...withUx(gated), plan: { ...plan, root: path, remote: plan.heavy.length > 0 ? readyChoice(path, pull, word) : null } };
 }
 
-async function passGates(context, number, pr, word) {
-  const gated = passCheapGates(context, number, pr, word);
+async function passGates(context, number, pr, options) {
+  const gated = passCheapGates(context, number, pr, options);
   if (gated.refusal) return gated;
   const heavy = await runHeavy(context, { step: 'ready', what: `ready ${number} ${pr}` }, gated.plan);
   if (heavy.refusal) return heavy;
@@ -86,21 +94,21 @@ async function passGates(context, number, pr, word) {
 }
 
 /** Every gate but the checks for a card marked checked on `head` under the same checks configuration: a gate's refusal, or null when there is no such mark or the head moved. */
-function passMarkedGates(context, number, pr, posted, head) {
+function passMarkedGates(context, number, pr, posted, head, { solo }) {
   const mark = checkedEntry(context.stateDir, posted, context.stateLock);
   if (!OBJECT_ID.test(head ?? '') || !mark || mark.configHash !== checksConfigHash()) return null;
-  const gated = passPullGates(context.root, number, pullRequest(pr, context.root));
+  const gated = passPullGates(context.root, number, pullRequest(pr, context.root), { solo });
   if (gated.refusal) return gated;
-  return gated.pull.head === head ? { pull: gated.pull, reused: reusedOf(mark) } : null;
+  return gated.pull.head === head ? { pull: gated.pull, reused: reusedOf(mark), ...withUx(gated) } : null;
 }
 
 const checkedOnHead = (gated, head) => !gated.refusal && gated.pull.head === head && cleanHeadTree(gated.path, gated.pull) !== null;
 
 async function passCardGates(context, number, pr, posted, head, { solo, word }) {
-  const look = () => passMarkedGates(context, number, pr, posted, head);
+  const look = () => passMarkedGates(context, number, pr, posted, head, { solo });
   const marked = solo ? (tryRead(look).value ?? null) : look();
   if (marked) return marked;
-  const gated = await passGates(context, number, pr, word);
+  const gated = await passGates(context, number, pr, { solo, word });
   if (!checkedOnHead(gated, head)) return gated;
   const mark = { configHash: checksConfigHash(), ...withReused(gated.reused) };
   return { ...gated, ...keep(() => markChecked(context.stateDir, posted, mark, context.stateLock)) };
@@ -131,11 +139,11 @@ async function soloHandOver(context, number, posted, { pull, reused, remote, ...
   const moved = await moveTask(context, number, 'owner');
   if (!moved.board) return { ok: false, retry: true, reason: 'The checks passed, but the card did not move to Waiting for owner. Call ready --solo again.' };
   const cleared = keep(() => clearPosted(context.stateDir, posted, context.stateLock));
-  return { ok: true, url: pull.url, row: moved.row, ...withReused(reused), ...withRemote(remote), ...withOverLimit(gated), ...withNotKept(gated.stateNotKept ? gated : cleared) };
+  return { ok: true, url: pull.url, row: moved.row, ...withUx(gated), ...withReused(reused), ...withRemote(remote), ...withOverLimit(gated), ...withNotKept(gated.stateNotKept ? gated : cleared) };
 }
 
 /** Posts the card naming the `checked` head, marks it and logs its event: `{headMoved}` or `{failed}` when it was not posted or `checked` is no card head, else the `stateNotKept` of the mark. */
-async function postCard({ root, service, stateDir, stateLock }, number, pr, posted, { words, flags }, { reused, checked }) {
+async function postCard({ root, service, stateDir, stateLock }, number, pr, posted, { words, flags, line }, { reused, ux, checked }) {
   if (!CARD_HEAD.test(checked ?? '')) return { failed: { ok: false, reason: `The checks passed, but GitHub shows ${checked} as the head of pull request #${pr}, which is not a 40-character lowercase commit, so nothing went to the owner and the card is not marked sent: tell the owner.` } };
   let issue;
   try {
@@ -147,7 +155,7 @@ async function postCard({ root, service, stateDir, stateLock }, number, pr, post
   const headMoved = headMovedAnswer(root, pr, checked, 'ready');
   if (headMoved) return headMoved.retry ? { failed: headMoved } : { headMoved };
   try {
-    await service.postCard({ issue: Number(number), pr: Number(pr), title: flags.ruTitle ?? issue.title, summary: words.join(' '), url: issue.url, head: checked });
+    await service.postCard({ issue: Number(number), pr: Number(pr), title: flags.ruTitle ?? issue.title, summary: [words.join(' '), uxLine(ux), line].filter(Boolean).join('\n'), url: issue.url, head: checked });
   } catch (error) {
     if (headRefused(error)) return { failed: { ok: false, reason: `The checks passed on ${short(checked)}, but the service refused the head of the card: ${error.message}. Nothing went to the owner and the card is not marked sent: tell the owner.` } };
     return { failed: { ok: false, retry: true, reason: `The checks passed, but the service did not take the card: ${error.message}. Call ready again once it answers.` } };
@@ -159,13 +167,20 @@ async function postCard({ root, service, stateDir, stateLock }, number, pr, post
 
 async function botHandOver(context, number, pr, posted, split, gated) {
   const { root } = context;
-  const { reused, remote } = gated;
-  const { headMoved, failed, ...marked } = wasPosted(context.stateDir, posted, context.stateLock) ? {} : await postCard(context, number, pr, posted, split, { reused, checked: gated.pull.head });
+  const { reused, remote, ux } = gated;
+  const { headMoved, failed, ...marked } = wasPosted(context.stateDir, posted, context.stateLock) ? {} : await postCard(context, number, pr, posted, split, { reused, ux, checked: gated.pull.head });
   if (headMoved) return headMoved;
   if (failed) return { ...failed, ...withNotKept(gated) };
   removeLabel(root, number, REOPENED_LABEL);
   const { refusal, ...kept } = await handOverOrRetry(context, number, 'ready', posted, marked);
-  return refusal ?? { ok: true, ...withReused(reused), ...withRemote(remote), ...withOverLimit(gated), ...withNotKept(gated), ...kept };
+  return refusal ?? { ok: true, ...withUx(gated), ...withReused(reused), ...withRemote(remote), ...withOverLimit(gated), ...withNotKept(gated), ...withSessionMerge(split), ...kept };
+}
+
+/** Hands the pull request to `merge` of the session: no card, the ready event marked `merge: "session"` and the reopened label gone. */
+function sessionHandOver({ root }, number, pr, gated) {
+  logPost(root, 'ready', { issue: Number(number), pr: Number(pr), ...withReused(gated.reused), merge: 'session' });
+  removeLabel(root, number, REOPENED_LABEL);
+  return { ok: true, merge: 'session', head: gated.pull.head, ...withUx(gated), ...withReused(gated.reused), ...withRemote(gated.remote), ...withOverLimit(gated), ...withNotKept(gated) };
 }
 
 async function ready(context, args) {
@@ -175,10 +190,12 @@ async function ready(context, args) {
   if (split.error) return { ok: false, reason: split.error };
   const flagged = flagsRefusal(split);
   if (flagged) return { ok: false, reason: flagged };
+  const undropped = dropApproval(context, number, pr, split.flags);
+  if (undropped) return undropped;
   const settled = await settledPull(context.root, pr, context.clock ?? realClock);
   const badHead = headFormRefusal(pr, settled.head);
   if (badHead) return { ok: false, reason: badHead };
-  if (settled.unshown) return refused(passPullGates(context.root, number, settled));
+  if (settled.unshown) return refused(passPullGates(context.root, number, settled, split.flags));
   const { head } = settled;
   const posted = cardKey(number, pr, head);
   if (!split.flags.solo) {
@@ -188,7 +205,10 @@ async function ready(context, args) {
   const gated = await passCardGates(context, number, pr, posted, head, { solo: split.flags.solo, word });
   if (gated.refusal) return refused(gated);
   const card = cardKey(number, pr, gated.pull.head);
-  return split.flags.solo ? soloHandOver(context, number, card, gated) : botHandOver(context, number, pr, card, split, gated);
+  if (split.flags.solo) return soloHandOver(context, number, card, gated);
+  const decided = readyDecision(context, number, pr, gated.pull.head);
+  if (decided.session) return sessionHandOver(context, number, pr, gated);
+  return botHandOver(context, number, pr, card, { ...split, ...decided }, gated);
 }
 
 export const readyStep = (context, args) => retryBeforePost('ready', () => ready(context, args));

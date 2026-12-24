@@ -9,7 +9,7 @@ import { proposedKit } from './proposal.mjs';
 /** The files at the root that hold the configuration, and what each is. */
 const CONFIG_PARTS = { 'autopilot.config.json': 'the autopilot kit configuration', '.mcp.json': 'the roadmap server' };
 const CONFIG_PATHS = Object.keys(CONFIG_PARTS);
-const DOC_PATHS = ['docs/workflow/', 'docs/ops/'];
+const DOC_PATHS = ['docs/workflow/', 'docs/ops/', 'docs/ux/'];
 
 const SEE_TEAM = "Let git see the team's files under .claude/\n\nThe project's .gitignore ignores .claude/*, so the agents, the settings\nand the creator's record are made visible to git by name";
 const NOTHING_ELSE = '; nothing else\nof .claude/ is.';

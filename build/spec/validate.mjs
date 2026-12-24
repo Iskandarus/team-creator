@@ -7,6 +7,7 @@ import { firstTasks } from './first-tasks.mjs';
 import { HEAVY_RUN_FIELDS, cloudOf } from './heavy-runs.mjs';
 import { BY_KIT, refuseMisfit } from './kit/fit.mjs';
 import { isDescribed, specKit } from './kit/kit.mjs';
+import { uxOf } from './project/ux.mjs';
 import { regression } from './regression.mjs';
 import { refuseSecrets } from './refuse/secrets.mjs';
 import { refuseTaskReferences } from './refuse/task-references.mjs';
@@ -14,7 +15,7 @@ import { otherSettingsOf } from './kit/other-settings.mjs';
 import { SETTING_FIELDS, chosenSettings } from './settings.mjs';
 import { roles, testers } from './team.mjs';
 
-const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', 'otherSettings', ...HEAVY_RUN_FIELDS, ...SETTING_FIELDS];
+const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', 'otherSettings', 'ui', 'ux', ...HEAVY_RUN_FIELDS, ...SETTING_FIELDS];
 const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
@@ -138,6 +139,7 @@ export function validSpec(raw) {
     notTaken: list(raw.notTaken ?? [], 'notTaken', choice, { empty: true }),
     firstTasks: firstTasks(raw.firstTasks),
     ...(raw.regression === undefined ? {} : { regression: regression(raw.regression) }),
+    ...uxOf(raw),
     cloud: cloudOf(raw),
     settings: chosenSettings(raw),
     otherSettings: otherSettingsOf(raw.otherSettings),

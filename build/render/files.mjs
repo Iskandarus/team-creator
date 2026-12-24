@@ -22,6 +22,11 @@ const DOCS = {
   'docs/ops/service.md': 'ops/service.md',
 };
 
+/** The UX profile of a project with a UI. */
+export const UX_PROFILE = 'docs/ux/profile.md';
+
+const uxFile = ({ scenarios, ...ux }) => renderFile('ux-profile.md', { ...ux, scenarios: scenarios.map((text, index) => ({ number: index + 1, text })) });
+
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 const AGENTS = '.claude/agents/';
@@ -49,7 +54,7 @@ function languageAside(spec, claude, kit) {
 }
 
 /** Whether `path` is where a team keeps one of its files, whatever its spec: an agent, the settings, the rules, a workflow doc, a template or the configuration. */
-export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', LANGUAGE_ASIDE, CONFIG_FILE, TEST_CASES, ...Object.keys(DOCS), ...KIT_SEEDS].includes(path);
+export const isTeamPath = (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || ['.claude/settings.json', '.mcp.json', 'CLAUDE.md', LANGUAGE_ASIDE, CONFIG_FILE, TEST_CASES, UX_PROFILE, ...Object.keys(DOCS), ...KIT_SEEDS].includes(path);
 
 /** The team's files, the seeds and the starting text of the kit's own configuration read by `seed`; with `aside` the language rules and the rule on kit files go to `.claude/CLAUDE.md` too, for a project that keeps its own `CLAUDE.md`; `profile`, as `validProfile` gives it, is the kit every file is written for. */
 export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = shippedProfile() } = {}) {
@@ -65,6 +70,7 @@ export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = sh
   files.set('CLAUDE.md', renderFile('claude.md', context));
   if (aside) files.set(LANGUAGE_ASIDE, languageAside(spec, files.get('CLAUDE.md'), kit));
   for (const [path, template] of Object.entries(DOCS).filter(([path]) => !kit.unwritten.includes(path))) files.set(path, renderFile(template, context));
+  if (spec.ux) files.set(UX_PROFILE, uxFile(spec.ux));
   for (const [path, text] of seededFiles(context, seed)) files.set(path, text);
   if (kit.own.config) files.set(CONFIG_FILE, json(raw));
   const kitConfig = configFileOf(profile);

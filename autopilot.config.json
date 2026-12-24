@@ -175,6 +175,43 @@
             "timeoutMinutes": 60
           }
         ]
+      },
+      {
+        "folder": ".",
+        "paths": [
+          ".claude/",
+          ".githooks/",
+          ".github/",
+          "build/",
+          "compare/",
+          "docs/",
+          "live/",
+          "references/",
+          "runs/",
+          "scripts/",
+          "specs/",
+          "templates/",
+          "test/",
+          ".gitattributes",
+          ".gitignore",
+          ".mcp.json",
+          "CLAUDE.md",
+          "README.md",
+          "SKILL.md",
+          "autopilot-kit.lock.json",
+          "guide.md"
+        ],
+        "checks": [
+          {
+            "name": "paths outside the check of this computer",
+            "run": [
+              "node",
+              "-e",
+              "0"
+            ],
+            "cheap": true
+          }
+        ]
       }
     ]
   },

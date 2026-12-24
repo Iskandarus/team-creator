@@ -8,6 +8,7 @@ The unit suite of this repository runs in a one-off container on AWS Fargate Spo
 | --- | --- | --- | --- |
 | `check-repo-form` | none | this computer | the form check is always local, takes seconds and reads the files git knows |
 | `unit suite (this computer only)` | `local`, `shared` | this computer, only for the changes below | it runs the eleven test files below, which cannot pass in the container or prove their point only on Windows |
+| `paths outside the check of this computer` | `cheap` | this computer | it does nothing; see When the check of this computer runs |
 | `unit suite` | none | cloud | the whole suite, `node scripts/test.mjs`, which needs only the committed files and fetches the kit itself |
 
 The container unpacks the archive of one commit on Linux: no `.git` of this repository, no `.kit/` and nothing git ignores. A test that needs one of those either holds in both places or stands in the local check. The suite in the cloud runs these eleven files too, where they skip or hold, so every change runs every test that can run there.
@@ -20,7 +21,9 @@ The form check and the suite in the cloud are in `checks.always` or are the form
 - the eleven test files themselves;
 - their helpers under `test/edit/` and `test/setup/`: every `*support.mjs` there, `test/setup/fake-gh.mjs`, `test/setup/kit-check/named-kit.mjs`, `test/setup/kit-check/tree.mjs` and `test/setup/named-kit/hooks/`.
 
-A file added to the check's `run` is added to the area's `paths` too, and so is a helper it imports that none of these lines match. `baseline` on `main` runs the check whatever changed.
+A file added to the check's `run` is added to the area's `paths` too, and so is a helper it imports that none of these lines match. `baseline` on `main` runs the checks of every area, this one among them.
+
+The second area, `paths outside the check of this computer`, names every other folder and file of the repository and holds a `cheap` check that does nothing. The kit lets the gate of `ready` stand for `baseline` only when every changed path belongs to an area, so without it each merge of another change would be followed by a `baseline` that runs the check of this computer. A new folder or file at the root is added to one of the two areas; until then a change of it is followed by a full `baseline`.
 
 Known limit: a Windows fault that comes from `build/`, also from `build/git.mjs` and `build/branch.mjs`, which setup and edit use, is not seen by this check; nor is one from any other path the lines above do not match, `scripts/`, `test/support.mjs` and the helpers under `test/build/` among them. These folders are the owner's choice, so that other changes do not wait for this computer.
 

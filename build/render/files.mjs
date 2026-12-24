@@ -5,8 +5,8 @@ import { mcpOf } from '../../.kit/kit/scripts/autopilot/kit/seed/mcp.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { configFileOf, kitConfigText } from './kit/config/file.mjs';
 import { KIT_SEEDS, TEST_CASES, pinnedSeed, seededFiles } from './kit/seeds.mjs';
-import { modelOf } from './model.mjs';
 import { DEFAULT_TARGETS } from './targets/default.mjs';
+import { modelOf } from './targets/model.mjs';
 import { renderFile } from './template.mjs';
 
 export { LANGUAGE_ASIDE } from './targets/claude-code.mjs';

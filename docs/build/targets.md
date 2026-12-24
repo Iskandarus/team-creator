@@ -2,7 +2,7 @@
 
 What a team is and how it is written for one client are two parts of the render, so a second client is a second target beside `claude-code`, not a change of the first.
 
-**The model** is what a team is. `modelOf` of `build/render/model.mjs` works it out once from the spec and the kit: the project, the roles, the testers, the rules and the checks as `contextOf` of `build/render/context.mjs` gives them to the templates, the kit's configuration as read (`config`) and as written (`rawConfig`), and whether the project keeps its own rules (`aside`). Every target is handed the same object, so a target only reads it. The tools and the models of a member still have the names Claude Code gives them.
+**The model** is what a team is. `modelOf` of `build/render/targets/model.mjs` works it out once from the spec and the kit: the project, the roles, the testers, the rules and the checks as `contextOf` of `build/render/context.mjs` gives them to the templates, the kit's configuration as read (`config`) and as written (`rawConfig`), and whether the project keeps its own rules (`aside`). Every target is handed the same object, so a target only reads it. The tools and the models of a member still have the names Claude Code gives them.
 
 **A target** is one object, `build/render/targets/claude-code.mjs` the first:
 

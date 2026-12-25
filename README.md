@@ -1,6 +1,6 @@
 # Team creator
 
-The `/autopilot-creator` skill for Claude Code. It asks a project's owner about the project, in as many rounds as it needs, and hands the team of agents to the owner as one pull request ([SKILL.md](SKILL.md), [guide.md](guide.md)). It lives in this repository, apart from the autopilot: the kit installed into projects is in [Iskandarus/autopilot-kit](https://github.com/Iskandarus/autopilot-kit) and the service is in [Iskandarus/autopilot](https://github.com/Iskandarus/autopilot).
+The `/autopilot-creator` skill for Claude Code. It asks a project's owner about the project, in as many rounds as it needs, and hands the team of agents to the owner as one pull request ([references/interview.md](references/interview.md), [guide.md](guide.md)). The course of the interview names no tool of Claude Code: any model that can read files, ask the owner, write a file and run Node can hold it, and [SKILL.md](SKILL.md) is its start in Claude Code. It lives in this repository, apart from the autopilot: the kit installed into projects is in [Iskandarus/autopilot-kit](https://github.com/Iskandarus/autopilot-kit) and the service is in [Iskandarus/autopilot](https://github.com/Iskandarus/autopilot).
 
 ## What is here
 

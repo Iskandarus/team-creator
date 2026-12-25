@@ -8,6 +8,7 @@ This folder sits at the root of the creator's own repository: the kit is what a 
 
 | File | Read it when | What it gives |
 | --- | --- | --- |
+| [interview.md](interview.md) | Before the first question, by whoever holds the interview | The course of the interview: what it needs, what is read, asked and done, in order, and what is never done |
 | [questions.md](questions.md) | Before anything is built, and in every round of questions | What to ask the owner at the Client level and at the Developer level, what each answer decides, and how to ask |
 | [decision-table.md](decision-table.md) | After the answers, to choose the team | A kind of project and stack leads to the roles with their folders and tools, the checks per area, how a feature is proven end to end, the design source and the form rules |
 | [lessons/](lessons/) | When writing the agents, `CLAUDE.md`, the workflow docs and the configuration | One line per lesson, with its reason and the kind of source it came from |
@@ -18,7 +19,7 @@ This folder sits at the root of the creator's own repository: the kit is what a 
 | [setup/described-kit.md](setup/described-kit.md) | Before a team on a kit its spec describes by a profile is set up, or when the setup of such a kit changes | How the setup installs that kit by the way its profile names, and which of the board, the roadmap and the first tasks it takes for it |
 | [setup/installed-kit.md](setup/installed-kit.md) | Before a team is built or set up on a project that holds one of the example kits already, or when the marks of a profile change | How the read step recognises such a kit by its marks, and why the setup installs nothing of it |
 | [setup/kit-settings.md](setup/kit-settings.md) | When the creator asks about a setting of the kit's configuration, or is to ask about a new one | How a kit is seen to have the setting, what the build writes and leaves out, and the lines that stop it on a kit without it |
-| [kits.md](kits.md) | When a kit other than the default one is to be described, or when the list of capabilities is in question | What eight other kits have and lack, each with its source, as read on one date |
+| [setup/kits.md](setup/kits.md) | When a kit other than the default one is to be described, or when the list of capabilities is in question | What eight other kits have and lack, each with its source, as read on one date |
 | [keeping-current.md](keeping-current.md) | After a project's run, or when the owner corrects the work | How lessons from the projects the creator builds come back here as pull requests |
 
 ## The lessons

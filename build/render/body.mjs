@@ -3,7 +3,6 @@
 import { boardKind, setsUpBoard } from '../../setup/install/steps.mjs';
 import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { GITIGNORE_LINES, opensPlace } from '../gitignore.mjs';
-import { regressionBullet } from '../spec/regression.mjs';
 import { UX_PROFILE } from './files.mjs';
 import { settingLines } from '../spec/settings.mjs';
 import { addProjectLines } from './add-project.mjs';
@@ -11,6 +10,7 @@ import { codes, spoken } from './context.mjs';
 import { leftOutSectionLines } from './permissions/left-out.mjs';
 import { heavyRunLines } from './kit/heavy-runs.mjs';
 import { checkedBefore, formLine, kitLines, nextLine, proposedKit, questionsPlace, writtenFiles } from './kit/proposal.mjs';
+import { DEFAULT_TARGETS } from './targets/default.mjs';
 
 const code = (text) => `\`${text}\``;
 const phrase = (text) => text.trim().replace(/\.$/, '');
@@ -65,19 +65,13 @@ export const heavyRunsSection = (spec, build, profile) => section('Where the hea
 /** The section on the kit: the version `build` read, and on a kit that is not the default one the commit it read it at and what it did with the kit's own configuration; `inEdit` for the proposal of an edit. */
 export const kitSection = (spec, kit, build, inEdit = false) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build, inEdit));
 
-function asideSentence(spec, kit) {
-  const regression = regressionBullet(spec?.regression) === null ? '' : ', and the Regression section with the rule the owner chose';
-  const kitFiles = kit.has.update ? `${regression === '' ? ', and' : ','} the Kit files section with the rule on a change the project needs in a kit file` : '';
-  return `The project keeps its own \`CLAUDE.md\`, and it stays byte for byte. The team's language rules went to \`.claude/CLAUDE.md\`, which Claude Code reads beside it: the Language section of the team's rules and the rule on where user-visible text lives${kitFiles}${regression}. The other sections the creator writes into a team's \`CLAUDE.md\` are not applied.`;
-}
-
-export function proposalBody({ spec, build, form, profile = shippedProfile() }) {
+export function proposalBody({ spec, build, form, profile = shippedProfile(), targets = DEFAULT_TARGETS }) {
   const name = spec?.project?.name ?? 'the project';
   const kit = proposedKit(profile);
   const lines = [
     '## What changed',
     '',
-    `The team of agents of ${name}, built by the autopilot creator from the owner's answers: ${writtenFiles(kit, build?.kept, (build?.written ?? []).includes(UX_PROFILE) ? UX_PROFILE : null)}. Nothing of the product is changed.`,
+    `The team of agents of ${name}, built by the autopilot creator from the owner's answers: ${writtenFiles(kit, targets, build?.kept, (build?.written ?? []).includes(UX_PROFILE) ? UX_PROFILE : null)}. Nothing of the product is changed.`,
     ...(spec ? section('The roles', roleLines(spec, kit)) : []),
     ...kitSection(spec, kit, build),
     ...leftOutSection(spec),
@@ -86,7 +80,7 @@ export function proposalBody({ spec, build, form, profile = shippedProfile() }) 
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),
     ...section('Files the project already had, kept as they are', (build?.kept ?? []).map((path) => `- ${code(path)}`)),
     ...section('Settings the kit needs', (build?.kitSettings ?? []).map(({ path, value }) => `- ${code(path)}: ${code(JSON.stringify(value))}`)),
-    ...section("The team's language rules beside the project's CLAUDE.md", (build?.written ?? []).includes('.claude/CLAUDE.md') ? [asideSentence(spec, kit)] : []),
+    ...targets.flatMap(({ sections }) => sections({ spec, build, kit })).flatMap(({ title, lines: said }) => section(title, said)),
     ...section('Lines added to `.gitignore`', gitignoreLines(build?.gitignoreAdded ?? [], kit)),
     ...(build?.readme === 'body' && spec?.readme ? section('Suggested README additions', [spec.readme]) : []),
     ...(spec && kit.own.ask ? section('Registering the project in the autopilot service', registration(spec, boardKind(profile, kit))) : []),

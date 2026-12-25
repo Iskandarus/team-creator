@@ -47,8 +47,15 @@ function openPullRequest(root, { base, branch, title, body }) {
   }
 }
 
+/** Refuses when one of `paths` is in none of `groups`, which would leave it out of the proposal. */
+function refuseLeftOut(paths, groups) {
+  const left = paths.filter((path) => !groups.some(({ paths: prefixes }) => under(path, prefixes)));
+  if (left.length > 0) throw new Refusal(`Files of the team that belong to no commit: ${left.join(', ')}. Nothing was committed.`);
+}
+
 /** Commits `paths` by `groups` on the new `branch`, pushes it and opens its pull request with the body `bodyOf(form)` gives, and comes back to `base`; `profile` is the kit of the team, the default one for none, and `leaveOut` the fields of the configuration the form check is not shown. */
 export function proposeOnBranch(root, { base, branch, paths, groups, title, bodyOf, profile, leaveOut = [] }) {
+  refuseLeftOut(paths, groups);
   git(['switch', '-q', '-c', branch], root);
   const result = { ok: false, branch, commits: [], pushed: false, pr: null, form: null };
   try {

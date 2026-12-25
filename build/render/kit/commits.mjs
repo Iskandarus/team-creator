@@ -3,6 +3,7 @@
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { GITIGNORE_LINES, opensPlace } from '../../gitignore.mjs';
 import { spoken } from '../context.mjs';
+import { DEFAULT_TARGETS } from '../targets/default.mjs';
 import { configFileOf } from './config/file.mjs';
 import { proposedKit } from './proposal.mjs';
 
@@ -109,13 +110,12 @@ function editedKitConfig(profile, deleted, changed, groups) {
   return { paths: [...(path === undefined ? [] : [path]), ...gone], message };
 }
 
-/** The commits of a new team whose build added the lines `added` to .gitignore, on the kit of `profile`. */
-export function teamCommits(added, profile = shippedProfile()) {
+/** The commits of a new team for `targets` whose build added the lines `added` to .gitignore, on the kit of `profile`. */
+export function teamCommits(added, profile = shippedProfile(), { targets = DEFAULT_TARGETS } = {}) {
   const kit = proposedKit(profile);
   return [
     { paths: ['.gitignore'], message: gitignoreMessage(added, kit) },
-    { paths: ['.claude/'], message: "Add the team's agents and its Claude Code settings\n\nEach role of the team spec gets its agent, beside the test designer,\nthe reviewer and the fixer every team has, and the creator's record\nholds the hash of every file it wrote." },
-    { paths: ['CLAUDE.md'], message: 'Add the rules of the work in CLAUDE.md\n\nThe rules and traps every chat and agent of the project reads first.' },
+    ...targets.flatMap(({ newCommits }) => newCommits),
     { paths: DOC_PATHS, message: `Add the workflow docs of the team\n\n${kit.isDefault ? (kit.own.relay ? DEFAULT_DOCS : DEFAULT_DOCS_NO_RELAY) : OTHER_DOCS}` },
     { paths: ['.github/'], message: kit.inIssues ? 'Add the issue and pull request templates\n\nEvery task and every pull request of the team follows them.' : `Add the pull request template\n\n${PULL_REQUESTS}` },
     ...newConfig(kit),
@@ -130,12 +130,11 @@ function editedTemplates({ inIssues }, deleted) {
   return `Update the pull request template\n\n${PULL_REQUESTS}`;
 }
 
-/** The commits of an edit of a team on the kit of `profile` that removed the files `deleted` and changed the files `changed`, the removed ones among them; each group stands for every kit, since an edit may remove a file the kit before had. */
-export function editCommits(profile = shippedProfile(), deleted = [], changed = []) {
+/** The commits of an edit of a team for `targets` on the kit of `profile` that removed the files `deleted` and changed the files `changed`, the removed ones among them; each group stands for every kit, since an edit may remove a file the kit before had. */
+export function editCommits(profile = shippedProfile(), deleted = [], changed = [], { targets = DEFAULT_TARGETS } = {}) {
   const kit = proposedKit(profile);
   const groups = [
-    { paths: ['.claude/'], message: "Update the team's agents, its settings and the creator's record\n\nThe agents of the new spec, and the record of what the creator wrote,\nso the next edit tells the creator's files from the project's." },
-    { paths: ['CLAUDE.md'], message: 'Update the rules of the work in CLAUDE.md\n\nThe rules of the new spec, written only where the project left the\nfile as the creator wrote it.' },
+    ...targets.flatMap((target) => target.editCommits),
     { paths: DOC_PATHS, message: `Update the workflow docs of the team\n\n${kit.isDefault ? 'The roles and testers of the new spec in the docs the kit skills\nlink to.' : OTHER_DOCS}` },
     { paths: ['.github/'], message: editedTemplates(kit, deleted) },
     { paths: CONFIG_PATHS, message: editedConfig(kit, deleted, changed) },

@@ -48,11 +48,12 @@ async function assertCommittedAt({ paths, running, fileMode, mode, expected }) {
   assert.equal(paths.length, paths.filter((path) => modes.has(path)).length);
 }
 
-test('TC-setup-path-lists-01 the setup commits each file the installer wrote at the mode of the kit tree, its paths given to git on stdin', async (t) => {
-  await t.test('(a) 2002 files the tree holds as running, with core.fileMode false', async () => {
+test('TC-setup-path-lists-01 the setup commits each file the installer wrote at the mode of the kit tree, its paths given to git on stdin', { concurrency: 2 }, async (t) => {
+  const running = t.test('(a) 2002 files the tree holds as running, with core.fileMode false', async () => {
     await assertCommittedAt({ paths: RUNNING, running: RUNNING, fileMode: 'false', mode: 0o644, expected: '100755' });
   });
-  await t.test('(b) 2000 files the tree holds as not running, left at 0755 on disk, with core.fileMode true', async () => {
+  const still = t.test('(b) 2000 files the tree holds as not running, left at 0755 on disk, with core.fileMode true', async () => {
     await assertCommittedAt({ paths: STILL, running: [], fileMode: 'true', mode: 0o755, expected: '100644' });
   });
+  await Promise.all([running, still]);
 });

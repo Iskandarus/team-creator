@@ -1,11 +1,11 @@
-import { TEMP, creatorHead, git, removeTempFolders, runBuild, specOf } from '../../support.mjs';
+import { TEMP, creatorHead, git, removeTempFolders, runBuild } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { faultEnv } from '../../build/gitignore/support.mjs';
-import { EDIT_BRANCH, TEAM_RECORD, buildRecord, commitProjectEdits, editSpec, mergedProject, sha256, shown } from '../support.mjs';
-import { assertNothingChanged, proposeEdit, stateOf } from './support.mjs';
+import { EDIT_BRANCH, TEAM_RECORD, buildRecord, commitProjectEdits, editSpec, sha256, shown } from '../support.mjs';
+import { assertNothingChanged, mergedGoProject, proposeEdit, stateOf } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -14,7 +14,7 @@ const HEAD_FAILED = /git rev-parse failed: fatal: the test failed this git call/
 
 /** A merged go-cli project after an edit build whose `git rev-parse HEAD` in the project failed, checked to have written nothing. */
 function failedEdit() {
-  const { repo } = mergedProject(specOf('go-cli'));
+  const { repo } = mergedGoProject();
   const before = stateOf(repo);
 
   const result = runBuild(editSpec(), repo, faultEnv('head'));
@@ -27,7 +27,7 @@ function failedEdit() {
 }
 
 test('TC-edit-git-calls-first-01 an edit build with no fault records the base, the creator commit and the hash of every file it wrote, and propose opens its pull request', () => {
-  const { repo } = mergedProject(specOf('go-cli'));
+  const { repo } = mergedGoProject();
   commitProjectEdits(repo);
 
   const result = runBuild(editSpec(), repo);
@@ -64,7 +64,7 @@ test("TC-edit-git-calls-first-02 an edit build whose project's git rev-parse HEA
 
 test('TC-edit-git-calls-first-03 the edit build after a failed one writes and keeps what a build that never failed does, and propose commits the new role', () => {
   const repo = failedEdit();
-  const fresh = mergedProject(specOf('go-cli'));
+  const fresh = mergedGoProject();
   const reference = runBuild(editSpec(), fresh.repo);
   assert.equal(reference.status, 0, reference.stderr);
   const expected = JSON.parse(reference.stdout);

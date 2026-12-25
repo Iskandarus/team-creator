@@ -117,10 +117,22 @@
     "runOn": "hybrid",
     "always": [
       {
-        "name": "unit suite (this computer only)",
+        "name": "unit suite",
         "run": [
           "node",
-          "scripts/test.mjs",
+          "scripts/test.mjs"
+        ],
+        "ownTemp": true,
+        "timeoutMinutes": 60
+      }
+    ],
+    "areas": [
+      {
+        "folder": ".",
+        "paths": [
+          "setup/",
+          "edit/",
+          "autopilot.config.json",
           "test/edit/record.test.mjs",
           "test/edit/faults/git-calls-first.test.mjs",
           "test/setup/named-kit/undo.test.mjs",
@@ -131,22 +143,77 @@
           "test/setup/copied-into/on-disk/in-the-way.test.mjs",
           "test/setup/copied-into/on-disk/beside-devices.test.mjs",
           "test/setup/copied-into/on-disk/case-clash.test.mjs",
-          "test/setup/flagged/names.test.mjs"
+          "test/setup/flagged/names.test.mjs",
+          "test/edit/**/*support.mjs",
+          "test/setup/**/*support.mjs",
+          "test/setup/fake-gh.mjs",
+          "test/setup/kit-check/named-kit.mjs",
+          "test/setup/kit-check/tree.mjs",
+          "test/setup/named-kit/hooks/"
         ],
-        "local": true,
-        "ownTemp": true
+        "checks": [
+          {
+            "name": "unit suite (this computer only)",
+            "run": [
+              "node",
+              "scripts/test.mjs",
+              "test/edit/record.test.mjs",
+              "test/edit/faults/git-calls-first.test.mjs",
+              "test/setup/named-kit/undo.test.mjs",
+              "test/setup/register/health.test.mjs",
+              "test/setup/command-kit/instructions/flags-many.test.mjs",
+              "test/setup/command-kit/modes/many-files.test.mjs",
+              "test/setup/command-kit/modes/switch-back.test.mjs",
+              "test/setup/copied-into/on-disk/in-the-way.test.mjs",
+              "test/setup/copied-into/on-disk/beside-devices.test.mjs",
+              "test/setup/copied-into/on-disk/case-clash.test.mjs",
+              "test/setup/flagged/names.test.mjs"
+            ],
+            "local": true,
+            "ownTemp": true,
+            "shared": true,
+            "timeoutMinutes": 60
+          }
+        ]
       },
       {
-        "name": "unit suite",
-        "run": [
-          "node",
-          "scripts/test.mjs"
+        "folder": ".",
+        "paths": [
+          ".claude/",
+          ".githooks/",
+          ".github/",
+          "build/",
+          "compare/",
+          "docs/",
+          "live/",
+          "references/",
+          "runs/",
+          "scripts/",
+          "specs/",
+          "templates/",
+          "test/",
+          ".gitattributes",
+          ".gitignore",
+          ".mcp.json",
+          "CLAUDE.md",
+          "README.md",
+          "SKILL.md",
+          "autopilot-kit.lock.json",
+          "guide.md"
         ],
-        "ownTemp": true,
-        "timeoutMinutes": 60
+        "checks": [
+          {
+            "name": "paths outside the check of this computer",
+            "run": [
+              "node",
+              "-e",
+              "0"
+            ],
+            "cheap": true
+          }
+        ]
       }
-    ],
-    "areas": []
+    ]
   },
   "dependencies": [],
   "remote": {

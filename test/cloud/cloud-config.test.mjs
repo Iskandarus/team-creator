@@ -4,7 +4,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { loadConfig } from '../../scripts/autopilot/config/load.mjs';
-import { LOCAL_CHECK, WHOLE_CHECK, imageTag, listedFiles, pageText, rawConfig, suiteFolders, tableProblems } from './checks-table.mjs';
+import { matchesPattern } from '../../scripts/autopilot/config/patterns.mjs';
+import { IDLE_CHECK, LOCAL_CHECK, WHOLE_CHECK, imageTag, listedFiles, pageText, rawConfig, suiteFolders, tableProblems } from './checks-table.mjs';
 
 after(removeTempFolders);
 
@@ -34,16 +35,26 @@ test('TC-cloud-checks-01 the installed kit loads the configuration with hybrid a
 
 test('TC-cloud-checks-02 the checks are the one for this computer and the whole suite, and every mark and file has its row and reason on the page', () => {
   const config = loaded();
-  const [local, whole, ...rest] = config.checks.always;
+  const [whole, ...rest] = config.checks.always;
   assert.deepEqual(rest, []);
-  assert.deepEqual([local.name, whole.name], [LOCAL_CHECK, WHOLE_CHECK]);
+  assert.equal(whole.name, WHOLE_CHECK);
+  assert.ok(!whole.local && !whole.cheap && !whole.short && !whole.shared);
+  const [guarded, outside, ...more] = config.checks.areas;
+  assert.deepEqual(more, []);
+  const [local, ...besideLocal] = guarded.checks;
+  assert.deepEqual(besideLocal, []);
+  assert.equal(local.name, LOCAL_CHECK);
   assert.equal(local.local, true);
-  assert.ok(!whole.local && !whole.cheap);
+  assert.equal(local.shared, true);
   assert.ok(!local.cheap);
+  const [idle, ...besideIdle] = outside.checks;
+  assert.deepEqual(besideIdle, []);
+  assert.deepEqual([idle.name, idle.run, idle.cheap], [IDLE_CHECK, ['node', '-e', '0'], true]);
   const files = listedFiles(local);
   for (const required of REQUIRED_FILES) assert.ok(files.includes(required), `${required} is not listed`);
   const folders = suiteFolders();
   for (const file of files) {
+    assert.ok(guarded.paths.some((path) => matchesPattern(path, file)), `${file} is matched by no path of its area`);
     assert.ok(file.endsWith('.test.mjs'), `${file} is no test file`);
     assert.ok(existsSync(join(CLONE, file)), `${file} does not exist`);
     assert.ok(folders.some((folder) => file.startsWith(`${folder}/`)), `${file} lies under no folder the suite globs`);
@@ -57,6 +68,6 @@ test('TC-cloud-checks-03 a missing row, an empty reason, an unlisted row and a c
   assert.deepEqual(tableProblems(page.replace(/^\| `unit suite \(this computer only\)`.*$/m, ''), config), [`${LOCAL_CHECK} has no row`]);
   assert.deepEqual(tableProblems(page.replace(/^\| `test\/edit\/record\.test\.mjs` \|.*$/m, '| `test/edit/record.test.mjs` | |'), config), ['test/edit/record.test.mjs has no reason']);
   assert.deepEqual(tableProblems(page.replace(/^\| `test\/setup\/register\/health\.test\.mjs`.*$/m, ''), config), ['test/setup/register/health.test.mjs has no row']);
-  config.checks.always[0].cheap = true;
+  config.checks.areas[0].checks[0].cheap = true;
   assert.deepEqual(tableProblems(page, config), [`${LOCAL_CHECK} has both marks`]);
 });

@@ -1,18 +1,32 @@
 // What an edit build whose git call fails must leave as it found, and the faults and the propose step of those cases.
 
-import { commonDir, git, runPropose, tempFolder } from '../../support.mjs';
+import { commonDir, git, runPropose, specOf, tempFolder } from '../../support.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { faultEnv } from '../../build/gitignore/support.mjs';
 import { callKey } from '../../build/gitignore/probes/git-calls.mjs';
-import { TEAM_RECORD, setupEnvironment, sha256 } from '../support.mjs';
+import { TEAM_RECORD, mergedProject, setupEnvironment, sha256 } from '../support.mjs';
 
 export const FAILED_CALL = /git [a-z-]+ failed: fatal: the test failed this git call/;
 export const NOT_A_REPOSITORY = 'The target is not a git repository.';
 export const TARGET_CALL = 'project rev-parse --show-toplevel';
 const CREATOR_FILES = ['build-result.json', 'team-spec.json'];
+
+let merged;
+
+/** A copy, with an origin of its own, of the one merged go-cli project this process builds. */
+export function mergedGoProject() {
+  merged ??= mergedProject(specOf('go-cli'));
+  const folder = tempFolder('merged-copy-');
+  const repo = join(folder, 'project');
+  const origin = join(folder, 'origin.git');
+  cpSync(merged.repo, repo, { recursive: true });
+  cpSync(merged.origin, origin, { recursive: true });
+  git(['remote', 'set-url', 'origin', origin], repo);
+  return { repo, origin };
+}
 
 export const porcelain = (repo) => git(['status', '--porcelain', '--untracked-files=all'], repo);
 

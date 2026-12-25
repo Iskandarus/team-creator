@@ -13,14 +13,17 @@
 //   node scripts/autopilot/skill.mjs agent <issue> <a role or agent of autopilot.config.json|none>
 //   node scripts/autopilot/skill.mjs test-on <issue> [Desktop|Mobile|Both|none]
 //   node scripts/autopilot/skill.mjs test-take <desktop|mobile>
-//   node scripts/autopilot/skill.mjs test-done <desktop|mobile> <issue> <pass|fail>
+//   node scripts/autopilot/skill.mjs test-done <desktop|mobile> <issue> <pass|fail> [--ux-report <file>]
 //   node scripts/autopilot/skill.mjs reopen <issue> <bugs>
 //   node scripts/autopilot/skill.mjs round <issue> <review|fixer|qa|owner|conflict>
 //   node scripts/autopilot/skill.mjs push <issue> [--title <title> --body-file <file>]
 //   node scripts/autopilot/skill.mjs checks <issue> [--here "<why>" | --cloud "<why>"]
-//   node scripts/autopilot/skill.mjs verdict <pr> pass|fail <head>
+//   node scripts/autopilot/skill.mjs verdict <pr> pass|fail <head> [--ux-report <file>]
+//   node scripts/autopilot/skill.mjs plan <parent> --agreed-in-chat | plan <parent> --propose | plan --task <issue>
 //   node scripts/autopilot/skill.mjs ready <issue> <pr> <summary> [--ru-title <text>] [--here "<why>" | --cloud "<why>"]
 //   node scripts/autopilot/skill.mjs ready <issue> <pr> --solo
+//   node scripts/autopilot/skill.mjs merge <issue> <pr>
+//   node scripts/autopilot/skill.mjs automerge [resume]
 //   node scripts/autopilot/skill.mjs ask <issue> <question> [option ...] [--ru-question <text> --ru-option <text> ... --ru-title <text>] [--decisions-read]
 //   node scripts/autopilot/skill.mjs ask --new <title> <question> [option ...] [the same flags]
 //   node scripts/autopilot/skill.mjs answered <issue> "<the owner's words in the chat>"
@@ -59,6 +62,9 @@ import { checksStep } from './checks/step.mjs';
 import { askStep } from './owner/ask.mjs';
 import { answeredStep } from './owner/questions/answer.mjs';
 import { verdictStep } from './owner/merge/verdict.mjs';
+import { mergeStep } from './owner/merge/step.mjs';
+import { automergeStep } from './red-main/automerge.mjs';
+import { planStep } from './owner/plan/step.mjs';
 import { readyStep } from './owner/ready.mjs';
 import { waitStep } from './owner/wait.mjs';
 import { raiseToNormal } from './process-tree/priority.mjs';
@@ -94,7 +100,7 @@ import { promotionsStep } from './run/decisions/promotions.mjs';
 import { openProject } from './config/active.mjs';
 import { ConfigError } from './config/load.mjs';
 import { connect, settingsFromEnvironment } from './service/api.mjs';
-import { hostSessionStep } from './host/step.mjs';
+import { hostReason, hostSessionStep } from './host/step.mjs';
 import { git } from './shell.mjs';
 import { doneHere } from './solo/here.mjs';
 import { agent, status, depend, limit } from './entry/board.mjs';
@@ -129,7 +135,10 @@ export const steps = {
   push: async (context, args) => pushStep(context, args),
   checks: async (context, args) => checksStep(context, args),
   verdict: async (context, args) => verdictStep(context, args),
+  plan: async (context, args) => planStep(context, args),
   ready: async (context, args) => readyStep(context, args),
+  merge: async (context, args) => mergeStep(context, args),
+  automerge: async (context, args) => automergeStep(context, args),
   ask: async (context, args) => askStep(context, args),
   answered: async (context, args) => answeredStep(context, args),
   log: async (context, args) => logStep(context, args),
@@ -186,7 +195,8 @@ async function main() {
     print(value);
     if (value.ok === false && FAILS_WITH_EXIT.has(step)) process.exitCode = 1;
   } catch (error) {
-    print({ ok: false, reason: error.message.slice(0, 800) });
+    const reason = error.message.slice(0, 800);
+    print({ ok: false, reason: Object.hasOwn(hostSteps, step) ? hostReason(reason) : reason });
     process.exitCode = error instanceof ConfigError ? 2 : 1;
   }
 }

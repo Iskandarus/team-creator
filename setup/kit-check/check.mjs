@@ -3,10 +3,10 @@
 //   node setup/kit-check/check.mjs --from <source> --ref <tag>
 // Prints one line of JSON: the tag's commit on a pass (exit 0), or the items the kit lacks or why it cannot be read (exit 1).
 
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Refusal } from '../../.kit/kit/scripts/autopilot/kit/git.mjs';
 import { MANIFEST_FILE } from '../../.kit/kit/scripts/autopilot/kit/manifest.mjs';
 import { readTag } from '../../.kit/kit/scripts/autopilot/kit/source.mjs';
@@ -104,7 +104,7 @@ function parse(argv) {
   return options.source !== undefined && options.ref !== undefined ? options : null;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
   const options = parse(process.argv.slice(2));
   if (!options) {
     process.stderr.write(`${USAGE}\n`);

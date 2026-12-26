@@ -3,10 +3,10 @@
 //   node setup/kit-check/browse.mjs --from <source> (--ref <tag> | --commit <40 hex>) [--file <path>]
 // Prints one line of JSON: the files and the paths skipped, or the text of the file, on a success (exit 0); why it cannot be read (exit 1).
 
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { holdingSource } from '../install/held.mjs';
 import { readPinned } from './pin.mjs';
 
@@ -57,7 +57,7 @@ export function browse({ from: source, ref, commit, file }) {
   return { ok: true, source, pin, commit: read.commit, path: file, text: String(entry.bytes) };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
   const given = parseArguments(process.argv.slice(2));
   if (given === null) {
     process.stderr.write(`${USAGE}\n`);

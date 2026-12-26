@@ -1,4 +1,4 @@
-import { START, allSettings, answerOn, answersFor } from './support.mjs';
+import { CLIENT_FIRST_BUILD, CONFIRMED, START, allSettings, answerOn, answersFor } from './support.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,6 +72,14 @@ test('TC-questions-as-data-01 a Client is asked the language first and no Develo
   assert.deepEqual(client.missing.filter((key) => keysAt('Developer').includes(key)), []);
   assert.deepEqual(developer.missing.filter((key) => !client.missing.includes(key)), keysAt('Developer'));
   assert.deepEqual(client.missing.filter((key) => !developer.missing.includes(key)), []);
+});
+
+test('TC-questions-as-data-01 a Client on a first build is asked these questions, in this order', () => {
+  assert.deepEqual(answerOn(START).missing, CLIENT_FIRST_BUILD);
+});
+
+test('TC-questions-as-data-03 only the owner settles these questions, whatever was found', () => {
+  assert.deepEqual(QUESTIONS.filter(({ confirm }) => confirm === true).map(({ key }) => key), CONFIRMED);
 });
 
 test('TC-questions-as-data-06 every field of the team spec is filled by a question or derived, and no other field is named', () => {

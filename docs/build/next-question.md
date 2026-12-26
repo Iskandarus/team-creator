@@ -9,7 +9,7 @@ One JSON object. Every key may be left out.
 | Key | What it holds |
 | --- | --- |
 | `level` | `Client`, also when it is left out, or `Developer` |
-| `answers` | what the owner said, by the key of the question; `null` and an empty text are no answer, while an empty list is one ("none"); on a question about the kit `default` stands for the default one |
+| `answers` | what the owner said, in the call too where its words answer the question outright, by the key of the question; `null` and an empty text are no answer, while an empty list is one ("none"); on a question about the kit `default` stands for the default one |
 | `found` | what the call, the project's files, an earlier answer or the creator's record already says, by the same keys |
 | `judged` | `true` or `false` by the key of each question whose condition only a reader can judge |
 | `settings` | what `setup/kit-check/settings/list.mjs` prints on the kit at hand |
@@ -42,7 +42,7 @@ The questions lie in `build/interview/questions/`, one file per part of the inte
 | `options`, `recommended` | the choices with what each leads to, and the recommended `value` with its reason `why`, or the reason alone where it hangs on the project |
 | `accepts` | what an answer may be, for a question whose answer has a fixed form |
 | `enough` | what settles it beyond being given: `items`, the length of a list, `holds`, the keys an answer that is no text has, one of each group, or `value`, the one answer that does |
-| `confirm` | `true` when the owner confirms what was found, as the guide asks for the secrets, the checks, the tests, the parts that matter most and the rules of the files |
+| `confirm` | `true` when only the owner's own answer settles it, and what was found is shown with the question: what the guide has the owner confirm (the secrets, the checks, the tests, the parts that matter most, the rules of the files), and what only the owner can say (which kit, the lifted ban, the language of the reports, the state of their cloud, whether they rely on the checks on GitHub, the playback and the go) |
 
 All parts of a condition must hold:
 
@@ -68,4 +68,4 @@ A field of the spec no question fills is in `DERIVED` of `build/interview/questi
 - **The playback and the go come last.** They wait until nothing else is missing or left to judge, since a summary shown before that would be shown again. An answer `false` on the go keeps it open.
 - **A dependent question waits for the one it hangs on.** So the questions on the cloud, or the scenarios, come up only in the round after that answer.
 
-Known limit: the script believes `found` and `judged`. An answer that changes later does not clear what was judged from it: whoever holds the interview corrects the file.
+Known limit: the script believes `answers`, `found` and `judged`, and cannot tell the owner's words from words put into `answers` for them. An answer that changes later does not clear what was judged from it: whoever holds the interview corrects the file.

@@ -14,7 +14,8 @@
     "ask": "Is the folder `<folder>` of this project a set of working tools the team should be built on?",
     "condition": { "mode": "build", "open": ["kit"], "judge": "A folder of the project looks like the one of a kit, and `kits` of `edit/read.mjs` has no entry for it." },
     "fills": ["kit"],
-    "accepts": { "oneOf": [true, false] }
+    "accepts": { "oneOf": [true, false] },
+    "confirm": true
   },
   {
     "key": "kitOfLock",
@@ -28,7 +29,8 @@
       { "value": "default", "says": "the standard ones" }
     ],
     "recommended": { "value": "lock", "why": "the project already runs on them" },
-    "accepts": { "oneOf": ["lock", "default"] }
+    "accepts": { "oneOf": ["lock", "default"] },
+    "confirm": true
   },
   {
     "key": "kitOfUnreadLock",
@@ -36,7 +38,8 @@
     "topic": "Another kit",
     "ask": "This project has a record of working tools that I could not read. Do you know the address and the version of those tools, or should I take the standard ones?",
     "condition": { "mode": "build", "any": [{ "open": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["unusable", "unreadable"] },
-    "fills": ["kit"]
+    "fills": ["kit"],
+    "confirm": true
   },
   {
     "key": "kit",
@@ -63,7 +66,8 @@
       { "value": "keep", "says": "keep that kit" },
       { "value": "default", "says": "take the default one, which asks you in the Telegram bot" }
     ],
-    "accepts": { "oneOf": ["keep", "default"] }
+    "accepts": { "oneOf": ["keep", "default"] },
+    "confirm": true
   },
   {
     "key": "kitWithoutBoard",
@@ -76,7 +80,8 @@
       { "value": "keep", "says": "keep that kit" },
       { "value": "default", "says": "take the default one, which keeps such a board on GitHub" }
     ],
-    "accepts": { "oneOf": ["keep", "default"] }
+    "accepts": { "oneOf": ["keep", "default"] },
+    "confirm": true
   },
   {
     "key": "changedGoals",
@@ -109,7 +114,8 @@
     "ask": "This project already has version `<installed>` of its working tools, newer than version `<recorded>` the team was written for. Should the team move to the newer one?",
     "condition": { "mode": "edit", "kitVersions": "differ", "judge": "The installed version of `kitVersion` is newer than the recorded one." },
     "fills": ["kit"],
-    "accepts": { "oneOf": [true, false] }
+    "accepts": { "oneOf": [true, false] },
+    "confirm": true
   },
   {
     "key": "ui",

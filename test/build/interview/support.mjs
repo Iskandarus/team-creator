@@ -44,6 +44,23 @@ const noneOf = (keys) => Object.fromEntries(keys.map((key) => [key, false]));
 /** A first build for a Client with no UI and nothing answered, no judged condition holding, on a kit with no setting. */
 export const START = { level: 'Client', answers: {}, found: { ui: false }, judged: noneOf(JUDGED_KEYS), settings: NO_SETTINGS, read: FIRST_BUILD };
 
+/** The questions a Client is asked on a first build of a project with no UI, on a kit with no setting, in the order of asking. */
+export const CLIENT_FIRST_BUILD = [
+  'language',
+  ...['purpose', 'existing', 'firstThing', 'notYet', 'worst', 'audience', 'appLanguages', 'accessibility'],
+  ...['platforms', 'offline', 'devices', 'storedData', 'privateData', 'accounts', 'ownerSteps', 'worktreeInputs', 'secretFiles', 'look', 'drawings'],
+  ...['ownDecisions', 'withoutAsking', 'neverTouch', 'merges', 'reportLanguage', 'channel', 'news', 'whenAway', 'quietHours', 'account', 'budget', 'dates', 'computerLimits'],
+  ...['proof', 'harmfulParts', 'regression', 'checksRun', 'testFolders', 'formRules'],
+];
+
+/** The questions only the owner's own answer settles, in the order of asking. */
+export const CONFIRMED = [
+  ...['kitFolder', 'kitOfLock', 'kitOfUnreadLock', 'kitWithoutQuestions', 'kitWithoutBoard', 'newerKit'],
+  ...['worktreeInputs', 'secretFiles', 'liftedBans', 'reportLanguage', 'existingBoard'],
+  ...['cloudReady', 'spendingLimit', 'keptHere', 'harmfulParts', 'checksRun', 'testFolders', 'formRules', 'workflows'],
+  ...['playback', 'go'],
+];
+
 const CLOSED = { ui: true, scenarios: ['A member proposes a book', 'A member votes', 'A member reads the result'], liftedBans: [], channel: 'bot', atOnce: 3, runOn: 'local', localLimit: 5, go: true, kitOfLock: 'default', kitWithoutQuestions: 'keep', kitWithoutBoard: 'keep', kitFolder: true, newerKit: true, workflows: true };
 
 /** An answer each of `keys` takes. */

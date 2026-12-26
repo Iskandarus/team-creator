@@ -44,7 +44,8 @@
       { "value": ["gh api"], "says": "that one lock opens, every other lock stays, and each use still passes the permissions of Claude Code" }
     ],
     "recommended": { "value": [], "why": "the command stays locked, and the team works without it" },
-    "accepts": { "oneOf": [[], ["gh api"]] }
+    "accepts": { "oneOf": [[], ["gh api"]] },
+    "confirm": true
   },
   {
     "key": "reportLanguage",
@@ -52,7 +53,8 @@
     "topic": "How you want to be asked and told",
     "ask": "In which language should the team write its questions, cards and reports to you?",
     "condition": { "mode": "build" },
-    "fills": ["owner.language"]
+    "fills": ["owner.language"],
+    "confirm": true
   },
   {
     "key": "channel",

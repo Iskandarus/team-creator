@@ -18,8 +18,8 @@ const WITHOUT_SETTINGS = { key: 'settings', condition: 'What `setup/kit-check/se
 /** The answers of other commands `input` waits for: on the project, and on the kit when a team is built. */
 const waitingFor = ({ hasRead, hasSettings, mode }) => [...(hasRead ? [] : [WITHOUT_READ]), ...(hasSettings || mode === 'edit' ? [] : [WITHOUT_SETTINGS])];
 
-/** Whether the question has its answer: the owner's, or what was found where the owner does not confirm it. */
-const isSettled = ({ key, confirm, enough }, { answers, found }) => isEnough(enough, answers[key]) || (confirm !== true && !isGiven(answers[key]) && isEnough(enough, found[key]));
+/** What is known on each question: the owner's answer, or what was found where the owner does not confirm it. */
+const knownOf = ({ questions, answers, found }) => Object.fromEntries(questions.map(({ key, confirm }) => [key, isGiven(answers[key]) || confirm === true ? answers[key] : found[key]]));
 
 /** The question as it is asked: with the fields it fills for this project, and what was found on it. */
 function asked({ condition, accepts, enough, ...question }, state) {
@@ -32,9 +32,10 @@ function asked({ condition, accepts, enough, ...question }, state) {
 export function nextQuestion(input) {
   const missing = [];
   const judge = waitingFor(input);
+  const known = knownOf(input);
   for (const question of input.questions) {
-    const state = { ...input, isSettled: missing.length === 0 && judge.length === 0 };
-    if (isSettled(question, input)) continue;
+    const state = { ...input, known, isSettled: missing.length === 0 && judge.length === 0 };
+    if (isEnough(question.enough, known[question.key])) continue;
     const verdict = isAsked(question, state);
     if (verdict === JUDGE) judge.push({ key: question.key, condition: question.condition.judge });
     else if (verdict) missing.push(question);
@@ -42,7 +43,7 @@ export function nextQuestion(input) {
   return {
     ok: true,
     complete: missing.length === 0 && judge.length === 0,
-    next: missing.length === 0 ? null : asked(missing[0], input),
+    next: missing.length === 0 ? null : asked(missing[0], { ...input, known }),
     missing: missing.map(({ key }) => key),
     judge,
   };

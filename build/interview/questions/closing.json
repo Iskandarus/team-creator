@@ -5,7 +5,8 @@
     "topic": "Before building: the checklist",
     "ask": "Is anything here wrong?",
     "condition": { "mode": "build", "settled": true },
-    "fills": []
+    "fills": [],
+    "confirm": true
   },
   {
     "key": "go",
@@ -15,6 +16,7 @@
     "condition": { "settled": true },
     "fills": [],
     "accepts": { "oneOf": [true, false] },
-    "enough": { "value": true }
+    "enough": { "value": true },
+    "confirm": true
   }
 ]

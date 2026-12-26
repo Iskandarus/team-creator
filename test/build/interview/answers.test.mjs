@@ -1,12 +1,10 @@
-import { JUDGED_KEYS, START, allSettings, answerOn, answersFor, runNext, runOn } from './support.mjs';
+import { CONFIRMED, JUDGED_KEYS, START, allSettings, answerOn, answersFor, runNext, runOn } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { removeTempFolders } from '../../support.mjs';
-import { QUESTIONS } from '../../../build/interview/questions.mjs';
 
 after(removeTempFolders);
 
-const CONFIRMED = QUESTIONS.filter(({ confirm }) => confirm === true).map(({ key }) => key);
 const FULL = { ...START, level: 'Developer', settings: allSettings(), judged: Object.fromEntries(JUDGED_KEYS.map((key) => [key, key === 'themes'])) };
 const everyOther = (keys, at) => keys.filter((_, index) => index % 2 === at);
 

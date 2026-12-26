@@ -28,7 +28,8 @@
     "topic": "Where the long test runs go",
     "ask": "The cloud the team's tools can work with is `<name>` (the one the owner chose when the list gives more). Do you have an account there, and is everything on this list set up: `<the kit's steps in plain words>`? Never send a key or a password here: they stay in the cloud's own tool",
     "condition": { "mode": "build", "answer": { "runOn": ["cloud", "hybrid"] }, "clouds": 1 },
-    "fills": ["cloudReady", "remote"]
+    "fills": ["cloudReady", "remote"],
+    "confirm": true
   },
   {
     "key": "spendingLimit",
@@ -36,7 +37,8 @@
     "topic": "Where the long test runs go",
     "ask": "Have you set a spending limit there?",
     "condition": { "mode": "build", "answer": { "runOn": ["cloud", "hybrid"] }, "clouds": 1 },
-    "fills": []
+    "fills": [],
+    "confirm": true
   },
   {
     "key": "keptHere",
@@ -129,6 +131,7 @@
     "ask": "Do you rely on the checks that run on GitHub on every change?",
     "condition": { "mode": "build", "judge": "The project has workflows on GitHub that only run checks, and the answers do not say whether the owner relies on them." },
     "fills": ["roles"],
-    "accepts": { "oneOf": [true, false] }
+    "accepts": { "oneOf": [true, false] },
+    "confirm": true
   }
 ]

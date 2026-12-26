@@ -8,7 +8,7 @@ const UNLESS = 'judgeUnless';
 
 const DEFAULT_KIT = 'default';
 
-const valueOf = ({ answers, found }, key) => (isGiven(answers[key]) ? answers[key] : found[key]);
+const valueOf = ({ known }, key) => known[key];
 
 const isKnown = (state, key) => isGiven(valueOf(state, key)) || state.judged[key] === true;
 

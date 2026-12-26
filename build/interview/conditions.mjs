@@ -21,11 +21,15 @@ function isOtherKit(state) {
   return valueOf(state, 'kitFolder') === true || state.kits.length > 0 || ofLock.some((value) => value !== DEFAULT_KIT);
 }
 
+/** Whether `value` was found and holds something the owner can confirm: an empty list, an empty object and `false` hold nothing. */
+const isFinding = (value) => isGiven(value) && value !== false && (typeof value !== 'object' || Object.keys(value).length > 0);
+
 /** The parts of a condition, each by its word: whether what it asks for holds in `state`. */
 const PARTS = {
   mode: (state, mode) => state.mode === mode,
   answer: (state, wanted) => Object.entries(wanted).every(([key, values]) => values.includes(valueOf(state, key))),
   open: (state, keys) => !keys.some((key) => isKnown(state, key)),
+  ruledOut: (state, keys) => keys.every((key) => state.judged[key] === false && !isGiven(valueOf(state, key)) && !isFinding(state.found[key])),
   setting: ({ settings }, name) => settings.includes(name),
   clouds: ({ clouds }, least) => clouds.length >= least,
   kitLock: ({ kitLock }, kinds) => kinds.includes(kitLock?.kind),
@@ -44,9 +48,6 @@ export const WORDS = [...Object.keys(PARTS), JUDGE, UNLESS];
 export function holds(condition, state) {
   return Object.entries(condition).every(([word, wanted]) => [JUDGE, UNLESS].includes(word) || wanted === undefined || PARTS[word](state, wanted));
 }
-
-/** Whether `value` was found and holds something the owner can confirm: an empty list, an empty object and `false` hold nothing. */
-const isFinding = (value) => isGiven(value) && value !== false && (typeof value !== 'object' || Object.keys(value).length > 0);
 
 /** Whether the question is asked in `state`: true, false, or JUDGE while its reader has not judged the rest of its condition. */
 export function isAsked({ key, level, condition, confirm, skip }, state) {

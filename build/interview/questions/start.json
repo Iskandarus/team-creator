@@ -22,7 +22,7 @@
     "level": "Client",
     "topic": "Another kit",
     "ask": "This project already runs on another set of working tools, `<source>` at version `<tag>`. Should the team be built on those, or on the standard ones?",
-    "condition": { "mode": "build", "any": [{ "open": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["other"] },
+    "condition": { "mode": "build", "any": [{ "ruledOut": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["other"] },
     "fills": ["kit"],
     "options": [
       { "value": "lock", "says": "built on those" },
@@ -37,7 +37,7 @@
     "level": "Client",
     "topic": "Another kit",
     "ask": "This project has a record of working tools that I could not read. Do you know the address and the version of those tools, or should I take the standard ones?",
-    "condition": { "mode": "build", "any": [{ "open": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["unusable", "unreadable"] },
+    "condition": { "mode": "build", "any": [{ "ruledOut": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["unusable", "unreadable"] },
     "fills": ["kit"],
     "enough": { "holds": [["source"], ["ref", "commit"]] },
     "confirm": true

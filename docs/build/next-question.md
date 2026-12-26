@@ -53,6 +53,7 @@ All parts of a condition must hold:
 | `mode` | the project gets its first team (`build`) or has one the creator built (`edit`) |
 | `answer` | each question named has one of the values listed, said or, on a question without `confirm`, found |
 | `open` | none of the questions named has a value or is judged to be asked |
+| `ruledOut` | each question named is judged not to be asked, has no value, and nothing was found for it |
 | `setting`, `clouds` | the kit has that setting, and offers at least that many clouds |
 | `kitLock`, `kits`, `kitVersions` | `read` says so of the lock, of the example kits in the project (`none`), and of the recorded and the installed version (`differ`) |
 | `otherKit` | the team is planned on a kit other than the default one: one the owner or the call names, a folder of the project the owner says is one, one `kits` of `read` names, or the one of the lock |

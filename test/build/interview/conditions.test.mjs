@@ -97,6 +97,20 @@ test('what a kit lacks is judged once a folder of the project is the kit, and ne
   assert.deepEqual(answerOn(start({ answers: { kitFolder: true, kit: OTHER_KIT }, judged })).missing, answerOn(START).missing);
 });
 
+test('the question on the lock waits for the one on the folder, and one of the questions on the kit is always open', () => {
+  const values = [undefined, true, false];
+  const states = values.flatMap((said) => values.flatMap((found) => values.map((judged) => ({ said, found, judged }))));
+  const expected = ({ said, found, judged }) => {
+    if (said === true) return 'kit';
+    return said === false || (judged === false && found !== true) ? 'kitOfLock' : 'kitFolder';
+  };
+  for (const state of states) {
+    const { missing, judge } = answerOn(start({ ...locked(LOCK), answers: { kitFolder: state.said }, found: { ui: false, kitFolder: state.found }, judged: { ...START.judged, kitFolder: state.judged } }));
+    const open = [...missing, ...judge.map(({ key }) => key)].filter((key) => key.startsWith('kit'));
+    assert.deepEqual(open.filter((key) => !key.startsWith('kitWithout')), [expected(state)], JSON.stringify(state));
+  }
+});
+
 test('the whole kit or the default one, given for the lock, leaves the address of the kit neither asked nor judged', () => {
   const { kit, ...judged } = START.judged;
   const given = [[LOCK, { kitOfLock: 'lock' }], [LOCK, { kitOfLock: 'default' }], [UNREAD, { kitOfUnreadLock: OTHER_KIT }], [UNREAD, { kitOfUnreadLock: 'default' }]];

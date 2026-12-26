@@ -4,7 +4,7 @@
     "level": "Client",
     "topic": "Before building: the checklist",
     "ask": "Is anything here wrong?",
-    "condition": { "mode": "build", "settled": true },
+    "condition": { "any": [{ "mode": "build" }, { "mode": "edit", "answer": { "ui": [true] } }], "settled": true },
     "fills": [],
     "confirm": true
   },

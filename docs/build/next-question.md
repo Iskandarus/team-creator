@@ -67,7 +67,7 @@ A field of the spec no question fills is in `DERIVED` of `build/interview/questi
 
 - **An empty project is not asked about what it has not.** The checks it runs, its test folders and the rules of its files are what the owner confirms of code that is there, so a project with none skips them. The keys, the files that hold a secret, what a new copy of the work needs and the parts that would harm most are asked of an empty project too, since only the owner knows them; so is which checks stay on this computer, since it comes up only after the owner chose both places.
 - **A judgement never hides a finding.** Something found for a question with `confirm` keeps it open whatever `judged` says, and with nobody having judged it.
-- **An edit asks only what changed.** The record holds the rest, so the questions of a first build have `mode` `build`. The UI and its profile are settled for an edit too, since every edit writes `ui`; what the record says of them goes into `found`.
+- **An edit asks only what changed.** The record holds the rest, so the questions of a first build have `mode` `build`. The UI and its profile are settled for an edit too, since every edit writes `ui`; what the record says of them goes into `found`, and the owner corrects them in the playback, which an edit has only for a project with a UI.
 - **The playback and the go come last.** They wait until nothing else is missing or left to judge, since a summary shown before that would be shown again. An answer `false` on the go keeps it open.
 - **A dependent question waits for the one it hangs on.** So the questions on the cloud, or the scenarios, come up only in the round after that answer.
 

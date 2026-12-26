@@ -1,4 +1,4 @@
-import { CONFIRMED, JUDGED_KEYS, START, allSettings, answerOn, answersFor, runNext, runOn } from './support.mjs';
+import { CONFIRMED, FIRST_BUILD, JUDGED_KEYS, START, allSettings, answerOn, answersFor, runNext, runOn } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { removeTempFolders } from '../../support.mjs';
@@ -70,6 +70,14 @@ test('the playback and the go come only once nothing else is missing or to be ju
   assert.deepEqual(answerOn({ ...START, answers }).missing, ['playback']);
   assert.deepEqual(answerOn({ ...START, answers: { ...answers, playback } }).missing, ['go']);
   assert.deepEqual(answerOn({ ...START, answers: { ...answers, playback, go: false } }).missing, ['go']);
+});
+
+test('an edit of a project with a UI plays the profile back before the go, and one with no UI does not', () => {
+  const edit = (ui) => ({ ...START, found: { ui }, read: { ...FIRST_BUILD, mode: 'edit' } });
+  const lastOf = (ui) => Object.keys(answeredAll(edit(ui))).slice(-2);
+
+  assert.deepEqual(lastOf(true), ['playback', 'go']);
+  assert.deepEqual(lastOf(false), ['changedRules', 'go']);
 });
 
 test('what another command answers is named while the file does not hold it', () => {

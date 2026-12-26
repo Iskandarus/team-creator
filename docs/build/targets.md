@@ -37,7 +37,7 @@ What a team is and how it is written for one client are two parts of the render,
 
 **The section of the pull request.** `section` gives the title and the lines of a target for what it does not fully enforce, from the agents with their `answers` and the files the project keeps. Only the description of a new team has it, right after the checks the settings leave out. What Claude Code answers is in [the settings of a built team](team-settings.md#which-rights-the-target-holds).
 
-Known limit: a target with no `section` adds no line on its rights, so one that answers less than `enforced` brings its own words.
+Whoever writes a target that answers less than `enforced` for a right must give it a `section`: without one the pull request says nothing of that right.
 
 ## The files and the commits
 

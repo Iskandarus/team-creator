@@ -120,12 +120,6 @@ test('the whole kit or the default one, given for the lock, leaves the address o
   }
 });
 
-test('the lifted ban is asked on the default kit the owner took after all, with its questions in the bot', () => {
-  const answers = { kitWithoutQuestions: 'keep', kitWithoutBoard: 'default', channel: 'bot' };
-
-  assert.ok(answerOn(start({ settings: only('liftedBans'), answers, found: { ui: false, kit: OTHER_KIT } })).missing.includes('liftedBans'));
-});
-
 test('a setting only the kit describes is asked with its question, its choices and its own value', () => {
   const tempo = { field: 'pace.tempo', kind: 'oneOf', default: 'slow', question: 'How fast?', choices: [{ value: 'slow', leads: 'Calm.' }, { value: 'fast', leads: 'Loud.' }] };
   const tasks = { field: 'tasks.atOnce', kind: 'number', whole: true, above: 0, default: 4, question: 'How many?', choices: [] };

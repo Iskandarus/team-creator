@@ -82,6 +82,14 @@ test('TC-questions-as-data-03 only the owner settles these questions, whatever w
   assert.deepEqual(QUESTIONS.filter(({ confirm }) => confirm === true).map(({ key }) => key), CONFIRMED);
 });
 
+test('the question on the board has the words of the guide for boards that cannot be read too', () => {
+  const [row] = readDocument('references/questions.md').split('\n').filter((line) => line.includes('the board "<title>" you already have'));
+  const { askOtherwise } = QUESTIONS.find(({ key }) => key === 'existingBoard');
+
+  assert.equal(askOtherwise.ask, 'Do the tasks of this project already live on a board on GitHub?');
+  assert.ok(row.includes(`When ${askOtherwise.when} (not signed in, no remote yet), asked as "${askOtherwise.ask}"`), askOtherwise.when);
+});
+
 test('TC-questions-as-data-06 every field of the team spec is filled by a question or derived, and no other field is named', () => {
   assert.deepEqual(TOP.filter((field) => !FILLED.has(field) && !DERIVED.includes(field)), []);
   assert.deepEqual([...FILLED, ...DERIVED].filter((field) => !TOP.includes(field)), []);

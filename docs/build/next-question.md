@@ -21,7 +21,7 @@ An answer on a setting only the kit describes has the key `otherSettings.<field>
 
 `{"ok":true,"complete":...,"next":...,"missing":[...],"judge":[...]}` with exit 0:
 
-- `next` is the first missing question as it is asked: `key`, `level`, `topic`, `ask`, `fills` (the fields of the team spec), `options` and `recommended` where the guide gives them, `confirm` and `skip`, and `found` when something was found. It is `null` when nothing is missing. A value in the kit's own description takes the place of the recommended one.
+- `next` is the first missing question as it is asked: `key`, `level`, `topic`, `ask` (with `askOtherwise` where the guide has other words for a case), `fills` (the fields of the team spec), `options` and `recommended` where the guide gives them, `confirm` and `skip`, and `found` when something was found. It is `null` when nothing is missing. A value in the kit's own description takes the place of the recommended one.
 - `missing` holds the keys of the questions that apply and have no answer, in the order of asking.
 - `judge` holds `{key, condition}` for each condition nobody has judged yet, and `read` or `settings` while that command's answer is not in the file. Such a question is neither asked nor dropped.
 - `complete` is `true` when both lists are empty.
@@ -37,6 +37,7 @@ The questions lie in `build/interview/questions/`, one file per part of the inte
 | Field | What it says |
 | --- | --- |
 | `key`, `level`, `topic`, `ask` | its name, the level from which on it is asked, and its topic and words as in [questions.md](../../references/questions.md) |
+| `askOtherwise` | the other words `ask` the guide gives, for the case `when` says |
 | `condition` | when it is asked; `{}` is always |
 | `fills` | the fields of the team spec its answer goes into; none for one that only steers the interview |
 | `options`, `recommended` | the choices with what each leads to, and the recommended `value` with its reason `why`, or the reason alone where it hangs on the project |

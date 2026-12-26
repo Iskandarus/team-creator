@@ -107,6 +107,7 @@
     "level": "Client",
     "topic": "How you want to be asked and told",
     "ask": "Should the team work on the board \"<title>\" you already have on GitHub for this project?",
+    "askOtherwise": { "when": "gh cannot read them", "ask": "Do the tasks of this project already live on a board on GitHub?" },
     "condition": { "mode": "build", "judge": "The owner's account has a board titled for the project or linked to its repository, or gh cannot read the boards." },
     "fills": ["project.board.number"],
     "confirm": true

@@ -4,8 +4,7 @@
 //   node setup/kit-check/describe.mjs --from <source> --ref <tag>
 // Prints one line of JSON: the capabilities on a pass (exit 0), or the items the kit does not hold, why it cannot be read or why the profile does not fit (exit 1).
 
-import { realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gitAddress, tagName } from '../../build/spec/kit/address.mjs';
 import { readPinned } from './pin.mjs';
@@ -76,7 +75,7 @@ function answerTo(argv) {
   return named ? describeNamed({ from: given['--from'], ref: given['--ref'] }) : null;
 }
 
-if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+if (existsSync(process.argv[1] ?? '') && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const answer = answerTo(process.argv.slice(2));
   if (answer === null) {
     process.stderr.write(`${USAGE}\n`);

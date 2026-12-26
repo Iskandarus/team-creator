@@ -4,11 +4,13 @@ import { spawnSync } from 'node:child_process';
 import { symlinkSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { CLONE } from '../../support.mjs';
 
 after(removeTempFolders);
 
 const COMMANDS = ['build/interview/next.mjs', 'setup/kit-check/settings/list.mjs', 'setup/kit-check/describe.mjs', 'setup/kit-check/browse.mjs', 'setup/kit-check/check.mjs'];
+const IMPORTED = ['build/interview/next.mjs', 'setup/kit-check/check.mjs'];
 
 test('the commands of the interview answer when the creator is reached through a link, as an installed skill is', () => {
   const link = join(tempFolder('interview-link-'), 'autopilot-creator');
@@ -21,5 +23,12 @@ test('the commands of the interview answer when the creator is reached through a
     }
   } finally {
     unlinkSync(link);
+  }
+});
+
+test('a command of the interview is imported by a script given in the call, whose argument is no path, and runs nothing', () => {
+  for (const command of IMPORTED) {
+    const { status, stdout, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(join(CLONE, command)).href)})`, '{"base":"main"}'], { encoding: 'utf8' });
+    assert.deepEqual([status, stdout, stderr], [0, '', ''], command);
   }
 });

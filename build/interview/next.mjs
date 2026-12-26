@@ -3,8 +3,7 @@
 //   node build/interview/next.mjs --answers <file>
 // Prints one line of JSON, `{ok, complete, next, missing, judge}` (exit 0) or `{ok, reason}` (exit 1).
 
-import { realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isEnough, isGiven } from './answers.mjs';
 import { JUDGE, holds, isAsked } from './conditions.mjs';
@@ -58,7 +57,7 @@ function answerOn(file) {
   }
 }
 
-if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+if (existsSync(process.argv[1] ?? '') && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const [flag, file, ...rest] = process.argv.slice(2);
   if (flag !== '--answers' || file === undefined || rest.length > 0) {
     process.stderr.write(`${USAGE}\n`);

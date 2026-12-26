@@ -3,7 +3,7 @@
 //   node setup/kit-check/settings/list.mjs [--target <project folder>] [--from <source> --ref <tag> | --profile <file>] [--account <entry>]
 // Prints one line of JSON: the settings, the ones the kit lacks, the questions of those its own description lists, the clouds, and with --account whether that entry of this computer's accounts file is whole (exit 0), or why it cannot tell (exit 1).
 
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { repositoryRoot } from '../../../build/git.mjs';
@@ -85,7 +85,7 @@ export function listSettings({ target, account, ...named }) {
   }
 }
 
-if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+if (existsSync(process.argv[1] ?? '') && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const options = parseArguments(process.argv.slice(2));
   if (options === null) {
     process.stderr.write(`${USAGE}\n`);

@@ -12,8 +12,8 @@ One JSON object. Every key may be left out.
 | `answers` | what the owner said, in the call too where its words answer the question outright, by the key of the question; `null` and an empty text are no answer, while an empty list is one ("none"); on a question about the kit `default` stands for the default one |
 | `found` | what the call, the project's files, an earlier answer or the creator's record already says, by the same keys |
 | `judged` | `true` or `false` by the key of each question whose condition only a reader can judge; `false` too on a question with `skip` when what `skip` says is so |
-| `settings` | what `setup/kit-check/settings/list.mjs` prints on the kit at hand |
-| `read` | what `edit/read.mjs` prints on the project |
+| `settings` | the whole line `setup/kit-check/settings/list.mjs` prints on the kit at hand |
+| `read` | the whole line `edit/read.mjs` prints on the project |
 
 An answer on a setting only the kit describes has the key `otherSettings.<field>`, so that no field of a kit takes the key of a question.
 
@@ -26,7 +26,7 @@ An answer on a setting only the kit describes has the key `otherSettings.<field>
 - `judge` holds `{key, condition}` for each condition nobody has judged yet, and `read` or `settings` while that command's answer is not in the file. Such a question is neither asked nor dropped.
 - `complete` is `true` when both lists are empty.
 
-Input that does not fit prints `{"ok":false,"reason":...}` with exit 1. The reason names the key and never the value, which may be a secret pasted by mistake; a value shaped like a token is refused as the build refuses it. A wrong call prints the usage with exit 2.
+Input that does not fit prints `{"ok":false,"reason":...}` with exit 1. The reason names the key and never the value, which may be a secret pasted by mistake; a value shaped like a token is refused as the build refuses it. An answer of the two commands that lacks a part the questions hang on is refused too, since a kit with no settings and a first build look the same; one with `ok` `false` is waited for like one not given. A wrong call prints the usage with exit 2.
 
 The script checks only what a question itself accepts, such as the three words of `checks.runOn`. Whether the spec holds together is checked by the build.
 
@@ -71,4 +71,4 @@ A field of the spec no question fills is in `DERIVED` of `build/interview/questi
 - **The playback and the go come last.** They wait until nothing else is missing or left to judge, since a summary shown before that would be shown again. An answer `false` on the go keeps it open.
 - **A dependent question waits for the one it hangs on.** So the questions on the cloud, or the scenarios, come up only in the round after that answer.
 
-Known limit: the script believes `answers`, `found` and `judged`, and cannot tell the owner's words from words put into `answers` for them. An answer that changes later does not clear what was judged from it: whoever holds the interview corrects the file.
+Known limit: the script believes `answers`, `found` and `judged`, and cannot tell the owner's words from words put into `answers` for them. An answer that changes later does not clear what was judged from it: whoever holds the interview corrects the file, and reads the settings again when an answer changes the kit, since their list does not say which kit it is of.

@@ -5,8 +5,15 @@ import { SpecError } from '../../spec/fields.mjs';
 /** The answers a target may give, the weakest first. */
 const ANSWERS = ['none', 'stated', 'partly', 'enforced'];
 
-/** The rights that limit the agent of `rights`; one that changes nothing is limited by that, not by its folders. */
-const limitsOf = (rights) => Object.keys(rights).filter((right) => rights[right] !== 'any' && (right === 'write' ? rights.change : right !== 'change' || !rights.change));
+/** Whether `right` limits the agent of `rights`; one that changes nothing is limited by that, not by its folders. */
+function limits(rights, right) {
+  if (rights[right] === 'any') return false;
+  if (right === 'write') return rights.change;
+  if (right === 'change') return !rights.change;
+  return true;
+}
+
+const limitsOf = (rights) => Object.keys(rights).filter((right) => limits(rights, right));
 
 /** The answer of `target` for each right that limits `agent`; one it says nothing of is held by nothing. */
 export function answersOf(target, agent) {

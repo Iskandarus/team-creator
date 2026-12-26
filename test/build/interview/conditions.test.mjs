@@ -1,0 +1,87 @@
+import { FIRST_BUILD, NO_SETTINGS, START, allSettings, answerOn } from './support.mjs';
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { removeTempFolders } from '../../support.mjs';
+
+after(removeTempFolders);
+
+const LOCK = { kind: 'other', source: 'https://example.org/other/kit.git', tag: 'v3' };
+const OTHER_KIT = { source: 'https://example.org/other/kit.git', ref: 'v3' };
+const only = (...names) => ({ ...NO_SETTINGS, settings: names });
+
+const start = (parts = {}) => ({ ...START, ...parts });
+const answered = (answers, settings = NO_SETTINGS) => start({ answers, settings });
+const locked = (kitLock, read = {}) => ({ read: { ...FIRST_BUILD, kitLock, ...read } });
+
+/** Each change of one condition, with the keys it adds to what is missing and those it takes away. */
+const CHANGES = [
+  { name: 'a UI', from: start(), to: start({ found: { ui: true } }), added: ['scenarios'] },
+  { name: 'the bot channel on a kit with the setting', from: answered({ channel: 'chat' }, only('liftedBans')), to: answered({ channel: 'bot' }, only('liftedBans')), added: ['liftedBans'] },
+  { name: 'the setting of the locked command', from: answered({ channel: 'bot' }), to: answered({ channel: 'bot' }, only('liftedBans')), added: ['liftedBans'] },
+  { name: 'the setting of the tasks at once', from: start(), to: start({ settings: only('tasks.atOnce') }), added: ['atOnce'] },
+  { name: 'a cloud on a kit with the setting', from: start({ settings: allSettings(0) }), to: start({ settings: allSettings(1) }), added: ['runOn'] },
+  { name: 'the runs on this computer', from: start({ settings: allSettings() }), to: answered({ runOn: 'local' }, allSettings()), removed: ['runOn'] },
+  { name: 'the runs in the one cloud', from: answered({ runOn: 'local' }, allSettings()), to: answered({ runOn: 'cloud' }, allSettings()), added: ['cloudReady', 'spendingLimit', 'localLimit'] },
+  { name: 'the runs in one of two clouds', from: answered({ runOn: 'cloud' }, allSettings()), to: answered({ runOn: 'cloud' }, allSettings(2)), added: ['whichCloud'] },
+  { name: 'the runs at both places', from: answered({ runOn: 'cloud' }, allSettings(2)), to: answered({ runOn: 'hybrid' }, allSettings(2)), added: ['keptHere'] },
+  { name: 'a kit without the limit', from: answered({ runOn: 'cloud' }, allSettings()), to: answered({ runOn: 'cloud' }, { ...allSettings(), settings: ['checks.runOn'] }), removed: ['localLimit', 'atOnce'] },
+  { name: 'a lock that names another kit', from: start(), to: start(locked(LOCK)), added: ['kitOfLock'] },
+  { name: 'a lock that cannot be used', from: start(), to: start(locked({ kind: 'unusable', source: null, tag: null })), added: ['kitOfUnreadLock'] },
+  { name: 'a lock that cannot be read', from: start(), to: start(locked({ kind: 'unreadable' })), added: ['kitOfUnreadLock'] },
+  { name: 'a lock of the default kit', from: start(), to: start(locked({ kind: 'default' })) },
+  { name: 'a kit in the call', from: start(locked(LOCK)), to: start({ ...locked(LOCK), found: { ui: false, kit: OTHER_KIT } }), removed: ['kitOfLock'] },
+  { name: 'a kit the owner asked for', from: start(locked(LOCK)), to: start({ ...locked(LOCK), judged: { ...START.judged, kit: true } }), added: ['kit'], removed: ['kitOfLock'] },
+  { name: 'an example kit in the project', from: start(locked(LOCK)), to: start(locked(LOCK, { kits: [{ example: 'ccpm' }] })), removed: ['kitOfLock'] },
+  { name: 'a look the code has not', from: start(), to: start({ judged: { ...START.judged, themes: true } }), added: ['themes'] },
+  { name: 'a kit that asks only in the chat', from: start({ found: { ui: false, kit: OTHER_KIT } }), to: start({ found: { ui: false, kit: OTHER_KIT }, judged: { ...START.judged, kitWithoutQuestions: true } }), added: ['kitWithoutQuestions'] },
+  { name: 'the default kit taken instead of that one', from: start({ found: { ui: false, kit: OTHER_KIT }, judged: { ...START.judged, kitWithoutBoard: true } }), to: start({ answers: { kitWithoutQuestions: 'default' }, found: { ui: false, kit: OTHER_KIT }, judged: { ...START.judged, kitWithoutBoard: true } }), removed: ['kitWithoutBoard'] },
+  { name: 'that kit kept, whose questions come in the chat', from: start({ found: { ui: false, kit: OTHER_KIT } }), to: start({ answers: { kitWithoutQuestions: 'keep' }, found: { ui: false, kit: OTHER_KIT } }), removed: ['channel'] },
+];
+
+test('TC-questions-as-data-02 one condition changed changes what is missing by exactly its questions', () => {
+  for (const { name, from, to, added = [], removed = [] } of CHANGES) {
+    const [before, now] = [answerOn(from), answerOn(to)].map(({ missing }) => missing);
+    assert.deepEqual(now.filter((key) => !before.includes(key)).sort(), [...added].sort(), `added by ${name}`);
+    assert.deepEqual(before.filter((key) => !now.includes(key)).sort(), [...removed].sort(), `removed by ${name}`);
+  }
+});
+
+test('TC-questions-as-data-02 no question on the cloud waits before the owner chose it, and which cloud comes before its steps', () => {
+  const cloud = ['whichCloud', 'cloudReady', 'spendingLimit', 'keptHere', 'localLimit'];
+  const unanswered = answerOn(start({ settings: allSettings(2) })).missing;
+  const both = answerOn(answered({ runOn: 'hybrid' }, allSettings(2))).missing;
+
+  assert.ok(unanswered.includes('runOn'));
+  assert.deepEqual(unanswered.filter((key) => cloud.includes(key)), []);
+  assert.deepEqual(both.filter((key) => cloud.includes(key)), cloud);
+});
+
+test('TC-questions-as-data-02 an edit asks what changed and never which kit the lock names', () => {
+  const edit = answerOn(start(locked(LOCK, { mode: 'edit' })));
+
+  assert.deepEqual(edit.missing, ['language', 'changedGoals', 'changedStack', 'changedRules']);
+  assert.deepEqual(edit.judge, []);
+});
+
+test('an edit asks about a newer kit only where the project has another version than its record names', () => {
+  const versions = (installed) => ({ ...START, judged: {}, read: { mode: 'edit', kitVersion: { recorded: 'one', installed } } });
+
+  assert.deepEqual(answerOn(versions('one')).judge, []);
+  assert.deepEqual(answerOn(versions(null)).judge, []);
+  assert.deepEqual(answerOn(versions('two')).judge.map(({ key }) => key), ['newerKit']);
+});
+
+test('a setting only the kit describes is asked with its question, its choices and its own value', () => {
+  const tempo = { field: 'pace.tempo', kind: 'oneOf', default: 'slow', question: 'How fast?', choices: [{ value: 'slow', leads: 'Calm.' }, { value: 'fast', leads: 'Loud.' }] };
+  const tasks = { field: 'tasks.atOnce', kind: 'number', whole: true, above: 0, default: 4, question: 'How many?', choices: [] };
+  const settings = { ...only('tasks.atOnce', 'pace.tempo'), questions: [tasks, tempo] };
+  const { missing } = answerOn(start({ settings }));
+  const others = Object.fromEntries(missing.filter((key) => !['atOnce', 'otherSettings.pace.tempo'].includes(key)).map((key) => [key, key === 'channel' ? 'chat' : 'An answer.']));
+
+  const first = answerOn(start({ settings, answers: others })).next;
+  const second = answerOn(start({ settings, answers: { ...others, atOnce: 2 } })).next;
+
+  assert.deepEqual([first.key, first.recommended.value], ['atOnce', 4]);
+  assert.deepEqual([second.key, second.ask, second.fills, second.recommended.value], ['otherSettings.pace.tempo', 'How fast?', ['otherSettings.pace.tempo'], 'slow']);
+  assert.deepEqual(second.options, [{ value: 'slow', says: 'Calm.' }, { value: 'fast', says: 'Loud.' }]);
+});

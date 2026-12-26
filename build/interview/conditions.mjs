@@ -1,0 +1,49 @@
+// Whether a question is asked: each part of its condition against what is known, and what only a reader can judge.
+
+import { isGiven } from './answers.mjs';
+
+export const JUDGE = 'judge';
+
+const DEFAULT_KIT = 'default';
+
+const valueOf = ({ answers, found }, key) => (isGiven(answers[key]) ? answers[key] : found[key]);
+
+const isKnown = (state, key) => isGiven(valueOf(state, key)) || state.judged[key] === true;
+
+/** Whether the team is planned on a kit other than the default one, named, of the lock or installed in the project, and the owner has not taken the default one instead. */
+function isOtherKit(state) {
+  if (['kitWithoutQuestions', 'kitWithoutBoard'].some((key) => valueOf(state, key) === DEFAULT_KIT)) return false;
+  const named = ['kit', 'kitOfLock', 'kitOfUnreadLock'].map((key) => valueOf(state, key)).filter(isGiven);
+  return named.some((value) => value !== DEFAULT_KIT) || state.kits.length > 0;
+}
+
+/** The parts of a condition, each by its word: whether what it asks for holds in `state`. */
+const PARTS = {
+  mode: (state, mode) => state.mode === mode,
+  answer: (state, wanted) => Object.entries(wanted).every(([key, values]) => values.includes(valueOf(state, key))),
+  open: (state, keys) => !keys.some((key) => isKnown(state, key)),
+  setting: ({ settings }, name) => settings.includes(name),
+  clouds: ({ clouds }, least) => clouds.length >= least,
+  kitLock: ({ kitLock }, kinds) => kinds.includes(kitLock?.kind),
+  kits: ({ kits }) => kits.length === 0,
+  otherKit: isOtherKit,
+  kitVersions: ({ kitVersion }) => isGiven(kitVersion.installed) && isGiven(kitVersion.recorded) && kitVersion.installed !== kitVersion.recorded,
+  any: (state, conditions) => conditions.some((condition) => holds(condition, state)),
+  not: (state, condition) => !holds(condition, state),
+  settled: ({ isSettled }) => isSettled,
+  each: () => true,
+};
+
+export const WORDS = [...Object.keys(PARTS), JUDGE];
+
+/** Whether every part of `condition` a script can decide holds in `state`. */
+export function holds(condition, state) {
+  return Object.entries(condition).every(([word, wanted]) => word === JUDGE || wanted === undefined || PARTS[word](state, wanted));
+}
+
+/** Whether the question is asked in `state`: true, false, or JUDGE while its reader has not judged the rest of its condition. */
+export function isAsked({ key, level, condition }, state) {
+  if (level === 'Developer' && state.level !== 'Developer') return false;
+  if (!holds(condition, state)) return false;
+  return condition.judge === undefined ? true : state.judged[key] ?? JUDGE;
+}

@@ -15,8 +15,8 @@ import { otherSettingsOf } from './kit/other-settings.mjs';
 import { SETTING_FIELDS, chosenSettings } from './settings.mjs';
 import { roles, testers } from './team.mjs';
 
-const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', 'otherSettings', 'ui', 'ux', ...HEAVY_RUN_FIELDS, ...SETTING_FIELDS];
-const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
+export const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', 'otherSettings', 'ui', 'ux', ...HEAVY_RUN_FIELDS, ...SETTING_FIELDS];
+export const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
 const LEAD_FILES = ['common', 'lead'];

@@ -1,0 +1,70 @@
+# The next question of the interview
+
+`node build/interview/next.mjs --answers <file>` works out from data which question of the interview comes next and what is still missing, so that this does not hang on the model that reads the prose. It reads that one file and calls no git, no gh and no kit: what those say is part of its input. How the interview uses it is in [interview.md](../../references/interview.md#the-rounds).
+
+## The file of answers
+
+One JSON object. Every key may be left out.
+
+| Key | What it holds |
+| --- | --- |
+| `level` | `Client`, also when it is left out, or `Developer` |
+| `answers` | what the owner said, by the key of the question; `null` and an empty text are no answer, while an empty list is one ("none") |
+| `found` | what the call, the project's files, an earlier answer or the creator's record already says, by the same keys |
+| `judged` | `true` or `false` by the key of each question whose condition only a reader can judge |
+| `settings` | what `setup/kit-check/settings/list.mjs` prints on the kit at hand |
+| `read` | what `edit/read.mjs` prints on the project |
+
+An answer on a setting only the kit describes has the key `otherSettings.<field>`, so that no field of a kit takes the key of a question.
+
+## The answer
+
+`{"ok":true,"complete":...,"next":...,"missing":[...],"judge":[...]}` with exit 0:
+
+- `next` is the first missing question as it is asked: `key`, `level`, `topic`, `ask`, `fills` (the fields of the team spec), `options` and `recommended` where the guide gives them, and `found` when there is something for the owner to confirm. It is `null` when nothing is missing. A value in the kit's own description takes the place of the recommended one.
+- `missing` holds the keys of the questions that apply and have no answer, in the order of asking.
+- `judge` holds `{key, condition}` for each condition nobody has judged yet, and `read` or `settings` while that command's answer is not in the file. Such a question is neither asked nor dropped.
+- `complete` is `true` when both lists are empty.
+
+Input that does not fit prints `{"ok":false,"reason":...}` with exit 1. The reason names the key and never the value, which may be a secret pasted by mistake; a value shaped like a token is refused as the build refuses it. A wrong call prints the usage with exit 2.
+
+The script checks only what a question itself accepts, such as the three words of `checks.runOn`. Whether the spec holds together is checked by the build.
+
+## A question
+
+The questions lie in `build/interview/questions/`, one file per part of the interview, read in the order `build/interview/questions.mjs` names them, which is the order of asking. A question has:
+
+| Field | What it says |
+| --- | --- |
+| `key`, `level`, `topic`, `ask` | its name, the level from which on it is asked, and its topic and words as in [questions.md](../../references/questions.md) |
+| `condition` | when it is asked; `{}` is always |
+| `fills` | the fields of the team spec its answer goes into; none for one that only steers the interview |
+| `options`, `recommended` | the choices with what each leads to, and the recommended `value` with its reason `why`, or the reason alone where it hangs on the project |
+| `accepts` | what an answer may be, for a question whose answer has a fixed form |
+| `enough` | what settles it beyond being given: `items`, the length of a list, or `value`, the one answer that does |
+| `confirm` | `true` when the owner confirms what was found, as the guide asks for the secrets, the checks, the tests, the parts that matter most and the rules of the files |
+
+All parts of a condition must hold:
+
+| Word | Holds when |
+| --- | --- |
+| `mode` | the project gets its first team (`build`) or has one the creator built (`edit`) |
+| `answer` | each question named has one of the values listed, said or found |
+| `open` | none of the questions named has a value or is judged to be asked |
+| `setting`, `clouds` | the kit has that setting, and offers at least that many clouds |
+| `kitLock`, `kits`, `kitVersions` | `read` says so of the lock, of the example kits in the project (`none`), and of the recorded and the installed version (`differ`) |
+| `otherKit` | the team is planned on a kit other than the default one |
+| `any`, `not` | one of the conditions listed holds, or the one named does not |
+| `settled` | nothing asked before it is missing or left to judge |
+| `each` | there is one question for each entry, here for each setting only the kit describes |
+| `judge` | the sentence is true, which only a reader can tell; asked for once the other parts hold |
+
+A field of the spec no question fills is in `DERIVED` of `build/interview/questions.mjs`; a new field of the spec has to go into a question or into that list.
+
+## Why it is this way
+
+- **An edit asks only what changed.** The record holds the rest, so the questions of a first build have `mode` `build`. The UI and its profile are settled for an edit too, since every edit writes `ui`; what the record says of them goes into `found`.
+- **The playback and the go come last.** They wait until nothing else is missing or left to judge, since a summary shown before that would be shown again. An answer `false` on the go keeps it open.
+- **A dependent question waits for the one it hangs on.** So the questions on the cloud, or the scenarios, come up only in the round after that answer.
+
+Known limit: the script believes `found` and `judged`. An answer that changes later does not clear what was judged from it: whoever holds the interview corrects the file.

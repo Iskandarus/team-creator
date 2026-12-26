@@ -1,0 +1,162 @@
+[
+  {
+    "key": "stack",
+    "level": "Developer",
+    "topic": "Stack and repository",
+    "ask": "Languages, frameworks and their versions; the package manager; the folder layout (one app or several, a monorepo)?",
+    "condition": { "mode": "build" },
+    "fills": ["roles"]
+  },
+  {
+    "key": "tools",
+    "level": "Developer",
+    "topic": "Stack and repository",
+    "ask": "The formatters, linters, type checks and test runners in use, and whether the main branch is green today?",
+    "condition": { "mode": "build" },
+    "fills": ["checks.areas"]
+  },
+  {
+    "key": "conventions",
+    "level": "Developer",
+    "topic": "Stack and repository",
+    "ask": "Code conventions already in force (lint sets, naming, file size, comment style)?",
+    "condition": { "mode": "build" },
+    "fills": ["form", "rules"]
+  },
+  {
+    "key": "generatedCode",
+    "level": "Developer",
+    "topic": "Stack and repository",
+    "ask": "Generated code, lock files and vendored files, and whether they are committed?",
+    "condition": { "mode": "build" },
+    "fills": ["form.exemptions", "rules"]
+  },
+  {
+    "key": "buildFiles",
+    "level": "Developer",
+    "topic": "Stack and repository",
+    "ask": "Files a build needs that are not in git (keys files, native libraries, local SDK paths)?",
+    "condition": { "mode": "build" },
+    "fills": ["worktrees.copy"]
+  },
+  {
+    "key": "environments",
+    "level": "Developer",
+    "topic": "Environments and the live system",
+    "ask": "Which environments exist (local, staging, production), and who deploys to each?",
+    "condition": { "mode": "build" },
+    "fills": ["roles", "decisions"]
+  },
+  {
+    "key": "schemaChanges",
+    "level": "Developer",
+    "topic": "Environments and the live system",
+    "ask": "How the schema changes (migrations, their tool, their rollbacks)?",
+    "condition": { "mode": "build" },
+    "fills": ["roles"]
+  },
+  {
+    "key": "secretPlaces",
+    "level": "Developer",
+    "topic": "Environments and the live system",
+    "ask": "Where secrets live and their variable names?",
+    "condition": { "mode": "build" },
+    "fills": ["secretVariables"]
+  },
+  {
+    "key": "hostedCi",
+    "level": "Developer",
+    "topic": "Environments and the live system",
+    "ask": "Is hosted CI available and trusted, or only local runs?",
+    "condition": { "mode": "build" },
+    "fills": ["checks"]
+  },
+  {
+    "key": "integrationTests",
+    "level": "Developer",
+    "topic": "Testing",
+    "ask": "What an integration test may use (a database in a container, a test account, a sandbox of a provider)?",
+    "condition": { "mode": "build" },
+    "fills": ["testCases", "rules"]
+  },
+  {
+    "key": "testDevices",
+    "level": "Developer",
+    "topic": "Testing",
+    "ask": "Devices, emulators and their serials, browsers and the address the build opens on, screen sizes to check?",
+    "condition": { "mode": "build" },
+    "fills": ["deviceCheck", "testers"]
+  },
+  {
+    "key": "testData",
+    "level": "Developer",
+    "topic": "Testing",
+    "ask": "Separate test data (an account or a space only for tests)?",
+    "condition": { "mode": "build" },
+    "fills": ["testers"]
+  },
+  {
+    "key": "fullRunTime",
+    "level": "Developer",
+    "topic": "Testing",
+    "ask": "How long a full test run may take on the machine?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"]
+  },
+  {
+    "key": "securityReview",
+    "level": "Developer",
+    "topic": "Review and the team",
+    "ask": "Which paths are security paths for the strongest reviewer?",
+    "condition": { "mode": "build" },
+    "fills": ["securityPaths"]
+  },
+  {
+    "key": "ownAreas",
+    "level": "Developer",
+    "topic": "Review and the team",
+    "ask": "Which areas the developer keeps writing personally, if any?",
+    "condition": { "mode": "build" },
+    "fills": ["roles"]
+  },
+  {
+    "key": "existingAgents",
+    "level": "Developer",
+    "topic": "Review and the team",
+    "ask": "An existing `CLAUDE.md`, agents or skills to keep?",
+    "condition": { "mode": "build" },
+    "fills": ["rules"]
+  },
+  {
+    "key": "roundCap",
+    "level": "Developer",
+    "topic": "Review and the team",
+    "ask": "The round cap?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"]
+  },
+  {
+    "key": "runsAutopilot",
+    "level": "Developer",
+    "topic": "The autopilot",
+    "ask": "Whether the project is run by the autopilot, and on which machine?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"]
+  },
+  {
+    "key": "projectBot",
+    "level": "Developer",
+    "topic": "The autopilot",
+    "ask": "The bot for this project: who creates it, and how the token and chat id reach the service (as secrets the owner enters, never printed)?",
+    "condition": { "mode": "build" },
+    "fills": []
+  },
+  {
+    "key": "boardNumber",
+    "level": "Developer",
+    "topic": "The autopilot",
+    "ask": "The GitHub Project board: one the developer names by its number, beside the board the question about an existing board found",
+    "condition": { "mode": "build" },
+    "fills": ["project.board.number"]
+  }
+]

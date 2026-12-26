@@ -1,0 +1,20 @@
+[
+  {
+    "key": "playback",
+    "level": "Client",
+    "topic": "Before building: the checklist",
+    "ask": "Is anything here wrong?",
+    "condition": { "mode": "build", "settled": true },
+    "fills": []
+  },
+  {
+    "key": "go",
+    "level": "Client",
+    "topic": "Before building: the checklist",
+    "ask": "Should I build this team?",
+    "condition": { "settled": true },
+    "fills": [],
+    "accepts": { "oneOf": [true, false] },
+    "enough": { "value": true }
+  }
+]

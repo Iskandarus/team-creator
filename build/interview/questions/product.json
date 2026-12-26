@@ -1,0 +1,89 @@
+[
+  {
+    "key": "purpose",
+    "level": "Client",
+    "topic": "The product",
+    "ask": "What should it do, in a few sentences, and for whom?",
+    "condition": { "mode": "build" },
+    "fills": ["project.summary", "readme", "roles", "firstTasks"]
+  },
+  {
+    "key": "existing",
+    "level": "Client",
+    "topic": "The product",
+    "ask": "What exists already: an idea, a description, drawings, code, an older version?",
+    "condition": { "mode": "build" },
+    "fills": ["roles"]
+  },
+  {
+    "key": "firstThing",
+    "level": "Client",
+    "topic": "The product",
+    "ask": "What is the first thing that must work, so you would use it?",
+    "condition": { "mode": "build" },
+    "fills": ["firstTasks"]
+  },
+  {
+    "key": "notYet",
+    "level": "Client",
+    "topic": "The product",
+    "ask": "What is it not, or not yet?",
+    "condition": { "mode": "build" },
+    "fills": ["readme"]
+  },
+  {
+    "key": "worst",
+    "level": "Client",
+    "topic": "The product",
+    "ask": "What would be the worst thing it could do (lose your data, show something private, cost money)?",
+    "condition": { "mode": "build" },
+    "fills": ["securityPaths", "rules"]
+  },
+  {
+    "key": "codeElsewhere",
+    "level": "Client",
+    "topic": "The product",
+    "ask": "What is that code built with, and which folders does it come in?",
+    "condition": { "mode": "build", "judge": "The description says that the code exists elsewhere and is to be moved in, and does not say what it is built with and in which folders it comes." },
+    "fills": ["roles"]
+  },
+  {
+    "key": "audience",
+    "level": "Client",
+    "topic": "The people who use it",
+    "ask": "Who uses it: only you, people you know, or anyone?",
+    "condition": { "any": [{ "mode": "build" }, { "mode": "edit", "answer": { "ui": [true] } }] },
+    "fills": ["ux.users", "rules"],
+    "options": [
+      { "value": "only you", "says": "only you" },
+      { "value": "people you know", "says": "people you know" },
+      { "value": "anyone", "says": "anyone" }
+    ]
+  },
+  {
+    "key": "appLanguages",
+    "level": "Client",
+    "topic": "The people who use it",
+    "ask": "In which languages should it speak to them?",
+    "condition": { "mode": "build" },
+    "fills": ["rules"]
+  },
+  {
+    "key": "accessibility",
+    "level": "Client",
+    "topic": "The people who use it",
+    "ask": "Should it work for people who make text bigger or use a screen reader?",
+    "condition": { "mode": "build" },
+    "fills": ["rules"]
+  },
+  {
+    "key": "scenarios",
+    "level": "Client",
+    "topic": "The people who use it",
+    "ask": "What are the three things people will do with it most? For each: who does it and what they get done. Asked only of a project with screens, and exactly three",
+    "condition": { "answer": { "ui": [true] } },
+    "fills": ["ux.scenarios", "firstTasks"],
+    "accepts": { "list": true },
+    "enough": { "items": 3 }
+  }
+]

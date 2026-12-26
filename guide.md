@@ -51,7 +51,7 @@ The team runs on one kit, and the creator knows which before the plan, reading `
 - The regression is asked and answered: whether the project needs one and which kind.
 - Whether the project has a UI is settled, and for one that has it the users, exactly 3 main scenarios and the platforms are known ([the UX profile](references/questions.md#the-ux-profile)).
 - The answers that hold beyond the setup are written as the first decisions.
-- At the Client level too, the questions of Data and secrets and of Done in the question guide have had a round in plain words: what a new copy of the work needs, the parts that would harm most, the checks and test folders, and the rules the files keep. Where the code or the docs suggest an answer, say what you read and ask the owner to confirm it, as one question ("Is that right?"); never add "and is anything missing" behind it, which is a second ask the owner answers unasked when it matters.
+- At the Client level too, the questions of Data and secrets and of Done in the question guide have had a round in plain words: what a new copy of the work needs, the parts that would harm most, the checks and test folders, and the rules the files keep. Where the code or the docs suggest an answer, say what you read and ask the owner to confirm it, as one question ("Is that right?"); never add "and is anything missing" behind it, which is a second ask the owner answers unasked when it matters. A project that holds no code yet, with none to be moved into it, is not asked about its checks, its test folders and the rules of its files: it has none to confirm.
 
 ## The summary
 

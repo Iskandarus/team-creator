@@ -88,7 +88,7 @@ function values(raw, name, questions) {
 function judgedOf(raw, questions) {
   const given = object(raw.judged, 'judged');
   for (const [key, value] of Object.entries(given)) {
-    if (!questions.some((item) => item.key === key && item.condition.judge !== undefined)) refuse(`judged.${key}`, 'is not the key of a question whose condition is judged');
+    if (!questions.some((item) => item.key === key && (item.condition.judge ?? item.skip) !== undefined)) refuse(`judged.${key}`, 'is not the key of a question whose condition is judged');
     if (typeof value !== 'boolean') refuse(`judged.${key}`, 'must be true or false');
   }
   return given;

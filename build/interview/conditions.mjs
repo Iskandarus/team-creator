@@ -45,10 +45,15 @@ export function holds(condition, state) {
   return Object.entries(condition).every(([word, wanted]) => [JUDGE, UNLESS].includes(word) || wanted === undefined || PARTS[word](state, wanted));
 }
 
+/** Whether `value` was found and holds something the owner can confirm: an empty list, an empty object and `false` hold nothing. */
+const isFinding = (value) => isGiven(value) && value !== false && (typeof value !== 'object' || Object.keys(value).length > 0);
+
 /** Whether the question is asked in `state`: true, false, or JUDGE while its reader has not judged the rest of its condition. */
-export function isAsked({ key, level, condition }, state) {
+export function isAsked({ key, level, condition, confirm, skip }, state) {
   if (level === 'Developer' && state.level !== 'Developer') return false;
   if (!holds(condition, state)) return false;
+  if (confirm === true && isFinding(state.found[key])) return true;
+  if (skip !== undefined) return state.judged[key] !== false;
   const { judge, judgeUnless } = condition;
   if (judge === undefined || (judgeUnless !== undefined && holds(judgeUnless, state))) return true;
   return state.judged[key] ?? JUDGE;

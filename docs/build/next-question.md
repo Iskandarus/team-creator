@@ -11,7 +11,7 @@ One JSON object. Every key may be left out.
 | `level` | `Client`, also when it is left out, or `Developer` |
 | `answers` | what the owner said, in the call too where its words answer the question outright, by the key of the question; `null` and an empty text are no answer, while an empty list is one ("none"); on a question about the kit `default` stands for the default one |
 | `found` | what the call, the project's files, an earlier answer or the creator's record already says, by the same keys |
-| `judged` | `true` or `false` by the key of each question whose condition only a reader can judge |
+| `judged` | `true` or `false` by the key of each question whose condition only a reader can judge; `false` too on a question with `skip` when what `skip` says is so |
 | `settings` | what `setup/kit-check/settings/list.mjs` prints on the kit at hand |
 | `read` | what `edit/read.mjs` prints on the project |
 
@@ -21,7 +21,7 @@ An answer on a setting only the kit describes has the key `otherSettings.<field>
 
 `{"ok":true,"complete":...,"next":...,"missing":[...],"judge":[...]}` with exit 0:
 
-- `next` is the first missing question as it is asked: `key`, `level`, `topic`, `ask`, `fills` (the fields of the team spec), `options` and `recommended` where the guide gives them, and `found` when there is something for the owner to confirm. It is `null` when nothing is missing. A value in the kit's own description takes the place of the recommended one.
+- `next` is the first missing question as it is asked: `key`, `level`, `topic`, `ask`, `fills` (the fields of the team spec), `options` and `recommended` where the guide gives them, `confirm` and `skip`, and `found` when something was found. It is `null` when nothing is missing. A value in the kit's own description takes the place of the recommended one.
 - `missing` holds the keys of the questions that apply and have no answer, in the order of asking.
 - `judge` holds `{key, condition}` for each condition nobody has judged yet, and `read` or `settings` while that command's answer is not in the file. Such a question is neither asked nor dropped.
 - `complete` is `true` when both lists are empty.
@@ -43,6 +43,7 @@ The questions lie in `build/interview/questions/`, one file per part of the inte
 | `accepts` | what an answer may be, for a question whose answer has a fixed form |
 | `enough` | what settles it beyond being given: `items`, the length of a list, `holds`, the keys an answer that is no text has, one of each group, or `value`, the one answer that does |
 | `confirm` | `true` when only the owner's own answer settles it, and what was found is shown with the question: what the guide has the owner confirm (the secrets, the checks, the tests, the parts that matter most, the rules of the files), and what only the owner can say (which kit, the lifted ban, the language of the reports, the state of their cloud, whether they rely on the checks on GitHub, the playback and the go) |
+| `skip` | the sentence that, when it is true, leaves nothing to ask about: `judged` `false` then settles the question. Until that is given the question stays in `missing`, and `judge` does not name it |
 
 All parts of a condition must hold:
 
@@ -64,6 +65,8 @@ A field of the spec no question fills is in `DERIVED` of `build/interview/questi
 
 ## Why it is this way
 
+- **An empty project is not asked about what it has not.** The checks it runs, its test folders and the rules of its files are what the owner confirms of code that is there, so a project with none skips them. The keys, the files that hold a secret, what a new copy of the work needs and the parts that would harm most are asked of an empty project too, since only the owner knows them; so is which checks stay on this computer, since it comes up only after the owner chose both places.
+- **A judgement never hides a finding.** Something found for a question with `confirm` keeps it open whatever `judged` says, and with nobody having judged it.
 - **An edit asks only what changed.** The record holds the rest, so the questions of a first build have `mode` `build`. The UI and its profile are settled for an edit too, since every edit writes `ui`; what the record says of them goes into `found`.
 - **The playback and the go come last.** They wait until nothing else is missing or left to judge, since a summary shown before that would be shown again. An answer `false` on the go keeps it open.
 - **A dependent question waits for the one it hangs on.** So the questions on the cloud, or the scenarios, come up only in the round after that answer.

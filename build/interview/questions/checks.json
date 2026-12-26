@@ -104,7 +104,8 @@
     "ask": "Which checks does the project already run before a change goes in?",
     "condition": { "mode": "build" },
     "fills": ["checks.areas", "checks.always"],
-    "confirm": true
+    "confirm": true,
+    "skip": "The project holds no code yet and none is to be moved into it, so no check runs before a change goes in."
   },
   {
     "key": "testFolders",
@@ -113,7 +114,8 @@
     "ask": "Where do its tests live: here are the places I found, is that right?",
     "condition": { "mode": "build" },
     "fills": ["testCases.folders"],
-    "confirm": true
+    "confirm": true,
+    "skip": "The project holds no code yet and none is to be moved into it, so there are no tests in it."
   },
   {
     "key": "formRules",
@@ -122,7 +124,8 @@
     "ask": "Which rules do its files already keep (how long a file, how many in a folder, which characters), and which files are left out of them, named by what they hold?",
     "condition": { "mode": "build" },
     "fills": ["form"],
-    "confirm": true
+    "confirm": true,
+    "skip": "The project holds no code yet and none is to be moved into it, so its files keep no rules."
   },
   {
     "key": "workflows",

@@ -6,6 +6,7 @@ import { removeTempFolders } from '../../support.mjs';
 after(removeTempFolders);
 
 const LOCK = { kind: 'other', source: 'https://example.org/other/kit.git', tag: 'v3' };
+const UNREAD = { kind: 'unreadable' };
 const OTHER_KIT = { source: 'https://example.org/other/kit.git', ref: 'v3' };
 const only = (...names) => ({ ...NO_SETTINGS, settings: names });
 
@@ -37,6 +38,13 @@ const CHANGES = [
   { name: 'a folder that is the kit', from: start(locked(LOCK)), to: start({ ...locked(LOCK), answers: { kitFolder: true } }), added: ['kit'], removed: ['kitOfLock'] },
   { name: 'a folder that is no kit', from: start(locked(LOCK)), to: start({ ...locked(LOCK), answers: { kitFolder: false }, judged: { ...START.judged, kitFolder: true } }) },
   { name: 'a kit whose tag is not known', from: start(), to: start({ found: { ui: false, kit: { source: OTHER_KIT.source } } }), added: ['kit'] },
+  { name: 'another kit the owner asks for after the one of the lock', from: start({ ...locked(LOCK), answers: { kitOfLock: 'lock' } }), to: start({ ...locked(LOCK), answers: { kitOfLock: 'lock' }, judged: { ...START.judged, kit: true } }), added: ['kit'] },
+  { name: 'that kit named without its tag', from: start({ ...locked(LOCK), answers: { kitOfLock: 'lock' } }), to: start({ ...locked(LOCK), answers: { kitOfLock: 'lock', kit: { source: OTHER_KIT.source } } }), added: ['kit'] },
+  { name: 'the address of an unread lock without its tag', from: start(locked(UNREAD)), to: start({ ...locked(UNREAD), answers: { kitOfUnreadLock: { source: OTHER_KIT.source } } }) },
+  { name: 'the address of an unread lock with its tag', from: start(locked(UNREAD)), to: start({ ...locked(UNREAD), answers: { kitOfUnreadLock: OTHER_KIT } }), removed: ['kitOfUnreadLock'] },
+  { name: 'the default kit for an unread lock', from: start(locked(UNREAD)), to: start({ ...locked(UNREAD), answers: { kitOfUnreadLock: 'default' } }), removed: ['kitOfUnreadLock'] },
+  { name: 'the kit of the lock', from: start(locked(LOCK)), to: start({ ...locked(LOCK), answers: { kitOfLock: 'lock' } }), removed: ['kitOfLock'] },
+  { name: 'the default kit for the lock', from: start(locked(LOCK)), to: start({ ...locked(LOCK), answers: { kitOfLock: 'default' } }), removed: ['kitOfLock'] },
   { name: 'an example kit in the project', from: start(locked(LOCK)), to: start(locked(LOCK, { kits: [{ example: 'ccpm' }] })), removed: ['kitOfLock'] },
   { name: 'a look the code has not', from: start(), to: start({ judged: { ...START.judged, themes: true } }), added: ['themes'] },
   { name: 'a kit that asks only in the chat', from: start({ found: { ui: false, kit: OTHER_KIT } }), to: start({ found: { ui: false, kit: OTHER_KIT }, judged: { ...START.judged, kitWithoutQuestions: true } }), added: ['kitWithoutQuestions'] },
@@ -87,6 +95,15 @@ test('what a kit lacks is judged once a folder of the project is the kit, and ne
   assert.deepEqual(judge({ kitFolder: true }), ['kitWithoutQuestions', 'kitWithoutBoard']);
   assert.deepEqual(judge({ kitFolder: true, kit: 'default' }), []);
   assert.deepEqual(answerOn(start({ answers: { kitFolder: true, kit: OTHER_KIT }, judged })).missing, answerOn(START).missing);
+});
+
+test('the whole kit or the default one, given for the lock, leaves the address of the kit neither asked nor judged', () => {
+  const { kit, ...judged } = START.judged;
+  const given = [[LOCK, { kitOfLock: 'lock' }], [LOCK, { kitOfLock: 'default' }], [UNREAD, { kitOfUnreadLock: OTHER_KIT }], [UNREAD, { kitOfUnreadLock: 'default' }]];
+  for (const [lock, answers] of given) {
+    const { missing, judge } = answerOn(start({ ...locked(lock), answers, judged }));
+    assert.deepEqual([...missing, ...judge.map(({ key }) => key)].filter((key) => key.startsWith('kit')), [], JSON.stringify(answers));
+  }
 });
 
 test('the lifted ban is asked on the default kit the owner took after all, with its questions in the bot', () => {

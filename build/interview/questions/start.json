@@ -39,6 +39,7 @@
     "ask": "This project has a record of working tools that I could not read. Do you know the address and the version of those tools, or should I take the standard ones?",
     "condition": { "mode": "build", "any": [{ "open": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["unusable", "unreadable"] },
     "fills": ["kit"],
+    "enough": { "holds": [["source"], ["ref", "commit"]] },
     "confirm": true
   },
   {
@@ -48,7 +49,7 @@
     "ask": "Where does that kit live, and which of its release tags should the team be built on?",
     "condition": {
       "mode": "build",
-      "any": [{ "answer": { "kitFolder": [true] } }, { "open": ["kitOfLock", "kitOfUnreadLock"] }],
+      "any": [{ "answer": { "kitFolder": [true] } }, { "open": ["kitOfLock", "kitOfUnreadLock"] }, { "not": { "open": ["kit"] } }],
       "judge": "The owner asked in their own words for another kit, or the kit part of the call could not be read, and its address or its tag is not known yet.",
       "judgeUnless": { "any": [{ "answer": { "kitFolder": [true] } }, { "not": { "open": ["kit"] } }] }
     },

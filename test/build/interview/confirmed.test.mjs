@@ -7,6 +7,8 @@ after(removeTempFolders);
 
 const OF_THE_CODE = ['checksRun', 'testFolders', 'formRules'];
 const OF_THE_OWNER = ['worktreeInputs', 'secretFiles', 'harmfulParts'];
+const NO_CODE_HELD = /^The project holds no code yet and none is to be moved into it, .+\.$/;
+const SKIPPED_WHEN = { checksRun: NO_CODE_HELD, testFolders: NO_CODE_HELD, formRules: /^The project holds no files of its own yet and none are to be moved into it, .+\.$/ };
 const NO_CODE = Object.fromEntries(OF_THE_CODE.map((key) => [key, false]));
 
 const judging = (judged) => ({ ...START, judged: { ...START.judged, ...judged } });
@@ -32,7 +34,7 @@ test('a question on what the project holds says when it may be skipped, and stay
     const answers = answersFor(CLIENT_FIRST_BUILD.filter((other) => other !== key));
     const { next, missing, judge } = answerOn({ ...START, answers });
     assert.deepEqual([missing, judge], [[key], []]);
-    assert.match(next.skip, /^The project holds no code yet and none is to be moved into it, .+\.$/);
+    assert.match(next.skip, SKIPPED_WHEN[key]);
     assert.ok(hasOpen(judging({ [key]: true }), key));
   }
 });

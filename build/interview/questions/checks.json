@@ -125,7 +125,7 @@
     "condition": { "mode": "build" },
     "fills": ["form"],
     "confirm": true,
-    "skip": "The project holds no code yet and none is to be moved into it, so its files keep no rules."
+    "skip": "The project holds no files of its own yet and none are to be moved into it, so there are no files that keep rules."
   },
   {
     "key": "workflows",

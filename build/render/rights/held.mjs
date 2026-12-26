@@ -1,6 +1,7 @@
 // How far a target holds the rights of a team, and the refusal of a team it must hold more of.
 
 import { SpecError } from '../../spec/fields.mjs';
+import { RIGHTS } from './model.mjs';
 
 /** The answers a target may give, the weakest first. */
 const ANSWERS = ['none', 'stated', 'partly', 'enforced'];
@@ -23,11 +24,14 @@ export function answersOf(target, agent) {
 
 const weakest = (answers) => ANSWERS.find((answer) => answers.includes(answer));
 
-/** Stops the build when one of `targets` does not enforce a right it must for one of `agents`. */
+/** Stops the build when one of `targets` must enforce a right that does not exist, or does not enforce one it must for one of `agents`. */
 export function refuseUnheld(targets, agents) {
   for (const target of targets) {
+    const must = target.rights?.must ?? [];
+    const unknown = must.filter((right) => !RIGHTS.includes(right));
+    if (unknown.length > 0) throw new SpecError(`The target ${target.name} must enforce rights that do not exist: ${unknown.join(', ')}. Nothing was written.`);
     const answers = agents.map((agent) => answersOf(target, agent));
-    const unheld = (target.rights?.must ?? [])
+    const unheld = must
       .map((right) => [right, weakest(answers.map((given) => given[right]).filter((answer) => answer !== undefined))])
       .filter(([, answer]) => answer !== undefined && answer !== 'enforced');
     if (unheld.length > 0) throw new SpecError(`The target ${target.name} does not enforce rights it must: ${unheld.map(([right, answer]) => `${right} (${answer})`).join(', ')}. Nothing was written.`);

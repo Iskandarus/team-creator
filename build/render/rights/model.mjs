@@ -4,6 +4,9 @@ import { AUTHOR_TOOLS, TESTER_TOOLS } from '../../spec/team.mjs';
 import { commandLine, inside, overlaps } from '../context.mjs';
 import { checksInOrder } from '../permissions/left-out.mjs';
 
+/** Every right an agent of a team can have. */
+export const RIGHTS = ['write', 'change', 'run', 'reach', 'merge', 'push-main', 'force-push', 'read-secret'];
+
 /** The agents every team has, with the tools their templates give them. */
 const EVERY_TEAM = { 'test-designer': TESTER_TOOLS, reviewer: TESTER_TOOLS, fixer: AUTHOR_TOOLS };
 

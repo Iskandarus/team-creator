@@ -17,14 +17,14 @@ function decisionsRead(files, chosen, leaveOut) {
 const atRoot = (folder) => folder === '.' || folder === '';
 const step = ({ folder, run, name }) => ({ name, line: atRoot(folder) ?`\`${commandLine(run)}\`` : `from \`${folder}/\`: \`${commandLine(run)}\`` });
 
-const overlaps = (paths, folders) => paths.some((path) => folders.some((owned) => path.startsWith(owned) || owned.startsWith(path)));
+export const overlaps = (paths, folders) => paths.some((path) => folders.some((owned) => path.startsWith(owned) || owned.startsWith(path)));
 
 function checksOf(folders, config) {
   const areas = config.checks.areas.filter((area) => overlaps(area.paths, folders));
   return [...areas.flatMap((area) => area.checks.map((check) => step({ ...check, folder: area.folder }))), ...config.checks.always.map((check) => step({ ...check, folder: '.' }))];
 }
 
-const inside = (folder, folders) => folders.some((outer) => folder !== outer && folder.startsWith(outer));
+export const inside = (folder, folders) => folders.some((outer) => folder !== outer && folder.startsWith(outer));
 
 function foldersLine(folders, others) {
   const carved = others.flatMap(({ name, folders: theirs }) => theirs.filter((folder) => inside(folder, folders)).map((folder) => `\`${folder}\` of \`${name}\``));

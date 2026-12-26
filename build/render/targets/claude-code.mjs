@@ -3,6 +3,7 @@
 import { regressionBullet } from '../../spec/regression.mjs';
 import { settingsOf } from '../settings.mjs';
 import { renderFile } from '../template.mjs';
+import { rightsIn } from './claude-code-rights.mjs';
 
 const AGENTS = '.claude/agents/';
 const SETTINGS = '.claude/settings.json';
@@ -63,5 +64,6 @@ export const claudeCode = {
     { paths: [RULES], message: 'Update the rules of the work in CLAUDE.md\n\nThe rules of the new spec, written only where the project left the\nfile as the creator wrote it.' },
   ],
   phrases: ['the agents of `.claude/agents/` with the settings', 'the rules of the work in `CLAUDE.md`'],
+  rights: rightsIn(SETTINGS),
   sections: ({ spec, build, kit }) => ((build?.written ?? []).includes(LANGUAGE_ASIDE) ? [{ title: "The team's language rules beside the project's CLAUDE.md", lines: [asideSentence(spec, kit)] }] : []),
 };

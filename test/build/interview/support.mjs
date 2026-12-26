@@ -44,7 +44,7 @@ const noneOf = (keys) => Object.fromEntries(keys.map((key) => [key, false]));
 /** A first build for a Client with no UI and nothing answered, no judged condition holding, on a kit with no setting. */
 export const START = { level: 'Client', answers: {}, found: { ui: false }, judged: noneOf(JUDGED_KEYS), settings: NO_SETTINGS, read: FIRST_BUILD };
 
-const CLOSED = { ui: true, scenarios: ['A member proposes a book', 'A member votes', 'A member reads the result'], liftedBans: [], channel: 'bot', atOnce: 3, runOn: 'local', localLimit: 5, go: true, kitOfLock: 'default', kitWithoutQuestions: 'keep', kitWithoutBoard: 'keep', newerKit: true, workflows: true };
+const CLOSED = { ui: true, scenarios: ['A member proposes a book', 'A member votes', 'A member reads the result'], liftedBans: [], channel: 'bot', atOnce: 3, runOn: 'local', localLimit: 5, go: true, kitOfLock: 'default', kitWithoutQuestions: 'keep', kitWithoutBoard: 'keep', kitFolder: true, newerKit: true, workflows: true };
 
 /** An answer each of `keys` takes. */
 export const answersFor = (keys) => Object.fromEntries(keys.map((key) => [key, CLOSED[key] ?? 'An answer of the owner.']));

@@ -31,11 +31,18 @@ const CHANGES = [
   { name: 'a lock of the default kit', from: start(), to: start(locked({ kind: 'default' })) },
   { name: 'a kit in the call', from: start(locked(LOCK)), to: start({ ...locked(LOCK), found: { ui: false, kit: OTHER_KIT } }), removed: ['kitOfLock'] },
   { name: 'a kit the owner asked for', from: start(locked(LOCK)), to: start({ ...locked(LOCK), judged: { ...START.judged, kit: true } }), added: ['kit'], removed: ['kitOfLock'] },
+  { name: 'a folder that may be a kit', from: start(), to: start({ judged: { ...START.judged, kitFolder: true } }), added: ['kitFolder'] },
+  { name: 'a kit in the call beside such a folder', from: start({ judged: { ...START.judged, kitFolder: true } }), to: start({ found: { ui: false, kit: OTHER_KIT }, judged: { ...START.judged, kitFolder: true } }), removed: ['kitFolder'] },
+  { name: 'such a folder beside a lock', from: start(locked(LOCK)), to: start({ ...locked(LOCK), judged: { ...START.judged, kitFolder: true } }), added: ['kitFolder'], removed: ['kitOfLock'] },
+  { name: 'a folder that is the kit', from: start(locked(LOCK)), to: start({ ...locked(LOCK), answers: { kitFolder: true } }), added: ['kit'], removed: ['kitOfLock'] },
+  { name: 'a folder that is no kit', from: start(locked(LOCK)), to: start({ ...locked(LOCK), answers: { kitFolder: false }, judged: { ...START.judged, kitFolder: true } }) },
+  { name: 'a kit whose tag is not known', from: start(), to: start({ found: { ui: false, kit: { source: OTHER_KIT.source } } }), added: ['kit'] },
   { name: 'an example kit in the project', from: start(locked(LOCK)), to: start(locked(LOCK, { kits: [{ example: 'ccpm' }] })), removed: ['kitOfLock'] },
   { name: 'a look the code has not', from: start(), to: start({ judged: { ...START.judged, themes: true } }), added: ['themes'] },
   { name: 'a kit that asks only in the chat', from: start({ found: { ui: false, kit: OTHER_KIT } }), to: start({ found: { ui: false, kit: OTHER_KIT }, judged: { ...START.judged, kitWithoutQuestions: true } }), added: ['kitWithoutQuestions'] },
   { name: 'the default kit taken instead of that one', from: start({ found: { ui: false, kit: OTHER_KIT }, judged: { ...START.judged, kitWithoutBoard: true } }), to: start({ answers: { kitWithoutQuestions: 'default' }, found: { ui: false, kit: OTHER_KIT }, judged: { ...START.judged, kitWithoutBoard: true } }), removed: ['kitWithoutBoard'] },
   { name: 'that kit kept, whose questions come in the chat', from: start({ found: { ui: false, kit: OTHER_KIT } }), to: start({ answers: { kitWithoutQuestions: 'keep' }, found: { ui: false, kit: OTHER_KIT } }), removed: ['channel'] },
+  { name: 'the default kit after all', from: start({ settings: only('liftedBans'), answers: { kitWithoutQuestions: 'keep' }, found: { ui: false, kit: OTHER_KIT } }), to: start({ settings: only('liftedBans'), answers: { kitWithoutQuestions: 'keep', kitWithoutBoard: 'default' }, found: { ui: false, kit: OTHER_KIT } }), added: ['channel'] },
 ];
 
 test('TC-questions-as-data-02 one condition changed changes what is missing by exactly its questions', () => {
@@ -69,6 +76,23 @@ test('an edit asks about a newer kit only where the project has another version 
   assert.deepEqual(answerOn(versions('one')).judge, []);
   assert.deepEqual(answerOn(versions(null)).judge, []);
   assert.deepEqual(answerOn(versions('two')).judge.map(({ key }) => key), ['newerKit']);
+});
+
+test('what a kit lacks is judged once a folder of the project is the kit, and never when the owner says it is none', () => {
+  const { kitWithoutQuestions, kitWithoutBoard, ...judged } = START.judged;
+  const judge = (answers) => answerOn(start({ answers, judged })).judge.map(({ key }) => key);
+
+  assert.deepEqual(judge({}), []);
+  assert.deepEqual(judge({ kitFolder: false }), []);
+  assert.deepEqual(judge({ kitFolder: true }), ['kitWithoutQuestions', 'kitWithoutBoard']);
+  assert.deepEqual(judge({ kitFolder: true, kit: 'default' }), []);
+  assert.deepEqual(answerOn(start({ answers: { kitFolder: true, kit: OTHER_KIT }, judged })).missing, answerOn(START).missing);
+});
+
+test('the lifted ban is asked on the default kit the owner took after all, with its questions in the bot', () => {
+  const answers = { kitWithoutQuestions: 'keep', kitWithoutBoard: 'default', channel: 'bot' };
+
+  assert.ok(answerOn(start({ settings: only('liftedBans'), answers, found: { ui: false, kit: OTHER_KIT } })).missing.includes('liftedBans'));
 });
 
 test('a setting only the kit describes is asked with its question, its choices and its own value', () => {

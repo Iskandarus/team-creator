@@ -59,7 +59,7 @@
     "level": "Client",
     "topic": "How you want to be asked and told",
     "ask": "Where should questions reach you: in this chat, or in a Telegram bot with buttons?",
-    "condition": { "mode": "build", "not": { "answer": { "kitWithoutQuestions": ["keep"] } } },
+    "condition": { "mode": "build", "not": { "otherKit": true, "answer": { "kitWithoutQuestions": ["keep"] } } },
     "fills": ["owner.channel"],
     "options": [
       { "value": "chat", "says": "in this chat" },

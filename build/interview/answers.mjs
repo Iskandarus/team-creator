@@ -25,9 +25,13 @@ export function problemOf(rule, value) {
   return `must be ${[...allowed, ...(rule.number === true ? [numberWords(rule)] : [])].join(', or ')}`;
 }
 
-/** Whether `value` settles a question that needs `enough`: a list of a length, or one value. */
+/** Whether `value`, unless it is a text, has one of each of the `names`. */
+const holdsEach = (names, value) => isText(value) || names.every((either) => either.some((name) => isGiven(value[name])));
+
+/** Whether `value` settles a question that needs `enough`: a list of a length, an object with some of its keys, or one value. */
 export function isEnough(enough, value) {
   if (!isGiven(value)) return false;
   if (enough?.items !== undefined) return Array.isArray(value) && value.length === enough.items;
+  if (enough?.holds !== undefined) return holdsEach(enough.holds, value);
   return enough?.value === undefined || isDeepStrictEqual(enough.value, value);
 }

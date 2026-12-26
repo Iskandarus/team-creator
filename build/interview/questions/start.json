@@ -8,11 +8,20 @@
     "fills": []
   },
   {
+    "key": "kitFolder",
+    "level": "Client",
+    "topic": "Another kit",
+    "ask": "Is the folder `<folder>` of this project a set of working tools the team should be built on?",
+    "condition": { "mode": "build", "open": ["kit"], "judge": "A folder of the project looks like the one of a kit, and `kits` of `edit/read.mjs` has no entry for it." },
+    "fills": ["kit"],
+    "accepts": { "oneOf": [true, false] }
+  },
+  {
     "key": "kitOfLock",
     "level": "Client",
     "topic": "Another kit",
     "ask": "This project already runs on another set of working tools, `<source>` at version `<tag>`. Should the team be built on those, or on the standard ones?",
-    "condition": { "mode": "build", "open": ["kit"], "kits": "none", "kitLock": ["other"] },
+    "condition": { "mode": "build", "any": [{ "open": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["other"] },
     "fills": ["kit"],
     "options": [
       { "value": "lock", "says": "built on those" },
@@ -26,7 +35,7 @@
     "level": "Client",
     "topic": "Another kit",
     "ask": "This project has a record of working tools that I could not read. Do you know the address and the version of those tools, or should I take the standard ones?",
-    "condition": { "mode": "build", "open": ["kit"], "kits": "none", "kitLock": ["unusable", "unreadable"] },
+    "condition": { "mode": "build", "any": [{ "open": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["unusable", "unreadable"] },
     "fills": ["kit"]
   },
   {
@@ -34,16 +43,14 @@
     "level": "Client",
     "topic": "Another kit",
     "ask": "Where does that kit live, and which of its release tags should the team be built on?",
-    "condition": { "mode": "build", "open": ["kitOfLock", "kitOfUnreadLock"], "judge": "The owner asked in their own words for another kit, or the kit part of the call could not be read, and its address or its tag is not known yet." },
-    "fills": ["kit"]
-  },
-  {
-    "key": "kitFolder",
-    "level": "Client",
-    "topic": "Another kit",
-    "ask": "Is the folder `<folder>` of this project a set of working tools the team should be built on?",
-    "condition": { "mode": "build", "judge": "A folder of the project looks like the one of a kit, and `kits` of `edit/read.mjs` has no entry for it." },
-    "fills": ["kit"]
+    "condition": {
+      "mode": "build",
+      "any": [{ "answer": { "kitFolder": [true] } }, { "open": ["kitOfLock", "kitOfUnreadLock"] }],
+      "judge": "The owner asked in their own words for another kit, or the kit part of the call could not be read, and its address or its tag is not known yet.",
+      "judgeUnless": { "any": [{ "answer": { "kitFolder": [true] } }, { "not": { "open": ["kit"] } }] }
+    },
+    "fills": ["kit"],
+    "enough": { "holds": [["source"], ["ref", "commit"]] }
   },
   {
     "key": "kitWithoutQuestions",

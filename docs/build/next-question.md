@@ -9,7 +9,7 @@ One JSON object. Every key may be left out.
 | Key | What it holds |
 | --- | --- |
 | `level` | `Client`, also when it is left out, or `Developer` |
-| `answers` | what the owner said, by the key of the question; `null` and an empty text are no answer, while an empty list is one ("none") |
+| `answers` | what the owner said, by the key of the question; `null` and an empty text are no answer, while an empty list is one ("none"); on a question about the kit `default` stands for the default one |
 | `found` | what the call, the project's files, an earlier answer or the creator's record already says, by the same keys |
 | `judged` | `true` or `false` by the key of each question whose condition only a reader can judge |
 | `settings` | what `setup/kit-check/settings/list.mjs` prints on the kit at hand |
@@ -41,7 +41,7 @@ The questions lie in `build/interview/questions/`, one file per part of the inte
 | `fills` | the fields of the team spec its answer goes into; none for one that only steers the interview |
 | `options`, `recommended` | the choices with what each leads to, and the recommended `value` with its reason `why`, or the reason alone where it hangs on the project |
 | `accepts` | what an answer may be, for a question whose answer has a fixed form |
-| `enough` | what settles it beyond being given: `items`, the length of a list, or `value`, the one answer that does |
+| `enough` | what settles it beyond being given: `items`, the length of a list, `holds`, the keys an answer that is no text has, one of each group, or `value`, the one answer that does |
 | `confirm` | `true` when the owner confirms what was found, as the guide asks for the secrets, the checks, the tests, the parts that matter most and the rules of the files |
 
 All parts of a condition must hold:
@@ -53,11 +53,12 @@ All parts of a condition must hold:
 | `open` | none of the questions named has a value or is judged to be asked |
 | `setting`, `clouds` | the kit has that setting, and offers at least that many clouds |
 | `kitLock`, `kits`, `kitVersions` | `read` says so of the lock, of the example kits in the project (`none`), and of the recorded and the installed version (`differ`) |
-| `otherKit` | the team is planned on a kit other than the default one |
+| `otherKit` | the team is planned on a kit other than the default one: one the owner or the call names, a folder of the project the owner says is one, one `kits` of `read` names, or the one of the lock |
 | `any`, `not` | one of the conditions listed holds, or the one named does not |
 | `settled` | nothing asked before it is missing or left to judge |
 | `each` | there is one question for each entry, here for each setting only the kit describes |
 | `judge` | the sentence is true, which only a reader can tell; asked for once the other parts hold |
+| `judgeUnless` | always; where the condition in it holds, `judge` is taken as true with nobody judging it |
 
 A field of the spec no question fills is in `DERIVED` of `build/interview/questions.mjs`; a new field of the spec has to go into a question or into that list.
 

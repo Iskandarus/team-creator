@@ -6,7 +6,7 @@ argument-hint: "[Client|Developer] [what the project is] [kit: {source: <git add
 
 # The autopilot creator
 
-Read [references/interview.md](references/interview.md) before the first question and hold the interview by it: it is the whole course, and this file is its start in Claude Code.
+Read [references/interview.md](references/interview.md) before the first question and hold the interview by it: it is the whole course, and this file is its start in Claude Code. Read that file again whenever its text is no longer in front of you, as after a long interview was compacted: the rules on secrets and on changing nothing before the go stand only there.
 
 This skill's folder, `<this folder>` in that course, is a clone of Iskandarus/team-creator, linked into the skills folder. Write every file the course asks for with the Write tool.
 

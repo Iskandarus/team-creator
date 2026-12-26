@@ -2,6 +2,8 @@
 
 The creator asks before it builds. It reads what the repository and the call already give (code, a README, a description in the call), then asks the owner what they do not answer, in as many rounds as it needs, and builds nothing on a guess it could have asked about. The level of the person answering is "Client" unless the call names another: a Client is asked about the product in plain words and the creator decides the technical side itself, explaining each choice; a "Developer" is asked the Client questions and the technical ones too.
 
+The tables are for the reader. The same questions, with those that stand in no table, are data in `build/interview/questions/`, each with its key, its condition and the fields it fills, and `build/interview/next.mjs` works out from them which one comes next ([the next question](../docs/build/next-question.md)); a question changes at both places, and a test holds them equal.
+
 ## How to ask, at every level
 
 - **One language.** Ask in the language of the call; if the call does not show it, the first question is which language the owner wants to be asked in. Everything said to the owner from then on is in that language (OWN-11); what goes into git stays English (OWN-12).

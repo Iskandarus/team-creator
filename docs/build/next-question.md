@@ -10,7 +10,7 @@ One JSON object. Every key may be left out.
 | --- | --- |
 | `level` | `Client`, also when it is left out, or `Developer` |
 | `answers` | what the owner said, by the key of the question, in the call too where its words answer the question outright, but never the playback and the go from there; `null` and an empty text are no answer, while an empty list is one ("none"); on a question about the kit `default` stands for the default one |
-| `found` | what the call, the project's files, an earlier answer or the creator's record already says, by the same keys |
+| `found` | what the project's files or the creator's record already says, or the call only suggests, by the same keys |
 | `judged` | `true` or `false` by the key of each question whose condition only a reader can judge; `false` too on a question with `skip` when what `skip` says is so |
 | `settings` | the whole line `setup/kit-check/settings/list.mjs` prints on the kit at hand |
 | `read` | the whole line `edit/read.mjs` prints on the project |

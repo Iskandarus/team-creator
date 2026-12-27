@@ -12,6 +12,7 @@ import { git, gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mj
 import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
 import { withoutFields } from '../build/spec/kit/other-settings.mjs';
+import { withoutKnownTiers } from '../build/spec/kit/role-tiers.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
 import { changesBesideHeld, heldPaths, setUpBoard } from './board.mjs';
 import { kitBoardOnMain, setUpKitBoard } from './board/kit.mjs';
@@ -28,7 +29,7 @@ import { refuseCaseClash, refuseLinks, refuseOtherBytes, refuseRecorded, sharedC
 import { refuseFlagged, writtenPaths } from './install/flagged-paths.mjs';
 import { machineLines } from './install/manifest/machine.mjs';
 import { refuseShippedAgents } from './install/manifest/own-installer.mjs';
-import { versionToInstall, withoutReadTiers } from './install/manifest/version.mjs';
+import { versionToInstall } from './install/manifest/version.mjs';
 import { NO_BOARD, OWN_BOARD, setsUpBoard, stepsOf } from './install/steps.mjs';
 import { copiedSharedLine, presentLine, presentRegistrationLine } from './install/texts.mjs';
 import { registrationBlock } from './register/block.mjs';
@@ -173,7 +174,7 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
   const quiet = quietGit();
   try {
     restore = waitOutRateLimits({ say, sleep });
-    const { board, guide } = boardOf(steps, { root, raw: raw === null ? null : withoutReadTiers(withoutFields(raw, Object.keys(spec.otherSettings)), root, named, kit), spec, kitBoard, record, say, sleep });
+    const { board, guide } = boardOf(steps, { root, raw: raw === null ? null : withoutKnownTiers(withoutFields(raw, Object.keys(spec.otherSettings))), spec, kitBoard, record, say, sleep });
     const registration = spec.owner.channel === 'bot' && steps.asks ? registrationBlock(spec, board?.number) : [];
     const { remove, ...installed } = kit;
     const shared = kit.files === undefined ? [] : sharedCopied(kit.files, trackedFiles(root));

@@ -22,13 +22,13 @@ function parsed(bytes) {
   }
 }
 
-/** The version of the kit at `source`, the owner's by default, that the lock on HEAD of the project at `root` names, or null when it names another kit or none that fits. */
-export function lockedVersion(root, source = shippedProfile().source) {
+/** The version of the owner's kit the lock on HEAD of the project at `root` names, or null when it names another kit or none that fits. */
+export function lockedVersion(root) {
   const bytes = headBytes(root, LOCK_FILE);
   const lock = bytes === null ? null : parsed(bytes);
-  if (lock === null || !sameSource(lock.source, source)) return null;
+  if (lock === null || !isOwnersKit(lock.source)) return null;
   try {
-    const version = { source, tag: tagName(lock.tag, 'tag', refused) };
+    const version = { source: shippedProfile().source, tag: tagName(lock.tag, 'tag', refused) };
     return typeof lock.commit === 'string' && /^[0-9a-f]{40}$/.test(lock.commit) ? { ...version, commit: commitHash(lock.commit, 'commit', refused) } : version;
   } catch (error) {
     if (error instanceof SpecError) return null;

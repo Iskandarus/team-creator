@@ -2,6 +2,7 @@ import { writeTier } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { configIn, knows } from '../../build/role-tier/support.mjs';
+import { withoutKnownTiers } from '../../../build/spec/kit/role-tiers.mjs';
 import { removeTempFolders } from '../../support.mjs';
 import { mergeBranch, teamOn, teamOnVersion } from '../kit-version/support.mjs';
 import { BRANCH, namedSetup } from '../named-kit/support.mjs';
@@ -19,7 +20,15 @@ async function secondSetup(team, role, tier) {
   return { repo: team.repo, run: await runSetup(team.repo, env) };
 }
 
-test('a tier written by hand on a kit that does not read one stops the second setup at the field', async () => {
+test('only a tier a spec may give is kept from the loader', () => {
+  const roles = Object.fromEntries(['light', 'main', 'strong', 'turbo', '', null, ['light']].map((tier, at) => [`role-${at}`, { folders: [`${at}/`], tier }]));
+
+  const shown = Object.values(withoutKnownTiers({ roles }).roles).map(({ tier }) => tier);
+
+  assert.deepEqual(shown, [undefined, undefined, undefined, 'turbo', '', null, ['light']]);
+});
+
+test('a word written by hand that is no tier stops the second setup at the field', async () => {
   const { run } = await secondSetup(teamOnVersion(), 'core', 'turbo');
 
   assert.equal(run.status, 1, run.stdout);

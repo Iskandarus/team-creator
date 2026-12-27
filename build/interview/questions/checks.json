@@ -1,0 +1,140 @@
+[
+  {
+    "key": "runOn",
+    "level": "Client",
+    "topic": "Where the long test runs go",
+    "ask": "Before a change reaches you, the team runs all the tests of the project, which can keep a computer busy for a while. Where should these long runs go? On this computer: free, but it is busy while they run, and several projects wait for each other. In the cloud, on a rented computer: this one stays free, each run costs money, and tests that need Windows cannot run there. Both: the tests that need this computer stay on it, the rest go to the cloud, and this computer takes over when the cloud gives no answer",
+    "condition": { "mode": "build", "setting": "checks.runOn", "clouds": 1 },
+    "fills": ["checks.runOn"],
+    "options": [
+      { "value": "local", "says": "free, but it is busy while they run, and several projects wait for each other" },
+      { "value": "cloud", "says": "this one stays free, each run costs money, and tests that need Windows cannot run there" },
+      { "value": "hybrid", "says": "the tests that need this computer stay on it, the rest go to the cloud, and this computer takes over when the cloud gives no answer" }
+    ],
+    "recommended": { "value": "local", "why": "unless all the tests together run longer than about 5 minutes and the owner already has the cloud, then hybrid; never cloud for a project with a check that needs Windows" },
+    "accepts": { "oneOf": ["local", "cloud", "hybrid"] }
+  },
+  {
+    "key": "whichCloud",
+    "level": "Client",
+    "topic": "Where the long test runs go",
+    "ask": "The team's tools can work with more than one cloud: `<the names>`. Which one would you like to use?",
+    "condition": { "mode": "build", "answer": { "runOn": ["cloud", "hybrid"] }, "clouds": 2 },
+    "fills": []
+  },
+  {
+    "key": "cloudReady",
+    "level": "Client",
+    "topic": "Where the long test runs go",
+    "ask": "The cloud the team's tools can work with is `<name>` (the one the owner chose when the list gives more). Do you have an account there, and is everything on this list set up: `<the kit's steps in plain words>`? Never send a key or a password here: they stay in the cloud's own tool",
+    "condition": { "mode": "build", "answer": { "runOn": ["cloud", "hybrid"] }, "clouds": 1 },
+    "fills": ["cloudReady", "remote"],
+    "confirm": true
+  },
+  {
+    "key": "spendingLimit",
+    "level": "Client",
+    "topic": "Where the long test runs go",
+    "ask": "Have you set a spending limit there?",
+    "condition": { "mode": "build", "answer": { "runOn": ["cloud", "hybrid"] }, "clouds": 1 },
+    "fills": [],
+    "confirm": true
+  },
+  {
+    "key": "keptHere",
+    "level": "Client",
+    "topic": "Where the long test runs go",
+    "ask": "I would keep these on this computer: `<checks, each with why>`. Is that right?",
+    "condition": { "mode": "build", "answer": { "runOn": ["hybrid"] }, "clouds": 1 },
+    "fills": ["checks.always", "checks.areas"],
+    "confirm": true
+  },
+  {
+    "key": "localLimit",
+    "level": "Client",
+    "topic": "Where the long test runs go",
+    "ask": "How long may one long run take on this computer before it is stopped and done in the cloud instead? 5 minutes (recommended): the computer is free again soon. More, such as 15: fewer runs go to the cloud and cost money, and the computer is busy longer. No limit: every run started here ends here. The tests you keep on this computer are never stopped by this limit. You can change it at any time",
+    "condition": { "mode": "build", "answer": { "runOn": ["cloud", "hybrid"] }, "clouds": 1, "setting": "checks.localLimitMinutes" },
+    "fills": ["checks.localLimitMinutes"],
+    "options": [
+      { "value": 5, "says": "the computer is free again soon" },
+      { "value": 15, "says": "fewer runs go to the cloud and cost money, and the computer is busy longer" },
+      { "value": false, "says": "every run started here ends here" }
+    ],
+    "recommended": { "value": 5, "why": "the computer is free again soon" },
+    "accepts": { "number": true, "above": 0, "oneOf": [false] }
+  },
+  {
+    "key": "proof",
+    "level": "Client",
+    "topic": "Done",
+    "ask": "How will you know a feature works: you try it yourself, you read a short report, you trust the checks?",
+    "condition": { "mode": "build" },
+    "fills": ["testers"]
+  },
+  {
+    "key": "harmfulParts",
+    "level": "Client",
+    "topic": "Done",
+    "ask": "Which parts would do the most harm if a change broke them, and where do they live, if you know?",
+    "condition": { "mode": "build" },
+    "fills": ["securityPaths"],
+    "confirm": true
+  },
+  {
+    "key": "regression",
+    "level": "Client",
+    "topic": "Done",
+    "ask": "Before a new version or a change goes in, should what already worked be checked again by hand? Each choice is given on its own line with what it leads to, the recommended one first. Recommended: for an app that ships versions, all of it once before the first version, then before each later version what is new, what changed and what is near it; for any other project that has automatic checks, those checks of each change and nothing more; for a project with nothing to run, such as a folder of documents, no such checking. Also possible: before each change, only the features it touches (a little work each time, and what is only near them goes unchecked); or your own words",
+    "condition": { "mode": "build" },
+    "fills": ["regression", "firstTasks"],
+    "options": [
+      { "value": "full-then-partial", "says": "all of it once before the first version, then before each later version what is new, what changed and what is near it" },
+      { "value": "merge-only", "says": "those checks of each change and nothing more" },
+      { "value": "none", "says": "no such checking" },
+      { "value": "touched-before-merge", "says": "before each change, only the features it touches (a little work each time, and what is only near them goes unchecked)" },
+      { "value": "own", "says": "your own words" }
+    ],
+    "recommended": { "why": "full-then-partial for an app that ships versions, merge-only for any other project that has automatic checks, none for a project with nothing to run" }
+  },
+  {
+    "key": "checksRun",
+    "level": "Client",
+    "topic": "Done",
+    "ask": "Which checks does the project already run before a change goes in?",
+    "condition": { "mode": "build" },
+    "fills": ["checks.areas", "checks.always"],
+    "confirm": true,
+    "skip": "The project holds no code yet and none is to be moved into it, so no check runs before a change goes in."
+  },
+  {
+    "key": "testFolders",
+    "level": "Client",
+    "topic": "Done",
+    "ask": "Where do its tests live: here are the places I found, is that right?",
+    "condition": { "mode": "build" },
+    "fills": ["testCases.folders"],
+    "confirm": true,
+    "skip": "The project holds no code yet and none is to be moved into it, so there are no tests in it."
+  },
+  {
+    "key": "formRules",
+    "level": "Client",
+    "topic": "Done",
+    "ask": "Which rules do its files already keep (how long a file, how many in a folder, which characters), and which files are left out of them, named by what they hold?",
+    "condition": { "mode": "build" },
+    "fills": ["form"],
+    "confirm": true,
+    "skip": "The project holds no files of its own yet and none are to be moved into it, so there are no files that keep rules."
+  },
+  {
+    "key": "workflows",
+    "level": "Client",
+    "topic": "Done",
+    "ask": "Do you rely on the checks that run on GitHub on every change?",
+    "condition": { "mode": "build", "judge": "The project has workflows on GitHub that only run checks, and the answers do not say whether the owner relies on them." },
+    "fills": ["roles"],
+    "accepts": { "oneOf": [true, false] },
+    "confirm": true
+  }
+]

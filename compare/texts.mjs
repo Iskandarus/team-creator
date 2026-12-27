@@ -1,4 +1,4 @@
-// The hash of SKILL.md, guide.md and references/, recorded with each run.
+// The hash of SKILL.md, guide.md, references/ and build/interview/, recorded with each run.
 
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -12,7 +12,7 @@ function filesUnder(folder) {
 }
 
 export function creatorTexts(creator = CREATOR) {
-  const files = [join(creator, 'SKILL.md'), join(creator, 'guide.md'), ...filesUnder(join(creator, 'references'))];
+  const files = [join(creator, 'SKILL.md'), join(creator, 'guide.md'), ...filesUnder(join(creator, 'references')), ...filesUnder(join(creator, 'build', 'interview'))];
   const hash = createHash('sha256');
   for (const file of files.map((path) => relative(creator, path).split('\\').join('/')).sort()) hash.update(`${file}\n${readFileSync(join(creator, file), 'utf8').replace(/\r\n/g, '\n')}\n`);
   return hash.digest('hex');

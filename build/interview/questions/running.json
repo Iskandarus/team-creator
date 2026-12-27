@@ -1,0 +1,115 @@
+[
+  {
+    "key": "platforms",
+    "level": "Client",
+    "topic": "Where it runs",
+    "ask": "On what should it run: a phone (Android, iPhone), a computer (Windows, Mac), in a browser? Which comes first?",
+    "condition": { "any": [{ "mode": "build" }, { "mode": "edit", "answer": { "ui": [true] } }] },
+    "fills": ["ux.platforms", "roles", "testers"]
+  },
+  {
+    "key": "offline",
+    "level": "Client",
+    "topic": "Where it runs",
+    "ask": "Must it work without the internet?",
+    "condition": { "mode": "build" },
+    "fills": ["rules"]
+  },
+  {
+    "key": "devices",
+    "level": "Client",
+    "topic": "Where it runs",
+    "ask": "What devices do you have for checking: a phone, a Windows or Mac computer?",
+    "condition": { "mode": "build" },
+    "fills": ["deviceCheck", "testers"]
+  },
+  {
+    "key": "browserCheck",
+    "level": "Client",
+    "topic": "Where it runs",
+    "ask": "Should someone check it in a browser, at the address it opens on your machine? Asked of a web front end, and of an app with a server build the owner wants checked in a browser (the same app served from a server and opened there): the creator proposes a browser tester for both",
+    "condition": { "mode": "build", "judge": "The product is a web front end, or an app with a server build the owner wants checked in a browser." },
+    "fills": ["testers", "deviceCheck"],
+    "recommended": { "value": true, "why": "a browser tester is proposed for both" }
+  },
+  {
+    "key": "storedData",
+    "level": "Client",
+    "topic": "Data and secrets",
+    "ask": "What does it keep: files, notes, accounts, payments? Where should that live: in your account at a service, on your own server, only on the device?",
+    "condition": { "mode": "build" },
+    "fills": ["roles"]
+  },
+  {
+    "key": "privateData",
+    "level": "Client",
+    "topic": "Data and secrets",
+    "ask": "Is any of it private or personal?",
+    "condition": { "mode": "build" },
+    "fills": ["rules"]
+  },
+  {
+    "key": "accounts",
+    "level": "Client",
+    "topic": "Data and secrets",
+    "ask": "Which accounts or keys will it need (a service account, a bot, a payment provider), and do you have them? Whether the owner has an account or a key is asked only of a service the project does not reach yet: one the code already signs in through, or whose keys the project's files already place in a file or a variable, is taken as there and stated in the summary as an assumption",
+    "condition": { "mode": "build" },
+    "fills": ["secretVariables"]
+  },
+  {
+    "key": "ownerSteps",
+    "level": "Client",
+    "topic": "Data and secrets",
+    "ask": "Is there anything you must do yourself, like typing a sign-in code?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"]
+  },
+  {
+    "key": "worktreeInputs",
+    "level": "Client",
+    "topic": "Data and secrets",
+    "ask": "Does a new copy of the work on your machine need anything that is not kept with the project, such as a keys file, downloaded libraries or a large model file?",
+    "condition": { "mode": "build" },
+    "fills": ["worktrees.copy", "secretFiles"],
+    "confirm": true
+  },
+  {
+    "key": "secretFiles",
+    "level": "Client",
+    "topic": "Data and secrets",
+    "ask": "Which files on your computer hold a key or a password of the project and are never shared?",
+    "condition": { "mode": "build" },
+    "fills": ["secretFiles"],
+    "confirm": true
+  },
+  {
+    "key": "look",
+    "level": "Client",
+    "topic": "The look",
+    "ask": "Is there a look already: a brand, colours, an app you like, drawings?",
+    "condition": { "mode": "build" },
+    "fills": ["roles"]
+  },
+  {
+    "key": "themes",
+    "level": "Client",
+    "topic": "The look",
+    "ask": "Light, dark, or both? Asked only when the code has no look yet: the themes an app already has are kept as the code shows them and stated in the summary, never confirmed with \"Is that right?\"",
+    "condition": { "mode": "build", "judge": "The code has no look yet." },
+    "fills": ["rules"],
+    "options": [
+      { "value": "light", "says": "Light" },
+      { "value": "dark", "says": "dark" },
+      { "value": "both", "says": "both" }
+    ]
+  },
+  {
+    "key": "drawings",
+    "level": "Client",
+    "topic": "The look",
+    "ask": "Do you want to see drawings of a screen before it is built?",
+    "condition": { "mode": "build" },
+    "fills": ["roles", "decisions"],
+    "recommended": { "why": "no design role yet while the look is not drawn: the app role builds the first screens from the description" }
+  }
+]

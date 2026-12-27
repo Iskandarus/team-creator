@@ -1,0 +1,130 @@
+[
+  {
+    "key": "language",
+    "level": "Client",
+    "topic": "The start",
+    "ask": "Which language do you want to be asked in?",
+    "condition": {},
+    "fills": []
+  },
+  {
+    "key": "kitFolder",
+    "level": "Client",
+    "topic": "Another kit",
+    "ask": "Is the folder `<folder>` of this project a set of working tools the team should be built on?",
+    "condition": { "mode": "build", "open": ["kit"], "judge": "A folder of the project looks like the one of a kit, and `kits` of `edit/read.mjs` has no entry for it." },
+    "fills": ["kit"],
+    "accepts": { "oneOf": [true, false] },
+    "confirm": true
+  },
+  {
+    "key": "kitOfLock",
+    "level": "Client",
+    "topic": "Another kit",
+    "ask": "This project already runs on another set of working tools, `<source>` at version `<tag>`. Should the team be built on those, or on the standard ones?",
+    "condition": { "mode": "build", "any": [{ "ruledOut": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["other"] },
+    "fills": ["kit"],
+    "options": [
+      { "value": "lock", "says": "built on those" },
+      { "value": "default", "says": "the standard ones" }
+    ],
+    "recommended": { "value": "lock", "why": "the project already runs on them" },
+    "accepts": { "oneOf": ["lock", "default"] },
+    "confirm": true
+  },
+  {
+    "key": "kitOfUnreadLock",
+    "level": "Client",
+    "topic": "Another kit",
+    "ask": "This project has a record of working tools that I could not read. Do you know the address and the version of those tools, or should I take the standard ones?",
+    "condition": { "mode": "build", "any": [{ "ruledOut": ["kitFolder"] }, { "answer": { "kitFolder": [false] } }], "open": ["kit"], "kits": "none", "kitLock": ["unusable", "unreadable"] },
+    "fills": ["kit"],
+    "enough": { "holds": [["source"], ["ref", "commit"]] },
+    "confirm": true
+  },
+  {
+    "key": "kit",
+    "level": "Client",
+    "topic": "Another kit",
+    "ask": "Where does that kit live, and which of its release tags should the team be built on?",
+    "condition": {
+      "mode": "build",
+      "any": [{ "answer": { "kitFolder": [true] } }, { "open": ["kitOfLock", "kitOfUnreadLock"] }, { "not": { "open": ["kit"] } }],
+      "judge": "The owner asked in their own words for another kit, or the kit part of the call could not be read, and its address or its tag is not known yet.",
+      "judgeUnless": { "any": [{ "answer": { "kitFolder": [true] } }, { "not": { "open": ["kit"] } }] }
+    },
+    "fills": ["kit"],
+    "enough": { "holds": [["source"], ["ref", "commit"]] }
+  },
+  {
+    "key": "kitWithoutQuestions",
+    "level": "Client",
+    "topic": "Another kit",
+    "ask": "With that kit the team's questions reach you only here in the chat, never on your phone: keep that kit, or take the default one, which asks you in the Telegram bot?",
+    "condition": { "mode": "build", "otherKit": true, "judge": "The profile of the kit at hand lacks `ownerQuestions`." },
+    "fills": ["kit", "owner.channel"],
+    "options": [
+      { "value": "keep", "says": "keep that kit" },
+      { "value": "default", "says": "take the default one, which asks you in the Telegram bot" }
+    ],
+    "accepts": { "oneOf": ["keep", "default"] },
+    "confirm": true
+  },
+  {
+    "key": "kitWithoutBoard",
+    "level": "Client",
+    "topic": "Another kit",
+    "ask": "With that kit there is no board where you see each task and its state, only its list of tasks: keep that kit, or take the default one, which keeps such a board on GitHub?",
+    "condition": { "mode": "build", "otherKit": true, "judge": "The profile of the kit at hand lacks `board`." },
+    "fills": ["kit"],
+    "options": [
+      { "value": "keep", "says": "keep that kit" },
+      { "value": "default", "says": "take the default one, which keeps such a board on GitHub" }
+    ],
+    "accepts": { "oneOf": ["keep", "default"] },
+    "confirm": true
+  },
+  {
+    "key": "changedGoals",
+    "level": "Client",
+    "topic": "A project that already has a team",
+    "ask": "What has changed in what the project should do next?",
+    "condition": { "mode": "edit" },
+    "fills": ["firstTasks"]
+  },
+  {
+    "key": "changedStack",
+    "level": "Client",
+    "topic": "A project that already has a team",
+    "ask": "What has changed in what the project is built with?",
+    "condition": { "mode": "edit" },
+    "fills": ["roles", "checks"]
+  },
+  {
+    "key": "changedRules",
+    "level": "Client",
+    "topic": "A project that already has a team",
+    "ask": "Which rule should the team gain or lose?",
+    "condition": { "mode": "edit" },
+    "fills": ["rules"]
+  },
+  {
+    "key": "newerKit",
+    "level": "Client",
+    "topic": "A project that already has a team",
+    "ask": "This project already has version `<installed>` of its working tools, newer than version `<recorded>` the team was written for. Should the team move to the newer one?",
+    "condition": { "mode": "edit", "kitVersions": "differ", "judge": "The installed version of `kitVersion` is newer than the recorded one." },
+    "fills": ["kit"],
+    "accepts": { "oneOf": [true, false] },
+    "confirm": true
+  },
+  {
+    "key": "ui",
+    "level": "Client",
+    "topic": "The UX profile",
+    "ask": "Will people use it through screens of its own, such as pages or an app?",
+    "condition": {},
+    "fills": ["ui"],
+    "accepts": { "oneOf": [true, false] }
+  }
+]

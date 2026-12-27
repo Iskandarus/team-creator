@@ -1,0 +1,170 @@
+[
+  {
+    "key": "ownDecisions",
+    "level": "Client",
+    "topic": "Who decides what",
+    "ask": "Which decisions do you want to keep for yourself (what it does, how it looks, paid services, where it is hosted)?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"]
+  },
+  {
+    "key": "withoutAsking",
+    "level": "Client",
+    "topic": "Who decides what",
+    "ask": "What may the team do without asking: open windows on your desktop, use your computer while you are away, install tools?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions", "testers"]
+  },
+  {
+    "key": "neverTouch",
+    "level": "Client",
+    "topic": "Who decides what",
+    "ask": "What must it never touch: your own apps and accounts, the live system, certain folders?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions", "roles"]
+  },
+  {
+    "key": "merges",
+    "level": "Client",
+    "topic": "Who decides what",
+    "ask": "Who merges the finished work, and how: you, by a button, with all the commits of a task squashed into one or kept as they are?",
+    "condition": { "mode": "build" },
+    "fills": ["owner.merges"],
+    "recommended": { "why": "the owner's press" }
+  },
+  {
+    "key": "liftedBans",
+    "level": "Client",
+    "topic": "Who decides what",
+    "ask": "While you are away, the team works on GitHub through a set of safe commands. Should it also get the one command that can do anything there? With it, a session nobody watches could write straight into the main version of the project, delete a branch or the whole project on GitHub, or find a way to merge its work without your press. The rules of the team still forbid all of that, but then little more than the rules stands in the way. No (recommended): the command stays locked, and the team works without it. Yes: that one lock opens, every other lock stays, and each use still passes the permissions of Claude Code. It starts to count only after you merge the settings",
+    "condition": { "mode": "build", "answer": { "channel": ["bot"] }, "setting": "liftedBans" },
+    "fills": ["liftedBans"],
+    "options": [
+      { "value": [], "says": "the command stays locked, and the team works without it" },
+      { "value": ["gh api"], "says": "that one lock opens, every other lock stays, and each use still passes the permissions of Claude Code" }
+    ],
+    "recommended": { "value": [], "why": "the command stays locked, and the team works without it" },
+    "accepts": { "oneOf": [[], ["gh api"]] },
+    "confirm": true
+  },
+  {
+    "key": "reportLanguage",
+    "level": "Client",
+    "topic": "How you want to be asked and told",
+    "ask": "In which language should the team write its questions, cards and reports to you?",
+    "condition": { "mode": "build" },
+    "fills": ["owner.language"],
+    "confirm": true
+  },
+  {
+    "key": "channel",
+    "level": "Client",
+    "topic": "How you want to be asked and told",
+    "ask": "Where should questions reach you: in this chat, or in a Telegram bot with buttons?",
+    "condition": { "mode": "build", "not": { "otherKit": true, "answer": { "kitWithoutQuestions": ["keep"] } } },
+    "fills": ["owner.channel"],
+    "options": [
+      { "value": "chat", "says": "in this chat" },
+      { "value": "bot", "says": "in a Telegram bot with buttons" }
+    ],
+    "accepts": { "oneOf": ["bot", "chat"] }
+  },
+  {
+    "key": "news",
+    "level": "Client",
+    "topic": "How you want to be asked and told",
+    "ask": "How often do you want news: each finished task, a daily summary, only questions?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"],
+    "options": [
+      { "value": "each task", "says": "each finished task" },
+      { "value": "daily", "says": "a daily summary" },
+      { "value": "questions", "says": "only questions" }
+    ]
+  },
+  {
+    "key": "whenAway",
+    "level": "Client",
+    "topic": "How you want to be asked and told",
+    "ask": "When you are away, should the work go on with what does not need you, or wait?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"],
+    "options": [
+      { "value": "go on", "says": "go on with what does not need you" },
+      { "value": "wait", "says": "wait" }
+    ]
+  },
+  {
+    "key": "quietHours",
+    "level": "Client",
+    "topic": "How you want to be asked and told",
+    "ask": "Is there a time the computer must be left alone?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"]
+  },
+  {
+    "key": "existingBoard",
+    "level": "Client",
+    "topic": "How you want to be asked and told",
+    "ask": "Should the team work on the board \"<title>\" you already have on GitHub for this project?",
+    "askOtherwise": { "when": "gh cannot read them", "ask": "Do the tasks of this project already live on a board on GitHub?" },
+    "condition": { "mode": "build", "judge": "The owner's account has a board titled for the project or linked to its repository, or gh cannot read the boards." },
+    "fills": ["project.board.number"],
+    "confirm": true
+  },
+  {
+    "key": "account",
+    "level": "Client",
+    "topic": "How you want to be asked and told",
+    "ask": "Which account on GitHub does the project belong to?",
+    "condition": { "mode": "build" },
+    "fills": ["project.repository", "project.board.owner"]
+  },
+  {
+    "key": "budget",
+    "level": "Client",
+    "topic": "Limits",
+    "ask": "Is there a budget for paid services or a plan limit to keep?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"]
+  },
+  {
+    "key": "dates",
+    "level": "Client",
+    "topic": "Limits",
+    "ask": "Is there a date or an order that matters?",
+    "condition": { "mode": "build" },
+    "fills": ["firstTasks"]
+  },
+  {
+    "key": "computerLimits",
+    "level": "Client",
+    "topic": "Limits",
+    "ask": "How much disk space and computer power can it use?",
+    "condition": { "mode": "build" },
+    "fills": ["decisions"]
+  },
+  {
+    "key": "atOnce",
+    "level": "Client",
+    "topic": "Limits",
+    "ask": "How many tasks may the team work on at the same time? 3 (recommended): a good pace for one computer. More, such as 5: the work is done sooner, but it uses up the limits of your plan faster and loads the computer more. 1 or 2: slower and lighter. Tasks that change the same files still go one after the other, and you can change the number later by telling the team",
+    "condition": { "mode": "build", "setting": "tasks.atOnce" },
+    "fills": ["tasks.atOnce"],
+    "options": [
+      { "value": 3, "says": "a good pace for one computer" },
+      { "value": 5, "says": "the work is done sooner, but it uses up the limits of your plan faster and loads the computer more" },
+      { "value": 1, "says": "slower and lighter" }
+    ],
+    "recommended": { "value": 3, "why": "a good pace for one computer" },
+    "accepts": { "number": true, "above": 0, "whole": true }
+  },
+  {
+    "key": "otherSettings",
+    "level": "Client",
+    "topic": "Limits",
+    "ask": "`<the kit's question>`",
+    "condition": { "mode": "build", "each": "settings.questions" },
+    "fills": ["otherSettings"]
+  }
+]

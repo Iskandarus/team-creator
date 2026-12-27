@@ -28,7 +28,14 @@ function* strings(value, field) {
   }
 }
 
+/** The first value or key of `raw` shaped like a secret, as the field that holds it and what is wrong, or null when there is none. */
+export function secretIn(raw) {
+  for (const [value, field, problem] of strings(raw, '')) if (looksSecret(value)) return { field, problem };
+  return null;
+}
+
 /** Refuses the first value or key shaped like a secret, naming the field that holds it and never the secret. */
 export function refuseSecrets(raw) {
-  for (const [value, field, problem] of strings(raw, '')) if (looksSecret(value)) refuse(field, problem);
+  const secret = secretIn(raw);
+  if (secret !== null) refuse(secret.field, secret.problem);
 }

@@ -69,7 +69,7 @@ A project with a UI has UI tasks and a UX report on every kit; [the UX rules a k
 
 - **The report** has one line per rule: `pass`, `fail` or `not checked` with the reason. The rules are the kit's and the 3 main scenarios of the profile on each platform. A UI task is not done while a rule is at `fail`; one at `not checked` with a reason holds nothing back. No agent is added for it.
 - **A UI task gets its reporter whatever its size.** With testers it goes to them also when none of its cases is at their level, and with none it goes to `reviewer` also on the light path, since the report would be missing otherwise.
-- **A path is the only thing taken from the kit**, its letters limited so that it cannot end its line, its code mark or a field of the front matter, nor read as a sentence. The front matter gets the name of the skill alone, the name of its folder, and no other text of the kit.
+- **A path is the only thing taken from the kit**, its letters limited so that it cannot end its line, its code mark or a field of the front matter, and it holds no space. The front matter gets the name of the skill alone, the name of its folder, and no other text of the kit.
 - **A kit that declares none**, or that its own command installs, gives the same team without the lines on the rules, and the pull request says under `### The kit`, on the default kit and in an edit too: `- The kit declares no UX rules of its own: the UX report goes by the 3 main scenarios of docs/ux/profile.md on each platform.`, the path in code marks
 
 Known limit: the step `ready` of the default kit knows nothing of the UX report, so the Lead looks at it, as `docs/workflow/autopilot.md` says.

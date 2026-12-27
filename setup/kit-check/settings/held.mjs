@@ -2,7 +2,7 @@
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { LOCK_FILE } from '../../../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { headBytes } from '../../../build/git.mjs';
+import { headBytes, headPaths } from '../../../build/git.mjs';
 import { kitOf } from '../../../build/render/kit/value.mjs';
 import { holdsInside } from '../check.mjs';
 import { readPinned } from '../pin.mjs';
@@ -79,7 +79,7 @@ export function lackedByInstalled(names, root) {
 }
 
 function heldOnHead(root, item) {
-  if (item.kind === 'folder') return true;
+  if (item.kind === 'folder') return headPaths(root).some((path) => path.startsWith(item.path));
   const bytes = headBytes(root, item.path);
   return bytes !== null && (item.name === undefined || holdsInside({ bytes }, item));
 }

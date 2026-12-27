@@ -1,6 +1,6 @@
 // Refuses a profile that contradicts the rest of its spec or itself, by the field and never with a value, before its kit is fetched (references/kit-contract.md).
 
-import { CAPABILITIES, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { itemsByKey, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
 import { covers, hides } from '../../../setup/kit-check/profile/state.mjs';
 import { configFileOf } from '../../render/kit/config/file.mjs';
@@ -54,7 +54,7 @@ function refuseBot({ channel, merges }) {
 }
 
 function refuseHiddenFiles(state, { capabilities, beyond, install }) {
-  const named = [...CAPABILITIES.flatMap((key) => itemsOf(capabilities[key])), ...beyond.map(({ held }) => held), ...install.files, ...install.seeds];
+  const named = [...itemsByKey(capabilities).flatMap(({ items }) => items), ...beyond.map(({ held }) => held), ...install.files, ...install.seeds];
   const index = state.findIndex((folder) => named.some(({ path }) => hides(folder, path)));
   if (index !== -1) refuse(`kit.profile.state[${index}]`, 'hides a file the profile names, which git must hold');
 }
@@ -63,8 +63,8 @@ const liesIn = ({ path }, folder) => folder.kind === 'folder' && path.startsWith
 
 function refuseNotCopied({ capabilities, beyond, install }) {
   const isCopied = (held) => install.files.some((item) => held.path === item.path || liesIn(held, item) || liesIn(item, held));
-  const key = CAPABILITIES.find((name) => !itemsOf(capabilities[name]).every(isCopied));
-  if (key !== undefined) refuse(`kit.profile.capabilities.${key}`, 'is held by a file kit.profile.install.files does not copy');
+  const uncopied = itemsByKey(capabilities).find(({ items }) => !items.every(isCopied));
+  if (uncopied !== undefined) refuse(`kit.profile.capabilities.${uncopied.key}`, 'is held by a file kit.profile.install.files does not copy');
   const index = beyond.findIndex(({ held }) => !isCopied(held));
   if (index !== -1) refuse(`kit.profile.beyond[${index}].held`, 'is a file kit.profile.install.files does not copy');
 }

@@ -39,7 +39,7 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 - **The agent files a version of the owner's kit ships** under `.claude/agents/` by its manifest are the kit's, never the team's: no role or tester may have one as its agent file, which stops the build and the edit before any write, the build writes none and lists none as written or kept, an edit never writes, changes or removes one, and the read of a team names none ([kit-contract.md](../kit-contract.md#the-installer-of-the-owners-kit)).
 - **What a kit has `beyond`** goes into `docs/workflow/team.md` alone, as the profile has it. It is the text of another kit, so it is put in as a value, never read as a template, and never into `.claude/agents/`.
 - **The long runs, the journal and the cloud checks of another kit** stand together in the section "What the kit does in a run" of `docs/workflow/autopilot.md`, since such a kit gets no `relay.md` and no `run-journal.md`.
-- **The agents' files name no command and no file of another kit.** Their text is what every agent is told to do, so they point to `CLAUDE.md`, which names the kit's form check, and to `docs/workflow/autopilot/testers.md`, which names its step for a tester. The one thing they take from such a profile is its word for a task.
+- **The agents' files name no command of another kit, and of its files only its UX rules.** Their text is what every agent is told to do, so they point to `CLAUDE.md`, which names the kit's form check, and to `docs/workflow/autopilot/testers.md`, which names its step for a tester. What they take from such a profile is its word for a task and, in a project with a UI, [the paths of its UX rules](#the-ux-rules-of-a-kit).
 - **The default team is recorded by its bytes** in `test/build/kit-profile/default-team.json`, the sha256 of every file of the model specs and the recorded runs. A change made to the default team on purpose records it again with `node test/build/kit-profile/default-team.mjs`, and the diff of the record shows which files of which team moved.
 - **The names of a capability** that may not stand in the documents of a team without it are in `test/build/kit-profile/names.mjs`, and a new sentence about a capability adds its names there.
 
@@ -51,10 +51,28 @@ The core, `start` and `tasks`, cannot be lacked, so each of its sentences is eit
 | `done` of `tasks` | How a finished task is marked in the task list, in code marks; "done" without it |
 | The words of `board` | The states of the work, in the order of the profile. The sentences on the default board are said only when the words are those of the shipped profile, so a kit with the default `status` step and other columns gets its own columns |
 
-- **The word for a task is used only when it is a word or two of Latin letters** (A to Z), at most 30 characters, so no letter of another script and none that nobody sees stands in an English file. It is the only text of another kit that reaches `.claude/agents/`, and a whole sentence there would be an instruction to an agent; any other value is read as no word.
+- **The word for a task is used only when it is a word or two of Latin letters** (A to Z), at most 30 characters, so no letter of another script and none that nobody sees stands in an English file. Beside the plain paths of the UX rules it is the only text of another kit that reaches `.claude/agents/`, and a whole sentence there would be an instruction to an agent; any other value is read as no word.
 - **The other texts stand in code marks**, which a profile's text cannot close, since it holds no backtick.
 - **The test cases of a task that is not an issue** live in `docs/cases/<slug>.md` on the task's branch, written by the Lead before the work: a line of a task list has no room for a table, and the description of a pull request comes after the work. The owner's decision on an agreed case is written by the Lead into the same file, beside the case: there the reviewer looks for it, since it takes a case changed, loosened or removed without one as tampering. An added case is no tampering, since the Lead adds one for a bug found in the work. The folder gains a file with every task, so `CLAUDE.md` takes it out of the limit of files per folder, and the configuration of the default kit's loader exempts it from `folder-size`.
 - **The mark of a finished task** in a task list that is a file of the project is the Lead's last commit on the task's own branch, after the review and before the owner is asked to merge, and the row of a roadmap that is a file leaves in the same commit, unless that file belongs to the task list too, where the mark stands in the row. Nobody writes to `main`, so the merge is what puts the mark there: `main` shows a task as done exactly when it is merged, the last task is marked too, and two branches never carry one mark. It is not the first commit of the branch, since a loop that reads the list in the checkout would take an unfinished task for a done one. A list or a roadmap counts as a file when the profile names a file under the capability, whatever commands stand beside it: a command that marks a task writes into that file, and after the merge nobody commits such a change to `main`. Only a list with commands and no file is marked after the merge.
+
+## The UX rules of a kit
+
+A project with a UI has UI tasks and a UX report on every kit; [the UX rules a kit declares](kit-description.md#the-ux-rules-of-a-kit) only add to what the report goes by. Nothing here is written for a project without a UI, whatever its kit has.
+
+| Agent | Its part | What it is told |
+| --- | --- | --- |
+| `test-designer` | `cases` | To read `docs/ux/profile.md` and its part before a UI task |
+| Each author of the UI, the roles the folders of `ux.folders` lie closest to, or every author without that field | `code` | The same |
+| `reviewer` | `review` | The same, and in a team with no tester to write the UX report from the code |
+| Every tester | `test` | The same, and to write the UX report |
+
+- **The report** has one line per rule: `pass`, `fail` or `not checked` with the reason. The rules are the kit's and the 3 main scenarios of the profile on each platform. A UI task is not done while a rule is at `fail`; one at `not checked` with a reason holds nothing back. No agent is added for it.
+- **A UI task gets its reporter whatever its size.** With testers it goes to them also when none of its cases is at their level, and with none it goes to `reviewer` also on the light path, since the report would be missing otherwise.
+- **A path is the only thing taken from the kit**, its letters limited so that it cannot end its line, its code mark or a field of the front matter, and it holds no space. The front matter gets the name of the skill alone, the name of its folder, and no other text of the kit.
+- **A kit that declares none**, or that its own command installs, gives the same team without the lines on the rules, and the pull request says under `### The kit`, on the default kit and in an edit too: `- The kit declares no UX rules of its own: the UX report goes by the 3 main scenarios of docs/ux/profile.md on each platform.`, the path in code marks
+
+Known limit: the step `ready` of the default kit knows nothing of the UX report, so the Lead looks at it, as `docs/workflow/autopilot.md` says.
 
 ## The files outside the templates
 

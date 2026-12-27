@@ -35,6 +35,16 @@ A tester builds and runs the head it was given in its own QA folder beside the m
 - A bug of a case or a criterion is a fail. A bug outside the task's cases but inside its criteria is a fail too, and the Lead adds a case for it. A bug outside the task is reported and does not fail it.
 - A step the tester cannot do (a sign-in code, hardware it lacks) is not passed or failed: the report says what it waits for, and the Lead asks the owner.
 
+{{#if uiTasks}}
+## The UX report
+
+A UI task ([team.md](../team.md#ui-tasks)) gets a UX report from each tester beside the lines of its cases. It goes by {{uiTasks.reportedOn}}.
+
+The UX report has one line per rule: `pass`, `fail` or `not checked` with the reason.
+
+A rule or a platform the tester's group cannot check is `not checked`, with that reason. A UI task is not passed while a rule is at `fail`; `not checked` with a reason does not hold it back.
+{{/if}}
+
 ## Data and accounts
 
 A tester works only with test data and test accounts the owner gave for testing, never with the owner's own. Secrets are used only as `$NAME` in a command and never printed.

@@ -1,6 +1,6 @@
 // The folder of the project a kit installed by `copy` is copied into, `install.into` of its profile, and the path in the project of each item of the kit.
 
-import { FIELDS, LACKS } from '../capabilities.mjs';
+import { FIELDS, LACKS, UX_RULES } from '../capabilities.mjs';
 import { isGitFolder } from '../items.mjs';
 import { isDevice, onTeamPlace } from './places.mjs';
 
@@ -39,6 +39,8 @@ function placedCapability(into, capability) {
   return { ...capability, ...roleTier, files: capability.files.map((item) => placed(into, item)), commands: capability.commands.map((command) => ({ ...command, held: placed(into, command.held) })) };
 }
 
+const placedRules = (into, { skill, parts }) => ({ skill: placed(into, skill), parts: Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, placed(into, part)])) });
+
 /** `profile`, as `validProfile` reads it, with the items of its capabilities, its parts beyond and its `install.files` at their paths in the project and no `install.into`; the same profile when it names none. */
 export function atProjectPaths(profile) {
   const { into, ...install } = profile.install;
@@ -46,7 +48,7 @@ export function atProjectPaths(profile) {
   return {
     ...profile,
     install: { ...install, files: install.files.map((item) => placed(into, item)) },
-    capabilities: Object.fromEntries(Object.entries(profile.capabilities).map(([key, capability]) => [key, placedCapability(into, capability)])),
+    capabilities: Object.fromEntries(Object.entries(profile.capabilities).map(([key, capability]) => [key, key === UX_RULES ? placedRules(into, capability) : placedCapability(into, capability)])),
     beyond: (profile.beyond ?? []).map((part) => ({ ...part, held: placed(into, part.held) })),
   };
 }

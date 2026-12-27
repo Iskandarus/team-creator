@@ -8,7 +8,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gitAddress, tagName } from '../../build/spec/kit/address.mjs';
 import { readPinned } from './pin.mjs';
-import { CAPABILITIES, LACKS } from './profile/capabilities.mjs';
+import { CAPABILITIES, LACKS, UX_RULES } from './profile/capabilities.mjs';
 import { describeAt } from './profile/carried/kit.mjs';
 import { missingOf, pathsToRead, placesOf, startingText } from './profile/carried/places.mjs';
 import { ProfileError, readProfile } from './profile/format.mjs';
@@ -23,7 +23,8 @@ class ArgumentError extends Error {}
 /** What a kit has, lacks and has beyond by its `profile`. */
 function partsOf({ capabilities, beyond }) {
   const lacks = CAPABILITIES.filter((key) => capabilities[key] === LACKS);
-  return { has: CAPABILITIES.filter((key) => !lacks.includes(key)), lacks, beyond: beyond.map(({ name }) => name) };
+  const had = [...CAPABILITIES.filter((key) => !lacks.includes(key)), ...(capabilities[UX_RULES] === undefined ? [] : [UX_RULES])];
+  return { has: had, lacks, beyond: beyond.map(({ name }) => name) };
 }
 
 /** The check on a profile `readProfile` gave as `{answer, files}`, with the files of its kit by their path only on a pass, those of `install.seeds`, of `extra` and the starting text of its configuration with their bytes. */

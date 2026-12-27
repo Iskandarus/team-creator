@@ -1,9 +1,10 @@
-import { ENV_LOCAL, ENV_TEXT, INSTALLED, INSTALLER_LINE, OUTSIDE, OUTSIDE_LINE, RUN, RUNNING_LINE, commandKit, commandSetup, commandSpec, mergedWithEnv, shimCalls } from './support.mjs';
+import { ENV_LOCAL, ENV_TEXT, INSTALLED, INSTALLER_LINE, OUTSIDE, OUTSIDE_LINE, RUN, RUNNING_LINE, commandKit, commandProfile, commandSetup, commandSpec, mergedWithEnv, shimCalls } from './support.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { git, removeTempFolders } from '../../support.mjs';
+import { noGo } from '../../../setup/install/command/installer.mjs';
 import { bytesAt, sha256 } from '../copied-kit/support.mjs';
 import { BRANCH, LOCK } from '../named-kit/support.mjs';
 import { ghCalls, lines, runSetup } from '../support.mjs';
@@ -87,4 +88,31 @@ test("a file the installer made executable that the kit's tree holds as one that
   assert.equal(run.status, 0, run.stderr);
   assert.equal(git(['ls-tree', BRANCH, '--', 'tasks.md'], project.repo).split(' ')[0], '100644');
   assert.equal(git(['ls-tree', BRANCH, '--', 'bin/kit.sh'], project.repo).split(' ')[0], '100755');
+});
+
+test('a kit of its own installer that declares UX rules asks for the go, is installed with it, and a second run finds its pull request', async () => {
+  const uxRules = { skill: 'skills/screen-care/SKILL.md', parts: { code: 'skills/screen-care/code.md' } };
+  const kit = commandKit({ files: new Map([[uxRules.skill, '# The rules\n'], [uxRules.parts.code, '# The rules for the code\n']]) });
+  const { capabilities } = commandProfile(kit);
+  const project = mergedWithEnv(commandSpec(kit, { capabilities: { ...capabilities, uxRules } }));
+  const fake = commandSetup();
+  const installs = () => shimCalls(fake.shimLog).filter(({ name }) => name === 'kit-install').length;
+
+  const asked = await runSetup(project.repo, fake.env);
+
+  assert.equal(asked.status, 1, asked.stdout);
+  assert.equal(lines(asked.stderr).at(-1), noGo({ run: RUN, tag: 'v3', source: kit.url }));
+  assert.equal(installs(), 0);
+
+  const run = await runSetup(project.repo, fake.env, GO);
+
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(installs(), 1);
+  assert.equal(git(['ls-tree', BRANCH, '--', 'bin/kit.sh'], project.repo).split(' ')[0], '100755');
+
+  const again = await runSetup(project.repo, fake.env, GO);
+
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(installs(), 1);
+  assert.ok(lines(again.stdout).includes(`The kit's pull request is open: ${PULL}`), again.stdout);
 });

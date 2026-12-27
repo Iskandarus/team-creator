@@ -12,7 +12,7 @@ The build, the edit and the setup read a kit named by its source and tag this wa
 
 | Outcome | Exit | The line |
 | --- | --- | --- |
-| Described by its own file | 0 | `{"ok":true,"source":S,"pin":P,"commit":C,"by":"kit","has":[...],"lacks":[...],"beyond":[...],"settings":[...],"leftOut":[...]}`: the capability keys in the order of the table below, the names of `beyond`, the `field` of each setting, and the places this creator does not know |
+| Described by its own file | 0 | `{"ok":true,"source":S,"pin":P,"commit":C,"by":"kit","has":[...],"lacks":[...],"beyond":[...],"settings":[...],"leftOut":[...]}`: the capability keys in the order of the list below, with `uxRules` last in `has` when the kit declares [its UX rules](#the-ux-rules-of-a-kit) and never in `lacks`, the names of `beyond`, the `field` of each setting, and the places this creator does not know |
 | Described by the shipped profile | 0 | The same with `"by":"shipped"`, and `"without":[...]` in place of `leftOut`: `<place>: <item>` for each item dropped |
 | The kit does not hold something its description must have | 1 | `{"ok":false,"source":S,"pin":P,"commit":C,"by":B,"missing":["<place>: <item>", ...]}`, the place being `install`, a capability key, `beyond[<n>]` or `settings[<n>]` |
 | The description does not fit | 1 | `{"ok":false,"source":S,"pin":P,"commit":C,"by":"kit","reason":"kit description: <field> <problem>."}`, the first problem only and never with a value |
@@ -98,6 +98,12 @@ A key is one of `start`, `tasks`, `update`, `config`, `worktrees`, `formCheck`, 
 | `capabilities.config.file.values[].key` | A dotted name of that file |
 | `capabilities.config.file.values[].answer` | The answer, by its name in the contract |
 | `capabilities.config.file.from` | Optional: a plain file of the kit whose text the file starts from |
+| `capabilities.uxRules.skill` | The `SKILL.md` of [the UX rules the kit ships as a skill](#the-ux-rules-of-a-kit), a capability of a form of its own and always optional; the one field it must have |
+| `capabilities.uxRules.parts` | Optional: the file of each part, every one of the four optional too |
+| `capabilities.uxRules.parts.cases` | What the test designer reads |
+| `capabilities.uxRules.parts.code` | What an author of the UI reads |
+| `capabilities.uxRules.parts.review` | What the reviewer reads |
+| `capabilities.uxRules.parts.test` | What a tester reads |
 
 ### The tier of a role
 
@@ -112,6 +118,32 @@ A team spec may give a role the tier it starts on, `light` (mechanical fixes and
 Known limit: a right word added by hand on a kit that reads no tiers passes a later run of the setup, and the kit's own loader refuses it at its first use.
 
 Known limit: the check proves that a kit has the field, not that it takes the same three words. A kit with other words is stopped by its own loader, before any write, only in the run of the setup that first installs it by its manifest; otherwise its loader refuses the tier at its first use.
+
+### The UX rules of a kit
+
+A kit that ships rules for a good interface as a skill names the file of the skill and the part of it each agent reads. The paths and the name of this example are made up; every kit gives its own:
+
+```json
+{
+  "skill": "rules/clear-screens/SKILL.md",
+  "parts": {
+    "cases": "rules/clear-screens/for-cases.md",
+    "code": "rules/clear-screens/for-code.md",
+    "review": "rules/clear-screens/for-review.md",
+    "test": "rules/clear-screens/for-testing.md"
+  }
+}
+```
+
+- **What a team does with it.** In a team with a UI the test designer, each author of the UI, the reviewer and every tester are told to read their own part before a UI task, and the UX report goes by these rules beside the main scenarios of the project's UX profile ([how](team-on-kit.md#the-ux-rules-of-a-kit)). An agent whose part is absent is pointed at `skill`. In a team with no UI nothing of it is written.
+- **The skill** is the `SKILL.md` of a folder, and the name of that folder is the name of the skill: lowercase letters, digits and single dashes, a letter first, at most 64 characters, and no word YAML reads as another value, such as `true` or `no`. Its last folder counts, so `rules/clear-screens/SKILL.md` is the skill `clear-screens`, and it must land at `.claude/skills/clear-screens/SKILL.md` of the project for Claude Code to load it. One that lands elsewhere is named in the agents' text only.
+- **A path** of the skill or of a part is a plain file of the kit of at most 200 letters, digits, dots, dashes, underscores and slashes, since it is written into the agents as it is. Anything else is refused: `kit description: capabilities.uxRules.skill must be the SKILL.md of a folder with a lowercase name.`, or for a part `kit description: capabilities.uxRules.parts.code must be a plain file of the kit, its path of letters, digits, dots, dashes and underscores.`
+- **Checked.** The skill and the parts are items of the place `uxRules`: a kit that does not hold one is refused with `uxRules: <path>` among what is missing. A kit without rules leaves the field out; the word `"lacks"` reads the same.
+- **A kit installed by `command`** counts as one without them, since nobody can tell where its installer puts the files.
+
+Known limit: the check does not open the skill. Claude Code skips a skill it cannot load, such as one whose front matter says `disable-model-invocation: true` or gives another `name`, with no word in the chat; the agent then still has the line that names its part.
+
+Known limit: the agents name the rules of the version the team is written for. A project that keeps an older version of the kit, one without them, gets the files with the update of its kit.
 
 ### Fields of `beyond`
 
@@ -162,7 +194,7 @@ A newer description must not break an older creator, and a wrong one must not pa
 | An unknown field, in any object | Leaves out the field and names it: `settings[0].icon`. One whose name is not a plain word (a letter, then at most 29 letters, digits, dashes or underscores) is named `?` in its place, and the name is never repeated |
 | An unknown capability | Leaves it out and names it: `capabilities.dreams` |
 | An unknown `kind` of a setting | Leaves out the whole setting and names it: `settings[1]` |
-| An unknown item form, such as `<path>: table x` | Leaves out the entry and names it: the item of a list of files or seeds, `capabilities.config.roleTier`, the command or the part of `beyond` it proves, and the whole setting when it stands in `held`. A capability left with nothing reads as lacked, and `start` or `tasks` left with nothing is refused |
+| An unknown item form, such as `<path>: table x` | Leaves out the entry and names it: the item of a list of files or seeds, `capabilities.config.roleTier`, a part of `capabilities.uxRules`, the command or the part of `beyond` it proves, and the whole setting when it stands in `held`. A capability left with nothing reads as lacked, `capabilities.uxRules` with such a `skill` is left out whole, and `start` or `tasks` left with nothing is refused |
 | A known field that does not fit, broken JSON or an unknown `install.way` | Refuses the description with its first problem |
 | An item the kit does not hold | Refuses the description and names every such item by its place: `settings[0]: <item>`, for a cloud `settings[0]: <file>: text <section>`. Of an item whose whole file is missing only the file is named: `settings[0]: <file>` |
 

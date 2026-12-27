@@ -2,13 +2,14 @@
 
 import { readFileSync } from 'node:fs';
 import { commitHash, gitAddress, tagName } from '../../../build/spec/kit/address.mjs';
-import { CAPABILITIES, CORE, FIELDS, LACKS, OWN_FIELDS, isIssue } from './capabilities.mjs';
+import { CAPABILITIES, CORE, FIELDS, LACKS, OWN_FIELDS, UX_RULES, isIssue } from './capabilities.mjs';
 import { configFile } from './config-file.mjs';
 import { holdsUnsafe, isLine, namesItem, readItem, textProblem } from './items.mjs';
 import { refuseTeamPlaces } from './project/files.mjs';
 import { atProjectPaths, intoOf } from './project/into.mjs';
 import { marksOf } from './project/marks.mjs';
 import { stateProblem } from './state.mjs';
+import { uxRulesOf } from './ux/rules.mjs';
 
 const WAYS = ['manifest', 'copy', 'command'];
 export const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,29}$/;
@@ -152,8 +153,10 @@ function capability(value, key) {
 }
 
 function capabilities(value) {
-  object(value, 'capabilities', CAPABILITIES);
-  return Object.fromEntries(CAPABILITIES.map((key) => [key, capability(value[key], key)]));
+  object(value, 'capabilities', CAPABILITIES, [UX_RULES]);
+  const read = Object.fromEntries(CAPABILITIES.map((key) => [key, capability(value[key], key)]));
+  const rules = uxRulesOf(value, { refuse, object });
+  return rules === undefined ? read : { ...read, [UX_RULES]: rules };
 }
 
 function stateFolder(value, field, read) {

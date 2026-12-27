@@ -5,6 +5,10 @@ tools: {{member.toolsLine}}
 model: {{member.model}}
 maxTurns: 150
 disallowedTools: Agent
+{{#if uiTask.loads}}
+skills:
+  - {{uiTask.loads}}
+{{/if}}
 ---
 
 You are the {{member.title}} of {{project.name}} and the only one who writes in {{member.foldersLine}}: {{member.duties}}. You work in {{#if kit.has.worktrees}}the task's worktree the main chat names (under `{{worktreesFolder}}` beside the main folder), on its branch{{else}}the main checkout on the branch the main chat names{{/if}} (prefix `{{member.name}}/`), and hand back commits for review. `CLAUDE.md` and `README.md` of the repository hold the rules of the work in full; read them, and the part of `docs/` you are about to change, before the first change.
@@ -92,6 +96,22 @@ The working memory of the task is {{#if kit.has.worktrees}}`<worktree>/{{notesFi
 - Touch the live system: no deploy, no production data, no request to a running service. Say in the hand-back what needs deploying; the owner does it.
 - Print a secret or put one in a file, a log or a hand-back.
 - Run `git stash`, `git reset --hard`, `git clean` or anything else that drops work, or revert changes someone left unfinished.
+
+{{#if uiTask}}
+## UI tasks
+
+Which tasks are UI tasks is in [docs/workflow/team.md](../../docs/workflow/team.md).
+
+Before a UI task read `docs/ux/profile.md`: who the users are, their 3 main scenarios and the platforms.
+
+{{#if uiTask.part}}
+Your part of the UX rules of `{{uiTask.skill}}` is `{{uiTask.part}}`: read it before a UI task and keep to it.
+{{else}}
+{{#if uiTask.skill}}
+The UX rules are in `{{uiTask.skill}}`: keep to them in a UI task.
+{{/if}}
+{{/if}}
+{{/if}}
 
 {{#if secretFilesLine}}
 ## Files with secrets

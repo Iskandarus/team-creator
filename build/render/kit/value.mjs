@@ -1,6 +1,6 @@
 // The `kit` value the templates read, worked out from the profile of the team's kit.
 
-import { CAPABILITIES, LACKS, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { CAPABILITIES, LACKS, UX_RULES, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
 import { arePlain, exactLines, standsInProject } from './form-check.mjs';
 import { IN_REPOSITORY, hasDefaultStates, leadsPart, moreOf, othersOf, statesOf, taskWords } from './named.mjs';
@@ -56,6 +56,12 @@ const OPTIONAL = {
   'docs/ops/service.md': ({ own }) => own.ask,
 };
 
+/** The paths of the UX rules of a kit in the project, those of its parts by their names; null when it declares none. */
+function uxRulesOf({ [UX_RULES]: rules }) {
+  if (rules === undefined) return null;
+  return { skill: rules.skill.path, parts: Object.fromEntries(Object.entries(rules.parts).map(([name, { path }]) => [name, path])) };
+}
+
 const flags = (names, holds) => Object.fromEntries(names.map((name) => [name, holds(name)]));
 
 function ownOf(capabilities) {
@@ -74,7 +80,7 @@ const isOthersFormCheck = ({ held }) => held.item !== OWN.formCheck.form;
 
 const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
 
-/** What a team's files read of the kit of `profile`, one `validProfile` read, its items at their paths in the project; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `formChecksAsked` those of its form check the settings leave out, `roadmapServer` whether the team has the server of the default kit's roadmap, `seeds` the paths of the seeds it puts in the project, `locksFiles` whether its update is the default kit's, which refuses over a file that differs from the lock, `namesRepository` whether a document names a file as one of the kit's repository, `readsTier` whether its loader reads the tier of a role. */
+/** What a team's files read of the kit of `profile`, one `validProfile` read, its items at their paths in the project; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `formChecksAsked` those of its form check the settings leave out, `roadmapServer` whether the team has the server of the default kit's roadmap, `seeds` the paths of the seeds it puts in the project, `locksFiles` whether its update is the default kit's, which refuses over a file that differs from the lock, `namesRepository` whether a document names a file as one of the kit's repository, `readsTier` whether its loader reads the tier of a role, `uxRules` the files of its UX rules, null for a kit that declares none or whose files do not stand in the project. */
 export function kitOf(profile) {
   const { capabilities, beyond, install } = atProjectPaths(profile);
   const own = ownOf(capabilities);
@@ -106,6 +112,7 @@ export function kitOf(profile) {
     formChecks,
     formChecksAsked: [...new Set(formCheck.map(({ run }) => run))].filter((run) => !isAllowed(run)),
     readsTier: capabilities.config.roleTier !== undefined,
+    uxRules: inProject ? uxRulesOf(capabilities) : null,
     seeds: inProject ? install.seeds.map(({ path }) => path) : [],
   };
   const unwritten = Object.keys(OPTIONAL).filter((path) => !OPTIONAL[path](kit));

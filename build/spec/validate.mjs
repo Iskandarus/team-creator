@@ -139,7 +139,7 @@ export function validSpec(raw) {
     notTaken: list(raw.notTaken ?? [], 'notTaken', choice, { empty: true }),
     firstTasks: firstTasks(raw.firstTasks),
     ...(raw.regression === undefined ? {} : { regression: regression(raw.regression) }),
-    ...uxOf(raw),
+    ...uxOf(raw, team),
     cloud: cloudOf(raw),
     settings: chosenSettings(raw),
     otherSettings: otherSettingsOf(raw.otherSettings),

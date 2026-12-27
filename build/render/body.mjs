@@ -9,7 +9,7 @@ import { addProjectLines } from './add-project.mjs';
 import { codes, spoken } from './context.mjs';
 import { leftOutSectionLines } from './permissions/left-out.mjs';
 import { heavyRunLines } from './kit/heavy-runs.mjs';
-import { checkedBefore, formLine, kitLines, nextLine, proposedKit, questionsPlace, writtenFiles } from './kit/proposal.mjs';
+import { checkedBefore, formLine, kitLines, nextLine, proposedKit, questionsPlace, uxRulesLines, writtenFiles } from './kit/proposal.mjs';
 import { rightsSections } from './rights/held.mjs';
 import { rightsOf } from './rights/model.mjs';
 import { DEFAULT_TARGETS } from './targets/default.mjs';
@@ -64,8 +64,8 @@ export const settingsSection = (spec, build) => section('The settings the owner 
 /** The section on where the heavy checks of `spec` run after `build`, on the kit of `profile`. */
 export const heavyRunsSection = (spec, build, profile) => section('Where the heavy checks run', spec ? heavyRunLines(spec, build, profile) : []);
 
-/** The section on the kit: the version `build` read, and on a kit that is not the default one the commit it read it at and what it did with the kit's own configuration; `inEdit` for the proposal of an edit. */
-export const kitSection = (spec, kit, build, inEdit = false) => section('The kit', kitLines(kit, Object.keys(spec?.testers ?? {}), build, inEdit));
+/** The section on the kit: the version `build` read, on a kit that is not the default one the commit it read it at and what it did with the kit's own configuration, and for a project with a UI that the kit declares no UX rules; `inEdit` for the proposal of an edit. */
+export const kitSection = (spec, kit, build, inEdit = false) => section('The kit', [...kitLines(kit, Object.keys(spec?.testers ?? {}), build, inEdit), ...uxRulesLines(spec, kit)]);
 
 export function proposalBody({ spec, build, form, profile = shippedProfile(), targets = DEFAULT_TARGETS }) {
   const name = spec?.project?.name ?? 'the project';

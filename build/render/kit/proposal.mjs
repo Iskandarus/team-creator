@@ -62,6 +62,9 @@ export function kitLines(kit, testers, build, inEdit = false) {
   ];
 }
 
+/** The line that tells the owner of a project with a UI, as `spec` says, that the kit brings no UX rules the team can read. */
+export const uxRulesLines = (spec, { uxRules }) => (spec?.ui === true && uxRules === null ? ['- The kit declares no UX rules of its own: the UX report goes by the 3 main scenarios of `docs/ux/profile.md` on each platform.'] : []);
+
 /** The files of a new team for `targets`, as one phrase, without the kit's own configuration when the project keeps its file as `kept` names it; `ux` is the path of the UX profile the team gets, if any. */
 export const writtenFiles = ({ own, inIssues, roadmapServer, configFile }, targets, kept = [], ux = null) => spoken([
   ...targets.flatMap(({ phrases }) => phrases),

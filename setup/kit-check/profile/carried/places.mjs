@@ -1,7 +1,7 @@
 // The places of a profile that name items of its kit, and what the files of a kit lack of them.
 
 import { lackOf } from '../../check.mjs';
-import { CAPABILITIES, itemsOf } from '../capabilities.mjs';
+import { itemsByKey } from '../capabilities.mjs';
 import { readItem } from '../items.mjs';
 import { provedBy } from './settings.mjs';
 
@@ -13,7 +13,7 @@ export function placesOf({ install, capabilities, beyond }, settings = []) {
   return [
     { place: 'install', items: install.files },
     { place: 'install', items: install.seeds, seedsOnly: true },
-    ...CAPABILITIES.map((key) => ({ place: key, items: [...itemsOf(capabilities[key]), ...(key === 'config' ? startingText(capabilities) : [])] })),
+    ...itemsByKey(capabilities).map(({ key, items }) => ({ place: key, items: [...items, ...(key === 'config' ? startingText(capabilities) : [])] })),
     ...beyond.map(({ held }, index) => ({ place: `beyond[${index}]`, items: [held] })),
     ...settings.map((setting, index) => ({ place: `settings[${index}]`, items: provedBy(setting) })),
   ];

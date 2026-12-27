@@ -1,10 +1,10 @@
-import { ROLE_TIER, RULES, configIn, goCli, kitNaming, knows } from './support.mjs';
+import { ROLE_TIER, RULES, configIn, goCli, kitNaming, knows, tierTree } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { projectWithOrigin, removeTempFolders } from '../../support.mjs';
+import { git, projectWithOrigin, removeTempFolders } from '../../support.mjs';
 import { answerOf } from '../../setup/kit-check/support.mjs';
 import { statusOf } from '../../setup/kit-check/named-kit.mjs';
-import { describeAt } from '../../setup/kit-description/support.mjs';
+import { DESCRIPTION, describeAt } from '../../setup/kit-description/support.mjs';
 import { validProfile } from '../../../setup/kit-check/profile/format.mjs';
 import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
 import { loopProfile } from '../../setup/kit-profile/support.mjs';
@@ -17,6 +17,9 @@ function described(kit) {
   const run = describeAt(kit.url);
   return { status: run.status, ...answerOf(run) };
 }
+
+/** The field in the description v15 of `kit` carries. */
+const fieldOf = ({ bare }) => JSON.parse(git(['show', `v15:${DESCRIPTION}`], bare)).capabilities.config.roleTier;
 
 test('TC-role-tier-05 a description that names a field its kit does not read stops describe.mjs and the build', () => {
   const kit = kitNaming(ROLE_TIER, { reads: false });
@@ -32,8 +35,11 @@ test('TC-role-tier-05 a description that names a field its kit does not read sto
 });
 
 test('TC-role-tier-05 the field is neither had nor lacked, nor left out', () => {
-  const [named, unnamed] = [knows(), kitNaming(undefined)].map(described);
+  const kits = [knows(), kitNaming(ROLE_TIER, {}, { v15: tierTree(undefined) })];
 
+  const [named, unnamed] = kits.map(described);
+
+  assert.deepEqual(kits.map(fieldOf), [ROLE_TIER, undefined]);
   assert.deepEqual([named.status, named.leftOut], [0, []]);
   assert.deepEqual([named.has, named.lacks], [unnamed.has, unnamed.lacks]);
 });

@@ -1,14 +1,13 @@
 // What Claude Code holds of the rights of an agent through its tools and the settings of a team, and the words of a proposal for what it does not (docs/build/team-settings.md).
 
-import { codes, spoken } from '../context.mjs';
-import { codeSpan } from '../permissions/left-out.mjs';
+import { codeSpan, codes, spoken } from '../context.mjs';
 
 const isServer = (tool) => tool.startsWith('mcp__');
 const reachesBeyondFiles = ({ tools }) => tools.some((tool) => tool === 'Bash' || isServer(tool));
 
 function answers(agent) {
   const held = reachesBeyondFiles(agent) ? 'partly' : 'enforced';
-  return { write: 'stated', change: held, run: held, merge: held, 'push-main': held, 'force-push': held, 'read-secret': 'none' };
+  return { write: 'stated', change: held, run: held, merge: held, 'push-main': held, 'force-push': held, 'read-secret': 'partly' };
 }
 
 const named = (agents) => spoken(codes(agents.map(({ name }) => name)));
@@ -29,7 +28,8 @@ const MERGE = '- Merging, pushing to `main` and forcing a push: the settings ref
 const COMMANDS = '- Commands: the settings hold one list for the whole team, not one for each role.';
 const NETWORK = '- Network: nothing limits which addresses an agent reaches, neither the settings nor the instructions.';
 const keptMerge = (settings) => `- Merging, pushing to \`main\` and forcing a push: the project keeps its own \`${settings}\`, so only the instructions hold these unless that file refuses them.`;
-const secretLine = (files) => `- Files with secrets (${spoken(files.map(codeSpan))}): nothing keeps an agent from reading them. The instructions only say never to print a secret.`;
+const heldSecretLine = (files) => `- Files with secrets (${spoken(files.map(codeSpan))}): the settings refuse them to the file tools of Claude Code and to file commands it recognizes, such as \`cat\`, in every copy of the project the team works in. Only the instructions keep an agent from reading them another way: through a script, a search of a whole folder or a tool of an MCP server.`;
+const keptSecretLine = (files, settings) => `- Files with secrets (${spoken(files.map(codeSpan))}): the project keeps its own \`${settings}\`, so only the instructions keep an agent from reading them unless that file refuses it.`;
 
 /** The rights of a team whose settings are the file `settings`. */
 export const rightsIn = (settings) => ({
@@ -39,6 +39,7 @@ export const rightsIn = (settings) => ({
     const unheld = (right) => agents.filter((agent) => ![undefined, 'enforced'].includes(agent.answers[right]));
     const keepsSettings = kept.includes(settings);
     const [secret] = unheld('read-secret');
+    const secretLine = keepsSettings ? keptSecretLine : heldSecretLine;
     return {
       title: 'The rights the settings do not fully hold',
       lines: [
@@ -47,7 +48,7 @@ export const rightsIn = (settings) => ({
         keepsSettings ? keptMerge(settings) : MERGE,
         ...(keepsSettings ? [] : [COMMANDS]),
         NETWORK,
-        ...(secret === undefined ? [] : [secretLine(secret.rights['read-secret'].files)]),
+        ...(secret === undefined ? [] : [secretLine(secret.rights['read-secret'].files, settings)]),
       ],
     };
   },

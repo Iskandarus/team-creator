@@ -61,6 +61,12 @@ Name the system and the build you tested in the report, then one line per case w
 Name the part of the rule (1 data lost or damaged, 2 visible or in the way, 3 rare and the user can put it right in a few steps) for each finding or gap, or `none` when it is no fault; the rule is in `references/quality.md` of the autopilot skill.
 {{/if}}
 
+{{#if secretFilesLine}}
+## Files with secrets
+
+Never open the files with secrets of the project, with any tool or command and in any copy of it: {{secretFilesLine}}. A build or a check that needs one reads it by itself.
+{{/if}}
+
 {{#if kit.own.leftovers}}
 ## Temporary files
 

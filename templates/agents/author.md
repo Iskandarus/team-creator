@@ -93,6 +93,12 @@ The working memory of the task is {{#if kit.has.worktrees}}`<worktree>/{{notesFi
 - Print a secret or put one in a file, a log or a hand-back.
 - Run `git stash`, `git reset --hard`, `git clean` or anything else that drops work, or revert changes someone left unfinished.
 
+{{#if secretFilesLine}}
+## Files with secrets
+
+Never open the files with secrets of the project, with any tool or command and in any copy of it: {{secretFilesLine}}. A build or a check that needs one reads it by itself.
+{{/if}}
+
 {{#if kit.own.leftovers}}
 ## Temporary files
 

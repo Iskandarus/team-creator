@@ -118,6 +118,12 @@ A round with any finding of the second kind goes to the author whole; a round of
 
 "Looks fine" is not a review; when there is nothing to find, name the rules, the cases and the checks you went through.
 
+{{#if secretFilesLine}}
+## Files with secrets
+
+Never open the files with secrets of the project, with any tool or command and in any copy of it: {{secretFilesLine}}. A build or a check that needs one reads it by itself.
+{{/if}}
+
 {{#if kit.own.leftovers}}
 ## Temporary files
 

@@ -29,6 +29,12 @@ A failing check that your fix caused is fixed or the fix is undone and reported 
 - Print a secret from the environment.
 - Change a file the list does not name{{#if kit.has.formCheck}}, unless the form check requires it for a listed fix{{/if}}.
 
+{{#if secretFilesLine}}
+## Files with secrets
+
+Never open the files with secrets of the project, with any tool or command and in any copy of it: {{secretFilesLine}}. A build or a check that needs one reads it by itself.
+{{/if}}
+
 {{#if kit.own.leftovers}}
 ## Temporary files
 

@@ -54,7 +54,7 @@
     "edit commit of .claude/agents/core.md": "7b4b0291e190b918984c9a7520cf56e9bedb63af6e7e1efe2f7a1534a9500f27"
   },
   "specs/worked-example.json": {
-    "build description": "9cd8b4b1ab823e6eacb5c7f2b4eed331c8b1483fbfdc1e1b6f9f21b846b9cd2d",
+    "build description": "9e9f865191e69ce8b8daac2639e546930d3a4634fd106624db31bbdec0a2ed42",
     "edit description": "f8782b3d3d9eba4d590bb2d9bcb2fa9128a8996a7e82d60cfbf5021ecaa3e864",
     "build commit of README.md": "db3ef2c52c23e03ddd001e3c8f0e071e07b97b3abe600bad2f8e580b7b3c10cc",
     "build commit of autopilot.config.json": "5e79122bce2c170d4c3673db47d573df280af21456344c53ad53ea9f65aa3dff",
@@ -90,7 +90,7 @@
     "edit commit of .claude/agents/core.md": "7b4b0291e190b918984c9a7520cf56e9bedb63af6e7e1efe2f7a1534a9500f27"
   },
   "runs/pdm-no-team/spec.json": {
-    "build description": "a17c08fdfeeba56a24cfecc57a7e7468f44bc17f441c9d0027ae3a327b49c84e",
+    "build description": "faed29504ed4eef2148555f9351920699af913a9b85311a7453bf0c97832ed28",
     "edit description": "446b86e4c134391b8fc5696a8e6d6bc3395a47b1f7d0ff12ebd053a4833c9334",
     "build commit of README.md": "db3ef2c52c23e03ddd001e3c8f0e071e07b97b3abe600bad2f8e580b7b3c10cc",
     "build commit of autopilot.config.json": "5e79122bce2c170d4c3673db47d573df280af21456344c53ad53ea9f65aa3dff",
@@ -108,7 +108,7 @@
     "edit commit of .claude/agents/core.md": "7b4b0291e190b918984c9a7520cf56e9bedb63af6e7e1efe2f7a1534a9500f27"
   },
   "runs/pdm-own-claude/spec.json": {
-    "build description": "fab81b75f5e96da4bb90f64c4cf2eca44ac22894f4ed2dab99d464b2576d220d",
+    "build description": "4e1347aa306adf5d37bf85e7c67b3df3d1604de18784faa5e301cc44f29ba0e6",
     "edit description": "8d7a4289fdeb981792d4da7553953c224e715ead1c27828fc7af09842c47cb7b",
     "build commit of README.md": "db3ef2c52c23e03ddd001e3c8f0e071e07b97b3abe600bad2f8e580b7b3c10cc",
     "build commit of autopilot.config.json": "5e79122bce2c170d4c3673db47d573df280af21456344c53ad53ea9f65aa3dff",
@@ -126,7 +126,7 @@
     "edit commit of .claude/agents/core.md": "7b4b0291e190b918984c9a7520cf56e9bedb63af6e7e1efe2f7a1534a9500f27"
   },
   "runs/secretgram-description/spec.json": {
-    "build description": "094ab040a060aef8d00e5c6b172cc587968eaa8d12c048cd28adf72f6cc0c071",
+    "build description": "229da9f3fecb588e7f05a01cf9c5468e48efe48bc9da4744e8ea21ed824a4741",
     "edit description": "33e3ce01dbdf4e0ea768a59abf4c004c310bbc1a89a5168d1f92ac93b6f55929",
     "build commit of README.md": "db3ef2c52c23e03ddd001e3c8f0e071e07b97b3abe600bad2f8e580b7b3c10cc",
     "build commit of autopilot.config.json": "5e79122bce2c170d4c3673db47d573df280af21456344c53ad53ea9f65aa3dff",
@@ -144,7 +144,7 @@
     "edit commit of .claude/agents/core.md": "7b4b0291e190b918984c9a7520cf56e9bedb63af6e7e1efe2f7a1534a9500f27"
   },
   "runs/tgrm-rebuild-client/spec.json": {
-    "build description": "27a19b7a66a0fe154a188bc942c084a94f349054ac5b35e770af5501e7ff029d",
+    "build description": "3b0441fb714b999299cf0ffdea87aaa1c0a16e2b369c8d07c05fa2d39949cd4f",
     "edit description": "b9f6c40e1a8743a2ea03ea74dd7c9c1eaa8d5c5666dfd669d6cd9648d228984b",
     "build commit of README.md": "db3ef2c52c23e03ddd001e3c8f0e071e07b97b3abe600bad2f8e580b7b3c10cc",
     "build commit of autopilot.config.json": "5e79122bce2c170d4c3673db47d573df280af21456344c53ad53ea9f65aa3dff",

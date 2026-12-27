@@ -4,6 +4,7 @@ import { FORM_CHECK } from './config.mjs';
 import { entryOf } from './permissions/check-entry.mjs';
 import { DENIED } from './permissions/denied.mjs';
 import { checksInOrder } from './permissions/left-out.mjs';
+import { secretFileRules } from './permissions/secret-files.mjs';
 
 const COMMIT_CHECK = { run: ['node', 'scripts/form/check-commit-messages.mjs'] };
 
@@ -17,12 +18,13 @@ function kitEntries({ own, inProject, formChecks }) {
   return [...allowOf(defaults), ...formChecks.map((run) => `Bash(${run})`)];
 }
 
-/** The settings for the project's checks in `config` and the `kit` of its team, one `kitOf` gives. */
+/** The settings for the project's checks and files with secrets in `config` and the `kit` of its team, one `kitOf` gives. */
 export function settingsOf(config, kit) {
   const allow = [...READS.map((command) => `Bash(${command})`), ...kitEntries(kit), ...allowOf(checksInOrder(config))];
+  const deny = [...DENIED, ...secretFileRules(config.secretFiles, kit.has.worktrees ? config.worktrees.folder : null)];
   return {
     includeCoAuthoredBy: false,
     attribution: { commit: '', pr: '', commitTrailers: false },
-    permissions: { allow: [...new Set(allow)], deny: DENIED },
+    permissions: { allow: [...new Set(allow)], deny },
   };
 }

@@ -1,6 +1,6 @@
 // The checks of a spec in the order of the settings, and the ones the settings leave out.
 
-import { commandLine } from '../context.mjs';
+import { codeSpan, commandLine } from '../context.mjs';
 import { entryOf } from './check-entry.mjs';
 
 const listOf = (value) => (Array.isArray(value) ? value : []);
@@ -14,13 +14,6 @@ export function checksInOrder(spec) {
 /** The command lines the settings give no entry, each once, as the agents' files show them. */
 function leftOutLines(spec) {
   return [...new Set(checksInOrder(spec).filter(({ run }) => entryOf(run) === null).map(({ run }) => commandLine(run)))];
-}
-
-/** `text` in a code span that holds it whole and on one line. */
-export function codeSpan(text) {
-  const flat = text.replace(/\r\n|\n|\r/g, '\\n');
-  const mark = '`'.repeat(Math.max(0, ...[...flat.matchAll(/`+/g)].map(([run]) => run.length)) + 1);
-  return `${mark}${flat}${mark}`;
 }
 
 /** The line that says the settings leave `text` out. */

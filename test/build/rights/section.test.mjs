@@ -12,7 +12,7 @@ const MERGE = '- Merging, pushing to `main` and forcing a push: the settings ref
 const MERGE_KEPT = '- Merging, pushing to `main` and forcing a push: the project keeps its own `.claude/settings.json`, so only the instructions hold these unless that file refuses them.';
 const COMMANDS = '- Commands: the settings hold one list for the whole team, not one for each role.';
 const NETWORK = '- Network: nothing limits which addresses an agent reaches, neither the settings nor the instructions.';
-const secrets = (files) => `- Files with secrets (${files}): nothing keeps an agent from reading them. The instructions only say never to print a secret.`;
+const secrets = (files) => `- Files with secrets (${files}): the settings refuse them to the file tools of Claude Code and to file commands it recognizes, such as \`cat\`, in every copy of the project the team works in. Only the instructions keep an agent from reading them another way: through a script, a search of a whole folder or a tool of an MCP server.`;
 
 const goCli = specOf('go-cli');
 const headings = (lines) => lines.filter((line) => line.startsWith('#'));

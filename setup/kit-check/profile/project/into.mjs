@@ -35,7 +35,8 @@ function placed(into, item) {
 
 function placedCapability(into, capability) {
   if (capability === LACKS) return LACKS;
-  return { ...capability, files: capability.files.map((item) => placed(into, item)), commands: capability.commands.map((command) => ({ ...command, held: placed(into, command.held) })) };
+  const roleTier = capability.roleTier === undefined ? {} : { roleTier: placed(into, capability.roleTier) };
+  return { ...capability, ...roleTier, files: capability.files.map((item) => placed(into, item)), commands: capability.commands.map((command) => ({ ...command, held: placed(into, command.held) })) };
 }
 
 /** `profile`, as `validProfile` reads it, with the items of its capabilities, its parts beyond and its `install.files` at their paths in the project and no `install.into`; the same profile when it names none. */

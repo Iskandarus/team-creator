@@ -90,6 +90,7 @@ A key is one of `start`, `tasks`, `update`, `config`, `worktrees`, `formCheck`, 
 | `capabilities.<key>.files` | A list of items |
 | `capabilities.<key>.words` | The kit's own words by a plain name, such as `{"task": "issue"}` |
 | `capabilities.tasks.entry` | The line of a task in the kit's own task file, holding `{title}` |
+| `capabilities.config.roleTier` | [The item that shows the kit's loader reads the tier of a role](#the-tier-of-a-role) |
 | `capabilities.config.file` | [The configuration file of the kit's own](../kit-contract.md#the-configuration-file-of-a-kit) |
 | `capabilities.config.file.path` | Its path in the project |
 | `capabilities.config.file.format` | `json` or `toml` |
@@ -97,6 +98,20 @@ A key is one of `start`, `tasks`, `update`, `config`, `worktrees`, `formCheck`, 
 | `capabilities.config.file.values[].key` | A dotted name of that file |
 | `capabilities.config.file.values[].answer` | The answer, by its name in the contract |
 | `capabilities.config.file.from` | Optional: a plain file of the kit whose text the file starts from |
+
+### The tier of a role
+
+A team spec may give a role the tier it starts on, `light` (mechanical fixes and search), `main` (ordinary code, docs and review) or `strong` (hard code and the review of security paths), in place of the name of a model. A kit whose loader reads `roles.<name>.tier` in `autopilot.config.json` says so with `capabilities.config.roleTier`, one item that proves it, such as `scripts/autopilot/config/rules.mjs: command tier`.
+
+- **Checked.** It counts as an item of the place `config`: a kit that does not hold it is refused with `config: <item>` among what is missing. It is named neither in `has` nor in `lacks`, and no document of a team names it.
+- **Written.** The configuration has `tier` in place of `model` for each role whose spec names one, only when the version the team is written for declares the field and the kit installed in the project, when `HEAD` holds a lock, holds the item too. Otherwise it has the model the target of the team gives that tier, and nothing stops. A kit that carries no description gets the model, whatever its files hold. A role whose spec names no tier has a model on every kit.
+- **Kept from the creator's pinned loader**, which refuses a field it does not know: the build checks the configuration with the model, the form check of the proposal reads a stand-in of the file without the field on a kit that reads it, and the board step of the setup reads the file without every tier that is `light`, `main` or `strong`, on any kit and with no look at what the kit reads.
+- **Any other word stops the setup.** A tier written by hand that is none of the three stays in what the board step reads, also on a kit that reads tiers, and the setup stops with `roles.<name>.tier is not a field`, unless the kit's own loader refused it before.
+- **Checked by the kit's own loader.** The run of the setup that first installs a kit by its manifest checks the whole file with the loader of the version it installs, before anything is written. No loader of the kit reads the file in the setup of a kit installed by `copy` or `command`, nor in a run that finds the kit in the project or its pull request open, or installs again the default kit an earlier run recorded.
+
+Known limit: a right word added by hand on a kit that reads no tiers passes a later run of the setup, and the kit's own loader refuses it at its first use.
+
+Known limit: the check proves that a kit has the field, not that it takes the same three words. A kit with other words is stopped by its own loader, before any write, only in the run of the setup that first installs it by its manifest; otherwise its loader refuses the tier at its first use.
 
 ### Fields of `beyond`
 
@@ -147,7 +162,7 @@ A newer description must not break an older creator, and a wrong one must not pa
 | An unknown field, in any object | Leaves out the field and names it: `settings[0].icon`. One whose name is not a plain word (a letter, then at most 29 letters, digits, dashes or underscores) is named `?` in its place, and the name is never repeated |
 | An unknown capability | Leaves it out and names it: `capabilities.dreams` |
 | An unknown `kind` of a setting | Leaves out the whole setting and names it: `settings[1]` |
-| An unknown item form, such as `<path>: table x` | Leaves out the entry and names it: the item of a list of files or seeds, the command or the part of `beyond` it proves, and the whole setting when it stands in `held`. A capability left with nothing reads as lacked, and `start` or `tasks` left with nothing is refused |
+| An unknown item form, such as `<path>: table x` | Leaves out the entry and names it: the item of a list of files or seeds, `capabilities.config.roleTier`, the command or the part of `beyond` it proves, and the whole setting when it stands in `held`. A capability left with nothing reads as lacked, and `start` or `tasks` left with nothing is refused |
 | A known field that does not fit, broken JSON or an unknown `install.way` | Refuses the description with its first problem |
 | An item the kit does not hold | Refuses the description and names every such item by its place: `settings[0]: <item>`, for a cloud `settings[0]: <file>: text <section>`. Of an item whose whole file is missing only the file is named: `settings[0]: <file>` |
 

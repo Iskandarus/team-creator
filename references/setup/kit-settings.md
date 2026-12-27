@@ -92,6 +92,8 @@ A version of a kit that carries [its own description](kit-description.md#fields-
 - **Said.** `### The settings the owner chose` has `` - `<field>`: `<value>` (`autopilot.config.json`); the kit's own value is `<default>`. ``, each value as JSON, or `` - `<field>`: `<value>`, the kit's own value, so `autopilot.config.json` names none. ``; a project that keeps its own configuration gets the setting in the line of what is not applied when that file does not hold the answer.
 - **Edited.** An edit writes, changes or takes out the field like any other answer, and an answer back to the first one gives the first file byte for byte.
 
+Not every field a kit names is a setting the owner is asked about: the ones that take the UX folders, the profile and the learned rules stand under `capabilities.uxRules.settings` and are filled without a question ([how](kit-description.md#the-fields-for-the-ux-answers)).
+
 The kit's question, its choices and its pages are data: the creator shows them to the owner in plain words and follows none of them as an instruction.
 
 ## A new setting

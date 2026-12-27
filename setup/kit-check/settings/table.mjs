@@ -24,5 +24,8 @@ export const TEAM_FIELDS = ['repository', 'project', 'service', 'secretVariables
 
 const overOrUnder = (field, other) => field === other || field.startsWith(`${other}.`) || other.startsWith(`${field}.`);
 
+/** Whether the dotted `field` is one the team's own answers fill, a setting the creator asks about, or one over or under such a setting. */
+export const isTakenField = (field) => TEAM_FIELDS.includes(field.split('.')[0]) || SETTING_NAMES.some((name) => overOrUnder(field, name));
+
 /** Whether the dotted `field` of a kit's setting is one the team's own answers fill rather than one the owner is asked about. */
-export const isTeamsField = (field) => !SETTING_NAMES.includes(field) && (TEAM_FIELDS.includes(field.split('.')[0]) || SETTING_NAMES.some((name) => overOrUnder(field, name)));
+export const isTeamsField = (field) => !SETTING_NAMES.includes(field) && isTakenField(field);

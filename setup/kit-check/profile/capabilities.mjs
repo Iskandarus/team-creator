@@ -19,7 +19,7 @@ export const FIELDS = {
 };
 
 /** The fields one capability has that the others have not, by its place under `capabilities`. */
-export const OWN_FIELDS = { config: ['file', 'roleTier'], tasks: ['entry'], [UX_RULES]: ['skill', 'parts'], [`${UX_RULES}.parts`]: ['cases', 'code', 'review', 'test'] };
+export const OWN_FIELDS = { config: ['file', 'roleTier'], tasks: ['entry'], [UX_RULES]: ['skill', 'parts', 'platforms', 'settings'], [`${UX_RULES}.parts`]: ['cases', 'code', 'review', 'test'], [`${UX_RULES}.settings`]: ['folders', 'profile', 'rules'] };
 
 /** The word a profile gives for a capability its kit has not. */
 export const LACKS = 'lacks';
@@ -33,7 +33,7 @@ export const itemsOf = (capability) => (capability === LACKS ? [] : [...capabili
 /** The capabilities `validProfile` read that name items, each as `{key, items}`, the UX rules last and only when the kit declares them. */
 export function itemsByKey(capabilities) {
   const rules = capabilities[UX_RULES];
-  return [...CAPABILITIES.map((key) => ({ key, items: itemsOf(capabilities[key]) })), ...(rules === undefined ? [] : [{ key: UX_RULES, items: [rules.skill, ...Object.values(rules.parts)] }])];
+  return [...CAPABILITIES.map((key) => ({ key, items: itemsOf(capabilities[key]) })), ...(rules === undefined ? [] : [{ key: UX_RULES, items: [rules.skill, ...Object.values(rules.parts), ...Object.values(rules.platforms)] }])];
 }
 
 /** Whether `word`, a kit's word for a task, makes its tasks GitHub issues. */

@@ -1,8 +1,9 @@
 // Refuses a profile that contradicts the rest of its spec or itself, by the field and never with a value, before its kit is fetched (references/kit-contract.md).
 
-import { itemsByKey, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { UX_RULES, itemsByKey, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
 import { covers, hides } from '../../../setup/kit-check/profile/state.mjs';
+import { isTakenField } from '../../../setup/kit-check/settings/table.mjs';
 import { configFileOf } from '../../render/kit/config/file.mjs';
 import { standsInProject } from '../../render/kit/form-check.mjs';
 import { kitOf } from '../../render/kit/value.mjs';
@@ -48,6 +49,13 @@ function refuseParts({ capabilities }, { own, lacks }) {
   if (!own.config && itemsOf(capabilities.start).some(({ path }) => path === SKILL)) refuse('kit.profile.capabilities.start', 'names the steps of the default kit, which read the file of its loader, and config does not name that loader');
 }
 
+/** Refuses a field for the UX answers that `autopilot.config.json` holds for the team already, which they would overwrite. */
+function refuseUxSettings({ capabilities }, { own }) {
+  if (!own.config) return;
+  const [name] = Object.entries(capabilities[UX_RULES]?.settings ?? {}).find(([, field]) => isTakenField(field)) ?? [];
+  if (name !== undefined) refuse(`kit.profile.capabilities.${UX_RULES}.settings.${name}`, "is a field the team's own answers fill");
+}
+
 function refuseBot({ channel, merges }) {
   if (channel === 'bot') refuse('owner.channel', 'is bot, and the kit of the team cannot ask the owner outside the chat: say chat');
   if (BOT.test(merges)) refuse('owner.merges', 'names a bot, which the kit of the team does not have: say how the owner merges without it, as "The owner merges every pull request, squash only"');
@@ -88,6 +96,7 @@ export function refuseMisfit(profile, raw, spec) {
   refuseConfigFile(configFileOf(profile), state, spec.roles);
   const placed = atProjectPaths(profile);
   refuseParts(placed, kit);
+  refuseUxSettings(profile, kit);
   if (kit.lacks.ownerQuestions) refuseBot(spec.owner);
   if (standsInProject(profile.install)) refuseHiddenFiles(state, placed);
   if (profile.install.way === 'copy') refuseNotCopied(profile);

@@ -39,7 +39,9 @@ function placedCapability(into, capability) {
   return { ...capability, ...roleTier, files: capability.files.map((item) => placed(into, item)), commands: capability.commands.map((command) => ({ ...command, held: placed(into, command.held) })) };
 }
 
-const placedRules = (into, { skill, parts }) => ({ skill: placed(into, skill), parts: Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, placed(into, part)])) });
+const placedEach = (into, items) => Object.fromEntries(Object.entries(items).map(([name, item]) => [name, placed(into, item)]));
+
+const placedRules = (into, rules) => ({ ...rules, skill: placed(into, rules.skill), parts: placedEach(into, rules.parts), platforms: placedEach(into, rules.platforms ?? {}) });
 
 /** `profile`, as `validProfile` reads it, with the items of its capabilities, its parts beyond and its `install.files` at their paths in the project and no `install.into`; the same profile when it names none. */
 export function atProjectPaths(profile) {

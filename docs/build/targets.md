@@ -2,7 +2,7 @@
 
 What a team is and how it is written for one client are two parts of the render, so a second client is a second target beside `claude-code`, not a change of the first.
 
-**The model** is what a team is. `modelOf` of `build/render/targets/model.mjs` works it out once from the spec and the kit: the project, the roles, the testers, the rules and the checks as `contextOf` of `build/render/context.mjs` gives them to the templates, the kit's configuration as read (`config`) and as written (`rawConfig`), and whether the project keeps its own rules (`aside`). Every target is handed the same object, so a target only reads it. The tools and the models of a member still have the names Claude Code gives them.
+**The model** is what a team is. `modelOf` of `build/render/targets/model.mjs` works it out once from the spec and the kit: the project, the roles, the testers, the rules and the checks as `contextOf` of `build/render/context.mjs` gives them to the templates, the rights of every agent (`rights`), the kit's configuration as read (`config`) and as written (`rawConfig`), and whether the project keeps its own rules (`aside`). Every target is handed the same object, so a target only reads it. The tools and the models of a member still have the names Claude Code gives them.
 
 **A target** is one object, `build/render/targets/claude-code.mjs` the first:
 
@@ -13,9 +13,33 @@ What a team is and how it is written for one client are two parts of the render,
 | `owns(path)` | Whether a team built for it keeps a file there, whatever the spec; an edit reads the team on `main` by it |
 | `newCommits`, `editCommits` | Its commits in the proposal of a build and of an edit, each `{ paths, message }`, where a path that ends with `/` stands for the folder |
 | `phrases` | How the first paragraph of the pull request names its files |
+| `rights` | What it holds of the rights of an agent, below: `answers(agent)`, `must` and `section({ agents, kept })`, each of them and the field itself optional |
 | `sections({ spec, build, kit })` | Its own sections of that description, each `{ title, lines }`, none for most teams |
 
 `files` gives two maps because the roadmap server of `.mcp.json`, a shared file, stands between them: the answer of a build and the files the pull request lists as kept follow that order.
+
+## The rights of an agent
+
+`rightsOf` of `build/render/rights/model.mjs` works the rights out from the fields a spec has, for every agent of the team as `{ name, tools, rights }`; testers are left out on a kit that has none. The proposal has the owner's answers and the render the spec `validSpec` read, and both give the same rights.
+
+| Right | Value |
+| --- | --- |
+| `write` | The folders, each `{ folder, except }` with the folders of other roles inside it; for the `fixer` those of all roles; none for an agent that changes nothing |
+| `change` | Whether its tools hold Edit or Write |
+| `run` | The commands of the spec it is given, or `any` for a tester, whose build steps are prose: for an author the checks of its folders, `checks.always` and the `dependencies` of its files, for the reviewer and the `fixer` all of them, for the test designer and an agent without Bash none |
+| `reach` | `any`, since no field of the spec names a network address |
+| `merge`, `push-main`, `force-push` | `never` |
+| `read-secret` | `never` with the `secretFiles`; there is no such right when the spec names none |
+
+**The answers.** For each right that limits the agent, `answers(agent)` of a target gives `enforced`, `partly`, `stated` (only the instructions hold it) or `none`. `any` and `change: true` limit nothing and get no answer, and neither does the `write` of an agent that changes nothing, which `change` covers: a target that must hold every agent to its folders names both. A right a target says nothing of, and a word that is no answer, count as `none`.
+
+**The rights a target must enforce** are its list `must`. `teamFiles` refuses before any target gives a file when one of them is not `enforced` for some agent, with `The target <name> does not enforce rights it must: <right> (<weakest answer>), ... Nothing was written.`; a target without the list is never refused. A name in `must` that is none of the rights above, a misspelt one say, is refused too, with `The target <name> must enforce rights that do not exist: <name of the right>, ... Nothing was written.`, while a known right that limits no agent of the team, such as `read-secret` without `secretFiles`, refuses nothing.
+
+**The section of the pull request.** `section` gives the title and the lines of a target for what it does not fully enforce, from the agents with their `answers` and the files the project keeps. Only the description of a new team has it, right after the checks the settings leave out. What Claude Code answers is in [the settings of a built team](team-settings.md#which-rights-the-target-holds).
+
+Whoever writes a target that answers less than `enforced` for a right must give it a `section`: without one the pull request says nothing of that right.
+
+## The files and the commits
 
 **Shared files** belong to no target: `docs/`, `.github/`, `README.md`, `.mcp.json` and the kit's configuration. `build/render/files.mjs` writes them after those of the targets, `build/render/kit/commits.mjs` holds their commits. The commits stand in the order `.gitignore`, the targets', the shared ones.
 

@@ -10,6 +10,8 @@ import { codes, spoken } from './context.mjs';
 import { leftOutSectionLines } from './permissions/left-out.mjs';
 import { heavyRunLines } from './kit/heavy-runs.mjs';
 import { checkedBefore, formLine, kitLines, nextLine, proposedKit, questionsPlace, writtenFiles } from './kit/proposal.mjs';
+import { rightsSections } from './rights/held.mjs';
+import { rightsOf } from './rights/model.mjs';
 import { DEFAULT_TARGETS } from './targets/default.mjs';
 
 const code = (text) => `\`${text}\``;
@@ -75,6 +77,7 @@ export function proposalBody({ spec, build, form, profile = shippedProfile(), ta
     ...(spec ? section('The roles', roleLines(spec, kit)) : []),
     ...kitSection(spec, kit, build),
     ...leftOutSection(spec),
+    ...(spec ? rightsSections(targets, rightsOf(spec, kit), build) : []).flatMap(({ title, lines: said }) => section(title, said)),
     ...settingsSection(spec, build),
     ...heavyRunsSection(spec, build, profile),
     ...section('Choices not taken', (spec?.notTaken ?? []).map(({ choice, reason }) => `- ${choice}: ${phrase(reason)}.`)),

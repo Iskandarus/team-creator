@@ -17,7 +17,7 @@ function leftOutLines(spec) {
 }
 
 /** `text` in a code span that holds it whole and on one line. */
-function codeSpan(text) {
+export function codeSpan(text) {
   const flat = text.replace(/\r\n|\n|\r/g, '\\n');
   const mark = '`'.repeat(Math.max(0, ...[...flat.matchAll(/`+/g)].map(([run]) => run.length)) + 1);
   return `${mark}${flat}${mark}`;

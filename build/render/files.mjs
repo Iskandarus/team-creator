@@ -6,6 +6,7 @@ import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { configFileOf, kitConfigText } from './kit/config/file.mjs';
 import { KIT_SEEDS, TEST_CASES, pinnedSeed, seededFiles } from './kit/seeds.mjs';
 import { DEFAULT_TARGETS } from './targets/default.mjs';
+import { refuseUnheld } from './rights/held.mjs';
 import { modelOf } from './targets/model.mjs';
 import { renderFile } from './template.mjs';
 
@@ -49,6 +50,7 @@ function sharedFiles(spec, model, { seed, profile }) {
 /** The team's files for `targets`, the seeds and the starting text of the kit's own configuration read by `seed`; with `aside` the language rules and the rule on kit files go to a file beside the rules too, for a project that keeps its own; `profile`, as `validProfile` gives it, is the kit every file is written for. */
 export function teamFiles(spec, { aside = false, seed = pinnedSeed, profile = shippedProfile(), targets = DEFAULT_TARGETS } = {}) {
   const model = modelOf(spec, { profile, aside });
+  refuseUnheld(targets, model.rights);
   const written = targets.map(({ files }) => files(model));
   return new Map([
     ...written.flatMap(({ agents }) => [...agents]),

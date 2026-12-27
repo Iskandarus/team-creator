@@ -80,3 +80,19 @@ Known limit: the reviewer, the test-designer and the testers have no Edit or Wri
 Known limit: `gh issue view N --comments` does not mark where the body of a comment ends, so on a public repository one comment of an outsider can look like two, the second with `association: owner`, and the test designer would follow it; it changes nothing itself, and the cases it writes are reviewed.
 
 Behind the list stand the kit's `pre-push` hook, which refuses a write to `main`, a deletion and a mirror whatever started it but not a force push, and branch protection on the host.
+
+## Which rights the target holds
+
+The model says the rights of each agent as actions ([the targets of a team](targets.md#the-rights-of-an-agent)), and `build/render/targets/claude-code-rights.mjs` answers for each one that limits the agent. The answer hangs on the tools of the agent, since Claude Code gives an agent no tool its file does not list: `Bash` or a tool of an MCP server is what gets round the settings.
+
+| Right | With `Bash` or an `mcp__` tool | With neither | Why |
+| --- | --- | --- | --- |
+| `write` | `stated` | `stated` | The settings have no rule on paths; only the agent's file names its folders |
+| `change`, for an agent that changes nothing | `partly` | `enforced` | It has no Edit or Write, but a command or a tool of a server can write |
+| `run` | `partly` | `enforced` | One allow list serves the whole team, and the session's mode decides on any other command |
+| `merge`, `push-main`, `force-push` | `partly` | `enforced` | The deny list matches the typed text, with the gaps named above; the `pre-push` hook covers `main`, not a force push |
+| `read-secret` | `none` | `none` | No rule keeps the Read tool from a file of `secretFiles`, and the instructions only say never to print a secret |
+
+Claude Code has no right it must enforce, so no team is refused on it. The description of a new team names what is not enforced in the section `The rights the settings do not fully hold`, after `The checks the settings do not allow` or where that would stand. When the project keeps its own `.claude/settings.json` the lists of the creator are not in force, so the section says of the merges and the pushes that only the instructions hold them unless that file refuses them, and leaves out the line on commands.
+
+Known limit: `enforced` is said of the agent's own tools. An author with Edit or Write and no `Bash` cannot merge or push itself, but can write a script or a hook another agent then runs.

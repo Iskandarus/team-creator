@@ -56,10 +56,12 @@ const OPTIONAL = {
   'docs/ops/service.md': ({ own }) => own.ask,
 };
 
-/** The paths of the UX rules of a kit in the project, those of its parts by their names; null when it declares none. */
+const pathsOf = (items) => Object.fromEntries(Object.entries(items).map(([name, { path }]) => [name, path]));
+
+/** The paths of the UX rules of a kit in the project, those of its parts and of its ways to check a platform by their names; null when it declares none. */
 function uxRulesOf({ [UX_RULES]: rules }) {
   if (rules === undefined) return null;
-  return { skill: rules.skill.path, parts: Object.fromEntries(Object.entries(rules.parts).map(([name, { path }]) => [name, path])) };
+  return { skill: rules.skill.path, parts: pathsOf(rules.parts), platforms: pathsOf(rules.platforms ?? {}) };
 }
 
 const flags = (names, holds) => Object.fromEntries(names.map((name) => [name, holds(name)]));

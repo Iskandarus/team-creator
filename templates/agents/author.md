@@ -104,6 +104,8 @@ Which tasks are UI tasks is in [docs/workflow/team.md](../../docs/workflow/team.
 
 Before a UI task read `docs/ux/profile.md`: who the users are, their 3 main scenarios and the platforms.
 
+Read `docs/ux/rules.md` too and keep to it: the UX rules this project has learned. Put a rule you find into your report in the form of that file; the Lead writes it there.
+
 {{#if uiTask.part}}
 Your part of the UX rules of `{{uiTask.skill}}` is `{{uiTask.part}}`: read it before a UI task and keep to it.
 {{else}}

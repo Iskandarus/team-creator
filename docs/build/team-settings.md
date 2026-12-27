@@ -47,7 +47,7 @@ Side effects that are accepted:
 
 Each path of `secretFiles` adds two rules at the end of `permissions.deny`: `Read(/<path>)` for the main folder and, on a kit with worktrees, `Read(//**/<last segment of worktrees.folder>/*/<path>)` for every copy of the project under the worktree folder, the QA folders the default kit puts there among them. From [the documentation of the permissions](https://code.claude.com/docs/en/permissions#read-and-edit) and a trial of 2026-12-27:
 
-- A `Read` rule holds for the file tools of Claude Code and for the file commands it recognizes in Bash, such as `cat`. It holds for no other program: a script, a build or a search of a whole folder still reads the file, and so does a tool of an MCP server.
+- A `Read` rule holds for the file tools of Claude Code and for the file commands it recognizes in Bash, such as `cat`. It holds for no other program: a script, a build or a search of a whole folder still reads the file, and so does a tool of an MCP server. It also refuses Edit and Write on the path, creating the file included.
 - The path is a pattern as `.gitignore` has them. `/` at the start is the root of the project and `//` that of the file system, so a rule on `.env` leaves `app/.env` alone.
 - An entry of `secretFiles` is a path and not a pattern, so `*`, `?`, `[`, `]` and the spaces at its end get a backslash; a folder, written with `/` at its end, becomes `<folder>/**`.
 - The trial read dummy files on Windows, one `Read` each. Refused were `.env` and `config/[local] (2024)/key.env` in the main folder and in a worktree beside it, `config/local.env`, and `config/LOCAL.ENV` by the rule on `config/local.env`: the case of letters does not matter there. Read were `app/.env` in both places and `config/l (2024)/key.env`. `*` and `?` cannot stand in a file name on Windows and were not tried.
@@ -56,7 +56,11 @@ What the settings do not refuse stands in the section `Files with secrets` of ev
 
 Known limit: an entry `.` and one with a line break get no rule, though the description of a new team names them with the rest; only the agent files hold them.
 
-Known limit: a `worktrees.folder` that ends in `..` names no folder a rule could look for, so its team has the rules of the main folder only.
+Known limit: an entry written as a pattern, such as `*.pem`, is taken as the name of one file, so its rules refuse none of the files it means, though the description of a new team names it with the rest; name each file, or their folder with `/` at its end.
+
+Known limit: a `worktrees.folder` that ends in `..` or is the root of a drive names no folder a rule could look for, so its team has the rules of the main folder only.
+
+Known limit: on a kit other than the default one a QA folder outside the worktree folder has no rule, though the description of a new team speaks of every copy; only the agent files hold the files with secrets there.
 
 Known limit: with the sandbox of Claude Code turned on, these rules also limit the commands it runs, so the copy into a worktree and a build that needs the file may be refused.
 

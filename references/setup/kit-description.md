@@ -187,6 +187,8 @@ Known limit: a platform the kit calls by another name than the project counts as
 
 Known limit: the check does not prove that the kit reads these fields; its own loader refuses one it does not know when the setup first installs the kit by its manifest.
 
+Known limit: neither the answer of the build or the edit nor the pull request names a field left out because the kit in the project does not know it; an edit after the update of the kit writes it.
+
 ### Fields of `beyond`
 
 Everything the creator has no capability for goes here, so a new part of a kit reaches a team with no change of the creator.

@@ -1,7 +1,6 @@
 // What Claude Code holds of the rights of an agent through its tools and the settings of a team, and the words of a proposal for what it does not (docs/build/team-settings.md).
 
-import { codes, spoken } from '../context.mjs';
-import { codeSpan } from '../permissions/left-out.mjs';
+import { codeSpan, codes, spoken } from '../context.mjs';
 
 const isServer = (tool) => tool.startsWith('mcp__');
 const reachesBeyondFiles = ({ tools }) => tools.some((tool) => tool === 'Bash' || isServer(tool));

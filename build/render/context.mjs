@@ -9,6 +9,13 @@ export const commandLine = (run) => run.map(quoted).join(' ');
 export const spoken = (items, last = 'and') => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${last} ${items[items.length - 1]}`);
 export const codes = (items) => items.map((item) => `\`${item}\``);
 
+/** `text` in a code span that holds it whole and on one line. */
+export function codeSpan(text) {
+  const flat = text.replace(/\r\n|\n|\r/g, '\\n');
+  const mark = '`'.repeat(Math.max(0, ...[...flat.matchAll(/`+/g)].map(([run]) => run.length)) + 1);
+  return `${mark}${flat}${mark}`;
+}
+
 function decisionsRead(files, chosen, leaveOut) {
   const names = chosen ?? files.filter((name) => !leaveOut.includes(name));
   return spoken(codes(['common', ...names.filter((name) => name !== 'common')].map((name) => `${name}.md`)));

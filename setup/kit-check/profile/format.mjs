@@ -10,6 +10,7 @@ import { atProjectPaths, intoOf } from './project/into.mjs';
 import { marksOf } from './project/marks.mjs';
 import { stateProblem } from './state.mjs';
 import { uxRulesOf } from './ux/rules.mjs';
+import { refuseNoPlace } from './ux/settings.mjs';
 
 const WAYS = ['manifest', 'copy', 'command'];
 export const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,29}$/;
@@ -174,6 +175,7 @@ export function validProfile(raw) {
   const read = capabilities(raw.capabilities);
   refuseTeamPlaces(installed, read, refuse);
   const placed = atProjectPaths({ install: installed, capabilities: read }).capabilities;
+  refuseNoPlace(placed, refuse);
   return {
     source: address,
     pin: pinned,

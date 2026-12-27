@@ -13,7 +13,7 @@ import { gitCommonDir, repositoryRoot, trackedFiles } from './git.mjs';
 import { gitignoreHash, teamGitignore } from './gitignore.mjs';
 import { openablePlaces } from './kit-lines.mjs';
 import { blockingFile, committedOf, droppedOf, hasLinkedAncestor, hashOf, ownersOf, recordedHashes } from './ownership.mjs';
-import { configFileOf, kitFieldsToSet } from './render/kit/config/file.mjs';
+import { configFileOf, kitFieldsToSet, uxConfigOf } from './render/kit/config/file.mjs';
 import { teamFiles } from './render/files.mjs';
 import { SPEC, SpecError } from './spec/fields.mjs';
 import { stepsOf } from './spec/heavy-runs.mjs';
@@ -59,9 +59,9 @@ function readText(path) {
   }
 }
 
-/** The settings of the kit's own configuration of `profile` the team needs and the project's own file there, `kept`, does not hold as `files` has them; none when the team writes that file. */
+/** The settings of the kit's own configuration of `profile`, or of `autopilot.config.json` for its UX answers, the team needs and the project's own file there, `kept`, does not hold as `files` has them; none when the team writes that file. */
 function kitSettingsOf(root, profile, kept, files) {
-  const file = configFileOf(profile);
+  const file = configFileOf(profile) ?? uxConfigOf(profile);
   if (file === null || !kept.includes(file.path)) return {};
   const after = files.get(file.path);
   const fields = kitFieldsToSet(file, readText(join(root, file.path)), after) ?? kitFieldsToSet(file, '', after);

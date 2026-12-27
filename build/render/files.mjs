@@ -10,8 +10,10 @@ import { DEFAULT_TARGETS } from './targets/default.mjs';
 import { refuseUnheld } from './rights/held.mjs';
 import { modelNamer, modelOf } from './targets/model.mjs';
 import { renderFile } from './template.mjs';
+import { isUxPath, uxFiles } from './ux/files.mjs';
 
 export { LANGUAGE_ASIDE } from './targets/claude-code.mjs';
+export { UX_PROFILE } from './ux/files.mjs';
 
 const DOCS = {
   'docs/workflow/team.md': 'workflow/team.md',
@@ -23,18 +25,13 @@ const DOCS = {
   'docs/ops/service.md': 'ops/service.md',
 };
 
-/** The UX profile of a project with a UI. */
-export const UX_PROFILE = 'docs/ux/profile.md';
-
-const uxFile = ({ scenarios, ...ux }) => renderFile('ux-profile.md', { ...ux, scenarios: scenarios.map((text, index) => ({ number: index + 1, text })) });
-
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
 const SERVER = '.mcp.json';
-const SHARED = [SERVER, CONFIG_FILE, TEST_CASES, UX_PROFILE, ...Object.keys(DOCS), ...KIT_SEEDS];
+const SHARED = [SERVER, CONFIG_FILE, TEST_CASES, ...Object.keys(DOCS), ...KIT_SEEDS];
 
-/** Whether `path` is where a team built for `targets` keeps one of its files, whatever its spec: a file of a target, a workflow doc, a template or the configuration. */
-export const isTeamPath = (path, { targets = DEFAULT_TARGETS } = {}) => SHARED.includes(path) || targets.some(({ owns }) => owns(path));
+/** Whether `path` is where a team built for `targets` keeps one of its files, whatever its spec: a file of a target, a workflow doc, a page of docs/ux/, a template or the configuration. */
+export const isTeamPath = (path, { targets = DEFAULT_TARGETS } = {}) => SHARED.includes(path) || isUxPath(path) || targets.some(({ owns }) => owns(path));
 
 /** `model` as the workflow documents read it: the testers with their models, and the roles with a tier of their own beside the model each starts on; the tier stands where `modelFor` names no model. */
 function withModelNames(model, modelFor) {
@@ -48,8 +45,7 @@ function sharedFiles(spec, model, { seed, profile, modelFor }) {
   const { kit, config, rawConfig } = model;
   const named = withModelNames(model, modelFor);
   const files = new Map(Object.entries(DOCS).filter(([path]) => !kit.unwritten.includes(path)).map(([path, template]) => [path, renderFile(template, named)]));
-  if (spec.ux) files.set(UX_PROFILE, uxFile(spec.ux));
-  for (const [path, text] of seededFiles(model, seed)) files.set(path, text);
+  for (const [path, text] of [...uxFiles(spec.ux, kit), ...seededFiles(model, seed)]) files.set(path, text);
   if (kit.own.config) files.set(CONFIG_FILE, json(rawConfig));
   const kitConfig = configFileOf(profile);
   if (kitConfig !== null) files.set(kitConfig.path, kitConfigText(kitConfig, spec, config, seed));

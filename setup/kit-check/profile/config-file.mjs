@@ -19,8 +19,8 @@ const NOT_THE_KITS = ['.claude', '.github', '.githooks', '.husky', '.vscode', '.
 
 const FIELD = 'capabilities.config.file';
 
-/** Whether `key` is a dotted name of a configuration. */
-export const isKey = (key) => typeof key === 'string' && key.split('.').length <= MOST_PARTS && key.split('.').every((part) => KEY_PART.test(part));
+/** Whether `key` is a dotted name of a configuration, no part of it a name every object of JavaScript answers to. */
+export const isKey = (key) => typeof key === 'string' && key.split('.').length <= MOST_PARTS && key.split('.').every((part) => KEY_PART.test(part) && !(part in Object.prototype));
 
 /** Whether one of two dotted names is the other or lies under it. */
 export const under = (key, other) => key === other || key.startsWith(`${other}.`) || other.startsWith(`${key}.`);

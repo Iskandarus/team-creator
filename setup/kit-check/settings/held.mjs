@@ -6,6 +6,8 @@ import { headBytes, headPaths } from '../../../build/git.mjs';
 import { kitOf } from '../../../build/render/kit/value.mjs';
 import { holdsInside } from '../check.mjs';
 import { readPinned } from '../pin.mjs';
+import { UX_RULES } from '../profile/capabilities.mjs';
+import { DEFAULT_LOADER } from '../profile/config-file.mjs';
 import { atProjectPaths, kitPath, projectPath } from '../profile/project/into.mjs';
 import { isPinnedKit, shippedProfile } from '../profile/shipped.mjs';
 import { CLOUD_PATHS } from './clouds.mjs';
@@ -84,8 +86,21 @@ function heldOnHead(root, item) {
   return bytes !== null && (item.name === undefined || holdsInside({ bytes }, item));
 }
 
-/** `profile` without the item that shows its kit reads the tier of a role when the kit installed in the project at `root`, read from the commit HEAD, does not hold it. */
-export function asInstalled(profile, root) {
+/** `profile` without the fields for the UX answers the loader of the kit installed in the project at `root`, read from the commit HEAD, does not know and would refuse; a configuration of the kit's own keeps them all. */
+function withKnownUxFields(profile, root) {
+  const rules = profile.capabilities[UX_RULES];
+  const settings = Object.entries(rules?.settings ?? {});
+  if (settings.length === 0 || !kitOf(profile).own.config) return profile;
+  const lacked = describedNotInstalled(settings.map(([, field]) => ({ field, held: [{ kind: 'command', path: DEFAULT_LOADER, name: field.split('.')[0] }] })), root);
+  if (lacked.length === 0) return profile;
+  return { ...profile, capabilities: { ...profile.capabilities, [UX_RULES]: { ...rules, settings: Object.fromEntries(settings.filter(([, field]) => !lacked.includes(field))) } } };
+}
+
+/** `profile` without what the kit installed in the project at `root`, read from the commit HEAD, does not read in its configuration: the tier of a role and the fields for the UX answers. */
+export const asInstalled = (profile, root) => withKnownUxFields(withHeldTier(profile, root), root);
+
+/** `profile` without the item that shows its kit reads the tier of a role when the installed kit does not hold it. */
+function withHeldTier(profile, root) {
   const { roleTier } = atProjectPaths(profile).capabilities.config;
   if (roleTier === undefined || describedNotInstalled([{ field: 'roleTier', held: [roleTier] }], root).length === 0) return profile;
   const { roleTier: dropped, ...config } = profile.capabilities.config;

@@ -129,6 +129,8 @@ Which tasks are UI tasks is in [docs/workflow/team.md](../../docs/workflow/team.
 
 Before a UI task read `docs/ux/profile.md`: who the users are, their 3 main scenarios and the platforms.
 
+Read `docs/ux/rules.md` too and keep to it: the UX rules this project has learned. Put a rule you find into your report in the form of that file; the Lead writes it there.
+
 {{#if uiTask.part}}
 Your part of the UX rules of `{{uiTask.skill}}` is `{{uiTask.part}}`: read it before a UI task and keep to it.
 {{else}}
@@ -138,6 +140,8 @@ The UX rules are in `{{uiTask.skill}}`: keep to them in a UI task.
 {{/if}}
 
 {{#if uiTask.reports}}
+How each platform is checked is under `UI tasks` in `docs/workflow/team.md`: read it before the UX report.
+
 In a UI task you also write the UX report, since the team has no tester: it goes by {{uiTasks.reportedOn}}. It stands right after the verification checklist.
 
 The UX report has one line per rule: `pass`, `fail` or `not checked` with the reason.

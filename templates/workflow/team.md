@@ -4,7 +4,7 @@ The team works when the owner asks for it{{#if autopilotRuns}}, and when the aut
 
 ## The Lead
 
-The main chat is the Manager and the Lead. It talks with the owner, takes the next {{#if kit.has.roadmap}}rows of the roadmap{{else}}tasks of the task list{{/if}}, splits them, opens a {{#if kit.has.worktrees}}worktree{{else}}branch{{/if}} for each task, hands the work to the subagents in `.claude/agents/`, reviews it, pushes the branch and opens the pull request. It writes no change itself{{#if kit.leadWrites}} but {{kit.leadWrites}},{{/if}} and never starts an agent that is not a role of `.claude/agents/`.
+The main chat is the Manager and the Lead. It talks with the owner, takes the next {{#if kit.has.roadmap}}rows of the roadmap{{else}}tasks of the task list{{/if}}, splits them, opens a {{#if kit.has.worktrees}}worktree{{else}}branch{{/if}} for each task, hands the work to the subagents in `.claude/agents/`, reviews it, pushes the branch and opens the pull request. It writes no change itself{{#if uiTasks}} but {{#if kit.leadWrites}}{{kit.leadWrites}} and, {{/if}}in `docs/ux/`, the learned UX rules and the ways to check a platform,{{else}}{{#if kit.leadWrites}} but {{kit.leadWrites}},{{/if}}{{/if}} and never starts an agent that is not a role of `.claude/agents/`.
 
 Only the main chat creates {{#if kit.has.worktrees}}worktrees and {{/if}}branches. A subagent does not push, open a pull request or merge. {{owner.merges}}.
 
@@ -66,7 +66,7 @@ Findings go back to the author on the same branch, and the change goes through t
 {{#if uiTasks}}
 ## UI tasks
 
-A UI task changes what people see or do on a screen.{{#if uiTasks.foldersLine}} Any change under {{uiTasks.foldersLine}} counts as one.{{/if}} Before one {{uiTasks.agentsLine}} read `docs/ux/profile.md`{{#if uiTasks.skill}} and their part of the UX rules of `{{uiTasks.skill}}`{{/if}}.
+A UI task changes what people see or do on a screen.{{#if uiTasks.foldersLine}} Any change under {{uiTasks.foldersLine}} counts as one.{{/if}} Before one {{uiTasks.agentsLine}} read `docs/ux/profile.md` and `docs/ux/rules.md`{{#if uiTasks.skill}}, and their part of the UX rules of `{{uiTasks.skill}}`{{/if}}.
 
 {{#if uiTasks.byReviewer}}
 With no tester in the team `reviewer` writes the UX report of a UI task from the code, whatever the size of the change. It goes by {{uiTasks.reportedOn}}.
@@ -77,6 +77,22 @@ A UI task goes to the testers also when no case of it needs a device: the UX rep
 The UX report has one line per rule: `pass`, `fail` or `not checked` with the reason.
 
 A UI task is not done while a rule is at `fail`; `not checked` with a reason does not hold it back.
+
+A learned UX rule lives in `docs/ux/rules.md`, in the form that file gives. Whoever finds one puts it in its report, and only the Lead writes it there, on the branch of the task, so the owner accepts it with the merge.
+
+When a rule would hold in any project, the Lead also asks the owner whether to propose it to the kit, `{{kitSource}}`, and proposes nothing before a yes.
+
+Where the instructions of the installed kit give a form or a file of their own for a learned rule or a way to check a platform, those go first; the Lead still writes it.
+
+How each platform is checked:
+
+{{#each uiTasks.platforms}}
+{{#if kitWay}}
+- `{{name}}` is checked the kit's way: `{{kitWay}}`.
+{{else}}
+- `{{name}}`: the kit declares no way to check it. The project's way is in `docs/ux/platforms/{{name}}.md`; while that file holds none, the Lead has an agent that can run the product find one and try it, and writes it there. Until then a rule that needs `{{name}}` is `not checked`, with that reason.
+{{/if}}
+{{/each}}
 {{/if}}
 
 ## A failed step

@@ -3,6 +3,7 @@
 import { CAPABILITIES, CORE, FIELDS, LACKS, OWN_FIELDS, UX_RULES } from '../capabilities.mjs';
 import { PLAIN_NAME, at } from '../format.mjs';
 import { hasUnknownForm } from '../items.mjs';
+import { NAME } from '../../../../build/spec/fields.mjs';
 import { SETTING_FIELDS, isUnknownKind } from './settings.mjs';
 
 /** The fields of a description, the required ones and then the optional. */
@@ -62,8 +63,12 @@ export function knownPart(raw) {
     if (!isObject(value)) return value;
     if (hasUnknownForm(value.skill)) return leave(field);
     const names = OWN_FIELDS[`${UX_RULES}.parts`];
-    const each = Object.fromEntries(names.map((name) => [name, provedItem]));
-    return fields(value, field, OWN_FIELDS[UX_RULES], { parts: (parts, place) => fields(parts, place, names, each) });
+    const provedParts = (named) => Object.fromEntries(named.map((name) => [name, provedItem]));
+    return fields(value, field, OWN_FIELDS[UX_RULES], {
+      parts: (parts, place) => fields(parts, place, names, provedParts(names)),
+      platforms: (platforms, place) => (isObject(platforms) ? fields(platforms, place, Object.keys(platforms), provedParts(Object.keys(platforms).filter((name) => NAME.test(name)))) : platforms),
+      settings: plain(OWN_FIELDS[`${UX_RULES}.settings`]),
+    });
   }
 
   function capabilities(value, field) {

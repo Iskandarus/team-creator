@@ -8,6 +8,7 @@ import { otherWritten } from '../spec/kit/other-settings.mjs';
 import { withTiers } from '../spec/kit/role-tiers.mjs';
 import { notStandard, withSettings } from '../spec/settings.mjs';
 import { kitOf } from './kit/value.mjs';
+import { uxAnswers } from './ux/settings.mjs';
 
 /** The number a configuration is checked with while its board does not exist yet; the setup writes the real one. */
 export const BOARD_TO_COME = 1;
@@ -61,7 +62,14 @@ function refusal(message, { own }) {
   return `${SPEC}: ${message.startsWith(prefix) ? message.slice(prefix.length) : message}`;
 }
 
-/** The configuration of the default kit's loader for `spec`, as written and as that loader reads the owner's choice, which is checked before the cloud is switched on; it names nothing the `kit` lacks but what the loader requires. The answers on the settings only the kit's own description names, and the tier of a role in place of the model `modelFor` gives it on a kit that reads one, are written and never shown to the pinned loader, which does not know them. */
+/** The fields of this configuration the `kit` takes the UX answers of `spec` in, each with its answer; one the spec does not give is left out. */
+function uxWritten({ ux }, { own, uxValues }) {
+  if (!own.config) return {};
+  const answers = uxAnswers(ux);
+  return Object.fromEntries(uxValues.filter(({ answer }) => answers[answer] !== undefined).map(({ key, answer }) => [key, answers[answer]]));
+}
+
+/** The configuration of the default kit's loader for `spec`, as written and as that loader reads the owner's choice, which is checked before the cloud is switched on; it names nothing the `kit` lacks but what the loader requires. The answers on the settings only the kit's own description names, the UX answers in the fields it names, and the tier of a role in place of the model `modelFor` gives it on a kit that reads one, are written and never shown to the pinned loader, which does not know them. */
 export function configOf(spec, kit = kitOf(shippedProfile()), { modelFor = ({ model }) => model } = {}) {
   const inTeam = kit.has.testers ? spec.testers : [];
   const raw = {
@@ -97,7 +105,7 @@ export function configOf(spec, kit = kitOf(shippedProfile()), { modelFor = ({ mo
   try {
     const config = validConfig(answered.project.number === undefined ? withBoard(answered, BOARD_TO_COME) : answered);
     const written = asWritten(withSettings(based, notStandard(spec.settings, spec.kit, spec.ownValues)), spec);
-    return { raw: withSettings(kit.readsTier ? withTiers(written, spec.roles) : written, otherWritten(spec)), config };
+    return { raw: withSettings(kit.readsTier ? withTiers(written, spec.roles) : written, { ...otherWritten(spec), ...uxWritten(spec, kit) }), config };
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     throw new SpecError(refusal(error.message, kit));

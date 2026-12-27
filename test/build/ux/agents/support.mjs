@@ -36,6 +36,7 @@ const LANTERN = {
   'skills/lantern/tasks.md': '- [ ] one\n',
   'skills/screen-care/SKILL.md': '---\nname: screen-care\n---\n\nHow a screen treats the one who uses it.\n',
   ...Object.fromEntries(Object.entries(RULE_FILES).map(([part, path]) => [path, `# The rules for ${part}\n`])),
+  'skills/screen-care/platforms/web.md': '# How a page is checked\n',
 };
 
 const EMBER = { 'embers/glow.sh': '#!/bin/sh\n# starts the fire\n', 'embers/watch.sh': '#!/bin/sh\n# shows a build to a tester\n', 'embers/list.md': '- [ ] one\n' };

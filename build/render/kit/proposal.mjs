@@ -4,6 +4,8 @@ import { LACKS } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
 import { isOwnersKit } from '../../../setup/kit-check/profile/shipped.mjs';
 import { codes, spoken } from '../context.mjs';
+import { UX_PLATFORMS, UX_PROFILE, UX_RULES_FILE } from '../ux/files.mjs';
+import { undeclared } from '../ux/tasks.mjs';
 import { IN_REPOSITORY } from './named.mjs';
 import { askedLine } from '../permissions/left-out.mjs';
 import { configFileOf } from './config/file.mjs';
@@ -62,15 +64,33 @@ export function kitLines(kit, testers, build, inEdit = false) {
   ];
 }
 
-/** The line that tells the owner of a project with a UI, as `spec` says, that the kit brings no UX rules the team can read. */
-export const uxRulesLines = (spec, { uxRules }) => (spec?.ui === true && uxRules === null ? ['- The kit declares no UX rules of its own: the UX report goes by the 3 main scenarios of `docs/ux/profile.md` on each platform.'] : []);
+const NO_RULES = '- The kit declares no UX rules of its own: the UX report goes by the 3 main scenarios of `docs/ux/profile.md` on each platform.';
 
-/** The files of a new team for `targets`, as one phrase, without the kit's own configuration when the project keeps its file as `kept` names it; `ux` is the path of the UX profile the team gets, if any. */
-export const writtenFiles = ({ own, inIssues, roadmapServer, configFile }, targets, kept = [], ux = null) => spoken([
+const noWay = (platforms) => `- The kit declares no way to check ${spoken(codes(platforms))}: the team finds a way and keeps it in \`${UX_PLATFORMS}\`.`;
+
+/** The lines that tell the owner of a project with a UI, as `spec` says, that the kit brings no UX rules the team can read and which platforms it declares no way to check. */
+export function uxRulesLines(spec, kit) {
+  if (spec?.ui !== true) return [];
+  const platforms = undeclared([...new Set(spec.ux.platforms)], kit);
+  return [...(kit.uxRules === null ? [NO_RULES] : []), ...(platforms.length === 0 ? [] : [noWay(platforms)])];
+}
+
+/** The files of docs/ux/ among the paths `written`, each as a phrase. */
+function uxPhrases(written) {
+  const pages = written.some((path) => path.startsWith(UX_PLATFORMS));
+  return [
+    ...(written.includes(UX_PROFILE) ? [`the UX profile \`${UX_PROFILE}\``] : []),
+    ...(written.includes(UX_RULES_FILE) ? [`the page for learned UX rules \`${UX_RULES_FILE}\``] : []),
+    ...(pages ? [`the pages on checking a platform in \`${UX_PLATFORMS}\``] : []),
+  ];
+}
+
+/** The files of a new team for `targets`, as one phrase, without the kit's own configuration when the project keeps its file as `kept` names it; `written` holds the paths the build wrote. */
+export const writtenFiles = ({ own, inIssues, roadmapServer, configFile }, targets, { kept = [], written = [] } = {}) => spoken([
   ...targets.flatMap(({ phrases }) => phrases),
   own.ask ? 'the workflow docs of `docs/workflow/` and `docs/ops/`' : 'the workflow docs of `docs/workflow/`',
   inIssues ? 'the issue and pull request templates' : 'the pull request template',
-  ...(ux === null ? [] : [`the UX profile \`${ux}\``]),
+  ...uxPhrases(written),
   ...(own.config ? ['the configuration of the autopilot kit'] : []),
   ...(roadmapServer ? ['the roadmap server of `.mcp.json`'] : []),
   ...(configFile === null || kept.includes(configFile.path) ? [] : [`the kit's own configuration \`${configFile.path}\``]),

@@ -4,10 +4,10 @@ import { CONFIG_FILE } from '../../../../.kit/kit/scripts/autopilot/config/load.
 import { LOCK_FILE, TEAM_RECORD } from '../../../../.kit/kit/scripts/autopilot/kit/project.mjs';
 
 /** The folders whose files are the team's, as a state folder of a kit may not hide them. */
-export const TEAM_FOLDERS = ['.claude/agents/', '.github/', '.github/issue_template/', 'docs/workflow/', 'docs/workflow/autopilot/', 'docs/ops/', 'docs/cases/'];
+export const TEAM_FOLDERS = ['.claude/agents/', '.github/', '.github/issue_template/', 'docs/workflow/', 'docs/workflow/autopilot/', 'docs/ops/', 'docs/cases/', 'docs/ux/platforms/'];
 
 /** The team's files in a folder that is otherwise the project's own. */
-export const TEAM_FILES = ['docs/ux/profile.md'];
+export const TEAM_FILES = ['docs/ux/profile.md', 'docs/ux/rules.md'];
 
 /** `path` as Windows takes it: each part without its trailing dots and spaces, folded past what any file system folds for case and Unicode form. */
 export const folded = (path) => path.normalize('NFC').split('/').map((part) => part.replace(/[. ]+$/, '')).join('/').toUpperCase().toLowerCase().normalize('NFC');
@@ -24,7 +24,7 @@ export const plainParts = (path) => !path.split('/').some((part) => ANOTHER_NAME
 const TEAM = { files: ['claude.md', CONFIG_FILE.toLowerCase()], folders: ['.claude/agents/'], kept: ['.claude', '.claude/agents'] };
 const LOCAL = { files: ['.claude/settings.local.json', 'claude.local.md'], folders: [] };
 const SHARED = { files: ['.claude/claude.md', '.mcp.json'], folders: ['.claude/rules/'] };
-const BUILT = { files: ['.claude/settings.json', '.gitignore', LOCK_FILE, TEAM_RECORD, ...TEAM_FILES], folders: ['.github/', 'docs/workflow/', 'docs/ops/', 'docs/cases/'] };
+const BUILT = { files: ['.claude/settings.json', '.gitignore', LOCK_FILE, TEAM_RECORD, ...TEAM_FILES], folders: ['.github/', 'docs/workflow/', 'docs/ops/', 'docs/cases/', 'docs/ux/platforms/'] };
 
 const atOrUnder = (low, file) => low === file || low.startsWith(`${file}/`);
 

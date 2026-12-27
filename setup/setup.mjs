@@ -7,10 +7,12 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG_FILE } from '../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LOCK_FILE, TEAM_RECORD } from '../.kit/kit/scripts/autopilot/kit/project.mjs';
-import { SPEC_COPY } from '../build/build.mjs';
+import { BUILD_RESULT, SPEC_COPY } from '../build/build.mjs';
 import { git, gitCommonDir, repositoryRoot, trackedFiles } from '../build/git.mjs';
 import { BOARD_TO_COME, withBoard } from '../build/render/config.mjs';
+import { uxFields } from '../build/render/ux/settings.mjs';
 import { SpecError } from '../build/spec/fields.mjs';
+import { builtProfile } from '../build/spec/kit/kit.mjs';
 import { withoutFields } from '../build/spec/kit/other-settings.mjs';
 import { withoutKnownTiers } from '../build/spec/kit/role-tiers.mjs';
 import { validSpec } from '../build/spec/validate.mjs';
@@ -74,6 +76,12 @@ function teamOf(root, base, common, state) {
   const config = readJson(join(root, CONFIG_FILE));
   if (config === null) throw new SetupError(`${CONFIG_FILE} on ${base} is not valid JSON.`);
   return { spec, steps, raw: config, kitBoard: null };
+}
+
+/** `raw`, the configuration on main, as the creator's pinned loader reads it: without the fields only the kit of `spec` knows, by the description the build in `common` read it by. */
+function asPinnedReads(raw, spec, common) {
+  const fields = [...Object.keys(spec.otherSettings), ...uxFields(builtProfile(readJson(join(common, SPEC_COPY)), readJson(join(common, BUILD_RESULT))))];
+  return withoutKnownTiers(withoutFields(raw, fields));
 }
 
 /** The kit to install: the spec's `kit`, which a differing `from` or `ref` contradicts, else `from` (by default the owner's kit) at `ref`. */
@@ -174,7 +182,7 @@ export async function setUp(root, { base = 'main', source: from, ref: givenRef, 
   const quiet = quietGit();
   try {
     restore = waitOutRateLimits({ say, sleep });
-    const { board, guide } = boardOf(steps, { root, raw: raw === null ? null : withoutKnownTiers(withoutFields(raw, Object.keys(spec.otherSettings))), spec, kitBoard, record, say, sleep });
+    const { board, guide } = boardOf(steps, { root, raw: raw === null ? null : asPinnedReads(raw, spec, common), spec, kitBoard, record, say, sleep });
     const registration = spec.owner.channel === 'bot' && steps.asks ? registrationBlock(spec, board?.number) : [];
     const { remove, ...installed } = kit;
     const shared = kit.files === undefined ? [] : sharedCopied(kit.files, trackedFiles(root));

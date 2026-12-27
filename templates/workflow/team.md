@@ -63,6 +63,22 @@ Before the first task the main chat adds the line `.scratch/` to the file that `
 
 Findings go back to the author on the same branch, and the change goes through the Lead review again. A reopened task is taken before any new one.
 
+{{#if uiTasks}}
+## UI tasks
+
+A UI task changes what people see or do on a screen.{{#if uiTasks.foldersLine}} Any change under {{uiTasks.foldersLine}} counts as one.{{/if}} Before one {{uiTasks.agentsLine}} read `docs/ux/profile.md`{{#if uiTasks.skill}} and their part of the UX rules of `{{uiTasks.skill}}`{{/if}}.
+
+{{#if uiTasks.byReviewer}}
+With no tester in the team `reviewer` writes the UX report of a UI task from the code, whatever the size of the change. It goes by {{uiTasks.reportedOn}}.
+{{else}}
+A UI task goes to the testers also when no case of it needs a device: the UX report is written by {{testersLine}}. It goes by {{uiTasks.reportedOn}}.
+{{/if}}
+
+The UX report has one line per rule: `pass`, `fail` or `not checked` with the reason.
+
+A UI task is not done while a rule is at `fail`; `not checked` with a reason does not hold it back.
+{{/if}}
+
 ## A failed step
 
 An agent that cannot finish a step hands back one `Failure` block with a category the Lead acts on; the keys, the categories and the reasoning are in [failure-block.md](autopilot/failure-block.md).

@@ -1,5 +1,6 @@
 // The target Claude Code: the agents, the settings and the rules of a team as Claude Code reads them, with the commits and the words of a proposal for them.
 
+import { skillName } from '../../../setup/kit-check/profile/ux/rules.mjs';
 import { regressionBullet } from '../../spec/regression.mjs';
 import { settingsOf } from '../settings.mjs';
 import { renderFile } from '../template.mjs';
@@ -22,6 +23,14 @@ const STRINGS_RULE = /no interface string/i;
 
 const agentPath = (name) => `${AGENTS}${name}.md`;
 
+/** What the agent `name` is told of a UI task, null for one that takes no part; `loads` is the skill Claude Code gives it at its start, null when the file of the rules lies where Claude Code loads no skill from. */
+function uiTaskOf({ uiTasks }, name) {
+  const task = uiTasks?.agents.get(name);
+  if (task === undefined) return null;
+  const loads = task.skill === null ? undefined : skillName(task.skill);
+  return { ...task, loads: loads !== undefined && task.skill === `.claude/skills/${loads}/SKILL.md` ? loads : null };
+}
+
 const sectionIn = (text, heading) => {
   const start = text.indexOf(`\n## ${heading}\n`);
   if (start === -1) return '';
@@ -38,10 +47,14 @@ function languageAside({ rules, regression, kit }, claude) {
   return `${[`# ${title}`, intro, sectionIn(claude, 'Language'), ...strings, ...kitFiles, ...regressionRule].join('\n\n')}\n`;
 }
 
+const agentFile = (template, model, name, own = {}) => [agentPath(name), renderFile(`agents/${template}.md`, { ...model, ...own, uiTask: uiTaskOf(model, name) })];
+
+const memberFile = (template, model, member) => agentFile(template, model, member.name, { member: { ...member, model: modelFor(member) } });
+
 const agentsOf = (model) => new Map([
-  ...model.roles.map((role) => [agentPath(role.name), renderFile('agents/author.md', { ...model, member: { ...role, model: modelFor(role) } })]),
-  ...EVERY_TEAM.map((name) => [agentPath(name), renderFile(`agents/${name}.md`, model)]),
-  ...model.testers.map((tester) => [agentPath(tester.name), renderFile('agents/tester.md', { ...model, member: { ...tester, model: modelFor(tester) } })]),
+  ...model.roles.map((role) => memberFile('author', model, role)),
+  ...EVERY_TEAM.map((name) => agentFile(name, model, name)),
+  ...model.testers.map((tester) => memberFile('tester', model, tester)),
   [SETTINGS, `${JSON.stringify(settingsOf(model.config, model.kit), null, 2)}\n`],
 ]);
 

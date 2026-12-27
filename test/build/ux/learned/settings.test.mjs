@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { sectionText, shown } from '../../../edit/support.mjs';
+import { EDIT_BRANCH, sectionText, shown } from '../../../edit/support.mjs';
 import { readItem } from '../../../../setup/kit-check/profile/items.mjs';
 import { asInstalled } from '../../../../setup/kit-check/settings/held.mjs';
-import { mergeBranch } from '../../../setup/kit-version/support.mjs';
+import { mergeBranch, teamOn } from '../../../setup/kit-version/support.mjs';
 import { namedSetup } from '../../../setup/named-kit/support.mjs';
 import { projectHolding } from '../../../setup/role-tier/support.mjs';
 import { runSetup } from '../../../setup/support.mjs';
 import { buildOn, commitFiles, proposeOn } from '../../described-kit/support.mjs';
 import { buildAt, proposeAt } from '../../kit-version/support.mjs';
 import { BRANCH, UI, rendered } from '../agents/support.mjs';
+import { UX } from '../support.mjs';
 import { LOADER_SETTINGS, NEEDED, lanternSet, loaderKit, passed } from './support.mjs';
 
 after(removeTempFolders);
@@ -85,6 +86,17 @@ test("TC-ux-learned-rules-05 the project's own autopilot.config.json stays, and 
 
   assert.equal(shown(repo, BRANCH, CONFIG).toString('utf8'), own);
   assert.deepEqual(linesUnder(pulls[0].body, NEEDED), ['- `ux.folders`: `["web/"]`', '- `ux.profile`: `"docs/ux/profile.md"`', '- `ux.rules`: `"docs/ux/rules.md"`']);
+});
+
+test("the form check of an edit's proposal runs without the fields the creator's pinned loader does not know, and is clean", () => {
+  const { repo } = teamOn(kit(), UI());
+  const spec = UI();
+
+  passed(buildAt(repo, { ...spec, ux: { ...spec.ux, scenarios: [UX.scenarios[0], UX.scenarios[1], 'The organiser invites a member'] } }, kit().url));
+  const proposed = passed(proposeAt(repo, kit().url));
+
+  assert.equal(JSON.parse(proposed.stdout.split('\n')[0]).form, 'clean');
+  assert.deepEqual(uxAt(repo, EDIT_BRANCH), ANSWERS);
 });
 
 const LOADER_FILE = 'scripts/autopilot/config/load.mjs';

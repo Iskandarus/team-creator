@@ -17,9 +17,11 @@ So when the configuration on disk parses and names no number, the check runs wit
 
 ## A setting only the kit describes
 
-A configuration may hold the answer on a setting that only the kit's own description lists, such as `pace`, which the pinned loader does not know and refuses with exit code 2. The proposal gives the check the fields its spec holds under `otherSettings`, and the stand-in is then the configuration without them, a part they leave empty taken out too, written again as two-space JSON, with the stand-in board added as above when it names none. A configuration that holds none of those fields keeps the stand-in above.
+A configuration may hold the answer on a setting that only the kit's own description lists, such as `pace`, which the pinned loader does not know and refuses with exit code 2. The proposal gives the check the fields its spec holds under `otherSettings`, and the stand-in is then the configuration without them, a part they leave empty taken out too, written again as two-space JSON, with the stand-in board added as above when it names none. A configuration that holds none of these fields keeps the stand-in above.
 
-Known limit: the check's own scan of the file then reads the stand-in too, so it does not see the values of those fields; each is one of the kit's choices or a number, and the kit's own check reads them once it is installed.
+The tier of a role is taken out the same way, `roles.<name>.tier` of every role the file on the branch holds, for a team whose kit reads one ([the field](../../references/setup/kit-description.md#the-tier-of-a-role)). On any other kit it stays, so a tier written there by hand still shows as a check that did not run.
+
+Known limit: the check's own scan of the file then reads the stand-in too, so it does not see the values of those fields; each is one of the kit's choices, a number or a tier, and the kit's own check reads them once it is installed.
 
 A configuration that names a board and none of those fields, one that is not JSON, and a missing one go to the check as they are.
 

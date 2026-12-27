@@ -6,7 +6,7 @@ import { headBytes } from '../../../build/git.mjs';
 import { kitOf } from '../../../build/render/kit/value.mjs';
 import { holdsInside } from '../check.mjs';
 import { readPinned } from '../pin.mjs';
-import { kitPath, projectPath } from '../profile/project/into.mjs';
+import { atProjectPaths, kitPath, projectPath } from '../profile/project/into.mjs';
 import { isPinnedKit, shippedProfile } from '../profile/shipped.mjs';
 import { CLOUD_PATHS } from './clouds.mjs';
 import { KIT_SETTINGS, SETTING_FILES, SETTING_NAMES } from './table.mjs';
@@ -82,6 +82,14 @@ function heldOnHead(root, item) {
   if (item.kind === 'folder') return true;
   const bytes = headBytes(root, item.path);
   return bytes !== null && (item.name === undefined || holdsInside({ bytes }, item));
+}
+
+/** `profile` without the item that shows its kit reads the tier of a role when the kit installed in the project at `root`, read from the commit HEAD, does not hold it. */
+export function asInstalled(profile, root) {
+  const { roleTier } = atProjectPaths(profile).capabilities.config;
+  if (roleTier === undefined || describedNotInstalled([{ field: 'roleTier', held: [roleTier] }], root).length === 0) return profile;
+  const { roleTier: dropped, ...config } = profile.capabilities.config;
+  return { ...profile, capabilities: { ...profile.capabilities, config } };
 }
 
 /** The fields of the `described` settings of a kit's own description whose items the kit installed in the project at `root` does not hold, read from the commit HEAD; none when HEAD holds no lock of a kit. */

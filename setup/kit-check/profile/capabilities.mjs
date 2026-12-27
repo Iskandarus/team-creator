@@ -16,13 +16,13 @@ export const FIELDS = {
 };
 
 /** The optional fields one capability has beside those of every capability. */
-export const OWN_FIELDS = { config: ['file'], tasks: ['entry'] };
+export const OWN_FIELDS = { config: ['file', 'roleTier'], tasks: ['entry'] };
 
 /** The word a profile gives for a capability its kit has not. */
 export const LACKS = 'lacks';
 
-/** The items that prove `capability`, one `validProfile` read: its files, then those of its commands; none for a lacked one. */
-export const itemsOf = (capability) => (capability === LACKS ? [] : [...capability.files, ...capability.commands.map(({ held }) => held)]);
+/** The items that prove `capability`, one `validProfile` read: its files, those of its commands, then the one that shows its loader reads the tier of a role; none for a lacked one. */
+export const itemsOf = (capability) => (capability === LACKS ? [] : [...capability.files, ...capability.commands.map(({ held }) => held), ...(capability.roleTier === undefined ? [] : [capability.roleTier])]);
 
 /** Whether `word`, a kit's word for a task, makes its tasks GitHub issues. */
 export const isIssue = (word) => /^issue$/i.test(word);

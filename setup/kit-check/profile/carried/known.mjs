@@ -29,7 +29,8 @@ export function knownPart(raw) {
     if (!isObject(value)) return value;
     const known = names.flat();
     Object.keys(value).filter((key) => !known.includes(key)).forEach((key) => leave(at(field, PLAIN_NAME.test(key) ? key : UNNAMED)));
-    return Object.fromEntries(known.filter((key) => Object.hasOwn(value, key)).map((key) => [key, each[key] ? each[key](value[key], at(field, key)) : value[key]]));
+    const read = known.filter((key) => Object.hasOwn(value, key)).map((key) => [key, each[key] ? each[key](value[key], at(field, key)) : value[key]]);
+    return Object.fromEntries(read.filter(([, part]) => part !== LEFT_OUT));
   }
 
   const entries = (each) => (value, field) => {
@@ -41,7 +42,9 @@ export function knownPart(raw) {
 
   const plain = (names) => (value, field) => fields(value, field, names);
 
-  const items = entries((value, field) => (hasUnknownForm(value) ? leave(field) : value));
+  const provedItem = (value, field) => (hasUnknownForm(value) ? leave(field) : value);
+
+  const items = entries(provedItem);
 
   const proved = (names) => entries((value, field) => (isObject(value) && hasUnknownForm(value.held) ? leave(field) : fields(value, field, names)));
 
@@ -50,7 +53,7 @@ export function knownPart(raw) {
   function capability(value, field, key) {
     if (!isObject(value)) return value;
     const before = leftOut.size;
-    const read = fields(value, field, [...FIELDS.capability, OWN_FIELDS[key] ?? []], { commands: proved(FIELDS.command), files: items, file: configFile });
+    const read = fields(value, field, [...FIELDS.capability, OWN_FIELDS[key] ?? []], { commands: proved(FIELDS.command), files: items, file: configFile, roleTier: provedItem });
     const emptied = leftOut.size > before && holdsEntry(value) && !holdsEntry(read);
     return emptied && !CORE.includes(key) ? LACKS : read;
   }

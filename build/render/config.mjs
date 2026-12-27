@@ -5,6 +5,7 @@ import { shippedProfile } from '../../setup/kit-check/profile/shipped.mjs';
 import { SPEC, SpecError } from '../spec/fields.mjs';
 import { asWritten, withCloud } from '../spec/heavy-runs.mjs';
 import { otherWritten } from '../spec/kit/other-settings.mjs';
+import { withTiers } from '../spec/kit/role-tiers.mjs';
 import { notStandard, withSettings } from '../spec/settings.mjs';
 import { kitOf } from './kit/value.mjs';
 
@@ -60,7 +61,7 @@ function refusal(message, { own }) {
   return `${SPEC}: ${message.startsWith(prefix) ? message.slice(prefix.length) : message}`;
 }
 
-/** The configuration of the default kit's loader for `spec`, as written and as that loader reads the owner's choice, which is checked before the cloud is switched on; it names nothing the `kit` lacks but what the loader requires. The answers on the settings only the kit's own description names are written beside and never shown to the pinned loader, which does not know them. */
+/** The configuration of the default kit's loader for `spec`, as written and as that loader reads the owner's choice, which is checked before the cloud is switched on; it names nothing the `kit` lacks but what the loader requires. The answers on the settings only the kit's own description names, and the tier of a role in place of the model `modelFor` gives it on a kit that reads one, are written and never shown to the pinned loader, which does not know them. */
 export function configOf(spec, kit = kitOf(shippedProfile()), { modelFor = ({ model }) => model } = {}) {
   const inTeam = kit.has.testers ? spec.testers : [];
   const raw = {
@@ -96,7 +97,7 @@ export function configOf(spec, kit = kitOf(shippedProfile()), { modelFor = ({ mo
   try {
     const config = validConfig(answered.project.number === undefined ? withBoard(answered, BOARD_TO_COME) : answered);
     const written = asWritten(withSettings(based, notStandard(spec.settings, spec.kit, spec.ownValues)), spec);
-    return { raw: withSettings(written, otherWritten(spec)), config };
+    return { raw: withSettings(kit.readsTier ? withTiers(written, spec.roles) : written, otherWritten(spec)), config };
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     throw new SpecError(refusal(error.message, kit));

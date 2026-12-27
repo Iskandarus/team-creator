@@ -144,7 +144,8 @@ function capability(value, key) {
   const files = list(value.files, `${field}.files`, item);
   if (commands.length + files.length === 0) refuse(field, 'must name a command or a file');
   if (key === 'start' && commands.length === 0) refuse(`${field}.commands`, 'is missing');
-  const read = { commands, files, words: words(value.words, `${field}.words`) };
+  const roleTier = Object.hasOwn(value, 'roleTier') ? { roleTier: item(value.roleTier, `${field}.roleTier`) } : {};
+  const read = { commands, files, words: words(value.words, `${field}.words`), ...roleTier };
   if (Object.hasOwn(value, 'entry')) return { ...read, entry: entry(value.entry, read) };
   if (!Object.hasOwn(value, 'file')) return read;
   return { ...read, file: configFile(value.file, [...files, ...commands.map(({ held }) => held)], { refuse, object }) };

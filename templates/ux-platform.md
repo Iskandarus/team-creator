@@ -1,6 +1,6 @@
 # Checking a UX rule on `{{platform}}`
 
-How this project checks a UX rule on `{{platform}}`, for whoever writes the UX report. The kit declares no way to do it. It is the project's file: an edit of the team keeps your text.
+How this project checks a UX rule on `{{platform}}`, for whoever writes the UX report. The kit declares no way to do it. It is the project's file: an edit of the team keeps your text. Where the instructions of the installed kit give a file of their own for it, the way goes there, and the Lead replaces the line below with a pointer to that file.
 
 No way to check `{{platform}}` is written down yet: a rule that needs it is `not checked`, with that reason.
 

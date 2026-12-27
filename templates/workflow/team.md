@@ -82,7 +82,7 @@ A learned UX rule lives in `docs/ux/rules.md`, in the form that file gives. Whoe
 
 When a rule would hold in any project, the Lead also asks the owner whether to propose it to the kit, `{{kitSource}}`, and proposes nothing before a yes.
 
-Where the instructions of the installed kit give a form, a writer or a file of their own for a learned rule or a way to check a platform, those go first.
+Where the instructions of the installed kit give a form or a file of their own for a learned rule or a way to check a platform, those go first; the Lead still writes it.
 
 How each platform is checked:
 

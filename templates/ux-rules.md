@@ -2,7 +2,7 @@
 
 The UX rules this project found out itself, for every agent that designs, builds or checks a screen. It is the project's file: an edit of the team keeps your text.
 
-Only the Lead writes a rule here, on the branch of the task that found it. Everyone else puts it in the report, in the form below. Where the instructions of the installed kit give a form, a writer or a file of their own for a learned rule or a way to check a platform, those go first.
+Only the Lead writes a rule here, on the branch of the task that found it. Everyone else puts it in the report, in the form below. Where the instructions of the installed kit give a form or a file of their own for a learned rule or a way to check a platform, those go first; the Lead still writes it.
 
 ## The form of a rule
 

@@ -1,6 +1,6 @@
 // What a kit that is not the default one has under names of its own, as the templates write it: its commands and files, and the words it has for a task, its end and its states.
 
-import { LACKS, isIssue } from '../../../setup/kit-check/profile/capabilities.mjs';
+import { LACKS, hadOf, isIssue } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { shippedProfile } from '../../../setup/kit-check/profile/shipped.mjs';
 import { spoken } from '../context.mjs';
 
@@ -11,8 +11,7 @@ export const IN_REPOSITORY = " in the kit's repository";
 
 const entriesOf = ({ commands, files }) => [...commands.map(({ run, held }) => ({ text: run, item: held.item })), ...files.map(({ path, item }) => ({ text: path, item, isFile: true }))];
 
-const held = Object.values(shippedProfile().capabilities).filter((capability) => capability !== LACKS);
-const DEFAULT_ITEMS = new Set(held.flatMap(entriesOf).map(({ item }) => item));
+const DEFAULT_ITEMS = new Set(hadOf(shippedProfile().capabilities).flatMap(entriesOf).map(({ item }) => item));
 
 const SUBJECTS = {
   start: 'starting a run',

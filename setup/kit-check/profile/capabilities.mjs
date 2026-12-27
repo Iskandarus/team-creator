@@ -24,6 +24,9 @@ export const OWN_FIELDS = { config: ['file', 'roleTier'], tasks: ['entry'], [UX_
 /** The word a profile gives for a capability its kit has not. */
 export const LACKS = 'lacks';
 
+/** The capabilities `validProfile` read that the kit has, those with commands and files alone, so without the UX rules. */
+export const hadOf = (capabilities) => CAPABILITIES.map((key) => capabilities[key]).filter((capability) => capability !== LACKS);
+
 /** The items that prove `capability`, one `validProfile` read: its files, those of its commands, then the one that shows its loader reads the tier of a role; none for a lacked one. */
 export const itemsOf = (capability) => (capability === LACKS ? [] : [...capability.files, ...capability.commands.map(({ held }) => held), ...(capability.roleTier === undefined ? [] : [capability.roleTier])]);
 

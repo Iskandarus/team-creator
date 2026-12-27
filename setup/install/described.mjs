@@ -4,7 +4,7 @@ import { inspectProfile } from '../kit-check/describe.mjs';
 import { describedStop } from '../kit-check/named.mjs';
 import { checkTag } from '../kit-tag.mjs';
 import { SetupError } from '../state.mjs';
-import { LACKS } from '../kit-check/profile/capabilities.mjs';
+import { hadOf } from '../kit-check/profile/capabilities.mjs';
 import { copiedFiles, filesAt } from './copy.mjs';
 
 /** The commit the static check of `profile` read with the files of the kit there; a kit that is not as its profile describes it stops with the build's line. */
@@ -29,7 +29,7 @@ function copiedKit(kit, recorded) {
 }
 
 /** The files of the project the commands of `profile` run by their path: the first word of each run that names a path, `./` dropped. */
-const ranFiles = ({ capabilities, beyond }) => [...Object.values(capabilities).filter((capability) => capability !== LACKS).flatMap(({ commands }) => commands), ...beyond]
+const ranFiles = ({ capabilities, beyond }) => [...hadOf(capabilities).flatMap(({ commands }) => commands), ...beyond]
   .map(({ run }) => run.trim().split(/\s+/)[0].replace(/^["']|["']$/g, ''))
   .filter((word) => word.includes('/'))
   .map((word) => word.replace(/^(\.\/)+/, ''));

@@ -1,6 +1,6 @@
 # The settings of a built team
 
-`.claude/settings.json` of a team holds what its agents run without asking (`permissions.allow`) and what they may never type in Bash or merge through a GitHub MCP server (`permissions.deny`). `build/render/settings.mjs` writes it; the deny list is `build/render/permissions/denied.mjs`, and the entry of a check comes from `build/render/permissions/check-entry.mjs` with the names in `programs.mjs`. What the commands of another kit may add is in [the page of the team on a kit](../../references/setup/team-on-kit.md#what-the-settings-may-allow), which is stricter and shares nothing with the rule here.
+`.claude/settings.json` of a team holds what its agents run without asking (`permissions.allow`) and what they may never type in Bash, merge through a GitHub MCP server or read (`permissions.deny`). `build/render/settings.mjs` writes it; the deny list is `build/render/permissions/denied.mjs`, the rules on [the files with secrets](#the-files-with-secrets) after it come from `build/render/permissions/secret-files.mjs`, and the entry of a check comes from `build/render/permissions/check-entry.mjs` with the names in `programs.mjs`. What the commands of another kit may add is in [the page of the team on a kit](../../references/setup/team-on-kit.md#what-the-settings-may-allow), which is stricter and shares nothing with the rule here.
 
 ## How a rule matches
 
@@ -23,7 +23,7 @@ From the same page and [the tools reference](https://code.claude.com/docs/en/too
 
 ## What the deny list stops
 
-The list is the same for every kit and every project. It stops `git reset --hard`, `git clean`, `git stash`, `git branch -D` and `rm -rf` only as they are written here, and these in the spellings an agent types:
+The list is the same for every kit and every project; only the rules on the files with secrets, which follow it, hang on the spec. It stops `git reset --hard`, `git clean`, `git stash`, `git branch -D` and `rm -rf` only as they are written here, and these in the spellings an agent types:
 
 - a force push: `--force`, `-f` and `-uf` anywhere on the line, a `+` before the ref, `--mirror`;
 - a push to `main`: by its name, as `<ref>:main`, as `refs/heads/main`, and with `--all` or `--branches`, which push `main` too;
@@ -42,6 +42,23 @@ Side effects that are accepted:
 - A branch whose name ends in `heads/main` cannot be pushed.
 - A `gh pr` command with an option before its own word and " merge" later in its text is denied, such as `gh pr -R <owner>/<repo> view 5 --json mergeable` or a `gh pr -R <owner>/<repo> create` whose title holds " merge"; with the option at the end both are free.
 - A review reply through `gh api .../pulls/5/comments/<id>/replies` whose text holds `/merge`, such as the path `src/merge.mjs` or `docs/merge/rules.md`, is denied.
+
+## The files with secrets
+
+Each path of `secretFiles` adds two rules at the end of `permissions.deny`: `Read(/<path>)` for the main folder and, on a kit with worktrees, `Read(//**/<last segment of worktrees.folder>/*/<path>)` for every copy of the project under the worktree folder, the QA folders the default kit puts there among them. From [the documentation of the permissions](https://code.claude.com/docs/en/permissions#read-and-edit) and a trial of 2026-12-27:
+
+- A `Read` rule holds for the file tools of Claude Code and for the file commands it recognizes in Bash, such as `cat`. It holds for no other program: a script, a build or a search of a whole folder still reads the file, and so does a tool of an MCP server.
+- The path is a pattern as `.gitignore` has them. `/` at the start is the root of the project and `//` that of the file system, so a rule on `.env` leaves `app/.env` alone.
+- An entry of `secretFiles` is a path and not a pattern, so `*`, `?`, `[`, `]` and the spaces at its end get a backslash; a folder, written with `/` at its end, becomes `<folder>/**`.
+- The trial read dummy files on Windows, one `Read` each. Refused were `.env` and `config/[local] (2024)/key.env` in the main folder and in a worktree beside it, `config/local.env`, and `config/LOCAL.ENV` by the rule on `config/local.env`: the case of letters does not matter there. Read were `app/.env` in both places and `config/l (2024)/key.env`. `*` and `?` cannot stand in a file name on Windows and were not tried.
+
+What the settings do not refuse stands in the section `Files with secrets` of every agent file, which names the paths and says never to open them by any way. The rules stop the agent and not the build: `worktrees.copy` may name the same files, and the step that copies them runs as before.
+
+Known limit: an entry `.` and one with a line break get no rule, though the description of a new team names them with the rest; only the agent files hold them.
+
+Known limit: a `worktrees.folder` that ends in `..` names no folder a rule could look for, so its team has the rules of the main folder only.
+
+Known limit: with the sandbox of Claude Code turned on, these rules also limit the commands it runs, so the copy into a worktree and a build that needs the file may be refused.
 
 ## What a check of the project is allowed
 
@@ -87,12 +104,12 @@ The model says the rights of each agent as actions ([the targets of a team](targ
 
 | Right | With `Bash` or an `mcp__` tool | With neither | Why |
 | --- | --- | --- | --- |
-| `write` | `stated` | `stated` | The settings have no rule on paths; only the agent's file names its folders |
+| `write` | `stated` | `stated` | The settings have no rule on where an agent writes; only its file names its folders |
 | `change`, for an agent that changes nothing | `partly` | `enforced` | It has no Edit or Write, but a command or a tool of a server can write |
 | `run` | `partly` | `enforced` | One allow list serves the whole team, and the session's mode decides on any other command |
 | `merge`, `push-main`, `force-push` | `partly` | `enforced` | The deny list matches the typed text, with the gaps named above; the `pre-push` hook covers `main`, not a force push |
-| `read-secret` | `none` | `none` | No rule keeps the Read tool from a file of `secretFiles`, and the instructions only say never to print a secret |
+| `read-secret` | `partly` | `partly` | [The rules on the files with secrets](#the-files-with-secrets) stop the file tools and the file commands Claude Code recognizes, but no script, no search of a whole folder and no tool of a server |
 
-Claude Code has no right it must enforce, so no team is refused on it. The description of a new team names what is not enforced in the section `The rights the settings do not fully hold`, after `The checks the settings do not allow` or where that would stand. When the project keeps its own `.claude/settings.json` the lists of the creator are not in force, so the section says of the merges and the pushes that only the instructions hold them unless that file refuses them, and leaves out the line on commands.
+Claude Code has no right it must enforce, so no team is refused on it. The description of a new team names what is not enforced in the section `The rights the settings do not fully hold`, after `The checks the settings do not allow` or where that would stand. When the project keeps its own `.claude/settings.json` the lists of the creator are not in force, so the section says of the merges, the pushes and the files with secrets that only the instructions hold them unless that file refuses them, and leaves out the line on commands.
 
 Known limit: `enforced` is said of the agent's own tools. An author with Edit or Write and no `Bash` cannot merge or push itself, but can write a script or a hook another agent then runs.

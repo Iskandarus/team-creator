@@ -12,6 +12,11 @@ const RULES = 'CLAUDE.md';
 /** Where the team's language rules and its rule on kit files go when the project keeps its own `CLAUDE.md`. */
 export const LANGUAGE_ASIDE = '.claude/CLAUDE.md';
 
+const MODELS = { light: 'haiku', main: 'sonnet', strong: 'opus' };
+
+/** The model of Claude Code a role or a tester starts on: its own `model`, else the one of its tier. */
+const modelFor = ({ model, tier }) => model ?? MODELS[tier];
+
 const EVERY_TEAM = ['test-designer', 'reviewer', 'fixer'];
 const STRINGS_RULE = /no interface string/i;
 
@@ -34,9 +39,9 @@ function languageAside({ rules, regression, kit }, claude) {
 }
 
 const agentsOf = (model) => new Map([
-  ...model.roles.map((role) => [agentPath(role.name), renderFile('agents/author.md', { ...model, member: role })]),
+  ...model.roles.map((role) => [agentPath(role.name), renderFile('agents/author.md', { ...model, member: { ...role, model: modelFor(role) } })]),
   ...EVERY_TEAM.map((name) => [agentPath(name), renderFile(`agents/${name}.md`, model)]),
-  ...model.testers.map((tester) => [agentPath(tester.name), renderFile('agents/tester.md', { ...model, member: tester })]),
+  ...model.testers.map((tester) => [agentPath(tester.name), renderFile('agents/tester.md', { ...model, member: { ...tester, model: modelFor(tester) } })]),
   [SETTINGS, `${JSON.stringify(settingsOf(model.config, model.kit), null, 2)}\n`],
 ]);
 
@@ -53,6 +58,7 @@ function asideSentence(spec, kit) {
 
 export const claudeCode = {
   name: 'claude-code',
+  modelFor,
   files: (model) => ({ agents: agentsOf(model), rules: rulesOf(model) }),
   owns: (path) => (path.startsWith(AGENTS) && path.endsWith('.md')) || [SETTINGS, RULES, LANGUAGE_ASIDE].includes(path),
   newCommits: [

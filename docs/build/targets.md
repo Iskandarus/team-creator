@@ -2,13 +2,16 @@
 
 What a team is and how it is written for one client are two parts of the render, so a second client is a second target beside `claude-code`, not a change of the first.
 
-**The model** is what a team is. `modelOf` of `build/render/targets/model.mjs` works it out once from the spec and the kit: the project, the roles, the testers, the rules and the checks as `contextOf` of `build/render/context.mjs` gives them to the templates, the rights of every agent (`rights`), the kit's configuration as read (`config`) and as written (`rawConfig`), and whether the project keeps its own rules (`aside`). Every target is handed the same object, so a target only reads it. The tools and the models of a member still have the names Claude Code gives them.
+**The model** is what a team is. `modelOf` of `build/render/targets/model.mjs` works it out once from the spec and the kit: the project, the roles, the testers, the rules and the checks as `contextOf` of `build/render/context.mjs` gives them to the templates, the rights of every agent (`rights`), the kit's configuration as read (`config`) and as written (`rawConfig`), and whether the project keeps its own rules (`aside`). Every target is handed the same object, so a target only reads it. The tools of a member still have the names Claude Code gives them.
+
+**The strength of a member** is neutral: every role and tester has its kinds of work (`work`) and the tier it starts on (`tier`, `main` when the spec names no strength, with `tierGiven` for one the spec names). A member of an older spec has its `model` instead, a name of Claude Code nothing maps back, and no tier. `work` changes no file of a Claude Code team, and neither field gives an agent a tool or a right. What a tier is called at a provider only a target knows: `modelFor` of the first target that has one names the model, for the kit's configuration and the workflow document, which all targets share, and Claude Code asks its own for the front matter of its agents. With no such target the configuration names no model but one the spec gives, and the document names the tier.
 
 **A target** is one object, `build/render/targets/claude-code.mjs` the first:
 
 | Field | What it is |
 | --- | --- |
 | `name` | The name of the target |
+| `modelFor(member)` | Optional: the name of the model a role or a tester starts on, from its `model` or its `tier` |
 | `files(model)` | Its files as two maps from a path to a text: `agents`, the members of the team and their settings, and `rules`, the rules of the work |
 | `owns(path)` | Whether a team built for it keeps a file there, whatever the spec; an edit reads the team on `main` by it |
 | `newCommits`, `editCommits` | Its commits in the proposal of a build and of an edit, each `{ paths, message }`, where a path that ends with `/` stands for the folder |

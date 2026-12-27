@@ -61,7 +61,7 @@ function refusal(message, { own }) {
 }
 
 /** The configuration of the default kit's loader for `spec`, as written and as that loader reads the owner's choice, which is checked before the cloud is switched on; it names nothing the `kit` lacks but what the loader requires. The answers on the settings only the kit's own description names are written beside and never shown to the pinned loader, which does not know them. */
-export function configOf(spec, kit = kitOf(shippedProfile())) {
+export function configOf(spec, kit = kitOf(shippedProfile()), { modelFor = ({ model }) => model } = {}) {
   const inTeam = kit.has.testers ? spec.testers : [];
   const raw = {
     repository: spec.project.repository,
@@ -69,7 +69,7 @@ export function configOf(spec, kit = kitOf(shippedProfile())) {
     service: spec.service ?? STAND_INS.service,
     secretVariables: spec.secretVariables,
     ...(spec.secretFiles.length === 0 ? {} : { secretFiles: spec.secretFiles }),
-    roles: Object.fromEntries(spec.roles.map((role) => [role.name, { folders: role.folders, description: role.description, model: role.model, review: role.review }])),
+    roles: Object.fromEntries(spec.roles.map((role) => [role.name, { folders: role.folders, description: role.description, model: modelFor(role), review: role.review }])),
     agents: agents(inTeam),
     ...(inTeam.length === 0 ? {} : { testers: testerGroups(inTeam) }),
     decisionFiles: spec.decisionFiles,

@@ -1,4 +1,4 @@
-// The roles and the testers of the team spec: names, folders, tools, models and the decisions files each reads.
+// The roles and the testers of the team spec: names, folders, tools, strength, kinds of work and the decisions files each reads.
 
 import { NAME, folder, list, object, oneOf, refuse, text, texts } from './fields.mjs';
 
@@ -6,6 +6,8 @@ export const READ_ONLY_AGENTS = ['test-designer', 'reviewer', 'fixer'];
 const RESERVED = [...READ_ONLY_AGENTS, 'qa-both'];
 const TOOL = /^(Read|Grep|Glob|Edit|Write|Bash|WebFetch|WebSearch|mcp__[A-Za-z0-9_-]+)$/;
 const MODELS = ['haiku', 'sonnet', 'opus'];
+const TIERS = ['light', 'main', 'strong'];
+const WORK = ['plan', 'code', 'review', 'test', 'mechanical'];
 const REVIEWS = ['lead', 'reviewer'];
 const GROUPS = ['desktop', 'mobile', 'browser'];
 const LEVEL = /^device-[a-z0-9-]+$/;
@@ -15,7 +17,7 @@ const DEVICE_KIND_LEVEL = /^device-(?:emulators?|simulators?)$/;
 export const AUTHOR_TOOLS = ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash'];
 export const TESTER_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
 
-const COMMON = ['title', 'description', 'duties', 'reason', 'tools', 'model', 'decisions', 'rules', 'traps'];
+const COMMON = ['title', 'description', 'duties', 'reason', 'tools', 'model', 'tier', 'work', 'decisions', 'rules', 'traps'];
 
 const phrase = (value, field) => text(value, field).trim().replace(/\.$/, '');
 
@@ -32,14 +34,25 @@ function decisions(value, field, files) {
   }, { empty: true });
 }
 
-function member(value, field, files, fallbackTools) {
+/** The `model` or the `tier` a member starts on: the tier `main` for one that gives neither and none beside a model; `tierGiven` is whether the spec names it. */
+function strength({ model, tier }, field) {
+  if (tier === undefined) return model === undefined ? { tier: 'main', tierGiven: false } : { model: oneOf(model, `${field}.model`, MODELS), tierGiven: false };
+  oneOf(tier, `${field}.tier`, TIERS);
+  if (model !== undefined) refuse(`${field}.tier`, 'stands beside model: give one of the two');
+  return { tier, tierGiven: true };
+}
+
+const work = (value, field, fallback) => (value === undefined ? fallback : [...new Set(list(value, field, (item, at) => oneOf(item, at, WORK)))]);
+
+function member(value, field, files, { tools: fallbackTools, work: fallbackWork }) {
   return {
     title: text(value.title, `${field}.title`),
     description: text(value.description, `${field}.description`),
     duties: phrase(value.duties, `${field}.duties`),
     reason: phrase(value.reason, `${field}.reason`),
     tools: tools(value.tools, `${field}.tools`, fallbackTools),
-    model: value.model === undefined ? 'sonnet' : oneOf(value.model, `${field}.model`, MODELS),
+    ...strength(value, field),
+    work: work(value.work, `${field}.work`, fallbackWork),
     decisions: decisions(value.decisions, `${field}.decisions`, files),
     rules: texts(value.rules, `${field}.rules`),
     traps: texts(value.traps, `${field}.traps`),
@@ -62,7 +75,7 @@ export function roles(value, files) {
     });
     if (folders.some((inner) => folders.some((outer) => inner !== outer && inner.startsWith(outer)))) refuse(`${field}.folders`, 'holds a folder inside another of its own');
     const review = role.review === undefined ? 'reviewer' : oneOf(role.review, `${field}.review`, REVIEWS);
-    return { name, folders, review, ...member(role, field, files, AUTHOR_TOOLS) };
+    return { name, folders, review, ...member(role, field, files, { tools: AUTHOR_TOOLS, work: ['code'] }) };
   });
   if (read.length === 0) refuse('roles', 'must name at least one role');
   return read;
@@ -79,7 +92,7 @@ export function testers(value = {}, deviceCheck, files) {
     groups.set(group, name);
     if (group === 'mobile' && deviceCheck.kind !== 'emulator') refuse(`${field}.group`, 'mobile needs deviceCheck.kind emulator');
     if (group === 'browser' && deviceCheck.kind !== 'browser') refuse(`${field}.group`, 'browser needs deviceCheck.kind browser');
-    const read = member(tester, field, files, TESTER_TOOLS);
+    const read = member(tester, field, files, { tools: TESTER_TOOLS, work: ['test'] });
     if (read.tools.some((tool) => tool === 'Edit' || tool === 'Write')) refuse(`${field}.tools`, 'gives a tester Edit or Write; a tester edits nothing');
     const level = text(tester.level, `${field}.level`, LEVEL, 'must be device-<name>');
     if (DEVICE_KIND_LEVEL.test(level)) refuse(`${field}.level`, 'is named for a kind of device: name the platform it checks, as device-android or device-windows');

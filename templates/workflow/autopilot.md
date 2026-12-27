@@ -50,6 +50,10 @@ A change to any of these gets the `reviewer` and the `test-designer` on opus, wh
 {{#each testers}}
 | `{{name}}` | `{{model}}` | `medium` |
 {{/each}}
+{{#if startingModels}}
+
+An author starts on the model of its role's tier: {{startingModels}}. A task or a security path may raise it, never lower it.
+{{/if}}
 
 Why: the Lead's choice of model is most of the cost of a run, and the strongest model pays off only where a mistake is costly.
 

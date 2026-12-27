@@ -24,10 +24,16 @@ This project has no autopilot service yet: the owner wants questions in the chat
 | A change to a security path | `test-designer` on opus | `reviewer` on opus | {{#if testers}}the testers its cases need{{else}}none{{/if}} |
 
 A task is small when {{#if kit.inIssues}}its issue's Suggested model is Haiku or its Files / modules name at most two files{{else}}the Lead expects it to change at most two files{{/if}}. Why: a test designer for a two-file change costs more than it finds, and the Lead checks the cases a small task's author writes before the work starts.
+{{#if uiTasks}}
+{{#if testers}}
+
+A UI task goes to the testers whatever its size and its cases: they write its UX report ([team.md](team.md#ui-tasks)).
+{{/if}}
+{{/if}}
 
 ## The light path
 
-A change of at most 60 added plus removed lines, with nothing on the security paths, gets no reviewer: the Lead reads the diff and runs the tampering scan of `.claude/agents/reviewer.md` itself. Any other change gets the reviewer. Why: a reviewer on a ten-line docs fix costs a whole agent and finds nothing the Lead would miss.
+A change of at most 60 added plus removed lines, with nothing on the security paths, gets no reviewer: the Lead reads the diff and runs the tampering scan of `.claude/agents/reviewer.md` itself. Any other change gets the reviewer.{{#if uiTasks.byReviewer}} A UI task gets the reviewer whatever its size, since `reviewer` writes its UX report ([team.md](team.md#ui-tasks)).{{/if}} Why: a reviewer on a ten-line docs fix costs a whole agent and finds nothing the Lead would miss.
 
 ## Security paths
 
@@ -63,7 +69,7 @@ A round is any pass of a task back to an agent after its author's first hand-bac
 
 ## Done
 
-A task goes to the owner only when every case passes, every criterion has evidence, the checks are green on a head with the current `origin/main`, every finding is triaged, no deviation or question is open and the pull request description carries the cases table and the ticked Done list. {{#if kit.own.ready}}The `ready` step refuses it otherwise.{{else}}The Lead checks each of these before it hands the task over.{{/if}}
+A task goes to the owner only when every case passes, every criterion has evidence, the checks are green on a head with the current `origin/main`, every finding is triaged, no deviation or question is open and the pull request description carries the cases table and the ticked Done list. {{#if kit.own.ready}}The `ready` step refuses it otherwise.{{else}}The Lead checks each of these before it hands the task over.{{/if}}{{#if uiTasks}} A UI task also needs its UX report, with no rule at `fail`.{{#if kit.own.ready}} The step does not look at the report, so the Lead does.{{/if}}{{/if}}
 
 {{#if kit.parts}}
 ## What the kit does in a run

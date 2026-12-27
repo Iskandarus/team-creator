@@ -5,7 +5,7 @@ import { recordAt, sha256, shown } from '../../../edit/support.mjs';
 import { buildOn, proposeOn } from '../../described-kit/support.mjs';
 import { BRANCH, PROFILE_LINE, TEAM, UI, UI_AGENTS, agentPath, agentsWhere, countOf, frontOf, kitSectionOf, linesOf, sectionOf } from '../agents/support.mjs';
 import { PROFILE } from '../support.mjs';
-import { ANDROID, KEPT_WORDS, LEARNED, RULES, WAYS, WEB_WAY, WRITER, gap, kitWay, lanternPlus, ownWay, passed, stub, universal, uxPathsAt } from './support.mjs';
+import { ANDROID, KEPT_WORDS, KIT_FIRST, LEARNED, RULES, WAYS, WEB_WAY, WRITER, gap, kitWay, lanternPlus, ownWay, passed, stub, universal, uxPathsAt } from './support.mjs';
 
 after(removeTempFolders);
 
@@ -69,6 +69,13 @@ test('TC-ux-learned-rules-01 the team document says who writes a rule, whom a un
   for (const line of [WRITER, universal(source), kitWay('web', WEB_WAY), ownWay('android')]) assert.equal(countOf(section, line), 1, line);
   assert.deepEqual(linesOf(section).filter((line) => line.startsWith('- ')), [kitWay('web', WEB_WAY), ownWay('android')]);
   assert.match(sectionOf(textOf(TEAM), 'The Lead'), /It writes no change itself but [^.]*the learned UX rules and the ways to check a platform, and never starts/);
+});
+
+test('the page of learned rules and the team document let the instructions of the installed kit go first', () => {
+  const [intro] = textOf(RULES).split('\n## The form of a rule\n');
+
+  assert.ok(linesOf(intro).some((line) => line.startsWith('Only the Lead writes a rule here') && line.endsWith(KIT_FIRST)), intro);
+  assert.equal(linesOf(sectionOf(textOf(TEAM), 'UI tasks')).filter((line) => line === KIT_FIRST).length, 1);
 });
 
 test('TC-ux-learned-rules-01 the pull request names the platform the kit declares no way for and the new files', () => {

@@ -17,6 +17,7 @@ export const kitWay = (platform, file) => `- \`${platform}\` is checked the kit'
 export const ownWay = (platform) => `- \`${platform}\`: the kit declares no way to check it. The project's way is in \`docs/ux/platforms/${platform}.md\`; while that file holds none, the Lead has an agent that can run the product find one and try it, and writes it there. Until then a rule that needs \`${platform}\` is \`not checked\`, with that reason.`;
 export const stub = (platform) => `No way to check \`${platform}\` is written down yet: a rule that needs it is \`not checked\`, with that reason.`;
 export const gap = (names) => `- The kit declares no way to check ${names}: the team finds a way and keeps it in \`docs/ux/platforms/\`.`;
+export const KIT_FIRST = 'Where the instructions of the installed kit give a form, a writer or a file of their own for a learned rule or a way to check a platform, those go first.';
 export const KEPT_WORDS = "It is the project's file: an edit of the team keeps your text.";
 
 export const RULES = 'docs/ux/rules.md';

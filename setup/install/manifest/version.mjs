@@ -1,9 +1,13 @@
-// The version of a kit named by its tag that the setup installs: the one the team's record names, at the commit the team was written for, or another one the spec or --from and --ref name, taken only when it holds everything the recorded version's description names at the commit the team was written for; a kit of another source is checked statically first, and the loader of the version checks the configuration before anything is written.
+// The version of a kit named by its tag that the setup installs: the one the team's record names, at the commit the team was written for, or another one the spec or --from and --ref name, taken only when it holds everything the recorded version's description names at the commit the team was written for; a kit of another source is checked statically first, and the loader of the version checks the configuration before anything is written; and the configuration as the creator's pinned loader reads it beside that version.
 
+import { kitOf } from '../../../build/render/kit/value.mjs';
 import { SpecError } from '../../../build/spec/fields.mjs';
+import { withoutTiers } from '../../../build/spec/kit/role-tiers.mjs';
+import { lockedVersion } from '../../../edit/kit/version.mjs';
 import { committedRecord } from '../../../edit/record.mjs';
 import { missingOf, placesOf } from '../../kit-check/profile/carried/places.mjs';
 import { isOwnersKit } from '../../kit-check/profile/shipped.mjs';
+import { asInstalled } from '../../kit-check/settings/held.mjs';
 import { readVersion } from '../../kit-check/version/read.mjs';
 import { notHeldStop } from '../../kit-check/version/stops.mjs';
 import { checkTag, checkedCommit, movedKit, newestTag } from '../../kit-tag.mjs';
@@ -63,4 +67,19 @@ export function versionToInstall(root, kit, config) {
     throw error;
   }
   return { source, tag, ...installable(fetched) };
+}
+
+/** The profile the kit `named` in the spec is read by: its own, else the description of the version the lock on HEAD names or, with none, of `target`, the kit the setup installs; null when neither names a version. */
+function describedBy(root, named, target) {
+  if (named.profile !== undefined) return named.profile;
+  const { source, tag } = lockedVersion(root, target.source) ?? target;
+  return tag === null ? null : asSetup(() => readVersion({ source, tag })).profile;
+}
+
+/** `config` as the creator's pinned loader reads it, without the tiers of the roles when the kit of the project at `root` is known to read them, by its description and, once installed, by its files on HEAD too; the same object for any other kit and for one that holds none. */
+export function withoutReadTiers(config, root, named, target) {
+  const without = withoutTiers(config);
+  if (without === config) return config;
+  const profile = describedBy(root, named, target);
+  return profile !== null && kitOf(asInstalled(profile, root)).readsTier ? without : config;
 }

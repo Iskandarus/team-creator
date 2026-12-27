@@ -76,6 +76,7 @@ export function contextOf(spec, config, kit) {
     service: spec.service,
     secrets: codes(spec.secretVariables.map((name) => `$${name}`)),
     secretsLine: spoken(codes(spec.secretVariables)),
+    secretFilesLine: spoken(spec.secretFiles.map(codeSpan)),
     roles,
     rolesLine: spoken(codes(roles.map(({ name }) => name))),
     authorsLine: spoken(codes(roles.map(({ name }) => name))),

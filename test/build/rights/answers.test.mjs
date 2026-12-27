@@ -7,8 +7,8 @@ import { AUTHORS_TOOLS, READING, probed, secretSpec } from './support.mjs';
 
 const answersIn = (raw) => Object.fromEntries(probed(raw).map((agent) => [agent.name, answersOf(claudeCode, agent)]));
 
-const PARTLY = { run: 'partly', merge: 'partly', 'push-main': 'partly', 'force-push': 'partly', 'read-secret': 'none' };
-const ENFORCED = { run: 'enforced', merge: 'enforced', 'push-main': 'enforced', 'force-push': 'enforced', 'read-secret': 'none' };
+const PARTLY = { run: 'partly', merge: 'partly', 'push-main': 'partly', 'force-push': 'partly', 'read-secret': 'partly' };
+const ENFORCED = { run: 'enforced', merge: 'enforced', 'push-main': 'enforced', 'force-push': 'enforced', 'read-secret': 'partly' };
 
 test('TC-role-rights-02 Claude Code answers for each right that limits an agent', () => {
   const { run, ...ofTester } = PARTLY;

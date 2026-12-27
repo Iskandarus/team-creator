@@ -1,9 +1,11 @@
 // The configuration file of a kit's own a team gets: its text from the owner's answers on the kit's starting text, the keys a project's own file holds otherwise, and the fields an edit would set.
 
 import { isDeepStrictEqual } from 'node:util';
+import { CONFIG_FILE } from '../../../../.kit/kit/scripts/autopilot/config/load.mjs';
 import { LACKS } from '../../../../setup/kit-check/profile/capabilities.mjs';
 import { SpecError } from '../../../spec/fields.mjs';
 import { commandLine } from '../../context.mjs';
+import { uxAnswers, uxValues } from '../../ux/settings.mjs';
 import { ConfigTextError, setValues, valuesIn } from './values.mjs';
 
 const atRoot = (folder) => ['.', './', ''].includes(folder);
@@ -23,6 +25,7 @@ function answersOf(spec, config) {
     'worktrees.folder': spec.worktrees?.folder,
     roles: spec.roles.map(({ name }) => name),
     checks: [...config.checks.always, ...atTop].map(({ run }) => commandLine(run)),
+    ...uxAnswers(spec.ux),
   };
 }
 
@@ -56,5 +59,14 @@ export function kitFieldsToSet(file, text, after) {
   });
 }
 
-/** The configuration file of the kit's own that `profile` names, as `validProfile` reads it, or null. */
-export const configFileOf = ({ capabilities: { config } }) => (config === LACKS ? null : config.file ?? null);
+/** The fields of `autopilot.config.json` that take the UX answers for the kit of `profile`, as `configFileOf` gives a file, or null when it declares none. */
+export function uxConfigOf(profile) {
+  const values = uxValues(profile);
+  return values.length === 0 ? null : { path: CONFIG_FILE, format: 'json', values };
+}
+
+/** The configuration file of the kit's own that `profile` names, as `validProfile` reads it, with the fields of its UX rules after its own values, or null. */
+export function configFileOf(profile) {
+  const { config } = profile.capabilities;
+  return config === LACKS || config.file === undefined ? null : { ...config.file, values: [...config.file.values, ...uxValues(profile)] };
+}

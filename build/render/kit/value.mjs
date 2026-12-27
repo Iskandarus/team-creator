@@ -2,6 +2,7 @@
 
 import { CAPABILITIES, LACKS, UX_RULES, itemsOf } from '../../../setup/kit-check/profile/capabilities.mjs';
 import { atProjectPaths } from '../../../setup/kit-check/profile/project/into.mjs';
+import { uxValues } from '../ux/settings.mjs';
 import { arePlain, exactLines, standsInProject } from './form-check.mjs';
 import { IN_REPOSITORY, hasDefaultStates, leadsPart, moreOf, othersOf, statesOf, taskWords } from './named.mjs';
 
@@ -82,7 +83,7 @@ const isOthersFormCheck = ({ held }) => held.item !== OWN.formCheck.form;
 
 const isOwn = (key, own) => key in OWN && own[Object.keys(OWN[key])[0]];
 
-/** What a team's files read of the kit of `profile`, one `validProfile` read, its items at their paths in the project; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `formChecksAsked` those of its form check the settings leave out, `roadmapServer` whether the team has the server of the default kit's roadmap, `seeds` the paths of the seeds it puts in the project, `locksFiles` whether its update is the default kit's, which refuses over a file that differs from the lock, `namesRepository` whether a document names a file as one of the kit's repository, `readsTier` whether its loader reads the tier of a role, `uxRules` the files of its UX rules, null for a kit that declares none or whose files do not stand in the project. */
+/** What a team's files read of the kit of `profile`, one `validProfile` read, its items at their paths in the project; `guides` are its documents of `docs/workflow/autopilot/`, `unwritten` the optional ones it has no reason for, `formChecks` the lines of a form check of its own the team may run, `formChecksAsked` those of its form check the settings leave out, `roadmapServer` whether the team has the server of the default kit's roadmap, `seeds` the paths of the seeds it puts in the project, `locksFiles` whether its update is the default kit's, which refuses over a file that differs from the lock, `namesRepository` whether a document names a file as one of the kit's repository, `readsTier` whether its loader reads the tier of a role, `uxRules` the files of its UX rules, null for a kit that declares none or whose files do not stand in the project, `uxValues` the fields of its configuration that take the UX answers. */
 export function kitOf(profile) {
   const { capabilities, beyond, install } = atProjectPaths(profile);
   const own = ownOf(capabilities);
@@ -115,6 +116,7 @@ export function kitOf(profile) {
     formChecksAsked: [...new Set(formCheck.map(({ run }) => run))].filter((run) => !isAllowed(run)),
     readsTier: capabilities.config.roleTier !== undefined,
     uxRules: inProject ? uxRulesOf(capabilities) : null,
+    uxValues: uxValues(profile),
     seeds: inProject ? install.seeds.map(({ path }) => path) : [],
   };
   const unwritten = Object.keys(OPTIONAL).filter((path) => !OPTIONAL[path](kit));

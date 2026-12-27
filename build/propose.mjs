@@ -13,6 +13,7 @@ import { changedPaths, gitCommonDir, ignoredPaths, repositoryRoot, trackedFiles,
 import { GITIGNORE, gitignoreHash, shownByLines } from './gitignore.mjs';
 import { OWNER_REASONS, committedOf, hashOf, ownersOf, recordedHashes, unsettledDropped } from './ownership.mjs';
 import { proposalBody } from './render/body.mjs';
+import { uxFields } from './render/ux/settings.mjs';
 import { teamCommits } from './render/kit/commits.mjs';
 import { SpecError } from './spec/fields.mjs';
 import { answeredFields } from './spec/kit/other-settings.mjs';
@@ -90,7 +91,7 @@ export function propose(root, base, { targets } = {}) {
   const spec = readJson(join(common, SPEC_COPY));
   const profile = builtProfile(spec, build);
   const gitignoreAdded = team.includes(GITIGNORE) && Array.isArray(build.gitignoreAdded) ? build.gitignoreAdded : [];
-  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: teamCommits(gitignoreAdded, profile, { targets }), title: TITLE, bodyOf: (form) => proposalBody({ spec, build: { ...build, gitignoreAdded }, form, profile, targets }), profile, leaveOut: answeredFields(spec) });
+  return proposeOnBranch(root, { base, branch: BRANCH, paths: team, groups: teamCommits(gitignoreAdded, profile, { targets }), title: TITLE, bodyOf: (form) => proposalBody({ spec, build: { ...build, gitignoreAdded }, form, profile, targets }), profile, leaveOut: [...answeredFields(spec), ...uxFields(profile)] });
 }
 
 function main(args) {

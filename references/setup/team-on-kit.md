@@ -72,6 +72,8 @@ A project with a UI has UI tasks and a UX report on every kit; [the UX rules a k
 - **A path is the only thing taken from the kit**, its letters limited so that it cannot end its line, its code mark or a field of the front matter, and it holds no space. The front matter gets the name of the skill alone, the name of its folder, and no other text of the kit.
 - **A kit that declares none**, or that its own command installs, gives the same team without the lines on the rules, and the pull request says under `### The kit`, on the default kit and in an edit too: `- The kit declares no UX rules of its own: the UX report goes by the 3 main scenarios of docs/ux/profile.md on each platform.`, the path in code marks
 
+Known limit: the step `ready` of the default kit knows nothing of the UX report, so the Lead looks at it, as `docs/workflow/autopilot.md` says.
+
 ### The learned rules and the ways to check a platform
 
 A project does not edit the files of its kit, so what a team learns about UX goes into files of the project, on every kit. A project without a UI gets none of them.
@@ -91,8 +93,6 @@ Known limit: a file of these paths the project had before the team is in no reco
 Known limit: nothing checks that a way works, or that a tester can use it.
 
 Known limit: eight or more platforms without a way pass the limit of 7 files in a folder; the project then adds an exemption for `docs/ux/platforms/`.
-
-Known limit: the step `ready` of the default kit knows nothing of the UX report, so the Lead looks at it, as `docs/workflow/autopilot.md` says.
 
 ## The files outside the templates
 

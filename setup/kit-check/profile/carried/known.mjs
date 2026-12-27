@@ -1,6 +1,6 @@
 // Takes out of a kit's own description what this creator does not know, and names each part by its place in the file, so a newer description still describes its kit to an older creator.
 
-import { CAPABILITIES, CORE, FIELDS, LACKS, OWN_FIELDS } from '../capabilities.mjs';
+import { CAPABILITIES, CORE, FIELDS, LACKS, OWN_FIELDS, UX_RULES } from '../capabilities.mjs';
 import { PLAIN_NAME, at } from '../format.mjs';
 import { hasUnknownForm } from '../items.mjs';
 import { SETTING_FIELDS, isUnknownKind } from './settings.mjs';
@@ -58,9 +58,18 @@ export function knownPart(raw) {
     return emptied && !CORE.includes(key) ? LACKS : read;
   }
 
+  function uxRules(value, field) {
+    if (!isObject(value)) return value;
+    if (hasUnknownForm(value.skill)) return leave(field);
+    const names = OWN_FIELDS[`${UX_RULES}.parts`];
+    const each = Object.fromEntries(names.map((name) => [name, provedItem]));
+    return fields(value, field, OWN_FIELDS[UX_RULES], { parts: (parts, place) => fields(parts, place, names, each) });
+  }
+
   function capabilities(value, field) {
     if (!isObject(value)) return value;
-    const read = fields(value, field, [CAPABILITIES], Object.fromEntries(CAPABILITIES.map((key) => [key, (part, place) => capability(part, place, key)])));
+    const each = Object.fromEntries(CAPABILITIES.map((key) => [key, (part, place) => capability(part, place, key)]));
+    const read = fields(value, field, [CAPABILITIES, UX_RULES], { ...each, [UX_RULES]: uxRules });
     const absent = CAPABILITIES.filter((key) => !CORE.includes(key) && !Object.hasOwn(read, key));
     return { ...read, ...Object.fromEntries(absent.map((key) => [key, LACKS])) };
   }

@@ -33,7 +33,7 @@ Only the main chat creates worktrees and branches. A subagent does not push, ope
 
 Each task has its own worktree under `../../tmp/team-creator-wt/<role>-<slug>`, and the main folder stays on `main`. Every author of the task works in that worktree and `reviewer` checks it.
 
-Several tasks run at once: at most three authors. A task starts beside the others only when it needs nothing that is still in flight and touches none of its files.
+Several tasks run at once: as many as can run, up to the number `start` prints as `tasksAtOnce`, and the quality gates stay whole. A task starts beside the others only when it needs nothing that is still in flight and touches none of its files. The Lead hands a session over at the threshold `continue` reads and never raises it.
 
 ## Statuses
 

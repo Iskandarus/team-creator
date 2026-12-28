@@ -44,6 +44,16 @@ What a team is and how it is written for one client are two parts of the render,
 
 Whoever writes a target that answers less than `enforced` for a right must give it a `section`: without one the pull request says nothing of that right.
 
+## A target for an orchestrator
+
+No such target exists yet. These are the rules it is built by:
+
+- **Several targets at once.** A team may be built for Claude Code and an orchestrator at once, and a spec without the new fields builds byte for byte as before.
+- **Rights.** For the orchestrator a right on secrets or merging that it does not enforce refuses the build.
+- **A spent budget** stops the task and asks the owner.
+- **Privacy.** The owner names the lowest privacy level, and the creator proposes a stricter one for security paths.
+- **Its files.** The creator may rework the orchestrator's files after the kit, in a pull request that names each file the owner had edited.
+
 ## The files and the commits
 
 **Shared files** belong to no target: `docs/`, `.github/`, `README.md`, `.mcp.json` and the kit's configuration. `build/render/files.mjs` writes them after those of the targets, `build/render/kit/commits.mjs` holds their commits. The commits stand in the order `.gitignore`, the targets', the shared ones.

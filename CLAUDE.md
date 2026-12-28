@@ -20,10 +20,12 @@ The team creator is the `/autopilot-creator` skill: it builds a team of agents f
 - **Never revert or reformat changes someone else left unfinished.**
 - **Secrets stay out of the conversation, the code, the tests and the logs.** A test uses fakes; a secret is named only as `$NAME`.
 - **Kit files come from the pinned tag**, never from a neighbouring folder or a clone of the autopilot; moving to a newer kit is a change of `scripts/kit/kit.json` that runs the suite on it.
+- **The project itself runs on the newest release of the autopilot kit**: the kit installed into this repository, apart from the creator's pin in `scripts/kit/kit.json`.
 
 ## Testing discipline
 
 - **Test cases are written into the issue before the work**; a test is named with its case ID, and an agreed case changes only by the owner's decision.
+- **A test names the version and the parts of a kit by what the creator reads**, never by a number (the parts as every one the kit has, not as a count), so a new version or part changes no agreed case.
 - **The unit suite stays offline**: no network, no real GitHub, no signed-in CLI. Anything that needs one is a live run, started by name with its variable, and its header says what it needs and what it proves.
 - **Check a new regression test against the code as it was**: undo the fix, watch the test fail, put the fix back.
 - **The regression of this project is the offline suite on every pull request**: a live run is made only when a task names it, and there is no release regression and no catalogue of regression checks.

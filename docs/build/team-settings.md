@@ -23,7 +23,7 @@ From the same page and [the tools reference](https://code.claude.com/docs/en/too
 
 ## What the deny list stops
 
-The list is the same for every kit and every project; only the rules on the files with secrets, which follow it, hang on the spec. It stops `git reset --hard`, `git clean`, `git stash`, `git branch -D` and `rm -rf` only as they are written here, and these in the spellings an agent types:
+The list is the same for every kit and every project; only the rules on the files with secrets, which follow it, hang on the spec. The list may grow with new spellings of a forbidden command. It stops `git reset --hard`, `git clean`, `git stash`, `git branch -D` and `rm -rf` only as they are written here, and these in the spellings an agent types:
 
 - a force push: `--force`, `-f` and `-uf` anywhere on the line, a `+` before the ref, `--mirror`;
 - a push to `main`: by its name, as `<ref>:main`, as `refs/heads/main`, and with `--all` or `--branches`, which push `main` too;

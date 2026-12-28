@@ -12,9 +12,9 @@ The owner answers through the Telegram bot of the autopilot service ([docs/ops/s
 | A small change to scripts or configuration | `test-designer`, or the author when small | the Lead, on the light path | none |
 | A change to `build/`, `compare/`, `docs/`, `edit/`, `live/`, `references/`, `runs/`, `setup/`, `specs/`, `templates/` and `test/` | `test-designer`, or the author when small | `reviewer` | none |
 | A change to `scripts/` and `.githooks/` | `test-designer`, or the author when small | `reviewer` | none |
-| A change to a security path | `test-designer` on opus | `reviewer` on opus | none |
+| A change to a security path | `test-designer` on opus, or the author when small | `reviewer` on opus | none |
 
-A task is small when its issue's Suggested model is Haiku or its Files / modules name at most two files. Why: a test designer for a two-file change costs more than it finds, and the Lead checks the cases a small task's author writes before the work starts.
+A task is small when its issue suggests the tier `light` (its Suggested tier, else the Suggested model Haiku) or its Files / modules name at most two files. Why: a test designer for a two-file change costs more than it finds, and the Lead checks the cases a small task's author writes before the work starts.
 
 ## The light path
 
@@ -25,20 +25,27 @@ A change of at most 60 added plus removed lines, with nothing on the security pa
 - the ownership of a project's files
 - the commits, pushes, pull requests, boards and issues the creator makes in a project
 - the tokens
+- the check of a kit a team runs on
 - the permissions of a built team
 
-A change to any of these gets the `reviewer` and the `test-designer` on opus, whatever its size.
+A change to any of these gets the `reviewer` on opus whatever its size, and the `test-designer` on opus unless the task is small.
 
 ## Models
 
 | Agent | Model | Effort |
 | --- | --- | --- |
-| An author or `test-designer`, issue's Suggested model Haiku | `haiku` | `low` |
-| An author or `test-designer`, Sonnet, or no Suggested model | `sonnet` | `medium` |
-| An author or `test-designer`, Opus | `opus` | `high` |
+| Author, tier `light` | `haiku` | `low` |
+| Author, tier `main` | `sonnet` | `medium` |
+| Author, tier `strong` | `opus` | `high` |
+| `test-designer` | `sonnet` | `medium` |
+| `test-designer` on a security path | `opus` | `high` |
 | `fixer` | `haiku` | `low` |
 | `reviewer` | `sonnet` | `medium` |
 | `reviewer` on a security path | `opus` | `high` |
+| `Explore`, a broad search | `haiku` | `low` |
+| `Explore`, a very thorough sweep, research or placing tasks | `sonnet` | `medium` |
+
+The tier of an author is `strong` when a file of the task is on a security path; else the issue's Suggested tier, else its Suggested model (Haiku `light`, Sonnet `main`, Opus `strong`), else `main`; raised to the tier of the role, when `start` prints a higher one. The Suggested model of an issue does not change the model of the `test-designer`.
 
 Why: the Lead's choice of model is most of the cost of a run, and the strongest model pays off only where a mistake is costly.
 

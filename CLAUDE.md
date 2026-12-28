@@ -25,7 +25,7 @@ The team creator is the `/autopilot-creator` skill: it builds a team of agents f
 ## Testing discipline
 
 - **Test cases are written into the issue before the work**; a test is named with its case ID, and an agreed case changes only by the owner's decision.
-- **A test names the version and the parts of a kit by what the creator reads**, never by a number: its parts are all the ones it has, so a new version or part changes no agreed case.
+- **A test names the version and the parts of a kit by what the creator reads**, never by a number (the parts as every one the kit has, not as a count), so a new version or part changes no agreed case.
 - **The unit suite stays offline**: no network, no real GitHub, no signed-in CLI. Anything that needs one is a live run, started by name with its variable, and its header says what it needs and what it proves.
 - **Check a new regression test against the code as it was**: undo the fix, watch the test fail, put the fix back.
 - **The regression of this project is the offline suite on every pull request**: a live run is made only when a task names it, and there is no release regression and no catalogue of regression checks.

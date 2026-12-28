@@ -40,6 +40,7 @@ The issue body has a `## Test cases` section with this table:
 - **An edge or error case has a reason:** a plausible bug would break it, or a criterion names it. Do not add one because the category exists.
 - **Behaviour, not implementation.** No private function names, no internal structure; a case survives a reasonable refactoring.
 - **Deterministic.** Say how time and the network are faked. A case that needs the real thing is `integration`.
+- **Time bounds of a setup.** A bound on how long a whole setup run takes leaves at least 120 s, since a loaded computer is slow, and a stand-in that hangs ends by itself after 300 s, past that bound, so the bound still proves a stop by time.
 - **Consistent across tasks.** Tasks that touch one contract expect the same behaviour. A case does not assert what a later task changes on purpose; that task updates the earlier case explicitly, with the owner's word.
 - **No cases fit** (docs, design, configuration): write `None (<reason>)` and give each criterion a `Verify:` line, a command, a file that must exist, or a manual step.
 
@@ -49,6 +50,8 @@ The test name carries the ID, so a script and a reader find the test of a case:
 
 - JavaScript and Node: `test('TC-spaces-03 keeps the old name on a duplicate', ...)`, and `describe` the same way.
 - Python: `test_tc_spaces_03_keeps_the_old_name_on_a_duplicate`.
+
+A test whose name a helper builds is declared through a helper whose name starts with `test` (`testNamed`, `testDoubled`), or `ready` cannot see its case ID.
 
 ## Changing a case
 

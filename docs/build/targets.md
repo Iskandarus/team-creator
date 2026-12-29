@@ -50,7 +50,7 @@ Whoever writes a target that answers less than `enforced` for a right must give 
 
 A level is kept out of the kit's configuration and of every other rendered file. The creator's record holds the whole spec, the levels with it.
 
-Known limit: the provider of a chosen target is checked against the level of the project only, not against a raised level of a role or a security path. The target that holds raised levels keeps that code from a provider below them, the Lead on Claude Code included.
+Known limit: the provider of a chosen target is checked against the level of the project only, not against a raised level of a role or a security path. Nothing enforces a raised level yet: a Lead on Claude Code can read a path raised above the level of its provider. The change that adds a target which holds raised levels has to refuse such a spec or enforce the level.
 
 ## A target for an orchestrator
 

@@ -57,6 +57,7 @@ All parts of a condition must hold:
 | `setting`, `clouds` | the kit has that setting, and offers at least that many clouds |
 | `kitLock`, `kits`, `kitVersions` | `read` says so of the lock, of the example kits in the project (`none`), and of the recorded and the installed version (`differ`) |
 | `otherKit` | the team is planned on a kit other than the default one: one the owner or the call names, a folder of the project the owner says is one, one `kits` of `read` names, or the one of the lock |
+| `targetsKnown`, `otherTarget`, `targetChosen` | the creator knows at least that many build targets, the chosen ones hold one beside Claude Code (or, for `false`, none), and they hold the one named |
 | `any`, `not` | one of the conditions listed holds, or the one named does not |
 | `settled` | nothing asked before it is missing or left to judge |
 | `each` | there is one question for each entry, here for each setting only the kit describes |
@@ -72,5 +73,7 @@ A field of the spec no question fills is in `DERIVED` of `build/interview/questi
 - **An edit asks only what changed.** The record holds the rest, so the questions of a first build have `mode` `build`. The UI and its profile are settled for an edit too, since every edit writes `ui`; what the record says of them goes into `found`, and the owner corrects them in the playback, which an edit has only for a project with a UI.
 - **The playback and the go come last.** They wait until nothing else is missing or left to judge, since a summary shown before that would be shown again. An answer `false` on the go keeps it open.
 - **A dependent question waits for the one it hangs on.** So the questions on the cloud, or the scenarios, come up only in the round after that answer.
+
+Known limit: the level of the provider (`providerPrivacy`) is only the owner's to state, yet the script takes one put into `found` as known, so whoever holds the interview puts it into `answers` alone.
 
 Known limit: the script believes `answers`, `found` and `judged`, and cannot tell the owner's words from words put into `answers` for them. An answer that changes later does not clear what was judged from it: whoever holds the interview corrects the file, and reads the settings again when an answer changes the kit, since their list does not say which kit it is of.

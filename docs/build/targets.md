@@ -44,6 +44,14 @@ What a team is and how it is written for one client are two parts of the render,
 
 Whoever writes a target that answers less than `enforced` for a right must give it a `section`: without one the pull request says nothing of that right.
 
+## What a spec says of the targets
+
+`build/render/targets/known.mjs` holds the privacy levels, the names of the known targets and what each declares: `privacy` (it holds the lowest level of a project), `raised` (a higher level for a role or a security path), `budget`, and `providerLevel`, the fixed level of its provider or `null` when the owner states it in `providerPrivacy`. It imports nothing, so the reader of the spec takes no target with it. `claude-code` holds nothing and has no fixed level, so a spec with `privacy` or `budget` is refused until a second target exists. `build/spec/project/targets.mjs` checks the fields, and every doubt is a refusal: an unknown level is never read as `open`. A test hands the reader targets made up beside the known ones, as the second argument of `validSpec`; no spec and no command can.
+
+A level is kept out of the kit's configuration and of every other rendered file. The creator's record holds the whole spec, the levels with it.
+
+Known limit: the provider of a chosen target is checked against the level of the project only, not against a raised level of a role or a security path. The target that holds raised levels keeps that code from a provider below them, the Lead on Claude Code included.
+
 ## A target for an orchestrator
 
 No such target exists yet. These are the rules it is built by:
@@ -58,7 +66,7 @@ No such target exists yet. These are the rules it is built by:
 
 **Shared files** belong to no target: `docs/`, `.github/`, `README.md`, `.mcp.json` and the kit's configuration. `build/render/files.mjs` writes them after those of the targets, `build/render/kit/commits.mjs` holds their commits. The commits stand in the order `.gitignore`, the targets', the shared ones.
 
-`teamFiles`, `isTeamPath`, `teamCommits`, `editCommits`, `proposalBody`, `propose` and `proposeEdit` take the list as `targets`; `build/render/targets/default.mjs` holds the one used when none is named. No command and no field of the spec names a target yet.
+`teamFiles`, `isTeamPath`, `teamCommits`, `editCommits`, `proposalBody`, `propose` and `proposeEdit` take the list as `targets`; `build/render/targets/default.mjs` holds the one used when none is named. The `targets` of a spec are checked but not yet handed to the render or the proposal, since there is one target to choose.
 
 **A file of no commit stops the proposal.** `proposeOnBranch` of `build/branch.mjs`, which a build and an edit share, refuses before it makes the branch when a file of the team is in none of the commits, and names it; without that the file would be left out of the pull request without a word. A file an edit removed is never such a file: `editCommits` puts one no other commit holds under the commit that removes the kit's configuration.
 

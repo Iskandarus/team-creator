@@ -1,5 +1,6 @@
 // Whether a question is asked: each part of its condition against what is known, and what only a reader can judge.
 
+import { CLAUDE_CODE, KNOWN_TARGETS } from '../render/targets/known.mjs';
 import { isGiven } from './answers.mjs';
 
 export const JUDGE = 'judge';
@@ -21,6 +22,9 @@ function isOtherKit(state) {
   return valueOf(state, 'kitFolder') === true || state.kits.length > 0 || ofLock.some((value) => value !== DEFAULT_KIT);
 }
 
+/** The targets the owner chose, none while the question is open. */
+const targetsOf = (state) => valueOf(state, 'targets') ?? [];
+
 /** Whether `value` was found and holds something the owner can confirm: an empty list, an empty object and `false` hold nothing. */
 const isFinding = (value) => isGiven(value) && value !== false && (typeof value !== 'object' || Object.keys(value).length > 0);
 
@@ -36,6 +40,9 @@ const PARTS = {
   kits: ({ kits }) => kits.length === 0,
   otherKit: isOtherKit,
   kitVersions: ({ kitVersion }) => isGiven(kitVersion.installed) && isGiven(kitVersion.recorded) && kitVersion.installed !== kitVersion.recorded,
+  targetsKnown: (state, least) => Object.keys(KNOWN_TARGETS).length >= least,
+  otherTarget: (state, wanted) => targetsOf(state).some((name) => name !== CLAUDE_CODE) === wanted,
+  targetChosen: (state, name) => targetsOf(state).includes(name),
   any: (state, conditions) => conditions.some((condition) => holds(condition, state)),
   not: (state, condition) => !holds(condition, state),
   settled: ({ isSettled }) => isSettled,

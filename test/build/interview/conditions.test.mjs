@@ -1,4 +1,4 @@
-import { FIRST_BUILD, NO_SETTINGS, START, allSettings, answerOn } from './support.mjs';
+import { FIRST_BUILD, NO_SETTINGS, START, allSettings, answerOn, runOn } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { removeTempFolders } from '../../support.mjs';
@@ -133,4 +133,20 @@ test('a setting only the kit describes is asked with its question, its choices a
   assert.deepEqual([first.key, first.recommended.value], ['atOnce', 4]);
   assert.deepEqual([second.key, second.ask, second.fills, second.recommended.value], ['otherSettings.pace.tempo', 'How fast?', ['otherSettings.pace.tempo'], 'slow']);
   assert.deepEqual(second.options, [{ value: 'slow', says: 'Calm.' }, { value: 'fast', says: 'Loud.' }]);
+});
+
+test('TC-spec-targets-privacy-budget-06 the targets are asked only when more than one is known, and their limits only for a target beside Claude Code', () => {
+  const later = ['privacyLevel', 'providerPrivacy', 'modelBudget'];
+  const asked = (input) => answerOn(input).missing.filter((key) => ['targets', ...later].includes(key)).sort();
+  const two = { targets: ['claude-code', 'other'] };
+
+  assert.deepEqual(asked(start()), []);
+  assert.deepEqual(asked(answered({ targets: ['claude-code'] })), []);
+  assert.deepEqual(asked(answered(two)), [...later].sort());
+  assert.deepEqual(asked(start({ answers: two, ...locked(null, { mode: 'edit' }) })), []);
+
+  const { status, answer } = runOn(answered({ ...two, privacyLevel: 'public' }));
+  assert.equal(status, 1);
+  assert.match(answer.reason, /privacyLevel/);
+  assert.doesNotMatch(answer.reason, /public/);
 });

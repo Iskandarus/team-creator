@@ -160,6 +160,53 @@
     "accepts": { "number": true, "above": 0, "whole": true }
   },
   {
+    "key": "targets",
+    "level": "Client",
+    "topic": "Limits",
+    "ask": "Which programs should the team work in? Claude Code, or another one beside it that uses models of other companies",
+    "condition": { "mode": "build", "targetsKnown": 2 },
+    "fills": ["targets"],
+    "accepts": { "list": true }
+  },
+  {
+    "key": "privacyLevel",
+    "level": "Client",
+    "topic": "Limits",
+    "ask": "What is the least care the companies behind the models must take with the code of your project?",
+    "condition": { "mode": "build", "otherTarget": true },
+    "fills": ["privacy", "roles", "securityPaths"],
+    "options": [
+      { "value": "open", "says": "it may be kept and used to train models" },
+      { "value": "noTraining", "says": "it may be kept for a while, but is not used for training" },
+      { "value": "noStoring", "says": "it is not kept" },
+      { "value": "localOnly", "says": "nothing leaves this computer" }
+    ],
+    "accepts": { "oneOf": ["open", "noTraining", "noStoring", "localOnly"] }
+  },
+  {
+    "key": "providerPrivacy",
+    "level": "Client",
+    "topic": "Limits",
+    "ask": "The team's lead works in Claude Code, which sends the code of the project to Anthropic. What do the plan and the settings of your Claude account let Anthropic do with it? With no answer it counts as: it may be kept and used to train models",
+    "condition": { "mode": "build", "otherTarget": true, "targetChosen": "claude-code" },
+    "fills": ["providerPrivacy"],
+    "options": [
+      { "value": "open", "says": "it may be kept and used to train models" },
+      { "value": "noTraining", "says": "it may be kept for a while, but is not used for training" },
+      { "value": "noStoring", "says": "it is not kept" },
+      { "value": "localOnly", "says": "nothing leaves this computer" }
+    ],
+    "accepts": { "oneOf": ["open", "noTraining", "noStoring", "localOnly"] }
+  },
+  {
+    "key": "modelBudget",
+    "level": "Client",
+    "topic": "Limits",
+    "ask": "How much may one task, and one day, use before the team stops and asks you: a sum of money, a share of your plan in percent, or both?",
+    "condition": { "mode": "build", "otherTarget": true },
+    "fills": ["budget"]
+  },
+  {
     "key": "otherSettings",
     "level": "Client",
     "topic": "Limits",

@@ -1,5 +1,6 @@
 // Reads a team spec and refuses one that does not fit, naming the field and never a value.
 
+import { KNOWN_TARGETS, PRIVACY_LEVELS } from '../render/targets/known.mjs';
 import { NAME, list, object, oneOf, refuse, text, texts, variable } from './fields.mjs';
 import { refuseForeignAreaPaths } from './refuse/areas.mjs';
 import { refuseForeignDevices } from './refuse/devices.mjs';
@@ -7,6 +8,7 @@ import { firstTasks } from './first-tasks.mjs';
 import { HEAVY_RUN_FIELDS, cloudOf } from './heavy-runs.mjs';
 import { BY_KIT, refuseMisfit } from './kit/fit.mjs';
 import { isDescribed, specKit } from './kit/kit.mjs';
+import { targetFields } from './project/targets.mjs';
 import { uxOf } from './project/ux.mjs';
 import { regression } from './regression.mjs';
 import { refuseSecrets } from './refuse/secrets.mjs';
@@ -15,7 +17,7 @@ import { otherSettingsOf } from './kit/other-settings.mjs';
 import { SETTING_FIELDS, chosenSettings } from './settings.mjs';
 import { roles, testers } from './team.mjs';
 
-export const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', 'otherSettings', 'ui', 'ux', ...HEAVY_RUN_FIELDS, ...SETTING_FIELDS];
+export const TOP = ['spec', 'project', 'owner', 'service', 'secretVariables', 'secretFiles', 'roles', 'testers', 'deviceCheck', 'checks', 'dependencies', 'testCases', 'worktrees', 'qa', 'securityPaths', 'rules', 'decisionFiles', 'decisions', 'notTaken', 'firstTasks', 'regression', 'form', 'readme', 'kit', 'otherSettings', 'ui', 'ux', 'targets', 'privacy', 'providerPrivacy', 'budget', ...HEAVY_RUN_FIELDS, ...SETTING_FIELDS];
 export const REQUIRED = ['project', 'owner', 'service', 'roles', 'deviceCheck', 'testCases', 'worktrees', 'securityPaths'];
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const ACCOUNT = /^[\w.-]+$/;
@@ -85,8 +87,9 @@ const section = (value, field) => {
 /** A security path: a phrase, or a name with the paths it covers, which the kit's start reads. */
 const securityPath = (value, field) => {
   if (typeof value === 'string') return { name: text(value, field), paths: [] };
-  object(value, field, ['name', 'paths'], ['name', 'paths']);
-  return { name: text(value.name, `${field}.name`), paths: list(value.paths, `${field}.paths`, (item, at) => text(item, at)) };
+  object(value, field, ['name', 'paths', 'privacy'], ['name', 'paths']);
+  const privacy = value.privacy === undefined ? {} : { privacy: oneOf(value.privacy, `${field}.privacy`, PRIVACY_LEVELS) };
+  return { name: text(value.name, `${field}.name`), paths: list(value.paths, `${field}.paths`, (item, at) => text(item, at)), ...privacy };
 };
 
 /** The form limits a spec may set, each with the kit's strict value and its range. */
@@ -105,7 +108,8 @@ const choice = (value, field) => {
   return { choice: text(value.choice, `${field}.choice`), reason: text(value.reason, `${field}.reason`).trim().replace(/\.$/, '') };
 };
 
-export function validSpec(raw) {
+/** The team spec as read, refused unless it fits; `targets` adds build targets to the known ones, which only code can hand it. */
+export function validSpec(raw, { targets = {} } = {}) {
   refuseSecrets(raw);
   refuseTaskReferences(raw);
   const described = isDescribed(raw?.kit) ? specKit(raw.kit) : null;
@@ -147,6 +151,7 @@ export function validSpec(raw) {
     readme: raw.readme === undefined ? null : text(raw.readme, 'readme'),
     kit: described ?? specKit(raw.kit),
   };
+  Object.assign(spec, targetFields(raw, spec, { ...KNOWN_TARGETS, ...targets }));
   if (described !== null) refuseMisfit(described.profile, raw.kit.profile, spec);
   return spec;
 }

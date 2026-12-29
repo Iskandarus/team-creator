@@ -1,5 +1,6 @@
 // The roles and the testers of the team spec: names, folders, tools, strength, kinds of work and the decisions files each reads.
 
+import { PRIVACY_LEVELS } from '../render/targets/known.mjs';
 import { NAME, folder, list, object, oneOf, refuse, text, texts } from './fields.mjs';
 
 export const READ_ONLY_AGENTS = ['test-designer', 'reviewer', 'fixer'];
@@ -66,7 +67,7 @@ export function roles(value, files) {
     text(name, field, NAME, 'is not a lowercase name');
     if (RESERVED.includes(name) || TESTER.test(name)) refuse(field, 'is the name of an agent every team has or of a tester');
     if (GROUPS.includes(name)) refuse(field, `is the name of a tester group (${GROUPS.join(', ')}), which the kit keeps apart from the roles: name the layer for what it holds, as shell or web`);
-    object(role, field, ['folders', 'review', ...COMMON], ['folders']);
+    object(role, field, ['folders', 'review', 'privacy', ...COMMON], ['folders']);
     const folders = list(role.folders, `${field}.folders`, (item, at) => {
       const owned = folder(item, at);
       if (owners.has(owned)) refuse(`${field}.folders`, `repeats a folder of roles.${owners.get(owned)}`);
@@ -75,7 +76,8 @@ export function roles(value, files) {
     });
     if (folders.some((inner) => folders.some((outer) => inner !== outer && inner.startsWith(outer)))) refuse(`${field}.folders`, 'holds a folder inside another of its own');
     const review = role.review === undefined ? 'reviewer' : oneOf(role.review, `${field}.review`, REVIEWS);
-    return { name, folders, review, ...member(role, field, files, { tools: AUTHOR_TOOLS, work: ['code'] }) };
+    const privacy = role.privacy === undefined ? {} : { privacy: oneOf(role.privacy, `${field}.privacy`, PRIVACY_LEVELS) };
+    return { name, folders, review, ...privacy, ...member(role, field, files, { tools: AUTHOR_TOOLS, work: ['code'] }) };
   });
   if (read.length === 0) refuse('roles', 'must name at least one role');
   return read;

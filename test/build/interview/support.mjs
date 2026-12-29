@@ -57,6 +57,7 @@ export const CLIENT_FIRST_BUILD = [
 export const CONFIRMED = [
   ...['kitFolder', 'kitOfLock', 'kitOfUnreadLock', 'kitWithoutQuestions', 'kitWithoutBoard', 'newerKit'],
   ...['worktreeInputs', 'secretFiles', 'liftedBans', 'reportLanguage', 'existingBoard'],
+  ...['privacyLevel', 'providerPrivacy', 'modelBudget'],
   ...['cloudReady', 'spendingLimit', 'keptHere', 'harmfulParts', 'checksRun', 'testFolders', 'formRules', 'workflows'],
   ...['playback', 'go'],
 ];

@@ -45,7 +45,8 @@ function owners(spec) {
   return [...spec.form.owners, ...listed].sort((a, b) => b.prefix.length - a.prefix.length);
 }
 
-const securityWithPaths = (spec) => spec.securityPaths.filter(({ paths }) => paths.length > 0);
+/** The security paths the kit is given: the ones with paths, by name and paths alone, since a privacy level is no field of its configuration. */
+const securityWithPaths = (spec) => spec.securityPaths.filter(({ paths }) => paths.length > 0).map(({ name, paths }) => ({ name, paths }));
 
 /** The form check the kit runs: the first line of its own it may run as written, else the default kit's, since the loader takes no configuration without one. */
 const formCheckOf = ({ own, formChecks: [line] }) => (own.form || line === undefined ? FORM_CHECK : { name: 'kit-form-check', run: line.split(' ') });

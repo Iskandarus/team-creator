@@ -43,7 +43,7 @@ The questions lie in `build/interview/questions/`, one file per part of the inte
 | `options`, `recommended` | the choices with what each leads to, and the recommended `value` with its reason `why`, or the reason alone where it hangs on the project |
 | `accepts` | what an answer may be, for a question whose answer has a fixed form |
 | `enough` | what settles it beyond being given: `items`, the length of a list, `holds`, the keys an answer that is no text has, one of each group, or `value`, the one answer that does |
-| `confirm` | `true` when only the owner's own answer settles it, and what was found is shown with the question: what the guide has the owner confirm (the secrets, the checks, the tests, the parts that matter most, the rules of the files), and what only the owner can say (which kit, the lifted ban, the language of the reports, the state of their cloud, whether they rely on the checks on GitHub, the playback and the go) |
+| `confirm` | `true` when only the owner's own answer settles it, and what was found is shown with the question: what the guide has the owner confirm (the secrets, the checks, the tests, the parts that matter most, the rules of the files), and what only the owner can say (which kit, the lifted ban, the language of the reports, the state of their cloud, whether they rely on the checks on GitHub, the privacy level of the project and of Claude Code, the budget of a task and of a day, the playback and the go) |
 | `skip` | the sentence that, when it is true, leaves nothing to ask about: `judged` `false` then settles the question. Until that is given the question stays in `missing`, and `judge` does not name it |
 
 All parts of a condition must hold:
@@ -57,6 +57,7 @@ All parts of a condition must hold:
 | `setting`, `clouds` | the kit has that setting, and offers at least that many clouds |
 | `kitLock`, `kits`, `kitVersions` | `read` says so of the lock, of the example kits in the project (`none`), and of the recorded and the installed version (`differ`) |
 | `otherKit` | the team is planned on a kit other than the default one: one the owner or the call names, a folder of the project the owner says is one, one `kits` of `read` names, or the one of the lock |
+| `targetsKnown`, `otherTarget`, `targetChosen` | the creator knows at least that many build targets, the chosen ones hold one beside Claude Code (or, for `false`, none), and they hold the one named |
 | `any`, `not` | one of the conditions listed holds, or the one named does not |
 | `settled` | nothing asked before it is missing or left to judge |
 | `each` | there is one question for each entry, here for each setting only the kit describes |

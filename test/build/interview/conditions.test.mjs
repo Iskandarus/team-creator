@@ -158,3 +158,13 @@ test('TC-spec-targets-privacy-budget-06 a level or a budget that was only found 
 
   assert.deepEqual(['privacyLevel', 'providerPrivacy', 'modelBudget'].filter((key) => missing.includes(key)), ['privacyLevel', 'providerPrivacy', 'modelBudget']);
 });
+
+test('TC-spec-targets-privacy-budget-06 an empty text for the targets is no answer', () => {
+  for (const targets of ['', ' ']) {
+    for (const parts of [{ found: { ui: false, targets } }, { answers: { targets } }]) {
+      const { status, stderr, answer } = runOn(start(parts));
+      assert.equal(status, 0, stderr);
+      assert.deepEqual(answer.missing, answerOn(START).missing);
+    }
+  }
+});

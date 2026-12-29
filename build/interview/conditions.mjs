@@ -23,7 +23,7 @@ function isOtherKit(state) {
 }
 
 /** The targets the owner chose, none while the question is open. */
-const targetsOf = (state) => valueOf(state, 'targets') ?? [];
+const targetsOf = (state) => (isGiven(valueOf(state, 'targets')) ? valueOf(state, 'targets') : []);
 
 /** Whether `value` was found and holds something the owner can confirm: an empty list, an empty object and `false` hold nothing. */
 const isFinding = (value) => isGiven(value) && value !== false && (typeof value !== 'object' || Object.keys(value).length > 0);

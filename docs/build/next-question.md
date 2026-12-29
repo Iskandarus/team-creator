@@ -74,6 +74,4 @@ A field of the spec no question fills is in `DERIVED` of `build/interview/questi
 - **The playback and the go come last.** They wait until nothing else is missing or left to judge, since a summary shown before that would be shown again. An answer `false` on the go keeps it open.
 - **A dependent question waits for the one it hangs on.** So the questions on the cloud, or the scenarios, come up only in the round after that answer.
 
-Known limit: the level of the provider (`providerPrivacy`) is only the owner's to state, yet the script takes one put into `found` as known, so whoever holds the interview puts it into `answers` alone.
-
 Known limit: the script believes `answers`, `found` and `judged`, and cannot tell the owner's words from words put into `answers` for them. An answer that changes later does not clear what was judged from it: whoever holds the interview corrects the file, and reads the settings again when an answer changes the kit, since their list does not say which kit it is of.

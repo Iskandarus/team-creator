@@ -1,6 +1,7 @@
 import { FIRST_BUILD, NO_SETTINGS, START, allSettings, answerOn, runOn } from './support.mjs';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { QUESTIONS } from '../../../build/interview/questions.mjs';
 import { removeTempFolders } from '../../support.mjs';
 
 after(removeTempFolders);
@@ -149,4 +150,11 @@ test('TC-spec-targets-privacy-budget-06 the targets are asked only when more tha
   assert.equal(status, 1);
   assert.match(answer.reason, /privacyLevel/);
   assert.doesNotMatch(answer.reason, /public/);
+});
+
+test('TC-spec-targets-privacy-budget-06 a level or a budget that was only found stays to be asked', () => {
+  const found = { ui: false, privacyLevel: 'open', providerPrivacy: 'open', modelBudget: '5 USD a day' };
+  const { missing } = answerOn(start({ answers: { targets: ['claude-code', 'other'] }, found }));
+
+  assert.deepEqual(['privacyLevel', 'providerPrivacy', 'modelBudget'].filter((key) => missing.includes(key)), ['privacyLevel', 'providerPrivacy', 'modelBudget']);
 });

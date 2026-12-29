@@ -132,3 +132,13 @@ test('TC-spec-targets-privacy-budget-05 privacy and budget are refused where no 
   assert.equal(git(['status', '--porcelain', '--untracked-files=all'], repo), '');
   assert.equal(existsSync(join(commonDir(repo), 'autopilot')), false);
 });
+
+test('TC-spec-targets-privacy-budget-05 a target that sends the code to a company is never stated as localOnly', () => {
+  const never = (target, company) => `providerPrivacy.${target} cannot be localOnly: ${target} sends the code of the project to ${company}`;
+  const stated = (target, level) => ({ targets: [target, 'guard'], providerPrivacy: { [target]: level } });
+  const relay = { privacy: false, raised: false, budget: false, providerLevel: null, sendsCodeTo: 'Example' };
+
+  assert.throws(() => read(goCli(stated('claude-code', 'localOnly'))), refusal(never('claude-code', 'Anthropic')));
+  assert.throws(() => validSpec(goCli(stated('relay', 'localOnly')), { targets: { ...MADE_UP, relay } }), refusal(never('relay', 'Example')));
+  assert.equal(read(goCli({ ...stated('claude-code', 'noStoring'), privacy: 'noStoring' })).providerPrivacy['claude-code'], 'noStoring');
+});

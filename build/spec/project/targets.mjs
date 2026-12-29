@@ -4,6 +4,7 @@ import { CLAUDE_CODE, PRIVACY_LEVELS } from '../../render/targets/known.mjs';
 import { list, object, oneOf, refuse, text } from '../fields.mjs';
 
 const CURRENCY = /^[A-Z]{3}$/;
+const LOCAL_ONLY = PRIVACY_LEVELS.at(-1);
 const PERIODS = ['task', 'day'];
 
 const rank = (level) => PRIVACY_LEVELS.indexOf(level);
@@ -26,6 +27,8 @@ function statedOf(value, chosen, known) {
     if (!chosen.includes(name)) refuse(field, 'is not a chosen target');
     const fixed = known[name].providerLevel;
     if (fixed !== null) refuse(field, `has a fixed level, ${fixed}, which is not stated`);
+    const { sendsCodeTo } = known[name];
+    if (sendsCodeTo !== undefined && level === LOCAL_ONLY) refuse(field, `cannot be ${LOCAL_ONLY}: ${name} sends the code of the project to ${sendsCodeTo}`);
     return [name, levelOf(level, field)];
   }));
 }

@@ -195,10 +195,9 @@
     "options": [
       { "value": "open", "says": "it may be kept and used to train models" },
       { "value": "noTraining", "says": "it may be kept for a while, but is not used for training" },
-      { "value": "noStoring", "says": "it is not kept" },
-      { "value": "localOnly", "says": "nothing leaves this computer" }
+      { "value": "noStoring", "says": "it is not kept" }
     ],
-    "accepts": { "oneOf": ["open", "noTraining", "noStoring", "localOnly"] }
+    "accepts": { "oneOf": ["open", "noTraining", "noStoring"] }
   },
   {
     "key": "modelBudget",

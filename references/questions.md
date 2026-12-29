@@ -109,7 +109,7 @@ These have no table: a first build asks them only once the creator has more than
 
 - **Which programs the team works in** (`targets`), asked only when the creator knows more than one.
 - **The lowest privacy level of the project** (`privacy`), asked only when a target beside Claude Code is chosen: `open` (the code may be kept and used to train models), `noTraining` (kept for a while, not used for training), `noStoring` (not kept) or `localOnly` (nothing leaves the computer). The creator then proposes a stricter level for the security paths.
-- **The level of Claude Code** (`providerPrivacy`), asked only when a target beside Claude Code is chosen together with it: it depends on the plan and a setting of the owner's account, which the creator cannot see, so only the owner's own words go into it, and with none it counts as `open`. A project above the level of Claude Code cannot have its lead there.
+- **The level of Claude Code** (`providerPrivacy`), asked only when a target beside Claude Code is chosen together with it: it depends on the plan and a setting of the owner's account, which the creator cannot see, so only the owner's own words go into it, and with none it counts as `open`. It can be `open`, `noTraining` or `noStoring`, never `localOnly`, since Claude Code sends the code to Anthropic. A project above the level of Claude Code cannot have its lead there.
 - **The budget of a task and of a day** (`budget`), asked only when a target beside Claude Code is chosen. The plan limit and the paid services of [Limits](#limits) stay their own question.
 
 ### Where the long test runs go

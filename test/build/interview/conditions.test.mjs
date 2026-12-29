@@ -168,3 +168,14 @@ test('TC-spec-targets-privacy-budget-06 an empty text for the targets is no answ
     }
   }
 });
+
+test('TC-spec-targets-privacy-budget-06 the level of Claude Code is never asked or taken as localOnly', () => {
+  const two = { targets: ['claude-code', 'other'] };
+  const { options } = QUESTIONS.find(({ key }) => key === 'providerPrivacy');
+  assert.deepEqual(options.map(({ value }) => value), ['open', 'noTraining', 'noStoring']);
+
+  const { status, answer } = runOn(answered({ ...two, providerPrivacy: 'localOnly' }));
+  assert.equal(status, 1);
+  assert.match(answer.reason, /providerPrivacy/);
+  assert.equal(runOn(answered({ ...two, providerPrivacy: 'noStoring' })).status, 0);
+});
